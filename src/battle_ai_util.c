@@ -678,7 +678,7 @@ bool32 IsDamageMoveUnusable(struct DamageContext *ctx)
             return TRUE;
         break;
     case EFFECT_BELCH:
-        if (!GetBattlerPartyState(ctx->battlerAtk)->ateBerry)
+        if (!GetBattlerPartyState(ctx->battlerAtk)->belchActive)
             return TRUE;
         break;
     case EFFECT_LAST_RESORT:
@@ -7315,7 +7315,10 @@ enum AIConsiderGimmick ShouldTeraFromCalcs(enum BattlerId battler, enum BattlerI
 
 void DecideTerastal(enum BattlerId battler)
 {
-    if (gBattleStruct->gimmick.usableGimmick[battler] != GIMMICK_TERA)
+    if (GetUsableGimmick(battler) != GIMMICK_TERA)
+        return;
+
+    if (!CanTerastallize(battler))
         return;
 
     if (!(gAiThinkingStruct->aiFlags[battler] & AI_FLAG_SMART_TERA))
@@ -7350,8 +7353,8 @@ void DecideTerastal(enum BattlerId battler)
     };
 
     struct AiCalcValues aiCalcWithTera = {
-        .gimmickAtk = gBattleStruct->gimmick.usableGimmick[opposingBattler],
-        .gimmickDef = gBattleStruct->gimmick.usableGimmick[battler],
+        .gimmickAtk = GetUsableGimmick(opposingBattler),
+        .gimmickDef = GetUsableGimmick(battler),
         .weather = weather,
         .terrain = gFieldTimers.terrain,
     };

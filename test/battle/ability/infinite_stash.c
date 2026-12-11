@@ -21,7 +21,7 @@ SINGLE_BATTLE_TEST("Infinite Stash is the Apex ability of the Alolan Rattata lin
         EXPECT_EQ(GetSpeciesApexAbility(species), ABILITY_INFINITE_STASH);
         EXPECT_EQ(GetBattlerAbility(B_BATTLER_0), ABILITY_INFINITE_STASH);
         EXPECT_EQ(player->item, ITEM_APEX_METEORITE);
-        EXPECT(GetBattlerPartyState(B_BATTLER_0)->ateBerry);
+        EXPECT(GetBattlerPartyState(B_BATTLER_0)->belchActive);
         EXPECT_EQ(GetBattlerPartyState(B_BATTLER_0)->usedHeldItem, ITEM_NONE);
     }
 }
@@ -285,7 +285,7 @@ SINGLE_BATTLE_TEST("Infinite Stash resistance dialogue names Chople Berry and pr
         }
     } THEN {
         EXPECT_EQ(opponent->item, ITEM_APEX_METEORITE);
-        EXPECT(GetBattlerPartyState(B_BATTLER_1)->ateBerry);
+        EXPECT(GetBattlerPartyState(B_BATTLER_1)->belchActive);
         EXPECT_EQ(GetBattlerPartyState(B_BATTLER_1)->usedHeldItem, ITEM_NONE);
     }
 }

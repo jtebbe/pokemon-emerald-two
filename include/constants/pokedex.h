@@ -1309,6 +1309,7 @@ enum KantoDexOrder
     #define KANTO_DEX_ENUM(name) KANTO_DEX_ ##name,
     FOREACH_SPECIES_IN_KANTO_DEX_ORDER(KANTO_DEX_ENUM)
     #undef KANTO_DEX_ENUM
+    KANTO_DEX_COUNT
 };
 
 #define KANTO_DEX_COUNT (KANTO_DEX_MEW + 1)

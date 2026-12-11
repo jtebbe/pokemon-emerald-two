@@ -547,7 +547,7 @@ void HandleAction_UseMove(void)
         gBattleMons[gBattlerAttacker].volatiles.encoreTimer = 0;
         gBattleStruct->moveTarget[gBattlerAttacker] = GetBattleMoveTarget(gCurrentMove, TARGET_NONE);
     }
-    else if (gBattleMons[gBattlerAttacker].moves[gCurrMovePos] != gChosenMoveByBattler[gBattlerAttacker])
+    else if (gBattleMons[gBattlerAttacker].moves[gCurrMovePos] != GetBattlerChosenMove(gBattlerAttacker))
     {
         gCurrentMove = gChosenMove = gBattleMons[gBattlerAttacker].moves[gCurrMovePos];
         gBattleStruct->moveTarget[gBattlerAttacker] = GetBattleMoveTarget(gCurrentMove, TARGET_NONE);
@@ -1104,7 +1104,7 @@ void QueuePostActionContactMove(enum BattlerId user, enum BattlerId target, enum
 
     enum Move move = GetBattlerChosenMove(user);
     if (ability == ABILITY_OCTOCANNON && (gChosenActionByBattler[user] != B_ACTION_USE_MOVE
-     || gChosenMoveByBattler[user] == MOVE_STRUGGLE || !IsMegaLauncherMove(move)))
+     || GetBattlerChosenMove(user) == MOVE_STRUGGLE || !IsMegaLauncherMove(move)))
         return;
     struct PostActionContactMove *pending = &gBattleStruct->postActionContactMoves[user][target];
     // A multi-hit move or a chain of automatic moves can report the same pair again.
@@ -1430,6 +1430,7 @@ void CancelMultiTurnMoves(enum BattlerId battler)
     gBattleMons[battler].volatiles.bideTurns = 0;
     gBattleMons[battler].volatiles.rolloutTimer = 0;
     gBattleMons[battler].volatiles.furyCutterCounter = 0;
+    gBattleMons[battler].volatiles.chargeTurn = FALSE;
 
     if (B_RAMPAGE_CONFUSION < GEN_5
      || gBattleMons[battler].volatiles.rampageTurns != 1) // Will be confused at the end of the turn
@@ -1638,7 +1639,7 @@ bool32 IsBelchPreventingMove(enum BattlerId battler, enum Move move)
     if (GetMoveEffect(move) != EFFECT_BELCH)
         return FALSE;
 
-    return (!GetBattlerPartyState(battler)->ateBerry && GetConfig(B_BELCH_SELECTABLE) < GEN_CHAMPIONS);
+    return (!GetBattlerPartyState(battler)->belchActive && GetConfig(B_BELCH_SELECTABLE) < GEN_CHAMPIONS);
 }
 
 static bool32 SetCantSelectScript(enum BattlerId battler, enum Move move, const u8 *script)
@@ -1811,14 +1812,14 @@ u32 CheckMoveLimitations(enum BattlerId battler, u8 unusableMoves, u32 check)
     enum HoldEffect holdEffect = GetBattlerHoldEffect(battler);
     enum Ability ability = GetBattlerAbility(battler);
     u16 *choicedMove = &gBattleStruct->choicedMove[battler];
-    s32 i;
 
     gPotentialItemEffectBattler = battler;
 
-    for (i = 0; i < MAX_MON_MOVES; i++)
+    for (u32 i = 0; i < MAX_MON_MOVES; i++)
     {
         move = gBattleMons[battler].moves[i];
         moveEffect = GetMoveEffect(move);
+
         // No move
         if (check & MOVE_LIMITATION_ZEROMOVE && move == MOVE_NONE)
             unusableMoves |= 1u << i;
@@ -3658,7 +3659,7 @@ bool32 TryGulpUp(enum BattlerId battler)
     gBattleStruct->battlerState[battler].commanderSpecies = gBattleMons[ally].species;
     gBattleStruct->battlerState[ally].commandingDondozo = TRUE;
     gBattleMons[ally].volatiles.semiInvulnerable = STATE_COMMANDER;
-    gBattleStruct->gimmick.toActivate &= ~(1u << ally);
+    gBattleStruct->gimmick.toActivate[ally] = GIMMICK_NONE;
     BtlController_EmitSpriteInvisibility(ally, B_COMM_TO_CONTROLLER, TRUE);
     MarkBattlerForControllerExec(ally);
     SetStatChange(battler, STAT_DEF, 2);
@@ -7351,8 +7352,8 @@ u32 AbilityBattleEffects(enum AbilityEffect caseID, enum BattlerId battler, enum
                 gBattleStruct->battlerState[battler].commandingDondozo = TRUE;
                 gBattleStruct->battlerState[partner].commanderSpecies = gBattleMons[battler].species;
                 gBattleMons[battler].volatiles.semiInvulnerable = STATE_COMMANDER;
-                if ((gBattleStruct->gimmick.toActivate & (1u << battler)) && gBattleStruct->gimmick.usableGimmick[battler] != GIMMICK_NONE)
-                    gBattleStruct->gimmick.toActivate &= ~(1u << battler);
+                if (gBattleStruct->gimmick.toActivate[battler] != GIMMICK_NONE && GetUsableGimmick(battler) != GIMMICK_NONE)
+                    gBattleStruct->gimmick.toActivate[battler] = GIMMICK_NONE;
 
                 struct Volatiles *vol = &gBattleMons[battler].volatiles;
                 if (vol->confusionTimer > 0 && vol->confusionTimer != PERMANENT_VOLATILE)
@@ -11939,7 +11940,7 @@ enum Move GetFrostfeltHatredTargetMove(enum BattlerId target)
     if (gChosenActionByBattler[target] != B_ACTION_USE_MOVE
      || gBattleStruct->battlerState[target].isFirstTurn >= 2
      || gBattleStruct->chosenMovePositions[target] >= MAX_MON_MOVES
-     || gChosenMoveByBattler[target] == MOVE_STRUGGLE)
+     || GetBattlerChosenMove(target) == MOVE_STRUGGLE)
         return MOVE_NONE;
     enum Move move = GetBattlerChosenMove(target);
     if (move == MOVE_NONE || move == MOVE_UNAVAILABLE || move == MOVE_STRUGGLE)
@@ -12958,6 +12959,9 @@ bool32 DoesSpeciesUseHoldItemToChangeForm(enum Species species, enum Item heldIt
 
 bool32 CanMegaEvolve(enum BattlerId battler)
 {
+    if (!TESTING && !B_MEGA)
+        return FALSE;
+
     enum BattlerPosition position = GetBattlerPosition(battler);
 
     // Check if Player has a Mega Ring.
@@ -14495,7 +14499,7 @@ bool32 MoveHasChargeTurnAdditionalEffect(enum Move move)
     u32 numAdditionalEffects = GetMoveAdditionalEffectCount(move);
     for (i = 0; i < numAdditionalEffects; i++)
     {
-        if (GetMoveAdditionalEffectById(move, i)->onChargeTurnOnly)
+        if (GetMoveAdditionalEffectById(move, i)->timing == TIMING_EFFECT_CHARGE_TURN)
             return TRUE;
     }
     return FALSE;
@@ -14836,6 +14840,7 @@ void ClearDamageCalcResults(void)
         gSpecialStatuses[battler].berryReducedMessagePrinted = FALSE;
     }
 
+    gBattleStruct->accumulatedDamage = 0;
     gBattleStruct->statusMoveFailed = FALSE;
     gBattleStruct->messagePrinted = FALSE;
     gBattleStruct->numSpreadTargets = 0;
@@ -14903,7 +14908,7 @@ bool32 SetTargetToNextPursuiter(enum BattlerId battlerDef)
     for (i = gCurrentTurnActionNumber + 1; i < gBattlersCount; i++)
     {
         enum BattlerId battler = gBattlerByTurnOrder[i];
-        if (gChosenActionByBattler[battler] == B_ACTION_USE_MOVE && IsPursuitMove(battler, gChosenMoveByBattler[battler], GetBattlerAbility(battler)) && IsBattlerAlive(battlerDef) && IsBattlerAlive(battler) && !IsBattlerAlly(battler, battlerDef) && ((B_PURSUIT_TARGET >= GEN_4 || gBattleStruct->moveTarget[battler] == battlerDef)))
+        if (gChosenActionByBattler[battler] == B_ACTION_USE_MOVE && IsPursuitMove(battler, GetBattlerChosenMove(battler), GetBattlerAbility(battler)) && IsBattlerAlive(battlerDef) && IsBattlerAlive(battler) && !IsBattlerAlly(battler, battlerDef) && ((B_PURSUIT_TARGET >= GEN_4 || gBattleStruct->moveTarget[battler] == battlerDef)))
         {
             gBattlerTarget = battler;
             return TRUE;
@@ -16376,7 +16381,7 @@ bool32 TryLunarRevival(enum BattlerId battler)
      || GetBattlerAbility(battler) != ABILITY_LUNAR_REVIVAL || GetBattlerPartyState(battler)->lunarRevivalUsed)
         return FALSE;
     GetBattlerPartyState(battler)->lunarRevivalUsed = TRUE;
-    if (gChosenMoveByBattler[battler] != MOVE_NONE && !HasBattlerActedThisTurn(battler) && gActionsByTurnOrder[GetBattlerTurnOrderNum(battler)] == B_ACTION_USE_MOVE)
+    if (GetBattlerChosenMove(battler) != MOVE_NONE && !HasBattlerActedThisTurn(battler) && gActionsByTurnOrder[GetBattlerTurnOrderNum(battler)] == B_ACTION_USE_MOVE)
         gBattleMons[battler].volatiles.lunarRevivalSkip = TRUE;
     gBattleScripting.battler = gBattlerAbility = battler;
     gLastUsedAbility = ABILITY_LUNAR_REVIVAL;
@@ -16433,14 +16438,26 @@ bool32 IsBattlerInvolvedInSkyDrop(enum BattlerId battler)
 const u8 *GetRestFailureScript(enum BattlerId battler, enum Ability ability)
 {
     if (IsAsleepOrComatose(battler, ability))
+    {
+        if (ability == ABILITY_COMATOSE)
+        {
+            gBattlerAbility = battler;
+            gLastUsedAbility = ability;
+        }
         return BattleScript_RestIsAlreadyAsleep;
+    }
+
     if (gBattleMons[battler].hp == gBattleMons[battler].maxHP)
         return BattleScript_AlreadyAtFullHp;
     if (HasInsomniaAbility(ability)
      || (ability == ABILITY_VITAL_SPIRIT || ability == ABILITY_BEAR_NECESSITIES)
      || ability == ABILITY_PURIFYING_SALT
      || ability == ABILITY_FURIOUS_CHARGE || ability == ABILITY_INNER_FURNACE)
+    {
+        gBattlerAbility = battler;
+        gLastUsedAbility = ability;
         return BattleScript_InsomniaProtects;
+    }
     return NULL;
 }
 

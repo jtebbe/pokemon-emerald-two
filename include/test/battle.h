@@ -995,7 +995,9 @@ u32 TestRunner_Battle_GetStackHighWaterMark(void);
 
 /* Parametrize */
 
-#undef PARAMETRIZE // Override test/test.h's implementation.
+// Override test/test.h's implementation.
+#undef PARAMETRIZE
+#undef PARAMETRIZE_AUTOLABEL
 
 #define PARAMETRIZE if (gBattleTestRunnerState->parametersCount++ == i)
 

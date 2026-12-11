@@ -86,7 +86,7 @@ enum CancelerState
     CANCELER_HIGHLY_FLAMMABLE,
     CANCELER_SHELL_BURST,
     CANCELER_SPEEDY_SENTRY,
-    CANCELER_PRE_ATTACK_MOVE_EFFECT,
+    CANCELER_BEFORE_ATTACK_MOVE_EFFECT,
     CANCELER_STATUS_EFFECTS,
     CANCELER_DAMAGE_CALC,
     CANCELER_PRE_ANIM_ACTIVATIONS,
@@ -221,9 +221,9 @@ enum MoveEndState
     MOVEEND_MULTIHIT_MOVE_BLOCK, // HP threshold items, effectiveness message, end move
     MOVEEND_REVERBERATIONS,
     MOVEEND_DEFROST,
-    MOVEEND_MOVE_BLOCK_RECOIL, // Recoil effects should still happen even if Sheer Force applies
+    MOVEEND_FIRST_MOVE_BLOCK, // Recoil effects should still happen even if Sheer Force applies
     MOVEEND_SHEER_FORCE, // If move is Sheer Force affected, jump to effects that are not suppressed
-    MOVEEND_MOVE_BLOCK,
+    MOVEEND_SECOND_MOVE_BLOCK,
     MOVEEND_ITEM_EFFECTS_ATTACKER_2,
     MOVEEND_ABILITY_EFFECT_FOES_FAINTED, // Moxie-like abilities / Battle Bond / Magician
     MOVEEND_SHELL_TRAP,
@@ -231,6 +231,7 @@ enum MoveEndState
     MOVEEND_DEFERRED_STAT_DROPS, // Ability stat drops after every hit has resolved.
     MOVEEND_KEE_MARANGA_HP_THRESHOLD_ITEM_TARGET,
     MOVEEND_CARD_BUTTON, // Red Card / Eject Button
+    MOVEEND_PLEDGE_COMBO_EFFECT_BLOCK,
     MOVEEND_FORM_CHANGE,
     MOVEEND_UMBRAL_WITCH,
     MOVEEND_OCTOCANNON,

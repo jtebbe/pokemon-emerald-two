@@ -179,7 +179,6 @@ EWRAM_DATA u16 gLastResultingMoves[MAX_BATTLERS_COUNT] = {0};
 EWRAM_DATA u16 gLockedMoves[MAX_BATTLERS_COUNT] = {0};
 EWRAM_DATA u16 gLastUsedMove = 0;
 EWRAM_DATA u8 gLastHitBy[MAX_BATTLERS_COUNT] = {0};
-EWRAM_DATA u16 gChosenMoveByBattler[MAX_BATTLERS_COUNT] = {0};
 EWRAM_DATA u32 gHitMarker = 0;
 EWRAM_DATA u8 gBideTarget[MAX_BATTLERS_COUNT] = {0};
 EWRAM_DATA u32 gSideStatuses[NUM_BATTLE_SIDES] = {0};
@@ -1430,7 +1429,7 @@ static void CB2_HandleStartMultiBattle(void)
         {
             break;
         }
-        // fall through
+        [[fallthrough]];
     case 3:
         if (IsLinkTaskFinished())
         {
@@ -3092,13 +3091,11 @@ static void TryDoEventsBeforeFirstTurn(void)
             if (gBattleStruct->masterPuppetryRedirectTurns[battler])
                 gBattleStruct->masterPuppetryRedirectTurns[battler]--;
             gChosenActionByBattler[battler] = B_ACTION_NONE;
-            gChosenMoveByBattler[battler] = MOVE_NONE;
         }
         TurnValuesCleanUp(FALSE);
         memset(&gSpecialStatuses, 0, sizeof(gSpecialStatuses));
         memset(gQueuedStatBoosts, 0, sizeof(gQueuedStatBoosts));
         BattlePutTextOnWindow(gText_EmptyString3, B_WIN_MSG);
-        AssignUsableGimmicks();
         SetShellSideArmCategory();
         SetAiLogicDataForTurn(gAiLogicData); // get assumed abilities, hold effects, etc of all battlers
         gBattleMainFunc = HandleTurnActionSelectionState;
@@ -3189,7 +3186,6 @@ bool32 EndTurnEvents(void) // Called from Battle Script
         if (gBattleStruct->masterPuppetryRedirectTurns[battler])
             gBattleStruct->masterPuppetryRedirectTurns[battler]--;
         gChosenActionByBattler[battler] = B_ACTION_NONE;
-        gChosenMoveByBattler[battler] = MOVE_NONE;
         gBattleStruct->monToSwitchIntoId[battler] = PARTY_SLOT_NONE;
         gBattleMons[battler].volatiles.electrified = FALSE;
         gBattleMons[battler].volatiles.flinched = FALSE;
@@ -3209,7 +3205,6 @@ bool32 EndTurnEvents(void) // Called from Battle Script
     gFieldStatuses &= ~STATUS_FIELD_ION_DELUGE;
 
     BattlePutTextOnWindow(gText_EmptyString3, B_WIN_MSG);
-    AssignUsableGimmicks();
     SetShellSideArmCategory();
     SetAiLogicDataForTurn(gAiLogicData); // get assumed abilities, hold effects, etc of all battlers
     SetBattleCallback(HandleTurnActionSelectionState);
@@ -3425,14 +3420,13 @@ static void HandleTurnActionSelectionState(void)
                     }
                     else if (GetConfig(B_ENCORE_TARGET) < GEN_5 && gBattleMons[battler].volatiles.encoredMove != MOVE_NONE)
                     {
-                        gChosenMoveByBattler[battler] = gBattleMons[battler].volatiles.encoredMove;
                         gBattleStruct->chosenMovePositions[battler] = gBattleMons[battler].volatiles.encoredMovePos;
                         gBattleCommunication[battler] = STATE_WAIT_ACTION_CONFIRMED_STANDBY;
                         if (gTestRunnerEnabled)
                         {
                             UNUSED enum Gimmick gimmick = GIMMICK_NONE;
                             if (gBattleResources->bufferB[battler][2] & RET_GIMMICK)
-                                gimmick = gBattleStruct->gimmick.usableGimmick[battler];
+                                gimmick = GetUsableGimmick(battler);
                             TestRunner_Battle_CheckChosenMove(battler, gBattleMons[battler].volatiles.encoredMove, gBattleMons[battler].volatiles.encoredMovePos, gimmick);
                         }
                         return;
@@ -3531,7 +3525,7 @@ static void HandleTurnActionSelectionState(void)
                         return;
                     }
 
-                    gBattleStruct->gimmick.toActivate &= ~((1u << GetPartnerPosition(GetBattlerPosition(battler))));
+                    gBattleStruct->gimmick.toActivate[GetPartnerBattler(battler)] = GIMMICK_NONE;
                     BtlController_EmitEndBounceEffect(battler, B_COMM_TO_CONTROLLER);
                     MarkBattlerForControllerExec(battler);
                     return;
@@ -3613,16 +3607,16 @@ static void HandleTurnActionSelectionState(void)
 
                             // Get the chosen move position (and thus the chosen move) and target from the returned buffer.
                             gBattleStruct->chosenMovePositions[battler] = (enum MoveSlot)(gBattleResources->bufferB[battler][2] & ~RET_GIMMICK);
-                            gChosenMoveByBattler[battler] = GetBattlerChosenMove(battler);
                             gBattleStruct->moveTarget[battler] = gBattleResources->bufferB[battler][3];
-                            if (IsBattleMoveStatus(gChosenMoveByBattler[battler]) && GetBattlerAbility(battler) == ABILITY_MYCELIUM_MIGHT)
+
+                            if (IsBattleMoveStatus(GetBattlerChosenMove(battler)) && GetBattlerAbility(battler) == ABILITY_MYCELIUM_MIGHT)
                                 gProtectStructs[battler].myceliumMight = TRUE;
                             if (GetBattlerHoldEffect(battler) == HOLD_EFFECT_LAGGING_TAIL)
                                 gProtectStructs[battler].laggingTail = TRUE;
 
                             // Check to see if any gimmicks need to be prepared.
                             if (gBattleResources->bufferB[battler][2] & RET_GIMMICK)
-                                gBattleStruct->gimmick.toActivate |= 1u << battler;
+                                gBattleStruct->gimmick.toActivate[battler] = GetUsableGimmick(battler);
 
                             gBattleCommunication[battler]++;
 
@@ -3630,8 +3624,8 @@ static void HandleTurnActionSelectionState(void)
                             {
                                 UNUSED enum Gimmick gimmick = GIMMICK_NONE;
                                 if (gBattleResources->bufferB[battler][2] & RET_GIMMICK)
-                                    gimmick = gBattleStruct->gimmick.usableGimmick[battler];
-                                TestRunner_Battle_CheckChosenMove(battler, gChosenMoveByBattler[battler], gBattleStruct->moveTarget[battler], gimmick);
+                                    gimmick = GetUsableGimmick(battler);
+                                TestRunner_Battle_CheckChosenMove(battler, GetBattlerChosenMove(battler), gBattleStruct->moveTarget[battler], gimmick);
                             }
                         }
                         break;
@@ -4225,17 +4219,17 @@ s32 GetWhichBattlerFasterArgs(struct BattleCalcValues *calcValues, bool32 ignore
              && (calcValues->abilities[calcValues->battlerAtk] == ABILITY_OMNIMOVEMENT
               || (calcValues->abilities[calcValues->battlerAtk] == ABILITY_SANDSTALKER && HasSandstalkerPriority(ABILITY_SANDSTALKER, GetWeather()))
               || HasCanopyAllyType(calcValues->battlerAtk, calcValues->abilities[calcValues->battlerAtk], TYPE_GRASS)
-              || IsMartialMasterMove(calcValues->abilities[calcValues->battlerAtk], gChosenMoveByBattler[calcValues->battlerAtk])
+              || IsMartialMasterMove(calcValues->abilities[calcValues->battlerAtk], GetBattlerChosenMove(calcValues->battlerAtk))
               || IsViciousStingsMove(calcValues->battlerAtk, calcValues->abilities[calcValues->battlerAtk],
-                  calcValues->holdEffects[calcValues->battlerAtk], gChosenMoveByBattler[calcValues->battlerAtk])));
+                  calcValues->holdEffects[calcValues->battlerAtk], GetBattlerChosenMove(calcValues->battlerAtk))));
         bool32 battler2HasQuickEffect = gProtectStructs[calcValues->battlerDef].quickDraw || gProtectStructs[calcValues->battlerDef].usedCustapBerry
             || (!ignoreChosenMoves && gChosenActionByBattler[calcValues->battlerDef] == B_ACTION_USE_MOVE
              && (calcValues->abilities[calcValues->battlerDef] == ABILITY_OMNIMOVEMENT
               || (calcValues->abilities[calcValues->battlerDef] == ABILITY_SANDSTALKER && HasSandstalkerPriority(ABILITY_SANDSTALKER, GetWeather()))
               || HasCanopyAllyType(calcValues->battlerDef, calcValues->abilities[calcValues->battlerDef], TYPE_GRASS)
-              || IsMartialMasterMove(calcValues->abilities[calcValues->battlerDef], gChosenMoveByBattler[calcValues->battlerDef])
+              || IsMartialMasterMove(calcValues->abilities[calcValues->battlerDef], GetBattlerChosenMove(calcValues->battlerDef))
               || IsViciousStingsMove(calcValues->battlerDef, calcValues->abilities[calcValues->battlerDef],
-                  calcValues->holdEffects[calcValues->battlerDef], gChosenMoveByBattler[calcValues->battlerDef])));
+                  calcValues->holdEffects[calcValues->battlerDef], GetBattlerChosenMove(calcValues->battlerDef))));
         bool32 battler1HasStallingAbility = calcValues->abilities[calcValues->battlerAtk] == ABILITY_STALL || gProtectStructs[calcValues->battlerAtk].myceliumMight;
         bool32 battler2HasStallingAbility = calcValues->abilities[calcValues->battlerDef] == ABILITY_STALL || gProtectStructs[calcValues->battlerDef].myceliumMight;
         bool32 battler1HasSlowEffect = battler1HasStallingAbility || gProtectStructs[calcValues->battlerAtk].laggingTail;
@@ -4507,7 +4501,6 @@ static void TurnValuesCleanUp(bool32 endTurn)
         gSpecialStatuses[i].parentalBondState = PARENTAL_BOND_OFF;
         gSpecialStatuses[i].multiHitTargets = 0;
         gSpecialStatuses[i].reverberationsEcho = FALSE;
-        gBattleStruct->battlerState[i].usedEjectItem = FALSE;
         gProtectStructs[i].lashOutAffected = FALSE;
         gBattleMons[i].volatiles.endured = FALSE;
     }
@@ -4525,10 +4518,8 @@ static void PopulateArrayWithBattlers(enum BattlerId *battlers)
         battlers[i] = i;
 }
 
-static bool32 TryTrainerSlideGimmick(enum BattlerId battler)
+static bool32 TryTrainerSlideGimmick(enum BattlerId battler, enum Gimmick gimmick)
 {
-    enum Gimmick gimmick = gBattleStruct->gimmick.usableGimmick[battler];
-
     if (ShouldDoTrainerSlide(battler, gGimmicksInfo[gimmick].attackerSlideType)
      || ShouldDoTrainerSlide(GetBattlerLeftFoe(battler), gGimmicksInfo[gimmick].opponentSlideType)
      || ShouldDoTrainerSlide(GetBattlerRightFoe(battler), gGimmicksInfo[gimmick].opponentSlideType))
@@ -4542,17 +4533,19 @@ static bool32 TryTrainerSlideGimmick(enum BattlerId battler)
 
 static bool32 TryActivateGimmick(enum BattlerId battler)
 {
-    if ((gBattleStruct->gimmick.toActivate & (1u << battler)) && !(gProtectStructs[battler].noValidMoves))
+    enum Gimmick gimmick = gBattleStruct->gimmick.toActivate[battler];
+
+    if (gimmick != GIMMICK_NONE && !(gProtectStructs[battler].noValidMoves))
     {
-        if (TryTrainerSlideGimmick(battler))
+        if (TryTrainerSlideGimmick(battler, gimmick))
         {
             return TRUE;
         }
         gBattlerAttacker = gBattleScripting.battler = battler;
-        gBattleStruct->gimmick.toActivate &= ~(1u << battler);
-        if (gGimmicksInfo[gBattleStruct->gimmick.usableGimmick[battler]].ActivateGimmick != NULL)
+        gBattleStruct->gimmick.toActivate[battler] = GIMMICK_NONE;
+        if (gGimmicksInfo[gimmick].ActivateGimmick != NULL)
         {
-            gGimmicksInfo[gBattleStruct->gimmick.usableGimmick[battler]].ActivateGimmick(battler);
+            gGimmicksInfo[gimmick].ActivateGimmick(battler);
             return TRUE;
         }
     }
@@ -4561,7 +4554,18 @@ static bool32 TryActivateGimmick(enum BattlerId battler)
 
 static bool32 TryDoGimmicksBeforeMoves(void)
 {
-    if (!(gHitMarker & HITMARKER_RUN) && gBattleStruct->gimmick.toActivate)
+    bool32 isAnyGimmickQueued = FALSE;
+
+    for (enum BattlerId battler = 0; battler < gBattlersCount; battler++)
+    {
+        if (gBattleStruct->gimmick.toActivate[battler] != GIMMICK_NONE)
+        {
+            isAnyGimmickQueued = TRUE;
+            break;
+        }
+    }
+
+    if (!(gHitMarker & HITMARKER_RUN) && isAnyGimmickQueued)
     {
         enum BattlerId battlers[MAX_BATTLERS_COUNT];
 
@@ -4610,7 +4614,7 @@ static bool32 TryDoMoveEffectsBeforeMoves(void)
              && IsBattlerAlive(battler)
              && gChosenActionByBattler[battler] == B_ACTION_USE_MOVE
              && GetBattlerAbility(battler) == ABILITY_PSISIGHT
-             && CheckDynamicMoveType(GetBattlerMon(battler), gChosenMoveByBattler[battler], battler, MON_IN_BATTLE) == TYPE_PSYCHIC)
+             && CheckDynamicMoveType(GetBattlerMon(battler), GetBattlerChosenMove(battler), battler, MON_IN_BATTLE) == TYPE_PSYCHIC)
             {
                 gBattleStruct->battlerState[battler].psisightBoosted = TRUE;
                 if (gBattleMons[battler].statStages[STAT_SPATK] < MAX_STAT_STAGE
@@ -4627,7 +4631,7 @@ static bool32 TryDoMoveEffectsBeforeMoves(void)
             {
                 gBattlerAttacker = battler;
                 gBattleScripting.battler = battler;
-                const u8 *script = GetChargingSetUpScript(GetMoveEffect(gChosenMoveByBattler[gBattlerAttacker]), FALSE);
+                const u8 *script = GetChargingSetUpScript(GetMoveEffect(GetBattlerChosenMove(gBattlerAttacker)), FALSE);
                 if (GetConfig(B_TRUANT) <= GEN_4 && IsBattlerLoafing(battler))
                     script = NULL;
                 if (script)
@@ -4680,7 +4684,7 @@ static void TryChangingTurnOrderEffects(struct BattleCalcValues *calcValues, u32
 
     // Battler 1
     // Quick Draw
-    if (ability1 == ABILITY_QUICK_DRAW && !IsBattleMoveStatus(gChosenMoveByBattler[battler1]) && quickDrawRandom[battler1])
+    if (ability1 == ABILITY_QUICK_DRAW && !IsBattleMoveStatus(GetBattlerChosenMove(battler1)) && quickDrawRandom[battler1])
         gProtectStructs[battler1].quickDraw = TRUE;
     // Quick Claw and Custap Berry
     if (!gProtectStructs[battler1].quickDraw
@@ -4690,7 +4694,7 @@ static void TryChangingTurnOrderEffects(struct BattleCalcValues *calcValues, u32
 
     // Battler 2
     // Quick Draw
-    if (ability2 == ABILITY_QUICK_DRAW && !IsBattleMoveStatus(gChosenMoveByBattler[battler2]) && quickDrawRandom[battler2])
+    if (ability2 == ABILITY_QUICK_DRAW && !IsBattleMoveStatus(GetBattlerChosenMove(battler2)) && quickDrawRandom[battler2])
         gProtectStructs[battler2].quickDraw = TRUE;
     // Quick Claw and Custap Berry
     if (!gProtectStructs[battler2].quickDraw
@@ -4710,7 +4714,7 @@ static void CheckChangingTurnOrderEffects(void)
             battler = gBattlerAttacker = gBattleScripting.battler++;
 
             if (gChosenActionByBattler[battler] == B_ACTION_USE_MOVE
-             && GetMoveEffect(gChosenMoveByBattler[battler]) != EFFECT_FOCUS_PUNCH   // quick claw message doesn't need to activate here
+             && GetMoveEffect(GetBattlerChosenMove(battler)) != EFFECT_FOCUS_PUNCH   // quick claw message doesn't need to activate here
              && (gProtectStructs[battler].usedCustapBerry || gProtectStructs[battler].quickDraw)
              && !(gBattleMons[battler].status1 & STATUS1_SLEEP)
              && !IsBattlerLoafing(battler)
@@ -4762,7 +4766,7 @@ static void CheckChangingTurnOrderEffects(void)
         gBattleStruct->battlerState[i].focusPunchBattlers = FALSE;
         gBattleStruct->battlerState[i].ateBoost = FALSE;
         gSpecialStatuses[i].gemBoost = FALSE;
-        if (!MoveHasAdditionalEffectSelf(gChosenMoveByBattler[i], MOVE_EFFECT_RAGE))
+        if (!MoveHasAdditionalEffectSelf(GetBattlerChosenMove(i), MOVE_EFFECT_RAGE))
             gBattleMons[i].volatiles.rage = FALSE;
     }
 
@@ -4777,6 +4781,8 @@ static void RunTurnActionsFunctions(void)
     if (gBattleOutcome != 0)
         gCurrentActionFuncId = B_ACTION_FINISHED;
 
+    u32 battlerTurnOrder = gBattlerByTurnOrder[gCurrentTurnActionNumber];
+
     // Mega Evolve / Focus Punch-like moves after switching, items, running, but before using a move.
     if (gCurrentActionFuncId == B_ACTION_USE_MOVE && !gBattleStruct->effectsBeforeUsingMoveDone)
     {
@@ -4790,7 +4796,7 @@ static void RunTurnActionsFunctions(void)
         }
         else
         {
-            if (TryActivateGimmick(gBattlerByTurnOrder[gCurrentTurnActionNumber]))
+            if (TryActivateGimmick(battlerTurnOrder))
                 return;
         }
     }

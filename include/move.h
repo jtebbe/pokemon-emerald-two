@@ -49,12 +49,9 @@ struct AdditionalEffect
     enum MoveEffect moveEffect;
     u8 self:1;
     u8 onlyIfTargetRaisedStats:1;
-    u8 onChargeTurnOnly:1;
     u8 sheerForceOverride:1; // Handles edge cases for Sheer Force - if TRUE, boosts when it shouldn't, or doesn't boost when it should
-    u8 preAttackEffect:1;
     u8 onSide:1; // Refers to moves whose effect applies to both opposing targets through one target.
-    u8 pledgeCombo:1; // If set the move effect only applies during a pledge combo attack
-    u8 padding:1;
+    enum SetEffectTimings timing:4;
 
     union PACKED {
         enum MoveEffect randomMoveEffects[MAX_RANDOM_ADDITIONAL_EFFECTS]; // Used by MOVE_EFFECT_RANDOM_FROM_LIST

@@ -497,6 +497,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .additionalEffects = ADDITIONAL_EFFECTS({
             .moveEffect = MOVE_EFFECT_WRAP,
             .argument.wrapped = B_MSG_WRAPPED_BIND,
+            .timing = TIMING_EFFECT_FIRST_BLOCK,
         }),
         .battleAnimScript = gBattleAnimMove_Bind,
     },
@@ -819,6 +820,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .additionalEffects = ADDITIONAL_EFFECTS({
             .moveEffect = MOVE_EFFECT_WRAP,
             .argument.wrapped = B_MSG_WRAPPED_WRAP,
+            .timing = TIMING_EFFECT_FIRST_BLOCK,
         }),
         .battleAnimScript = gBattleAnimMove_Wrap,
     },
@@ -1928,6 +1930,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .additionalEffects = ADDITIONAL_EFFECTS({
             .moveEffect = MOVE_EFFECT_WRAP,
             .argument.wrapped = B_MSG_WRAPPED_FIRE_SPIN,
+            .timing = TIMING_EFFECT_FIRST_BLOCK,
         }),
         .battleAnimScript = gBattleAnimMove_FireSpin,
     },
@@ -2953,6 +2956,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .additionalEffects = ADDITIONAL_EFFECTS({
             .moveEffect = MOVE_EFFECT_WRAP,
             .argument.wrapped = B_MSG_WRAPPED_CLAMP,
+            .timing = TIMING_EFFECT_FIRST_BLOCK,
         }),
         .battleAnimScript = gBattleAnimMove_Clamp,
     },
@@ -2985,7 +2989,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             .moveEffect = MOVE_EFFECT_STAT_PLUS,
             .defense = 1,
             .self = TRUE,
-            .onChargeTurnOnly = TRUE,
+            .timing = TIMING_EFFECT_CHARGE_TURN,
         }),
     #else
         .description = COMPOUND_STRING(
@@ -3921,6 +3925,10 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .priority = 0,
         .category = DAMAGE_CATEGORY_PHYSICAL,
         .makesContact = TRUE,
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = MOVE_EFFECT_STEAL_ITEM,
+            .timing = TIMING_EFFECT_FIRST_BLOCK,
+        }),
         .ignoresKingsRock = (B_UPDATED_MOVE_FLAGS == GEN_3 || B_UPDATED_MOVE_FLAGS == GEN_4),
         .meFirstBanned = TRUE,
         .metronomeBanned = TRUE,
@@ -5787,6 +5795,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .additionalEffects = ADDITIONAL_EFFECTS({
             .moveEffect = MOVE_EFFECT_WRAP,
             .argument.wrapped = B_MSG_WRAPPED_WHIRLPOOL,
+            .timing = TIMING_EFFECT_FIRST_BLOCK,
         }),
         .battleAnimScript = gBattleAnimMove_Whirlpool,
     },
@@ -5807,7 +5816,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .category = DAMAGE_CATEGORY_PHYSICAL,
         .additionalEffects = ADDITIONAL_EFFECTS({
             .moveEffect = MOVE_EFFECT_BEAT_UP_MESSAGE,
-            .preAttackEffect = TRUE,
+            .timing = TIMING_EFFECT_BEFORE_ATTACK,
             .self = TRUE,
         }),
         .battleAnimScript = gBattleAnimMove_BeatUp,
@@ -6136,6 +6145,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .makesContact = TRUE,
         .additionalEffects = ADDITIONAL_EFFECTS({
             .moveEffect = MOVE_EFFECT_REMOVE_STATUS,
+            .timing = TIMING_EFFECT_SECOND_BLOCK,
         }),
         .battleAnimScript = gBattleAnimMove_SmellingSalts,
     },
@@ -6514,7 +6524,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .category = DAMAGE_CATEGORY_PHYSICAL,
         .additionalEffects = ADDITIONAL_EFFECTS({
             .moveEffect = MOVE_EFFECT_BREAK_SCREEN,
-            .preAttackEffect = TRUE,
+            .timing = TIMING_EFFECT_BEFORE_ATTACK,
         }),
         .makesContact = TRUE,
         .battleAnimScript = gBattleAnimMove_BrickBreak,
@@ -6563,6 +6573,10 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .category = DAMAGE_CATEGORY_PHYSICAL,
         .makesContact = TRUE,
         .battleAnimScript = gBattleAnimMove_KnockOff,
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = MOVE_EFFECT_KNOCK_OFF,
+            .timing = TIMING_EFFECT_FIRST_BLOCK,
+        }),
     },
 
     [MOVE_ENDEAVOR] =
@@ -7604,6 +7618,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .additionalEffects = ADDITIONAL_EFFECTS({
             .moveEffect = MOVE_EFFECT_WRAP,
             .argument.wrapped = B_MSG_WRAPPED_SAND_TOMB,
+            .timing = TIMING_EFFECT_FIRST_BLOCK,
         }),
         .battleAnimScript = gBattleAnimMove_SandTomb,
     },
@@ -7946,6 +7961,10 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .priority = 0,
         .category = DAMAGE_CATEGORY_PHYSICAL,
         .makesContact = B_UPDATED_MOVE_DATA >= GEN_4,
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = MOVE_EFFECT_STEAL_ITEM,
+            .timing = TIMING_EFFECT_FIRST_BLOCK,
+        }),
         .meFirstBanned = TRUE,
         .metronomeBanned = TRUE,
         .copycatBanned = TRUE,
@@ -8287,6 +8306,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .makesContact = TRUE,
         .additionalEffects = ADDITIONAL_EFFECTS({
             .moveEffect = MOVE_EFFECT_REMOVE_STATUS,
+            .timing = TIMING_EFFECT_SECOND_BLOCK,
         }),
         .battleAnimScript = gBattleAnimMove_WakeUpSlap,
     },
@@ -8432,6 +8452,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .makesContact = TRUE,
         .additionalEffects = ADDITIONAL_EFFECTS({
             .moveEffect = MOVE_EFFECT_BUG_BITE,
+            .timing = TIMING_EFFECT_FIRST_BLOCK,
         }),
         .battleAnimScript = gBattleAnimMove_Pluck,
     },
@@ -8523,6 +8544,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .category = DAMAGE_CATEGORY_PHYSICAL,
         .makesContact = TRUE,
         .battleAnimScript = gBattleAnimMove_UTurn,
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = MOVE_EFFECT_HIT_ESCAPE,
+            .self = TRUE,
+            .timing = TIMING_EFFECT_SWITCH_USER,
+        }),
     },
 
     [MOVE_CLOSE_COMBAT] =
@@ -8623,7 +8649,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .parentalBondBanned = TRUE,
         .additionalEffects = ADDITIONAL_EFFECTS({
             .moveEffect = MOVE_EFFECT_ITEM_MESSAGE,
-            .preAttackEffect = TRUE,
+            .timing = TIMING_EFFECT_BEFORE_ATTACK,
             .self = TRUE,
         },
         {
@@ -10283,6 +10309,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .makesContact = TRUE,
         .additionalEffects = ADDITIONAL_EFFECTS({
             .moveEffect = MOVE_EFFECT_BUG_BITE,
+            .timing = TIMING_EFFECT_FIRST_BLOCK,
         }),
         .battleAnimScript = gBattleAnimMove_BugBite,
     },
@@ -10555,6 +10582,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .additionalEffects = ADDITIONAL_EFFECTS({
             .moveEffect = MOVE_EFFECT_WRAP,
             .argument.wrapped = B_MSG_WRAPPED_MAGMA_STORM,
+            .timing = TIMING_EFFECT_FIRST_BLOCK,
         }),
         .battleAnimScript = gBattleAnimMove_MagmaStorm,
     },
@@ -10922,6 +10950,10 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .damagesAirborne = TRUE,
         .skyBattleBanned = TRUE,
         .battleAnimScript = gBattleAnimMove_SmackDown,
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = MOVE_EFFECT_SMACK_DOWN,
+            .timing = TIMING_EFFECT_FIRST_BLOCK,
+        }),
     },
 
     [MOVE_STORM_THROW] =
@@ -11575,6 +11607,10 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .copycatBanned = TRUE,
         .assistBanned = TRUE,
         .battleAnimScript = gBattleAnimMove_CircleThrow,
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = MOVE_EFFECT_HIT_SWITCH_TARGET,
+            .timing = TIMING_EFFECT_FIRST_BLOCK,
+        }),
     },
 
     [MOVE_INCINERATE] =
@@ -11768,7 +11804,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .additionalEffects = ADDITIONAL_EFFECTS({
             .moveEffect = MOVE_EFFECT_RAINBOW,
             .self = TRUE,
-            .pledgeCombo = TRUE,
+            .timing = TIMING_EFFECT_PLEDGE_COMBO,
         }),
         .battleAnimScript = gBattleAnimMove_WaterPledge,
     },
@@ -11794,7 +11830,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         },
         .additionalEffects = ADDITIONAL_EFFECTS({
             .moveEffect = MOVE_EFFECT_SEA_OF_FIRE,
-            .pledgeCombo = TRUE,
+            .timing = TIMING_EFFECT_PLEDGE_COMBO,
         }),
         .battleAnimScript = gBattleAnimMove_FirePledge,
     },
@@ -11820,7 +11856,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         },
         .additionalEffects = ADDITIONAL_EFFECTS({
             .moveEffect = MOVE_EFFECT_SWAMP,
-            .pledgeCombo = TRUE,
+            .timing = TIMING_EFFECT_PLEDGE_COMBO,
         }),
         .battleAnimScript = gBattleAnimMove_GrassPledge,
     },
@@ -11840,6 +11876,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .priority = 0,
         .category = DAMAGE_CATEGORY_SPECIAL,
         .battleAnimScript = gBattleAnimMove_VoltSwitch,
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = MOVE_EFFECT_HIT_ESCAPE,
+            .self = TRUE,
+            .timing = TIMING_EFFECT_SWITCH_USER,
+        }),
     },
 
     [MOVE_STRUGGLE_BUG] =
@@ -11923,6 +11964,10 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .copycatBanned = TRUE,
         .assistBanned = TRUE,
         .battleAnimScript = gBattleAnimMove_DragonTail,
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = MOVE_EFFECT_HIT_SWITCH_TARGET,
+            .timing = TIMING_EFFECT_FIRST_BLOCK,
+        }),
     },
 
     [MOVE_WORK_UP] =
@@ -12803,6 +12848,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .category = DAMAGE_CATEGORY_PHYSICAL,
         .makesContact = TRUE,
         .battleAnimScript = gBattleAnimMove_FellStinger,
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = MOVE_EFFECT_FELL_STINGER,
+            .self = TRUE,
+            .timing = TIMING_EFFECT_FIRST_BLOCK,
+        }),
     },
 
     [MOVE_PHANTOM_FORCE] =
@@ -13873,6 +13923,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .additionalEffects = ADDITIONAL_EFFECTS({
             .moveEffect = MOVE_EFFECT_WRAP,
             .argument.wrapped = B_MSG_WRAPPED_INFESTATION,
+            .timing = TIMING_EFFECT_FIRST_BLOCK,
         }),
         .battleAnimScript = gBattleAnimMove_Infestation,
     },
@@ -13943,6 +13994,10 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .metronomeBanned = TRUE,
         .skyBattleBanned = TRUE,
         .battleAnimScript = gBattleAnimMove_ThousandArrows,
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = MOVE_EFFECT_SMACK_DOWN,
+            .timing = TIMING_EFFECT_FIRST_BLOCK,
+        }),
     },
 
     [MOVE_THOUSAND_WAVES] =
@@ -13963,6 +14018,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .skyBattleBanned = TRUE,
         .additionalEffects = ADDITIONAL_EFFECTS({
             .moveEffect = MOVE_EFFECT_PREVENT_ESCAPE,
+            .timing = TIMING_EFFECT_FIRST_BLOCK,
         }),
         .battleAnimScript = gBattleAnimMove_ThousandWaves,
     },
@@ -14226,7 +14282,8 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .soundMove = TRUE,
         .additionalEffects = ADDITIONAL_EFFECTS({
             .moveEffect = MOVE_EFFECT_REMOVE_STATUS,
-            .sheerForceOverride = TRUE,
+            .sheerForceOverride = TRUE, // Boosted by Sheer Force but special condition for Shield Dust
+            .timing = TIMING_EFFECT_SECOND_BLOCK,
         }),
         .battleAnimScript = gBattleAnimMove_SparklingAria,
     },
@@ -14628,6 +14685,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .additionalEffects = ADDITIONAL_EFFECTS({
             .moveEffect = MOVE_EFFECT_REMOVE_ARG_TYPE,
             .self = TRUE,
+            .timing = TIMING_EFFECT_THIRD_BLOCK,
         }),
         .battleAnimScript = gBattleAnimMove_BurnUp,
     },
@@ -14960,7 +15018,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .category = DAMAGE_CATEGORY_PHYSICAL,
         .additionalEffects = ADDITIONAL_EFFECTS({
             .moveEffect = MOVE_EFFECT_BREAK_SCREEN,
-            .preAttackEffect = TRUE,
+            .timing = TIMING_EFFECT_BEFORE_ATTACK,
         }),
         .makesContact = TRUE,
         .bitingMove = TRUE,
@@ -15086,7 +15144,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .category = DAMAGE_CATEGORY_PHYSICAL,
         .additionalEffects = ADDITIONAL_EFFECTS({
             .moveEffect = MOVE_EFFECT_STEAL_STATS,
-            .preAttackEffect = TRUE,
+            .timing = TIMING_EFFECT_BEFORE_ATTACK,
         }),
         .ignoresSubstitute = TRUE,
         .makesContact = TRUE,
@@ -15256,6 +15314,8 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .metronomeBanned = TRUE,
         .additionalEffects = ADDITIONAL_EFFECTS({
             .moveEffect = MOVE_EFFECT_ION_DELUGE,
+            .timing = TIMING_EFFECT_FIRST_BLOCK,
+            .self = TRUE,
         }),
         .battleAnimScript = gBattleAnimMove_PlasmaFists,
     },
@@ -15541,6 +15601,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .metronomeBanned = TRUE,
         .additionalEffects = ADDITIONAL_EFFECTS({
             .moveEffect = MOVE_EFFECT_HAZE,
+            .self = TRUE,
         }),
         .battleAnimScript = gBattleAnimMove_FreezyFrost,
     },
@@ -15650,6 +15711,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .bitingMove = TRUE,
         .additionalEffects = ADDITIONAL_EFFECTS({
             .moveEffect = MOVE_EFFECT_JAW_LOCK,
+            .timing = TIMING_EFFECT_FIRST_BLOCK,
         }),
         .battleAnimScript = gBattleAnimMove_JawLock,
     },
@@ -15991,6 +16053,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .additionalEffects = ADDITIONAL_EFFECTS({
             .moveEffect = MOVE_EFFECT_WRAP,
             .argument.wrapped = B_MSG_WRAPPED_SNAP_TRAP,
+            .timing = TIMING_EFFECT_FIRST_BLOCK,
         }),
         .battleAnimScript = gBattleAnimMove_SnapTrap,
     },
@@ -16419,6 +16482,10 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .makesContact = TRUE,
         .skyBattleBanned = TRUE,
         .battleAnimScript = gBattleAnimMove_SteelRoller,
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = MOVE_EFFECT_REMOVE_TERRAIN,
+            .timing = TIMING_EFFECT_THIRD_BLOCK,
+        }),
     },
 
     [MOVE_SCALE_SHOT] =
@@ -16437,6 +16504,18 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .category = DAMAGE_CATEGORY_PHYSICAL,
         .multiHit = TRUE,
         .battleAnimScript = gBattleAnimMove_ScaleShot,
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = MOVE_EFFECT_STAT_MINUS,
+            .defense = 1,
+            .self = TRUE,
+            .timing = TIMING_EFFECT_FIRST_BLOCK,
+        },
+        {
+            .moveEffect = MOVE_EFFECT_STAT_PLUS,
+            .speed = 1,
+            .self = TRUE,
+            .timing = TIMING_EFFECT_FIRST_BLOCK,
+        }),
     },
 
     [MOVE_METEOR_BEAM] =
@@ -16461,7 +16540,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             .moveEffect = MOVE_EFFECT_STAT_PLUS,
             .spAtk = 1,
             .self = TRUE,
-            .onChargeTurnOnly = TRUE,
+            .timing = TIMING_EFFECT_CHARGE_TURN,
         }),
         .battleAnimScript = gBattleAnimMove_MeteorBeam,
     },
@@ -16649,7 +16728,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .category = DAMAGE_CATEGORY_PHYSICAL,
         .additionalEffects = ADDITIONAL_EFFECTS({
             .moveEffect = MOVE_EFFECT_ITEM_MESSAGE,
-            .preAttackEffect = TRUE,
+            .timing = TIMING_EFFECT_BEFORE_ATTACK,
         }),
         .battleAnimScript = gBattleAnimMove_Poltergeist,
     },
@@ -16716,6 +16795,11 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .category = DAMAGE_CATEGORY_PHYSICAL,
         .makesContact = TRUE,
         .battleAnimScript = gBattleAnimMove_FlipTurn,
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = MOVE_EFFECT_HIT_ESCAPE,
+            .self = TRUE,
+            .timing = TIMING_EFFECT_SWITCH_USER,
+        }),
     },
 
     [MOVE_TRIPLE_AXEL] =
@@ -16868,6 +16952,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .additionalEffects = ADDITIONAL_EFFECTS({
             .moveEffect = MOVE_EFFECT_WRAP,
             .argument.wrapped = B_MSG_WRAPPED_THUNDER_CAGE,
+            .timing = TIMING_EFFECT_FIRST_BLOCK,
         }),
         .battleAnimScript = gBattleAnimMove_ThunderCage,
     },
@@ -17017,6 +17102,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .additionalEffects = ADDITIONAL_EFFECTS({
             .moveEffect = MOVE_EFFECT_EERIE_SPELL,
             .chance = 100,
+            .timing = TIMING_EFFECT_SECOND_BLOCK,
         }),
         .battleAnimScript = gBattleAnimMove_EerieSpell,
     },
@@ -17109,7 +17195,9 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .makesContact = TRUE,
         .slicingMove = TRUE,
         .additionalEffects = ADDITIONAL_EFFECTS({
-            .sheerForceOverride = TRUE,
+            .moveEffect = MOVE_EFFECT_STEALTH_ROCK,
+            .chance = 100,
+            .timing = TIMING_EFFECT_FIRST_BLOCK,
         }),
         .battleAnimScript = gBattleAnimMove_StoneAxe,
     },
@@ -17450,7 +17538,9 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .makesContact = TRUE,
         .slicingMove = TRUE,
         .additionalEffects = ADDITIONAL_EFFECTS({
-            .sheerForceOverride = TRUE,
+            .moveEffect = MOVE_EFFECT_SPIKES,
+            .chance = 100,
+            .timing = TIMING_EFFECT_FIRST_BLOCK,
         }),
         .battleAnimScript = gBattleAnimMove_CeaselessEdge,
     },
@@ -17705,6 +17795,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             .moveEffect = MOVE_EFFECT_ORDER_UP,
             .self = TRUE,
             .chance = 100,
+            .timing = TIMING_EFFECT_THIRD_BLOCK,
         }),
         .battleAnimScript = gBattleAnimMove_OrderUp,
     },
@@ -17817,6 +17908,10 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .category = DAMAGE_CATEGORY_PHYSICAL,
         .makesContact = TRUE,
         .skyBattleBanned = B_EXTRAPOLATED_MOVE_FLAGS,
+        .additionalEffects = ADDITIONAL_EFFECTS({
+            .moveEffect = MOVE_EFFECT_REMOVE_TERRAIN,
+            .timing = TIMING_EFFECT_THIRD_BLOCK,
+        }),
         .battleAnimScript = gBattleAnimMove_IceSpinner,
     },
 
@@ -18085,7 +18180,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .category = DAMAGE_CATEGORY_PHYSICAL,
         .additionalEffects = ADDITIONAL_EFFECTS({
             .moveEffect = MOVE_EFFECT_BREAK_SCREEN,
-            .preAttackEffect = TRUE,
+            .timing = TIMING_EFFECT_BEFORE_ATTACK,
         }),
         .makesContact = TRUE,
         .metronomeBanned = TRUE,
@@ -18484,6 +18579,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .additionalEffects = ADDITIONAL_EFFECTS({
             .moveEffect = MOVE_EFFECT_REMOVE_ARG_TYPE,
             .self = TRUE,
+            .timing = TIMING_EFFECT_THIRD_BLOCK,
         }),
         .battleAnimScript = gBattleAnimMove_DoubleShock,
     },
@@ -18842,7 +18938,7 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
             .moveEffect = MOVE_EFFECT_STAT_PLUS,
             .spAtk = 1,
             .self = TRUE,
-            .onChargeTurnOnly = TRUE,
+            .timing = TIMING_EFFECT_CHARGE_TURN,
             .sheerForceOverride = TRUE,
         }),
         .battleAnimScript = gBattleAnimMove_ElectroShot,

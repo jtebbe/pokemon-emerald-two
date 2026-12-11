@@ -220,18 +220,6 @@ static bool32 HandleEndTurnSendOutReplacements(struct BattleCalcValues *cv, enum
 
 
 
-static bool32 IsFutureSightAttackerInParty(enum BattlerId battlerAtk, enum BattlerId battlerDef)
-{
-    struct Pokemon *party = GetBattlerParty(battlerAtk);
-    if (IsDoubleBattle())
-    {
-        return &party[gBattleStruct->futureSight[battlerDef].partyIndex] != &party[gBattlerPartyIndexes[battlerAtk]]
-            && &party[gBattleStruct->futureSight[battlerDef].partyIndex] != &party[gBattlerPartyIndexes[GetPartnerBattler(battlerAtk)]];
-    }
-
-    return &party[gBattleStruct->futureSight[battlerDef].partyIndex] != &party[gBattlerPartyIndexes[battlerAtk]];
-}
-
 // Note: Technically Future Sight, Doom Desire and Wish need a queue but
 // I think we should accept this slight inconsistency so custom moves don't have to touch this code
 static bool32 HandleEndTurnFutureSight(struct BattleCalcValues *cv, enum BattlerId battler)
@@ -240,18 +228,35 @@ static bool32 HandleEndTurnFutureSight(struct BattleCalcValues *cv, enum Battler
 
     gBattleStruct->eventState.endTurnBattler++;
 
-    if (gBattleStruct->futureSight[battler].counter > 0 && --gBattleStruct->futureSight[battler].counter == 0)
+    struct FutureSight *futureSightTarget = &gBattleStruct->futureSight[battler];
+
+    if (futureSightTarget->counter > 0 && --futureSightTarget->counter == 0)
     {
-        if (gBattleStruct->futureSight[battler].move == MOVE_FUTURE_SIGHT)
+        if (futureSightTarget->move == MOVE_FUTURE_SIGHT)
             gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_FUTURE_SIGHT;
         else
             gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_DOOM_DESIRE;
 
-        PREPARE_MOVE_BUFFER(gBattleTextBuff1, gBattleStruct->futureSight[battler].move);
+        PREPARE_MOVE_BUFFER(gBattleTextBuff1, futureSightTarget->move);
 
+        bool32 isOnField = FALSE;
+        enum BattlerId originalAttacker = futureSightTarget->battlerIndex;
+        gBattlerAttacker = originalAttacker; // initialize with original attacker
         gBattlerTarget = battler;
-        gBattlerAttacker = gBattleStruct->futureSight[battler].battlerIndex;
-        gCurrentMove = gBattleStruct->futureSight[battler].move;
+        gCurrentMove = futureSightTarget->move;
+        u32 monPartySlot = futureSightTarget->partyIndex;
+
+        for (enum BattlerId fieldAttacker = 0; fieldAttacker < gBattlersCount; fieldAttacker++)
+        {
+            if (!BattlersShareParty(originalAttacker, fieldAttacker)) continue;
+
+            if (gBattlerPartyIndexes[fieldAttacker] == monPartySlot)
+            {
+                isOnField = TRUE;
+                gBattlerAttacker = fieldAttacker;
+                break;
+            }
+        }
 
         if (!IsBattlerPresent(gBattlerTarget))
         {
@@ -265,10 +270,10 @@ static bool32 HandleEndTurnFutureSight(struct BattleCalcValues *cv, enum Battler
         gSpecialStatuses[gBattlerAttacker].psysyncActive = gBattleStruct->futureSight[battler].psysync;
         SetTargetMoveFailureFlags(gBattlerAttacker, GetMoveTarget(gCurrentMove));
 
-        if (IsFutureSightAttackerInParty(gBattlerAttacker, gBattlerTarget))
-            gSpecialStatuses[gBattlerAttacker].attackerInParty = TRUE;
+        if (isOnField)
+            SetTypeBeforeUsingMove(gCurrentMove, gBattlerAttacker, GetBattlerAbility(gBattlerAttacker), GetBattlerHoldEffect(gBattlerAttacker));
         else
-            SetTypeBeforeUsingMove(gCurrentMove, gBattlerAttacker, cv->abilities[gBattlerAttacker], cv->holdEffects[gBattlerAttacker]);
+            gSpecialStatuses[gBattlerAttacker].attackerInParty = TRUE;
 
         SetDynamicMoveCategory(gBattlerAttacker, gBattlerTarget, gCurrentMove);
 

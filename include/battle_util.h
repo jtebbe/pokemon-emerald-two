@@ -76,6 +76,7 @@ void ApplyCleaningStation(enum BattlerId battler);
 bool32 IsImmediateAbilityCounter(enum BattlerId battler);
 void FinishImmediateAbilityCounter(void);
 void StartAbilityCalledMove(enum BattlerId battler, enum Ability ability, enum Move move, enum MoveSlot slot);
+u32 GetAccumulatedDamage(void);
 bool32 TryEndTurnOctocannon(void);
 bool32 TryEndTurnGallantGuardian(void);
 void StartEndTurnGallantGuardian(enum BattlerId battler, enum Move move, enum MoveSlot slot, enum BattlerId target);
@@ -522,7 +523,7 @@ enum BattleTerrain GetBattleTerrainFromOverworldWeather(u32 owWeather);
 bool32 IsCommanderActive(enum BattlerId battler);
 bool32 IsWholeSideAlive(enum BattlerId sideBattler);
 bool32 IsBattlerJawLocked(enum BattlerId battler);
-u32 GetAccumulatedDamage(void);
+bool32 HasAnyBattlerQueuedSwitch(void);
 
 // Damage calc modifiers
 uq4_12_t GetBurnOrFrostBiteModifier(struct DamageContext *ctx);
