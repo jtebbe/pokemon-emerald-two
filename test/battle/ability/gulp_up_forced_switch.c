@@ -43,7 +43,7 @@ DOUBLE_BATTLE_TEST("Gulp Up follows a Red Card switch without consuming its Apex
     } THEN {
         EXPECT_EQ(gBattlerPartyIndexes[B_BATTLER_0], 2);
         EXPECT_EQ(gBattlerPartyIndexes[B_BATTLER_2], 3);
-        EXPECT_EQ(GetMonData(&gPlayerParty[0], MON_DATA_HELD_ITEM), ITEM_APEX_METEORITE);
+        EXPECT_EQ(GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_HELD_ITEM), ITEM_APEX_METEORITE);
         EXPECT_EQ(opponentLeft->item, ITEM_NONE);
     }
 }
@@ -79,7 +79,7 @@ DOUBLE_BATTLE_TEST("Gulp Up switches its holder alone and releases its ally when
         EXPECT_EQ(gBattlerPartyIndexes[B_BATTLER_0], 2);
         EXPECT_EQ(gBattlerPartyIndexes[B_BATTLER_2], 1);
         EXPECT_EQ((u32)playerRight->volatiles.semiInvulnerable, STATE_NONE);
-        EXPECT_EQ(GetMonData(&gPlayerParty[0], MON_DATA_HP), 100);
+        EXPECT_EQ(GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_HP), 100);
     }
 }
 
@@ -130,7 +130,7 @@ DOUBLE_BATTLE_TEST("Gulp Up's forced companion switch runs Natural Cure")
         TURN { SKIP_TURN(playerRight); MOVE(opponentLeft, MOVE_ROAR, target: playerLeft, WITH_RNG(RNG_FORCE_RANDOM_SWITCH, 0)); }
     } THEN {
         EXPECT_EQ(gBattlerPartyIndexes[B_BATTLER_2], 3);
-        EXPECT_EQ(GetMonData(&gPlayerParty[1], MON_DATA_STATUS), STATUS1_NONE);
+        EXPECT_EQ(GetMonData(&gParties[B_TRAINER_PLAYER][1], MON_DATA_STATUS), STATUS1_NONE);
     }
 }
 
