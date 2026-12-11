@@ -7,6 +7,7 @@
 #include "battle_setup.h"
 #include "battle_util.h"
 #include "item.h"
+#include "main.h"
 #include "palette.h"
 #include "pokemon.h"
 #include "sprite.h"
@@ -404,9 +405,9 @@ bool32 HasPlayerUnlockedGimmick(enum Gimmick gimmick)
     default:
         return FALSE;
     case GIMMICK_MEGA:
-        return CheckBagHasItem(ITEM_MEGA_RING, 1);
+        return (gMain.inBattle && HasAnyBattleFlags(BATTLE_TYPE_DOUBLE_TESTING)) || CheckBagHasItem(ITEM_MEGA_RING, 1);
     case GIMMICK_TERA:
-        return CheckBagHasItem(ITEM_TERA_ORB, 1);
+        return (gMain.inBattle && HasAnyBattleFlags(BATTLE_TYPE_DOUBLE_TESTING)) || CheckBagHasItem(ITEM_TERA_ORB, 1);
     }
 }
 

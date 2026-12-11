@@ -38,28 +38,36 @@ TEST("Empty world has exactly the four requested map groups")
     EXPECT(gMapGroups[MAP_GROUP_SPECIAL] == NULL);
 }
 
-TEST("Outdoor is a 30 by 30 Lumber Village and Mirage Tower map")
+TEST("Outdoor is the authored 26 by 23 Lumber Village and Mirage Tower map")
 {
     const struct MapHeader *map = Overworld_GetMapHeaderByGroupAndId(MAP_GROUP(MAP_OUTDOOR), MAP_NUM(MAP_OUTDOOR));
     EXPECT_EQ(map->mapLayoutId, LAYOUT_OUTDOOR);
-    EXPECT_EQ(map->mapLayout->width, 30);
-    EXPECT_EQ(map->mapLayout->height, 30);
+    EXPECT_EQ(map->mapLayout->width, 26);
+    EXPECT_EQ(map->mapLayout->height, 23);
     EXPECT(map->mapLayout->primaryTileset == &gTileset_LumberVillage);
     EXPECT(map->mapLayout->secondaryTileset == &gTileset_MirageTower);
     EXPECT(map->allowRunning);
     EXPECT(!map->allowEscaping);
 }
 
-TEST("Empty world Outdoor has no scripts connections or events")
+TEST("Outdoor contains the fifteen scripted demo trainers and no connections or other events")
 {
     const struct MapHeader *map = Overworld_GetMapHeaderByGroupAndId(MAP_GROUP(MAP_OUTDOOR), MAP_NUM(MAP_OUTDOOR));
-    EXPECT(map->mapScripts == NULL);
+    EXPECT(map->mapScripts != NULL);
+    EXPECT_EQ(map->mapScripts[0], 0);
     EXPECT(map->connections == NULL);
-    EXPECT_EQ(map->events->objectEventCount, 0);
+    EXPECT_EQ(map->events->objectEventCount, 15);
     EXPECT_EQ(map->events->warpCount, 0);
     EXPECT_EQ(map->events->coordEventCount, 0);
     EXPECT_EQ(map->events->bgEventCount, 0);
-    EXPECT(map->events->objectEvents == NULL);
+    EXPECT(map->events->objectEvents != NULL);
+    for (u32 i = 0; i < map->events->objectEventCount; i++)
+    {
+        const struct ObjectEventTemplate *object = &map->events->objectEvents[i];
+        EXPECT(object->script != NULL);
+        EXPECT_LT(object->x, map->mapLayout->width);
+        EXPECT_LT(object->y, map->mapLayout->height);
+    }
     EXPECT(map->events->warps == NULL);
     EXPECT(map->events->coordEvents == NULL);
     EXPECT(map->events->bgEvents == NULL);
@@ -87,26 +95,28 @@ TEST("Outdoor loads its authored terrain and its border is blocked")
     EXPECT_NE(MapGridGetCollisionAt(MAP_OFFSET + layout->width, MAP_OFFSET), 0);
     EXPECT_NE(MapGridGetCollisionAt(MAP_OFFSET, MAP_OFFSET - 1), 0);
     EXPECT_NE(MapGridGetCollisionAt(MAP_OFFSET, MAP_OFFSET + layout->height), 0);
-    EXPECT_EQ(MapGridGetCollisionAt(MAP_OFFSET + 25, MAP_OFFSET + 6), 0);
+    const struct HealLocation *heal = GetHealLocation(HEAL_LOCATION_OUTDOOR);
+    EXPECT_EQ(MapGridGetCollisionAt(MAP_OFFSET + heal->x, MAP_OFFSET + heal->y), 0);
     EXPECT_EQ(MapGridGetCollisionAt(MAP_OFFSET + 10, MAP_OFFSET + 10), 0);
 }
 
-TEST("New game starts at Outdoor 25 6 while whiteout retains Outdoor 10 10")
+TEST("New game and whiteout use the Outdoor heal location without a healer NPC")
 {
     struct WarpData respawn;
     SetBagItemsPointers();
     NewGameInitData();
     EXPECT_EQ(gSaveData.location.mapGroup, MAP_GROUP(MAP_OUTDOOR));
     EXPECT_EQ(gSaveData.location.mapNum, MAP_NUM(MAP_OUTDOOR));
-    EXPECT_EQ(gSaveData.pos.x, 25);
-    EXPECT_EQ(gSaveData.pos.y, 6);
+    const struct HealLocation *heal = GetHealLocation(HEAL_LOCATION_OUTDOOR);
+    EXPECT_EQ(gSaveData.pos.x, heal->x);
+    EXPECT_EQ(gSaveData.pos.y, heal->y);
     EXPECT_EQ(gSaveData.mapLayoutId, LAYOUT_OUTDOOR);
     EXPECT_EQ(GetHealLocationIndexByWarpData(&gSaveData.lastHealLocation), HEAL_LOCATION_OUTDOOR);
     EXPECT_EQ(GetHealNpcLocalId(HEAL_LOCATION_OUTDOOR), LOCALID_NONE);
     SetWhiteoutRespawnWarpAndHealerNPC(&respawn);
     EXPECT_EQ(respawn.mapGroup, MAP_GROUP(MAP_OUTDOOR));
     EXPECT_EQ(respawn.mapNum, MAP_NUM(MAP_OUTDOOR));
-    EXPECT_EQ(respawn.x, 10);
-    EXPECT_EQ(respawn.y, 10);
+    EXPECT_EQ(respawn.x, heal->x);
+    EXPECT_EQ(respawn.y, heal->y);
     EXPECT(FlagGet(FLAG_RECEIVED_RUNNING_SHOES));
 }

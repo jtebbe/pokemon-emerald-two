@@ -214,7 +214,6 @@ WILD_BATTLE_TEST("I Choose You's Lure Ball quadruples catch odds while its holde
     PARAMETRIZE { active = TRUE; }
     u32 odds;
     GIVEN {
-        WITH_CONFIG(B_MISSING_BADGE_CATCH_MALUS, GEN_7);
         WITH_CONFIG(B_LOW_LEVEL_CATCH_BONUS, GEN_7);
         if (active)
             PLAYER(SPECIES_VOLTORB) { Ball(BALL_LURE); Item(ITEM_APEX_METEORITE); }

@@ -948,4 +948,7 @@ extern const u8 gBattleAnimSpecial_CriticalCaptureBallThrow[];
 extern const u8 gBattleAnimGeneral_ProtectedItself[];
 extern const u8 gBattleAnimGeneral_MeteoricWrathImpact[];
 
+extern const u8 gBattleAnimGeneral_FanTheFlames[];
+extern const u8 gBattleAnimGeneral_Pondshaker[];
+
 #endif // GUARD_BATTLE_ANIM_SCRIPTS_H

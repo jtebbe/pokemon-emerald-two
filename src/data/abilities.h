@@ -4606,4 +4606,1028 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
         .cantBeSuppressed = TRUE,
         .cantBeOverwritten = TRUE,
     },
+    [ABILITY_AFTERIMAGE_SLASH] =
+    {
+        .name = _("Afterimage Slash"),
+        .description = COMPOUND_STRING("Slicing attacks strike twice."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+    [ABILITY_CLAWS_ABLAZE] =
+    {
+        .name = _("Claws Ablaze"),
+        .description = COMPOUND_STRING("Fiery touch. Crits burned foes."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+    [ABILITY_BOULDER_BREAKER] =
+    {
+        .name = _("Boulder Breaker"),
+        .description = COMPOUND_STRING("Rocks awaken immense strength."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+    [ABILITY_FEROCIOUS_FANGS] =
+    {
+        .name = _("Ferocious Fangs"),
+        .description = COMPOUND_STRING("Intimidates. Fiercer bite effects."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+    [ABILITY_SLIPSTREAM] =
+    {
+        .name = _("Slipstream"),
+        .description = COMPOUND_STRING("Priority brings a brief Tailwind."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+    [ABILITY_RAGEBAITER] =
+    {
+        .name = _("Ragebaiter"),
+        .description = COMPOUND_STRING("Everyone is always taunted."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+    [ABILITY_SILK_SPRAYER] =
+    {
+        .name = _("Silk Sprayer"),
+        .description = COMPOUND_STRING("Taking hits sprays weakening silk."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+    [ABILITY_SILK_SHIELD] =
+    {
+        .name = _("Silk Shield"),
+        .description = COMPOUND_STRING("Armored, thick, and fluffy."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+    [ABILITY_NECTAR_HOARDER] =
+    {
+        .name = _("Nectar Hoarder"),
+        .description = COMPOUND_STRING("Nectar heals and boosts a stat."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+    [ABILITY_TOXIC_DUST] =
+    {
+        .name = _("Toxic Dust"),
+        .description = COMPOUND_STRING("Poisons others. Poison shields it."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+    [ABILITY_AQUA_ARTISTE] =
+    {
+        .name = _("Aqua Artiste"),
+        .description = COMPOUND_STRING("Dances in rain every turn."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_CANOPYS_SHADOW] =
+    {
+        .name = _("Canopy's Shadow"),
+        .description = COMPOUND_STRING("Grass and Dark allies empower."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_DIVE_BOMBER] =
+    {
+        .name = _("Dive Bomber"),
+        .description = COMPOUND_STRING("Faster physical hits grow stronger."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_GULP_UP] =
+    {
+        .name = _("Gulp Up"),
+        .description = COMPOUND_STRING("Gulps an ally, then retreats."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_PROTECTIVE_POWER] =
+    {
+        .name = _("Protective Power"),
+        .description = COMPOUND_STRING("Outnumbered: Sp. Atk doubles."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_GALLANT_GUARDIAN] =
+    {
+        .name = _("Gallant Guardian"),
+        .description = COMPOUND_STRING("Sharp blades strike back."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_SWIFT_SKITTER] =
+    {
+        .name = _("Swift Skitter"),
+        .description = COMPOUND_STRING("Evades attacks from taller foes."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_BLOOM_BOXER] =
+    {
+        .name = _("Bloom Boxer"),
+        .description = COMPOUND_STRING("Spore touch. Quicker vs. status."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_SIESTA_STRENGTH] =
+    {
+        .name = _("Siesta Strength"),
+        .description = COMPOUND_STRING("Rests each turn while awake."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_HYPERENERGETIC] =
+    {
+        .name = _("Hyperenergetic"),
+        .description = COMPOUND_STRING("Gutsy, sleepless, and energetic."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+
+    [ABILITY_CONSTANT_MOLT] =
+    {
+        .name = _("Constant Molt"),
+        .description = COMPOUND_STRING("Each hit costs a quarter HP."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_SACRED_GUARD] =
+    {
+        .name = _("Sacred Guard"),
+        .description = COMPOUND_STRING("Magic Guard and Wonder Guard."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_HYPERSONIC_WINGS] =
+    {
+        .name = _("Hypersonic Wings"),
+        .description = COMPOUND_STRING("Immune to contact moves."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_REVERBERATION] =
+    {
+        .name = _("Reverberation"),
+        .description = COMPOUND_STRING("Sound echoes. Repeats strengthen."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_SUMO_STRIKES] =
+    {
+        .name = _("Sumo Strikes"),
+        .description = COMPOUND_STRING("Stronger, sturdier, but slower."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_SNOT_ROCKS] =
+    {
+        .name = _("Snot Rocks"),
+        .description = COMPOUND_STRING("Attacks spray damaging hazards."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+
+    [ABILITY_LAP_OF_LUXURY] =
+    {
+        .name = _("Lap of Luxury"),
+        .description = COMPOUND_STRING("Soft fur, grace, strong Normal."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_GEM_GREMLIN] =
+    {
+        .name = _("Gem Gremlin"),
+        .description = COMPOUND_STRING("Pranks and consumes rocks."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_TRAPJAW] =
+    {
+        .name = _("Trapjaw"),
+        .description = COMPOUND_STRING("Contact is weak and traps foes."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_ARMORED_TITAN] =
+    {
+        .name = _("Armored Titan"),
+        .description = COMPOUND_STRING("Armored body, Attack-powered spells."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_ASCENSION] =
+    {
+        .name = _("Ascension"),
+        .description = COMPOUND_STRING("Meditate swiftly boosts all stats."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_AMPED_UP] =
+    {
+        .name = _("Amped Up"),
+        .description = COMPOUND_STRING("Terrain speeds. Rain powers up."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_TRUE_ANODE] =
+    {
+        .name = _("True Anode"),
+        .description = COMPOUND_STRING("Sp. Atk doubles. Minus speeds."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_TRUE_CATHODE] =
+    {
+        .name = _("True Cathode"),
+        .description = COMPOUND_STRING("Sp. Atk doubles. Plus speeds."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+    [ABILITY_SHINING_SIGNAL] =
+    {
+        .name = _("Shining Signal"),
+        .description = COMPOUND_STRING("Boosts allied Sp. Atk and a stat."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_STIM_SCENT] =
+    {
+        .name = _("Stim Scent"),
+        .description = COMPOUND_STRING("Boosts allied Speed and a stat."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_THORNS_EMBRACE] =
+    {
+        .name = _("Thorn's Embrace"),
+        .description = COMPOUND_STRING("Attracts foes. Grass traps, poisons."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_TOXIC_GLUTTON] =
+    {
+        .name = _("Toxic Glutton"),
+        .description = COMPOUND_STRING("Swift Stockpile. Toxic Spit Up."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_RAPID_N_RASH] =
+    {
+        .name = _("Rapid n' Rash"),
+        .description = COMPOUND_STRING("Boosts recoil moves and priority."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_LORD_OF_THE_SEA] =
+    {
+        .name = _("Lord of the Sea"),
+        .description = COMPOUND_STRING("Whirlpools trap and empower."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_BLAZING_CALDERA] =
+    {
+        .name = _("Blazing Caldera"),
+        .description = COMPOUND_STRING("Eats Ground. Sets a sea of fire."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_FAN_THE_FLAMES] =
+    {
+        .name = _("Fan the Flames"),
+        .description = COMPOUND_STRING("Smoke blinds. Fire boosts stats."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_PEARL_POWER] =
+    {
+        .name = _("Pearl Power"),
+        .description = COMPOUND_STRING("Doubles two changing core stats."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_DIZZYING_DANCE] =
+    {
+        .name = _("Dizzying Dance"),
+        .description = COMPOUND_STRING("Confusion doubles all its stats."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_SAND_TRAP] =
+    {
+        .name = _("Sand Trap"),
+        .description = COMPOUND_STRING("Strong bites. Traps in sand."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_SONIC_SANDRIDER] =
+    {
+        .name = _("Sonic Sandrider"),
+        .description = COMPOUND_STRING("Ground hits air and sets sand."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_SANDSTALKER] =
+    {
+        .name = _("Sandstalker"),
+        .description = COMPOUND_STRING("Sand heals and lets it act first."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_LIVING_CLOUD] =
+    {
+        .name = _("Living Cloud"),
+        .description = COMPOUND_STRING("Rainbows and Flying Tailwinds."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_RIP_AND_TEAR] =
+    {
+        .name = _("Rip and Tear"),
+        .description = COMPOUND_STRING("Slices pierce, boost Speed."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_NEUROTOXIC] =
+    {
+        .name = _("Neurotoxic"),
+        .description = COMPOUND_STRING("Poison weakens and hurts foes."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+
+    [ABILITY_LUNAR_MAGIC] =
+    {
+        .name = _("Lunar Magic"),
+        .description = COMPOUND_STRING("Gravity. Water up, Fire down."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_SOLAR_PULL] =
+    {
+        .name = _("Solar Pull"),
+        .description = COMPOUND_STRING("Gravity. Fire up, Water down."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_PONDSHAKER] =
+    {
+        .name = _("Pondshaker"),
+        .description = COMPOUND_STRING("Sports shield and heal the user."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_CLAW_BASHER] =
+    {
+        .name = _("Claw Basher"),
+        .description = COMPOUND_STRING("Double Attack. Trades it for Speed."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_ANCIENT_EFFIGY] =
+    {
+        .name = _("Ancient Effigy"),
+        .description = COMPOUND_STRING("Dark/Ghost absorbed to hurt foes."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_IMMOBILE_FEEDER] =
+    {
+        .name = _("Immobile Feeder"),
+        .description = COMPOUND_STRING("Stays put. Stronger draining hits."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_PRIMAL_PREDATOR] =
+    {
+        .name = _("Primal Predator"),
+        .description = COMPOUND_STRING("Sharp, armored, and swift in rain."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_DREAMS_OF_BEAUTY] =
+    {
+        .name = _("Dreams of Beauty"),
+        .description = COMPOUND_STRING("Sleep boosts stats and evasion."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_OTHERWORDLY] =
+    {
+        .name = _("Otherwordly"),
+        .description = COMPOUND_STRING("Charm empowers. Competitive."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_HIGHLY_ADAPTIVE] =
+    {
+        .name = _("Highly Adaptive"),
+        .description = COMPOUND_STRING("Adapts its type to every move."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_MASTER_PUPPETRY] =
+    {
+        .name = _("Master Puppetry"),
+        .description = COMPOUND_STRING("Manipulates foes on entry."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_SOUL_STRIKES] =
+    {
+        .name = _("Soul Strikes"),
+        .description = COMPOUND_STRING("Weaker critical hits pierce guards."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_TALLY_ME_BANANA] =
+    {
+        .name = _("Tally Me Banana"),
+        .description = COMPOUND_STRING("Grows bananas to heal the bench."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_BELLS_OF_DEATH] =
+    {
+        .name = _("Bells of Death"),
+        .description = COMPOUND_STRING("Sings Perish Song on entry."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_CALAMITY_HERALD] =
+    {
+        .name = _("Calamity Herald"),
+        .description = COMPOUND_STRING("Calls a deadly meteor on entry."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_SHIVERING_MESS] =
+    {
+        .name = _("Shivering Mess"),
+        .description = COMPOUND_STRING("Frostbites the field on entry."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_FRIGID_FACE] =
+    {
+        .name = _("Frigid Face"),
+        .description = COMPOUND_STRING("Icy touch. Icy KOs restore HP."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_RUBBER_BLUBBER] =
+    {
+        .name = _("Rubber Blubber"),
+        .description = COMPOUND_STRING("Thick Fat. Reflects physical hits."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_PEARL_TRAP] =
+    {
+        .name = _("Pearl Trap"),
+        .description = COMPOUND_STRING("Draws attacks. Hurts contact foes."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_ABYSSAL_JAWS] =
+    {
+        .name = _("Abyssal Jaws"),
+        .description = COMPOUND_STRING("Strong Jaw. Dives before attacks."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_BEAUTY_BELOW] =
+    {
+        .name = _("Beauty Below"),
+        .description = COMPOUND_STRING("Charms foes to sharply boost stats."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_TRUE_ANCIENT] =
+    {
+        .name = _("True Ancient"),
+        .description = COMPOUND_STRING("Old type split. Fairy immunity."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_MATCHMAKER] =
+    {
+        .name = _("Matchmaker"),
+        .description = COMPOUND_STRING("Charms a foe. Drains its core stats."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_DREAMS_OF_FLIGHT] =
+    {
+        .name = _("Dreams of Flight"),
+        .description = COMPOUND_STRING("Aerilate. Ground attacks hurt less."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_SKY_SOVEREIGN] =
+    {
+        .name = _("Sky Sovereign"),
+        .description = COMPOUND_STRING("Rules the skies and grounded foes."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_ANCIENT_RUBBLE] =
+    {
+        .name = _("Ancient Rubble"),
+        .description = COMPOUND_STRING("Sets pointed stones and spikes."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_PERMAFROST] =
+    {
+        .name = _("Permafrost"),
+        .description = COMPOUND_STRING("Sharply slows all non-Ice types."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_RIGID_FRAME] =
+    {
+        .name = _("Rigid Frame"),
+        .description = COMPOUND_STRING("Only weak spots hurt. They hurt more."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_JETSTREAM_RIDER] =
+    {
+        .name = _("Jetstream Rider"),
+        .description = COMPOUND_STRING("Starts and extends Tailwind."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_TORRENTIAL_TIDE] =
+    {
+        .name = _("Torrential Tide"),
+        .description = COMPOUND_STRING("Calls lasting, overwhelming rain."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_DESSICATION] =
+    {
+        .name = _("Dessication"),
+        .description = COMPOUND_STRING("Calls lasting, overwhelming sun."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_SKY_ADJUDICATOR] =
+    {
+        .name = _("Sky Adjudicator"),
+        .description = COMPOUND_STRING("Clears skies. Judges field abilities."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_WISH_GRANTED] =
+    {
+        .name = _("Wish Granted"),
+        .description = COMPOUND_STRING("Swift and stronger wishes/desires."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_COSMIC_ENIGMA] =
+    {
+        .name = _("Cosmic Enigma"),
+        .description = COMPOUND_STRING("Changes forms to reveal the cosmos."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_VOID_HORROR] =
+    {
+        .name = _("Void Horror"),
+        .description = COMPOUND_STRING("Drains foes' Sp. Def to restore HP."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
+    [ABILITY_WINTERS_CARESS] =
+    {
+        .name = _("Winter's Caress"),
+        .description = COMPOUND_STRING("Sets snow on entry. In snow,\nuses Blizzard instead."),
+        .aiRating = 10,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+        .cantBeSuppressed = TRUE,
+        .cantBeOverwritten = TRUE,
+    },
+
 };

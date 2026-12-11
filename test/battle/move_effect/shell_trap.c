@@ -9,6 +9,44 @@ ASSUMPTIONS
     ASSUME(GetMoveCategory(MOVE_LEER) == DAMAGE_CATEGORY_STATUS);
 }
 
+DOUBLE_BATTLE_TEST("Shell Trap recognizes a special move made physical by True Ancient")
+{
+    GIVEN {
+        ASSUME(GetMoveCategory(MOVE_POWER_GEM) == DAMAGE_CATEGORY_SPECIAL);
+        PLAYER(SPECIES_RELICANTH) { Item(ITEM_APEX_METEORITE); Speed(1); HP(4000); MaxHP(4000); }
+        PLAYER(SPECIES_WOBBUFFET) { Speed(2); }
+        OPPONENT(SPECIES_WOBBUFFET) { Speed(4); }
+        OPPONENT(SPECIES_WOBBUFFET) { Speed(3); }
+    } WHEN {
+        TURN { MOVE(playerLeft, MOVE_SHELL_TRAP); MOVE(opponentLeft, MOVE_POWER_GEM, target: playerLeft); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_POWER_GEM, opponentLeft);
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_SHELL_TRAP, playerLeft);
+    }
+}
+
+DOUBLE_BATTLE_TEST("Shell Trap uses each recipient's resolved category for a spread move")
+{
+    GIVEN {
+        ASSUME(GetMoveCategory(MOVE_RAZOR_LEAF) == DAMAGE_CATEGORY_PHYSICAL);
+        PLAYER(SPECIES_RELICANTH) { Item(ITEM_APEX_METEORITE); Speed(1); HP(4000); MaxHP(4000); }
+        PLAYER(SPECIES_WOBBUFFET) { Speed(2); HP(4000); MaxHP(4000); }
+        OPPONENT(SPECIES_WOBBUFFET) { Speed(4); }
+        OPPONENT(SPECIES_WOBBUFFET) { Speed(3); }
+    } WHEN {
+        TURN {
+            MOVE(playerLeft, MOVE_SHELL_TRAP);
+            MOVE(playerRight, MOVE_SHELL_TRAP);
+            MOVE(opponentLeft, MOVE_RAZOR_LEAF);
+        }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_RAZOR_LEAF, opponentLeft);
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_SHELL_TRAP, playerRight);
+        MESSAGE("Relicanth's shell trap didn't work!");
+        NOT ANIMATION(ANIM_TYPE_MOVE, MOVE_SHELL_TRAP, playerLeft);
+    }
+}
+
 SINGLE_BATTLE_TEST("Shell Trap activates only if hit by a physical move")
 {
     enum Move move;

@@ -5,6 +5,52 @@
 #include "malloc.h"
 #include "trainer_util.h"
 #include "test/test.h"
+#include "constants/battle_ai.h"
+#include "constants/opponents.h"
+
+// Battle tests replace gTrainers with fixtures; retain the authored demo teams separately.
+const struct Trainer gDemoTrainers[DIFFICULTY_COUNT][TRAINERS_COUNT] = {
+    #include "../src/data/trainers.h"
+};
+
+TEST("All authored demo trainers use Smart Trainer AI without harmful partner targeting")
+{
+    for (u32 trainer = 1; trainer < TRAINERS_COUNT; trainer++)
+    {
+        if (gDemoTrainers[DIFFICULTY_NORMAL][trainer].party == NULL)
+            continue;
+        u64 flags = gDemoTrainers[DIFFICULTY_NORMAL][trainer].aiFlags;
+        EXPECT((flags & AI_FLAG_SMART_TRAINER) == AI_FLAG_SMART_TRAINER);
+        EXPECT(!(flags & AI_FLAG_ATTACKS_PARTNER));
+    }
+}
+
+TEST("Trainer sets without an explicit Tera type keep the no-Tera marker even with smart Tera AI")
+{
+    bool32 smartTera = FALSE;
+    enum Type teraType = TYPE_NONE;
+    PARAMETRIZE { smartTera = FALSE; teraType = TYPE_NONE; }
+    PARAMETRIZE { smartTera = TRUE; teraType = TYPE_NONE; }
+    PARAMETRIZE { smartTera = FALSE; teraType = TYPE_WATER; }
+    PARAMETRIZE { smartTera = TRUE; teraType = TYPE_WATER; }
+
+    const struct Trainer trainer = {
+        .trainerName = _("Test"),
+        .aiFlags = smartTera ? AI_FLAG_SMART_TERA : 0,
+    };
+    const struct TrainerMon set = {
+        .species = SPECIES_WOBBUFFET,
+        .lvl = 5,
+        .gender = TRAINER_MON_RANDOM_GENDER,
+        .ball = BALL_POKE,
+        .teraType = teraType,
+    };
+    struct TrainerGenerator generator = {0};
+    struct Pokemon mon;
+    MakeTrainerGenerator(&generator, &trainer);
+    GenerateMonFromTrainerMon(&mon, &set, &generator);
+    EXPECT_EQ(GetMonData(&mon, MON_DATA_TERA_TYPE), teraType == TYPE_NONE ? TYPE_MYSTERY : teraType);
+}
 
 static void SetUpScalingParty(void)
 {

@@ -78,6 +78,7 @@ static void SetDefaultOptions(void)
     gSaveData.optionsBattleSceneOff = FALSE;
     gSaveData.optionsLevelCaps = FALSE;
     gSaveData.optionsTrainerScaling = FALSE;
+    gSaveData.optionsBattleSpeed = TRUE;
 }
 
 static void ClearPokedexFlags(void)
@@ -137,7 +138,7 @@ void NewGameInitData(void)
     NewGameInitPCItems();
     UpdateDailySeed();
     SetLastHealLocationWarp(HEAL_LOCATION_OUTDOOR);
-    SetWarpDestination(MAP_GROUP(MAP_OUTDOOR), MAP_NUM(MAP_OUTDOOR), WARP_ID_NONE, 25, 6);
+    SetWarpDestinationToHealLocation(HEAL_LOCATION_OUTDOOR);
     WarpIntoMap();
     FlagSet(FLAG_RECEIVED_RUNNING_SHOES);
     FlagSet(FLAG_SYS_POKEDEX_GET);

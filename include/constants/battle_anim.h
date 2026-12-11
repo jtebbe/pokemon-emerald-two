@@ -585,7 +585,9 @@ enum AnimBattler
 #define B_ANIM_BAIT_THROW               65
 #define B_ANIM_HAUNTING_SHRIEKS_END      66
 #define B_ANIM_METEORIC_WRATH_IMPACT     67
-#define NUM_B_ANIMS_GENERAL             68
+#define B_ANIM_FAN_THE_FLAMES           68
+#define B_ANIM_PONDSHAKER               69
+#define NUM_B_ANIMS_GENERAL             70
 
 // special animations table (sBattleAnims_Special)
 #define B_ANIM_LVL_UP                   0

@@ -43,6 +43,7 @@ enum BattleType
 {
     BATTLE_TYPE_SINGLE,
     BATTLE_TYPE_DOUBLE,
+    BATTLE_TYPE_DOUBLE_TESTING,
 };
 
 enum MultiParty
@@ -263,6 +264,7 @@ struct Parser
 struct Parsed
 {
     const struct Source *source;
+    bool parties_only;
 
     struct Trainer *trainers;
     int trainers_n;
@@ -877,6 +879,11 @@ static bool token_battle_type(struct Parser *p, const struct Token *t, enum Batt
         *g = BATTLE_TYPE_DOUBLE;
         return true;
     }
+    else if (is_literal_token(t, "Double Testing") || is_literal_token(t, "DOUBLE_TESTING"))
+    {
+        *g = BATTLE_TYPE_DOUBLE_TESTING;
+        return true;
+    }
     else
     {
         return set_parse_error(p, t->location, "invalid battle type");
@@ -1167,6 +1174,11 @@ static bool parse_trainer(struct Parser *p, const struct Parsed *parsed, struct 
     struct Token key, value;
     while (parse_attribute(p, &key, &value))
     {
+        if (parsed->parties_only)
+        {
+            any_error = !set_show_parse_error(p, key.location, "player parties contain only Pokemon sets, not trainer attributes");
+            continue;
+        }
         if (is_literal_token(&key, "AI"))
         {
             if (trainer->ai_flags_line)
@@ -1314,9 +1326,9 @@ static bool parse_trainer(struct Parser *p, const struct Parsed *parsed, struct 
             any_error = !set_show_parse_error(p, key.location, "expected one of 'Name', 'Class', 'Pic', 'Back Pic', 'Gender', 'Music', 'Items', 'Battle Type', 'Difficulty', 'Party Size', 'Multi Party', 'Pool Rules', 'Pool Pick Functions', 'Pool Prune' or 'AI'");
         }
     }
-    if (!trainer->pic_line && !trainer->macro_line)
+    if (!parsed->parties_only && !trainer->pic_line && !trainer->macro_line)
         any_error = !set_show_parse_error(p, p->location, "expected 'Pic' before Pokemon");
-    if (!trainer->name_line && !trainer->macro_line)
+    if (!parsed->parties_only && !trainer->name_line && !trainer->macro_line)
         any_error = !set_show_parse_error(p, p->location, "expected 'Name' before Pokemon");
     if (!match_empty_line(p))
     {
@@ -1406,6 +1418,17 @@ static bool parse_trainer(struct Parser *p, const struct Parsed *parsed, struct 
                 if (!token_stats(p, &value, &pokemon->evs, false))
                     any_error = !show_parse_error(p);
             }
+            else if (is_literal_token(&key, "IVs"))
+            {
+                // Showdown exports can include IVs; this game always uses maxed stats.
+                struct Stats ignored = {0};
+                if (!token_stats(p, &value, &ignored, false))
+                    any_error = !show_parse_error(p);
+                else if (ignored.hp < 0 || ignored.hp > 31 || ignored.attack < 0 || ignored.attack > 31
+                      || ignored.defense < 0 || ignored.defense > 31 || ignored.special_attack < 0 || ignored.special_attack > 31
+                      || ignored.special_defense < 0 || ignored.special_defense > 31 || ignored.speed < 0 || ignored.speed > 31)
+                    any_error = !set_show_parse_error(p, value.location, "exported IVs must be between 0 and 31");
+            }
             else if (is_literal_token(&key, "Ability"))
             {
                 if (pokemon->ability_line)
@@ -1460,7 +1483,7 @@ static bool parse_trainer(struct Parser *p, const struct Parsed *parsed, struct 
             }
             else
             {
-                any_error = !set_show_parse_error(p, key.location, "expected one of 'EVs', 'Ability', 'Level', 'Ball', 'Nature', 'Shiny', 'Tera Type', or 'Tags'");
+                any_error = !set_show_parse_error(p, key.location, "expected one of 'EVs', 'IVs', 'Ability', 'Level', 'Ball', 'Nature', 'Shiny', 'Tera Type', or 'Tags'");
             }
         }
 
@@ -1512,6 +1535,9 @@ static bool parse_trainer(struct Parser *p, const struct Parsed *parsed, struct 
     {
         set_show_parse_error(p, p->location, "partySize larger than supplied pool");
     }
+
+    if (parsed->parties_only && (trainer->pokemon_n < 1 || trainer->pokemon_n > 6))
+        any_error = !set_show_parse_error(p, p->location, "player parties must contain one to six Pokemon");
 
     return !any_error;
 }
@@ -1739,168 +1765,178 @@ static void fprint_trainers(const char *output_path, FILE *f, struct Parsed *par
     {
         struct Trainer *trainer = &parsed->trainers[i];
         fprintf(f, "#line %d\n", trainer->id_line);
-        if (is_empty_string(trainer->difficulty))
-            trainer->difficulty = literal_string("Normal");
+        if (!parsed->parties_only)
+        {
+            if (is_empty_string(trainer->difficulty))
+                trainer->difficulty = literal_string("Normal");
+            else
+                fprintf(f, "#line %d\n", trainer->difficulty_line);
+            fprint_constant(f, "    [DIFFICULTY",trainer->difficulty);
+            fprintf(f, "]");
+        }
         else
-            fprintf(f, "#line %d\n", trainer->difficulty_line);
-        fprint_constant(f, "    [DIFFICULTY",trainer->difficulty);
-        fprintf(f, "]");
+            fprintf(f, "    ");
 
         fprintf(f, "[");
         fprint_string(f, trainer->id);
         fprintf(f, "] =\n");
         fprintf(f, "    {\n");
 
-        if (!is_empty_string(trainer->name))
+        if (!parsed->parties_only)
         {
-            fprintf(f, "#line %d\n", trainer->name_line);
-            fprintf(f, "        .trainerName = _(\"");
-            fprint_string(f, trainer->name);
-            fprintf(f, "\"),\n");
-        }
-
-        if (!is_empty_string(trainer->class))
-        {
-            fprintf(f, "#line %d\n", trainer->class_line);
-            fprintf(f, "        .trainerClass = ");
-            fprint_constant(f, "TRAINER_CLASS", trainer->class);
-            fprintf(f, ",\n");
-        }
-
-        if (!is_empty_string(trainer->pic))
-        {
-            fprintf(f, "#line %d\n", trainer->pic_line);
-            fprintf(f, "        .trainerPic = ");
-            fprint_constant(f, "TRAINER_PIC", trainer->pic);
-            fprintf(f, ",\n");
-        }
-
-        if (!is_empty_string(trainer->gender))
-        {
-            fprintf(f, "#line %d\n", trainer->gender_line);
-            fprintf(f, "        .gender = ");
-            fprint_constant(f, "TRAINER_GENDER", trainer->gender);
-            fprintf(f, ",\n");
-        }
-
-        if (!is_empty_string(trainer->encounter_music))
-        {
-            fprintf(f, "#line %d\n", trainer->encounter_music_line);
-            fprintf(f, "        .encounterMusic = ");
-            fprint_constant(f, "TRAINER_ENCOUNTER_MUSIC", trainer->encounter_music);
-            fprintf(f, ",\n");
-        }
-
-        if (trainer->items_n > 0)
-        {
-            fprintf(f, "#line %d\n", trainer->items_line);
-            fprintf(f, "        .items = { ");
-            for (int i = 0; i < trainer->items_n; i++)
+            if (!is_empty_string(trainer->name))
             {
-                if (i > 0)
-                    fprintf(f, ", ");
-                fprint_constant(f, "ITEM", trainer->items[i]);
+                fprintf(f, "#line %d\n", trainer->name_line);
+                fprintf(f, "        .trainerName = _(\"");
+                fprint_string(f, trainer->name);
+                fprintf(f, "\"),\n");
             }
-            fprintf(f, " },\n");
-        }
 
-        if (trainer->battle_type_line)
-        {
-            fprintf(f, "#line %d\n", trainer->battle_type_line);
-            fprintf(f, "        .battleType = ");
-            if (trainer->battle_type == BATTLE_TYPE_DOUBLE)
-                fprintf(f, "TRAINER_BATTLE_TYPE_DOUBLES,\n");
-            else
-                fprintf(f, "TRAINER_BATTLE_TYPE_SINGLES,\n");
-        }
-
-        if (trainer->ai_flags_n > 0)
-        {
-            fprintf(f, "#line %d\n", trainer->ai_flags_line);
-            fprintf(f, "        .aiFlags = ");
-            for (int i = 0; i < trainer->ai_flags_n; i++)
+            if (!is_empty_string(trainer->class))
             {
-                if (i > 0)
-                    fprintf(f, " | ");
-                fprint_constant(f, "AI_FLAG", trainer->ai_flags[i]);
+                fprintf(f, "#line %d\n", trainer->class_line);
+                fprintf(f, "        .trainerClass = ");
+                fprint_constant(f, "TRAINER_CLASS", trainer->class);
+                fprintf(f, ",\n");
             }
-            fprintf(f, ",\n");
-        }
 
-        if (!is_empty_string(trainer->mugshot))
-        {
-            fprintf(f, "#line %d\n", trainer->mugshot_line);
-            fprintf(f, "        .mugshotColor = ");
-            fprint_constant(f, "MUGSHOT_COLOR", trainer->mugshot);
-            fprintf(f, ",\n");
-        }
-
-        if (trainer->starting_status_n > 0)
-        {
-            fprintf(f, "#line %d\n", trainer->starting_status_line);
-            fprintf(f, "        .startingStatus = { ");
-            for (int i = 0; i < trainer->starting_status_n; i++)
+            if (!is_empty_string(trainer->pic))
             {
-                fprintf(f, ".");
-                fprint_symbol(f, trainer->starting_status[i]);
-                fprintf(f, " = TRUE, ");
+                fprintf(f, "#line %d\n", trainer->pic_line);
+                fprintf(f, "        .trainerPic = ");
+                fprint_constant(f, "TRAINER_PIC", trainer->pic);
+                fprintf(f, ",\n");
             }
-            fprintf(f, "},\n");
-        }
 
-        if (!is_empty_string(trainer->pool_rules))
-        {
-            fprintf(f, "#line %d\n", trainer->pool_rules_line);
-            fprintf(f, "        .poolRuleIndex = ");
-            fprint_constant(f, "POOL_RULESET", trainer->pool_rules);
-            fprintf(f, ",\n");
-        }
+            if (!is_empty_string(trainer->gender))
+            {
+                fprintf(f, "#line %d\n", trainer->gender_line);
+                fprintf(f, "        .gender = ");
+                fprint_constant(f, "TRAINER_GENDER", trainer->gender);
+                fprintf(f, ",\n");
+            }
 
-        if (!is_empty_string(trainer->pool_pick_functions))
-        {
-            fprintf(f, "#line %d\n", trainer->pool_pick_functions_line);
-            fprintf(f, "        .poolPickIndex = ");
-            fprint_constant(f, "POOL_PICK", trainer->pool_pick_functions);
-            fprintf(f, ",\n");
-        }
+            if (!is_empty_string(trainer->encounter_music))
+            {
+                fprintf(f, "#line %d\n", trainer->encounter_music_line);
+                fprintf(f, "        .encounterMusic = ");
+                fprint_constant(f, "TRAINER_ENCOUNTER_MUSIC", trainer->encounter_music);
+                fprintf(f, ",\n");
+            }
 
-        if (!is_empty_string(trainer->pool_prune))
-        {
-            fprintf(f, "#line %d\n", trainer->pool_prune_line);
-            fprintf(f, "        .poolPruneIndex = ");
-            fprint_constant(f, "POOL_PRUNE", trainer->pool_prune);
-            fprintf(f, ",\n");
-        }
+            if (trainer->items_n > 0)
+            {
+                fprintf(f, "#line %d\n", trainer->items_line);
+                fprintf(f, "        .items = { ");
+                for (int i = 0; i < trainer->items_n; i++)
+                {
+                    if (i > 0)
+                        fprintf(f, ", ");
+                    fprint_constant(f, "ITEM", trainer->items[i]);
+                }
+                fprintf(f, " },\n");
+            }
 
-        if (!is_empty_string(trainer->copy_pool))
-        {
-            fprintf(f, "#line %d\n", trainer->copy_pool_line);
-            fprintf(f, "        .overrideTrainer = ");
-            fprint_string(f, trainer->copy_pool);
-            fprintf(f, ",\n");
-        }
+            if (trainer->battle_type_line)
+            {
+                fprintf(f, "#line %d\n", trainer->battle_type_line);
+                fprintf(f, "        .battleType = ");
+                if (trainer->battle_type == BATTLE_TYPE_DOUBLE)
+                    fprintf(f, "TRAINER_BATTLE_TYPE_DOUBLES,\n");
+                else if (trainer->battle_type == BATTLE_TYPE_DOUBLE_TESTING)
+                    fprintf(f, "TRAINER_BATTLE_TYPE_DOUBLE_TESTING,\n");
+                else
+                    fprintf(f, "TRAINER_BATTLE_TYPE_SINGLES,\n");
+            }
 
-        if (trainer->multi_team_line)
-        {
-            fprintf(f, "#line %d\n", trainer->multi_team_line);
-            fprintf(f, "        .multiTeamSize = ");
-            if (trainer->multi_team == MULTI_PARTY_HALF)
-                fprintf(f, "MULTI_TEAM_SIZE_HALF,\n");
-            else
-                fprintf(f, "MULTI_TEAM_SIZE_FULL,\n");
-        }
-        else // default to full parties
-        {
-            fprintf(f, "#line %d\n", trainer->multi_team_line);
-            fprintf(f, "        .multiTeamSize = MULTI_TEAM_SIZE_FULL,\n");
-        }
+            if (trainer->ai_flags_n > 0)
+            {
+                fprintf(f, "#line %d\n", trainer->ai_flags_line);
+                fprintf(f, "        .aiFlags = ");
+                for (int i = 0; i < trainer->ai_flags_n; i++)
+                {
+                    if (i > 0)
+                        fprintf(f, " | ");
+                    fprint_constant(f, "AI_FLAG", trainer->ai_flags[i]);
+                }
+                fprintf(f, ",\n");
+            }
 
-        if (trainer->macro_line)
-        {
-            fprintf(f, "#line %d\n", trainer->macro_line);
-            fprintf(f, "        ");
-            fprint_string(f, trainer->macro);
-            fprintf(f, "\n");
+            if (!is_empty_string(trainer->mugshot))
+            {
+                fprintf(f, "#line %d\n", trainer->mugshot_line);
+                fprintf(f, "        .mugshotColor = ");
+                fprint_constant(f, "MUGSHOT_COLOR", trainer->mugshot);
+                fprintf(f, ",\n");
+            }
+
+            if (trainer->starting_status_n > 0)
+            {
+                fprintf(f, "#line %d\n", trainer->starting_status_line);
+                fprintf(f, "        .startingStatus = { ");
+                for (int i = 0; i < trainer->starting_status_n; i++)
+                {
+                    fprintf(f, ".");
+                    fprint_symbol(f, trainer->starting_status[i]);
+                    fprintf(f, " = TRUE, ");
+                }
+                fprintf(f, "},\n");
+            }
+
+            if (!is_empty_string(trainer->pool_rules))
+            {
+                fprintf(f, "#line %d\n", trainer->pool_rules_line);
+                fprintf(f, "        .poolRuleIndex = ");
+                fprint_constant(f, "POOL_RULESET", trainer->pool_rules);
+                fprintf(f, ",\n");
+            }
+
+            if (!is_empty_string(trainer->pool_pick_functions))
+            {
+                fprintf(f, "#line %d\n", trainer->pool_pick_functions_line);
+                fprintf(f, "        .poolPickIndex = ");
+                fprint_constant(f, "POOL_PICK", trainer->pool_pick_functions);
+                fprintf(f, ",\n");
+            }
+
+            if (!is_empty_string(trainer->pool_prune))
+            {
+                fprintf(f, "#line %d\n", trainer->pool_prune_line);
+                fprintf(f, "        .poolPruneIndex = ");
+                fprint_constant(f, "POOL_PRUNE", trainer->pool_prune);
+                fprintf(f, ",\n");
+            }
+
+            if (!is_empty_string(trainer->copy_pool))
+            {
+                fprintf(f, "#line %d\n", trainer->copy_pool_line);
+                fprintf(f, "        .overrideTrainer = ");
+                fprint_string(f, trainer->copy_pool);
+                fprintf(f, ",\n");
+            }
+
+            if (trainer->multi_team_line)
+            {
+                fprintf(f, "#line %d\n", trainer->multi_team_line);
+                fprintf(f, "        .multiTeamSize = ");
+                if (trainer->multi_team == MULTI_PARTY_HALF)
+                    fprintf(f, "MULTI_TEAM_SIZE_HALF,\n");
+                else
+                    fprintf(f, "MULTI_TEAM_SIZE_FULL,\n");
+            }
+            else // default to full parties
+            {
+                fprintf(f, "#line %d\n", trainer->multi_team_line);
+                fprintf(f, "        .multiTeamSize = MULTI_TEAM_SIZE_FULL,\n");
+            }
+
+            if (trainer->macro_line)
+            {
+                fprintf(f, "#line %d\n", trainer->macro_line);
+                fprintf(f, "        ");
+                fprint_string(f, trainer->macro);
+                fprintf(f, "\n");
+            }
         }
 
         if (trainer->party_size_line)
@@ -2061,7 +2097,8 @@ static void fprint_trainers(const char *output_path, FILE *f, struct Parsed *par
 
 static void usage(FILE *file, char *argv0)
 {
-    fprintf(file, "Usage: %s -o <output> <source>\n", argv0);
+    fprintf(file, "Usage: %s [-p] -o <output> <source>\n", argv0);
+    fprintf(file, "  -p  Parse player parties without trainer metadata (one to six Pokemon per entry).\n");
 }
 
 int main(int argc, char *argv[])
@@ -2079,10 +2116,13 @@ int main(int argc, char *argv[])
     const char *real_source_path = NULL;
 
     int opt;
-    while ((opt = getopt(argc, argv, "i:o:")) != -1)
+    while ((opt = getopt(argc, argv, "pi:o:")) != -1)
     {
         switch (opt)
         {
+        case 'p':
+            parsed.parties_only = true;
+            break;
         case 'i':
             real_source_path = optarg;
             break;

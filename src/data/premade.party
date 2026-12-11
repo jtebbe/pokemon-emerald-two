@@ -1,0 +1,518 @@
+/* Player parties contain only Pokemon sets, with no trainer metadata.
+ * Each entry must contain one to six Pokemon. Omitted moves use level-up moves.
+ */
+
+=== PREMADE_VS_MARIA ===
+
+Dunsparce @ Eviolite  
+Ability: Serene Grace  
+Level: 27   
+EVs: 252 HP / 4 Atk / 252 Def  
+Relaxed Nature  
+- Inversion  
+- Body Slam  
+- Headbutt  
+- Protect  
+
+Bayleef @ Apex Meteorite  
+Ability: Overgrow  
+Level: 27   
+EVs: 252 HP / 4 SpA / 252 SpD  
+Calm Nature   
+- Giga Drain  
+- Protect  
+- Reflect  
+- Light Screen  
+
+Gothorita @ Choice Scarf  
+Ability: Shadow Tag  
+Level: 27  
+EVs: 4 HP / 252 SpA / 252 Spe  
+Timid Nature  
+- Psychic Noise  
+- Shock Wave  
+- Swift  
+- Trick  
+
+=== PREMADE_VS_ALEXANDRE ===
+
+Porygon-Z @ Apex Meteorite
+Ability: Adaptability  
+EVs: 252 HP / 252 SpA / 4 SpD  
+Quiet Nature  
+- Agility  
+- Boomburst  
+- Protect  
+- Thunderbolt  
+
+Basculegion-F (F) @ Choice Specs  
+Ability: Adaptability  
+EVs: 252 HP / 252 SpA / 4 SpD  
+Quiet Nature  
+- Muddy Water  
+- Shadow Ball  
+- Flip Turn  
+- Hydro Pump  
+
+Xatu @ Covert Cloak  
+Ability: Magic Bounce  
+EVs: 252 HP / 4 Def / 252 SpD  
+Calm Nature  
+- Trick Room  
+- Protect  
+- Tailwind  
+- Psyshock
+
+=== PREMADE_VS_HERSCHEL ===
+
+Registeel @ Apex Meteorite  
+Ability: Clear Body  
+EVs: 252 HP / 4 Atk / 252 SpD  
+Careful Nature  
+- Iron Defense  
+- Body Press  
+- Iron Head  
+- Protect
+
+Iron Valiant @ Booster Energy  
+Ability: Quark Drive  
+EVs: 252 Atk / 4 SpA / 252 Spe  
+Adamant Nature  
+- Dazzling Dash  
+- Close Combat  
+- Protect  
+- Knock Off
+
+Ogerpon-Wellspring (F) @ Wellspring Mask  
+Ability: Water Absorb  
+EVs: 4 HP / 252 Atk / 252 Spe  
+Jolly Nature 
+Tera Type: Water 
+- Follow Me  
+- Ivy Cudgel  
+- Power Whip  
+- Protect
+
+Blaziken @ Focus Sash  
+Ability: Speed Boost  
+EVs: 4 HP / 252 Atk / 252 Spe  
+Adamant Nature  
+- Infernal Fists  
+- Protect  
+- Close Combat  
+- Knock Off
+
+Feraligatr @ Leftovers  
+Ability: Sheer Force  
+EVs: 252 HP / 252 Atk / 4 Spe  
+Adamant Nature  
+- Dragon Dance  
+- Mud Bath  
+- Liquidation  
+- Crunch
+
+Scizor @ Scizorite  
+Ability: Technician  
+EVs: 248 HP / 252 Atk / 8 SpD  
+Adamant Nature  
+- Dual Wingbeat  
+- Bullet Punch  
+- Swords Dance  
+- Creeping Cuts
+
+=== PREMADE_VS_GERTRUDE ===
+
+Charmander @ Charcoal  
+Ability: Solar Power  
+Level: 10   
+EVs: 36 SpA / 236 SpD  
+Calm Nature  
+IVs: 0 Atk  
+- Sunny Day  
+- Ember  
+- Protect  
+- Leer  
+
+Bulbasaur @ Apex Meteorite  
+Ability: Overgrow  
+Level: 10  
+EVs: 36 HP / 236 SpA / 236 SpD  
+Modest Nature  
+IVs: 0 Atk  
+- Growth  
+- Absorb  
+- Acid Spray  
+- Protect  
+
+Squirtle @ Eviolite  
+Ability: Torrent  
+Level: 10   
+EVs: 12 Atk / 236 Def / 244 SpD  
+Relaxed Nature  
+- Fake Out  
+- Follow Me  
+- Water Gun  
+- Protect  
+
+=== PREMADE_VS_DAN ===
+
+Steelix @ Apex Meteorite  
+Ability: Sturdy  
+EVs: 252 HP / 252 Atk / 4 SpD  
+Adamant Nature  
+- Iron Head  
+- High Horsepower  
+- Protect  
+- Rock Slide  
+
+Malamar @ Tanga Berry  
+Ability: Contrary  
+EVs: 248 HP / 8 Atk / 252 Def  
+Relaxed Nature  
+- Trick Room  
+- Superpower  
+- Knock Off  
+- Protect  
+
+Weavile @ Focus Sash  
+Ability: Pickpocket  
+EVs: 252 Atk / 4 SpA / 252 Spe  
+Hasty Nature  
+- Knock Off  
+- Frigid Claws  
+- Protect  
+- Fake Out  
+
+
+
+=== PREMADE_VS_JOSHUA ===
+
+Tyranitar @ Chople Berry  
+Ability: Sand Stream  
+EVs: 252 HP / 4 Atk / 252 Def  
+Relaxed Nature  
+- Thunder Wave  
+- Icy Wind  
+- Stealth Rock  
+- Rock Slide  
+
+Slowbro @ Slowbronite  
+Ability: Oblivious  
+EVs: 252 HP / 4 Def / 252 SpD  
+Sassy Nature  
+IVs: 0 Atk  
+- Trick Room  
+- Body Press  
+- Iron Defense  
+- Scald  
+
+Aggron @ Apex Meteorite  
+Ability: Sturdy  
+EVs: 252 HP / 252 Atk / 4 SpD  
+Brave Nature  
+IVs: 0 Atk  
+- Ice Beam  
+- Thunderbolt  
+- Gemshot  
+- Flash Cannon  
+
+Cofagrigus @ Leftovers  
+Ability: Mummy  
+EVs: 252 HP / 252 SpA / 4 SpD  
+Quiet Nature  
+IVs: 0 Atk  
+- Nasty Plot  
+- Shadow Ball  
+- Energy Ball  
+- Trick Room  
+
+Exeggutor-Alola @ Assault Vest  
+Ability: Frisk  
+EVs: 252 HP / 252 SpA / 4 SpD  
+Quiet Nature  
+IVs: 0 Atk  
+- Flamethrower  
+- Energy Ball  
+- Draco Meteor  
+- Psyshock  
+
+Sirfetch’d @ Leek  
+Ability: Scrappy  
+EVs: 248 HP / 252 Atk / 8 SpD  
+Adamant Nature  
+- Meteor Assault  
+- First Impression  
+- Protect  
+- Brave Bird  
+
+=== PREMADE_VS_EDWARD ===
+
+Gliscor @ Toxic Orb  
+Ability: Hyper Cutter  
+EVs: 252 HP / 4 Atk / 252 Spe  
+Jolly Nature  
+- Tailwind  
+- Detect  
+- High Horsepower  
+- Dual Wingbeat  
+
+Probopass @ Air Balloon  
+Ability: Sturdy  
+EVs: 252 HP / 4 Atk / 252 SpD  
+Careful Nature  
+- Iron Defense  
+- Body Press  
+- Wide Guard  
+- Stone Edge  
+
+Hitmonchan (M) @ Apex Meteorite  
+Ability: Inner Focus  
+EVs: 248 HP / 252 Atk / 8 SpD  
+Adamant Nature  
+- Power-Up Punch  
+- Drain Punch  
+- Ice Punch  
+- Thunder Punch  
+
+=== PREMADE_VS_AUDREY ===
+
+Archaludon @ Assault Vest  
+Ability: Stamina  
+EVs: 252 HP / 252 SpA / 4 SpD  
+Modest Nature  
+IVs: 0 Atk  
+- Electro Shot  
+- Dragon Pulse  
+- Snarl  
+- Body Press  
+
+Ludicolo @ Apex Meteorite  
+Ability: Swift Swim  
+EVs: 252 HP / 252 SpA / 4 SpD  
+Modest Nature  
+- Weather Ball  
+- Ice Beam  
+- Protect  
+- Fake Out  
+
+Volcarona @ Sitrus Berry  
+Ability: Flame Body  
+EVs: 252 HP / 252 SpA / 4 SpD  
+Modest Nature  
+IVs: 0 Atk  
+- Quiver Dance  
+- Protect  
+- Bug Buzz  
+- Rage Powder  
+
+
+
+=== PREMADE_VS_SHARON ===
+
+Scizor @ Apex Meteorite  
+Ability: Swarm  
+EVs: 248 HP / 252 Atk / 8 SpD  
+Adamant Nature  
+- Creeping Cuts
+- Serrated Slice  
+- Protect  
+- Night Slash
+
+Pawmot @ Punching Glove  
+Ability: Iron Fist  
+EVs: 4 HP / 252 Atk / 252 Spe  
+Jolly Nature  
+- Fake Out  
+- Ice Punch  
+- Mach Punch  
+- Thunder Punch
+
+Skuntank @ Wide Lens  
+Ability: Stench  
+EVs: 4 HP / 252 Atk / 252 Spe  
+Jolly Nature  
+- Tail Slap  
+- Protect  
+- Sucker Punch  
+- Poison Jab
+
+=== PREMADE_VS_XIAO ===
+
+Aerodactyl @ Aerodactylite  
+Ability: Unnerve  
+EVs: 4 HP / 252 Atk / 252 Spe  
+Adamant Nature  
+- Rock Slide  
+- Dual Wingbeat  
+- Protect  
+- Crunch  
+
+Iron Leaves @ Booster Energy  
+Ability: Quark Drive  
+EVs: 4 HP / 252 Atk / 252 Spe  
+Jolly Nature  
+- Psyblade  
+- Leaf Blade  
+- Protect  
+- X-Scissor  
+
+Obstagoon @ Apex Meteorite  
+Ability: Defiant  
+EVs: 252 HP / 252 Atk / 4 SpD  
+Adamant Nature  
+- Knock Off  
+- Body Slam  
+- X-Scissor  
+- Gunk Shot  
+
+=== PREMADE_VS_RACHEL ===
+
+Gallade (M) @ Apex Meteorite  
+Ability: Sharpness  
+EVs: 4 HP / 252 Atk / 252 Spe  
+Adamant Nature  
+- Sacred Sword  
+- Psycho Cut  
+- Protect  
+- Night Slash  
+
+Whimsicott @ Focus Sash  
+Ability: Prankster  
+EVs: 252 HP / 252 Def / 4 SpD  
+Bold Nature  
+- Tailwind  
+- Encore  
+- Moonblast  
+- Sapping Vines  
+
+Oinkologne (M) @ Leftovers  
+Ability: Lingering Aroma  
+EVs: 248 HP / 252 Atk / 8 SpA  
+Brave Nature  
+- Curse  
+- Mud Bath  
+- Body Slam  
+- High Horsepower  
+
+
+
+=== PREMADE_VS_YANCY ===
+
+Poliwrath @ Apex Meteorite  
+Ability: Water Absorb  
+EVs: 248 HP / 252 Atk / 8 SpD  
+Adamant Nature  
+- Drain Punch  
+- Liquidation  
+- Protect  
+- Bulk Up  
+
+Hitmontop (M) @ Rocky Helmet  
+Ability: Intimidate  
+EVs: 248 HP / 252 Atk / 8 SpD  
+Adamant Nature  
+- Fake Out  
+- Coaching  
+- Close Combat  
+- Sucker Punch  
+
+Delphox @ Delphoxite  
+Ability: Blaze  
+EVs: 252 SpA / 4 SpD / 252 Spe  
+Timid Nature  
+IVs: 0 Atk  
+- Heat Wave  
+- Psyshock  
+- Protect  
+- Grass Knot  
+
+=== PREMADE_VS_ZACK ===
+
+Blaziken @ Focus Sash  
+Ability: Speed Boost  
+EVs: 4 HP / 252 Atk / 252 Spe  
+Adamant Nature  
+- Swords Dance  
+- Protect  
+- Blaze Kick  
+- Clothesline
+
+Wobbuffet @ Apex Meteorite  
+Ability: Shadow Tag  
+EVs: 248 HP / 8 Def / 252 SpD  
+Calm Nature  
+IVs: 0 Atk  
+- Destiny Bond  
+- Counter  
+- Mirror Coat  
+- Encore
+
+Bellibolt @ Assault Vest  
+Ability: Electromorphosis  
+EVs: 252 HP / 252 SpA / 4 SpD  
+Modest Nature  
+IVs: 0 Atk  
+- Parabolic Charge  
+- Weather Ball  
+- Chilling Water  
+- Hyper Beam
+
+=== PREMADE_VS_ERIC ===
+
+Landorus (M) @ Life Orb  
+Ability: Sheer Force  
+EVs: 252 SpA / 4 SpD / 252 Spe  
+Timid Nature  
+IVs: 0 Atk  
+- Earth Power  
+- Sludge Bomb  
+- Protect  
+- Nasty Plot  
+
+Victini @ Choice Scarf 
+Ability: Victory Star  
+EVs: 252 HP / 4 SpD / 252 Spe  
+Jolly Nature  
+IVs: 0 Atk  
+- Final Gambit 
+
+Ho-Oh @ Apex Meteorite  
+Ability: Pressure  
+EVs: 248 HP / 252 Atk / 8 SpD  
+Adamant Nature  
+- Sacred Fire  
+- Tailwind  
+- Brave Bird  
+- Roost  
+
+=== PREMADE_VS_TRISTAN ===
+
+Sudowoodo @ Apex Meteorite  
+Ability: Sturdy  
+EVs: 248 HP / 252 Atk / 8 SpD  
+Brave Nature  
+- Sucker Punch  
+- Wood Hammer  
+- Rock Slide  
+- Protect  
+
+Mimikyu @ Room Service  
+Ability: Disguise  
+EVs: 252 HP / 252 Atk / 4 SpD  
+Brave Nature  
+- Trick Room  
+- Play Rough  
+- Shadow Claw  
+- Drain Punch  
+
+Ampharos @ Ampharosite  
+Ability: Static  
+EVs: 248 HP / 252 SpA / 8 SpD  
+Quiet Nature  
+IVs: 0 Atk  
+- Thunder  
+- Dragon Pulse  
+- Dazzling Gleam  
+- Protect  
+
+

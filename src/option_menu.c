@@ -31,8 +31,10 @@
 #define tTrainerScaling data[8]
 #define tLeftArrowSpriteId data[9]
 #define tRightArrowSpriteId data[10]
+#define tBattleSpeed data[11]
 
 #define OPTION_ROW_HEIGHT 12
+#define OPTION_VISIBLE_COUNT 9
 #define OPTION_FONT FONT_SMALL
 #define OPTION_CURSOR_Y 49
 #define OPTION_WINDOW_X 16
@@ -56,6 +58,7 @@ enum
 {
     MENUITEM_TEXTSPEED,
     MENUITEM_BATTLESCENE,
+    MENUITEM_BATTLESPEED,
     MENUITEM_BATTLESTYLE,
     MENUITEM_SOUND,
     MENUITEM_BUTTONMODE,
@@ -72,16 +75,17 @@ enum
     WIN_OPTIONS
 };
 
-STATIC_ASSERT(MENUITEM_COUNT * OPTION_ROW_HEIGHT <= 14 * 8, OptionMenuRowsFitWindow);
+STATIC_ASSERT(OPTION_VISIBLE_COUNT * OPTION_ROW_HEIGHT <= 14 * 8, OptionMenuRowsFitWindow);
 
-#define YPOS_TEXTSPEED    (MENUITEM_TEXTSPEED * OPTION_ROW_HEIGHT)
-#define YPOS_BATTLESCENE  (MENUITEM_BATTLESCENE * OPTION_ROW_HEIGHT)
-#define YPOS_BATTLESTYLE  (MENUITEM_BATTLESTYLE * OPTION_ROW_HEIGHT)
-#define YPOS_SOUND        (MENUITEM_SOUND * OPTION_ROW_HEIGHT)
-#define YPOS_BUTTONMODE   (MENUITEM_BUTTONMODE * OPTION_ROW_HEIGHT)
-#define YPOS_FRAMETYPE    (MENUITEM_FRAMETYPE * OPTION_ROW_HEIGHT)
-#define YPOS_LEVELCAPS    (MENUITEM_LEVELCAPS * OPTION_ROW_HEIGHT)
-#define YPOS_TRAINERSCALING (MENUITEM_TRAINERSCALING * OPTION_ROW_HEIGHT)
+#define YPOS_TEXTSPEED    GetOptionMenuItemY(MENUITEM_TEXTSPEED)
+#define YPOS_BATTLESCENE  GetOptionMenuItemY(MENUITEM_BATTLESCENE)
+#define YPOS_BATTLESPEED  GetOptionMenuItemY(MENUITEM_BATTLESPEED)
+#define YPOS_BATTLESTYLE  GetOptionMenuItemY(MENUITEM_BATTLESTYLE)
+#define YPOS_SOUND        GetOptionMenuItemY(MENUITEM_SOUND)
+#define YPOS_BUTTONMODE   GetOptionMenuItemY(MENUITEM_BUTTONMODE)
+#define YPOS_FRAMETYPE    GetOptionMenuItemY(MENUITEM_FRAMETYPE)
+#define YPOS_LEVELCAPS    GetOptionMenuItemY(MENUITEM_LEVELCAPS)
+#define YPOS_TRAINERSCALING GetOptionMenuItemY(MENUITEM_TRAINERSCALING)
 
 static void Task_OptionMenuFadeIn(u8 taskId);
 static void Task_OptionMenuProcessInput(u8 taskId);
@@ -106,9 +110,12 @@ static u8 ButtonMode_ProcessInput(u8 selection);
 static void ButtonMode_DrawChoices(u8 selection);
 static void DrawHeaderText(void);
 static void DrawOptionMenuTexts(void);
+static void DrawAllOptionMenuChoices(u8 taskId);
+static u8 GetOptionMenuItemY(u8 item);
 static void DrawBgWindowFrames(void);
 
 EWRAM_DATA static bool8 sArrowPressed = FALSE;
+EWRAM_DATA static u8 sOptionMenuScrollOffset = 0;
 EWRAM_DATA static struct ComfyAnim sCursorAnims[CURSOR_ANIM_COUNT] = {0};
 
 static const u8 gText_Option[]             = _("Option");
@@ -186,6 +193,7 @@ static const u8 *const sOptionMenuItemsNames[MENUITEM_COUNT] =
 {
     [MENUITEM_TEXTSPEED]   = COMPOUND_STRING("Text Speed"),
     [MENUITEM_BATTLESCENE] = COMPOUND_STRING("Battle Scene"),
+    [MENUITEM_BATTLESPEED] = COMPOUND_STRING("Battle Speedup"),
     [MENUITEM_BATTLESTYLE] = COMPOUND_STRING("Battle Style"),
     [MENUITEM_SOUND]       = COMPOUND_STRING("Sound"),
     [MENUITEM_BUTTONMODE]  = COMPOUND_STRING("Button Mode"),
@@ -268,6 +276,7 @@ void CB2_InitOptionMenu(void)
     {
     default:
     case 0:
+        sOptionMenuScrollOffset = 0;
         SetVBlankCallback(NULL);
         gMain.state++;
         break;
@@ -349,6 +358,7 @@ void CB2_InitOptionMenu(void)
         if (gTasks[taskId].tTextSpeed > OPTIONS_TEXT_SPEED_INSTANT)
             gTasks[taskId].tTextSpeed = OPTIONS_TEXT_SPEED_FAST;
         gTasks[taskId].tBattleSceneOff = gSaveData.optionsBattleSceneOff;
+        gTasks[taskId].tBattleSpeed = gSaveData.optionsBattleSpeed;
         gTasks[taskId].tBattleStyle = gSaveData.optionsBattleStyle;
         gTasks[taskId].tSound = gSaveData.optionsSound;
         gTasks[taskId].tButtonMode = gSaveData.optionsButtonMode;
@@ -356,14 +366,7 @@ void CB2_InitOptionMenu(void)
         gTasks[taskId].tLevelCaps = gSaveData.optionsLevelCaps;
         gTasks[taskId].tTrainerScaling = gSaveData.optionsTrainerScaling;
 
-        TextSpeed_DrawChoices(gTasks[taskId].tTextSpeed);
-        BattleScene_DrawChoices(gTasks[taskId].tBattleSceneOff);
-        BattleStyle_DrawChoices(gTasks[taskId].tBattleStyle);
-        Sound_DrawChoices(gTasks[taskId].tSound);
-        ButtonMode_DrawChoices(gTasks[taskId].tButtonMode);
-        FrameType_DrawChoices(gTasks[taskId].tWindowFrameType);
-        Toggle_DrawChoices(gTasks[taskId].tLevelCaps, YPOS_LEVELCAPS);
-        Toggle_DrawChoices(gTasks[taskId].tTrainerScaling, YPOS_TRAINERSCALING);
+        DrawAllOptionMenuChoices(taskId);
         CreateOptionMenuCursors(taskId);
 
         CopyWindowToVram(WIN_OPTIONS, COPYWIN_FULL);
@@ -433,6 +436,12 @@ static void Task_OptionMenuProcessInput(u8 taskId)
             if (previousOption != gTasks[taskId].tBattleSceneOff)
                 BattleScene_DrawChoices(gTasks[taskId].tBattleSceneOff);
             break;
+        case MENUITEM_BATTLESPEED:
+            previousOption = gTasks[taskId].tBattleSpeed;
+            gTasks[taskId].tBattleSpeed = Toggle_ProcessInput(previousOption);
+            if (previousOption != gTasks[taskId].tBattleSpeed)
+                Toggle_DrawChoices(gTasks[taskId].tBattleSpeed, YPOS_BATTLESPEED);
+            break;
         case MENUITEM_BATTLESTYLE:
             previousOption = gTasks[taskId].tBattleStyle;
             gTasks[taskId].tBattleStyle = BattleStyle_ProcessInput(gTasks[taskId].tBattleStyle);
@@ -491,6 +500,7 @@ static void Task_OptionMenuSave(u8 taskId)
 {
     gSaveData.optionsTextSpeed = gTasks[taskId].tTextSpeed;
     gSaveData.optionsBattleSceneOff = gTasks[taskId].tBattleSceneOff;
+    gSaveData.optionsBattleSpeed = gTasks[taskId].tBattleSpeed;
     gSaveData.optionsBattleStyle = gTasks[taskId].tBattleStyle;
     gSaveData.optionsSound = gTasks[taskId].tSound;
     gSaveData.optionsButtonMode = gTasks[taskId].tButtonMode;
@@ -563,7 +573,15 @@ static void SpriteCB_OptionMenuCursor(struct Sprite *sprite)
 static void UpdateOptionMenuCursors(u8 taskId)
 {
     u8 selection = gTasks[taskId].tMenuSelection;
-    s16 y = OPTION_CURSOR_Y + selection * OPTION_ROW_HEIGHT;
+    u8 scrollOffset = selection >= OPTION_VISIBLE_COUNT ? selection - OPTION_VISIBLE_COUNT + 1 : 0;
+    if (scrollOffset != sOptionMenuScrollOffset)
+    {
+        sOptionMenuScrollOffset = scrollOffset;
+        DrawOptionMenuTexts();
+        DrawAllOptionMenuChoices(taskId);
+        CopyWindowToVram(WIN_OPTIONS, COPYWIN_FULL);
+    }
+    s16 y = OPTION_CURSOR_Y + GetOptionMenuItemY(selection);
     s16 leftEdge = OPTION_WINDOW_X + OPTION_CHOICES_LEFT;
     s16 rightEdge = OPTION_WINDOW_X + OPTION_CHOICES_RIGHT;
 
@@ -603,6 +621,9 @@ static void DrawOptionMenuChoice(const u8 *text, u8 x, u8 y, u8 style)
 {
     u8 dst[16];
     u16 i;
+
+    if (y >= OPTION_VISIBLE_COUNT * OPTION_ROW_HEIGHT)
+        return;
 
     for (i = 0; *text != EOS && i < ARRAY_COUNT(dst) - 1; i++)
         dst[i] = *(text++);
@@ -857,9 +878,27 @@ static void DrawOptionMenuTexts(void)
     u8 i;
 
     FillWindowPixelBuffer(WIN_OPTIONS, PIXEL_FILL(1));
-    for (i = 0; i < MENUITEM_COUNT; i++)
-        AddTextPrinterParameterized(WIN_OPTIONS, OPTION_FONT, sOptionMenuItemsNames[i], i == MENUITEM_CANCEL ? OPTION_CANCEL_TEXT_X : 8, (i * OPTION_ROW_HEIGHT) + 1, TEXT_SKIP_DRAW, NULL);
+    for (i = sOptionMenuScrollOffset; i < MENUITEM_COUNT && i < sOptionMenuScrollOffset + OPTION_VISIBLE_COUNT; i++)
+        AddTextPrinterParameterized(WIN_OPTIONS, OPTION_FONT, sOptionMenuItemsNames[i], i == MENUITEM_CANCEL ? OPTION_CANCEL_TEXT_X : 8, GetOptionMenuItemY(i) + 1, TEXT_SKIP_DRAW, NULL);
     CopyWindowToVram(WIN_OPTIONS, COPYWIN_FULL);
+}
+
+static u8 GetOptionMenuItemY(u8 item)
+{
+    return (item - sOptionMenuScrollOffset) * OPTION_ROW_HEIGHT;
+}
+
+static void DrawAllOptionMenuChoices(u8 taskId)
+{
+    TextSpeed_DrawChoices(gTasks[taskId].tTextSpeed);
+    BattleScene_DrawChoices(gTasks[taskId].tBattleSceneOff);
+    Toggle_DrawChoices(gTasks[taskId].tBattleSpeed, YPOS_BATTLESPEED);
+    BattleStyle_DrawChoices(gTasks[taskId].tBattleStyle);
+    Sound_DrawChoices(gTasks[taskId].tSound);
+    ButtonMode_DrawChoices(gTasks[taskId].tButtonMode);
+    FrameType_DrawChoices(gTasks[taskId].tWindowFrameType);
+    Toggle_DrawChoices(gTasks[taskId].tLevelCaps, YPOS_LEVELCAPS);
+    Toggle_DrawChoices(gTasks[taskId].tTrainerScaling, YPOS_TRAINERSCALING);
 }
 
 #define TILE_TOP_CORNER_L 0x1A2

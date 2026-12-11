@@ -360,6 +360,7 @@ struct SaveData
     u16 optionsBattleSceneOff:1; // whether battle animations are disabled
     u16 optionsLevelCaps:1;
     u16 optionsTrainerScaling:1;
+    u16 optionsBattleSpeed:1; // whether battle presentation runs at double speed
     struct Pokedex pokedex;
     struct Time localTimeOffset;
     struct Time lastBerryTreeUpdate;

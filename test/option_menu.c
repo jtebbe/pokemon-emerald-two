@@ -51,6 +51,7 @@ TEST("Options menu saves gameplay switches and all four text speeds on exit")
     gSaveData.optionsTextSpeed = initialSpeed;
     gSaveData.optionsLevelCaps = initiallyEnabled;
     gSaveData.optionsTrainerScaling = initiallyEnabled;
+    gSaveData.optionsBattleSpeed = initiallyEnabled;
     gSaveData.optionsWindowFrameType = 8; // Type 9, to test the change to two digits.
     gMain.savedCallback = callback;
     SetMainCallback2(CB2_InitOptionMenu);
@@ -107,8 +108,15 @@ TEST("Options menu saves gameplay switches and all four text speeds on exit")
     OptionMenuFrame(useCancel ? DPAD_LEFT : DPAD_RIGHT);
     EXPECT_EQ((u32)gSaveData.optionsTextSpeed, initialSpeed);
 
+    OptionMenuFrame(DPAD_DOWN);
+    OptionMenuFrame(DPAD_DOWN);
+    SettleOptionCursors();
+    EXPECT_EQ(gSprites[left].y, 73);
+    OptionMenuFrame(DPAD_RIGHT);
+    EXPECT_EQ((u32)gSaveData.optionsBattleSpeed, initiallyEnabled);
+
     // Frame's right edge follows the number, including one/two-digit changes.
-    for (u32 i = 0; i < 5; i++)
+    for (u32 i = 0; i < 4; i++)
         OptionMenuFrame(DPAD_DOWN);
     SettleOptionCursors();
     EXPECT_EQ(gSprites[left].x, 114);
@@ -125,8 +133,8 @@ TEST("Options menu saves gameplay switches and all four text speeds on exit")
     SettleOptionCursors();
     EXPECT_EQ(gSprites[left].x, 114);
     EXPECT_EQ(gSprites[right].x, 220);
-    EXPECT_EQ(gSprites[left].y, 121);
-    EXPECT_EQ(gSprites[right].y, 121);
+    EXPECT_EQ(gSprites[left].y, 133);
+    EXPECT_EQ(gSprites[right].y, 133);
     OptionMenuFrame(DPAD_RIGHT);
     OptionMenuFrame(DPAD_DOWN);
     OptionMenuFrame(DPAD_LEFT);
@@ -142,6 +150,7 @@ TEST("Options menu saves gameplay switches and all four text speeds on exit")
     OptionMenuFrame(0);
     EXPECT_EQ((u32)gSaveData.optionsLevelCaps, !initiallyEnabled);
     EXPECT_EQ((u32)gSaveData.optionsTrainerScaling, !initiallyEnabled);
+    EXPECT_EQ((u32)gSaveData.optionsBattleSpeed, !initiallyEnabled);
     EXPECT_EQ((u32)gSaveData.optionsTextSpeed, expectedSpeed);
 
     gPaletteFade.active = FALSE;
@@ -165,6 +174,7 @@ TEST("Options menu gameplay labels fit before the choices")
 {
     EXPECT_LE(8 + GetStringWidth(FONT_SMALL, COMPOUND_STRING("Level Caps"), 0), 104);
     EXPECT_LE(8 + GetStringWidth(FONT_SMALL, COMPOUND_STRING("Trainer Scaling"), 0), 104);
+    EXPECT_LE(8 + GetStringWidth(FONT_SMALL, COMPOUND_STRING("Battle Speedup"), 0), 104);
     EXPECT_LE(9 * 12, 14 * 8);
 }
 

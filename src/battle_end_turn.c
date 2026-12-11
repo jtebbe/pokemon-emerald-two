@@ -1,5 +1,4 @@
 #include "global.h"
-#include "battle_apex_johto.h"
 #include "battle_i_choose_you.h"
 #include "battle.h"
 #include "battle_hold_effects.h"
@@ -122,7 +121,7 @@ static bool32 HandleEndTurnWeatherDamage(struct BattleCalcValues *cv, enum Battl
     case BATTLE_WEATHER_RAIN:
     case BATTLE_WEATHER_RAIN_PRIMAL:
     case BATTLE_WEATHER_RAIN_DOWNPOUR:
-        if (ability == ABILITY_DRY_SKIN || ability == ABILITY_RAIN_DISH)
+        if (ability == ABILITY_DRY_SKIN || ability == ABILITY_RAIN_DISH || ability == ABILITY_AQUA_ARTISTE)
         {
             if (AbilityBattleEffects(ABILITYEFFECT_ENDTURN, battler, ability, MOVE_NONE, TRUE))
                 effect = TRUE;
@@ -140,6 +139,8 @@ static bool32 HandleEndTurnWeatherDamage(struct BattleCalcValues *cv, enum Battl
         if (ability != ABILITY_SAND_VEIL
          && ability != ABILITY_SAND_FORCE
          && ability != ABILITY_SAND_RUSH
+         && ability != ABILITY_SONIC_SANDRIDER
+         && ability != ABILITY_SANDSTALKER
          && ability != ABILITY_OVERCOAT
          && !IS_BATTLER_ANY_TYPE(battler, TYPE_ROCK, TYPE_GROUND, TYPE_STEEL)
          && gBattleMons[battler].volatiles.semiInvulnerable != STATE_UNDERGROUND
@@ -189,10 +190,19 @@ static bool32 HandleEndTurnSendOutReplacements(struct BattleCalcValues *cv, enum
 {
     gBattleStruct->eventState.endTurnBattler++;
 
+    if (gSpecialStatuses[battler].queuedSwitch != NO_QUEUED_SWITCH
+     && (gBattleStruct->battlerState[battler].gulpUpActive
+      || gSpecialStatuses[battler].queuedSwitch == QUEUED_SWITCH_GULP_UP
+      || gSpecialStatuses[GetPartnerBattler(battler)].queuedSwitch == QUEUED_SWITCH_GULP_UP))
+        gBattleStruct->eventState.endTurnBattler = 0;
     switch (gSpecialStatuses[battler].queuedSwitch)
     {
     case NO_QUEUED_SWITCH:
         break;
+    case QUEUED_SWITCH_GULP_UP:
+        gBattleScripting.battler = battler;
+        BattleScriptCall(BattleScript_GulpUpForcedReplacement);
+        return TRUE;
     case QUEUED_SWITCH_SEND_REPLACEMENT:
         gBattleScripting.battler = battler;
         BattleScriptCall(BattleScript_QueuedSwitch);
@@ -259,6 +269,8 @@ static bool32 HandleEndTurnFutureSight(struct BattleCalcValues *cv, enum Battler
             gSpecialStatuses[gBattlerAttacker].attackerInParty = TRUE;
         else
             SetTypeBeforeUsingMove(gCurrentMove, gBattlerAttacker, cv->abilities[gBattlerAttacker], cv->holdEffects[gBattlerAttacker]);
+
+        SetDynamicMoveCategory(gBattlerAttacker, gBattlerTarget, gCurrentMove);
 
         gBattleScripting.animTurn = 1; // to play correct anim
         BattleScriptCall(BattleScript_MonTookFutureAttack);
@@ -327,55 +339,9 @@ static bool32 HandleEndTurnEcocollapse(struct BattleCalcValues *cv, enum Battler
     return TRUE;
 }
 
-static void FinishEndTurnAbilityMove(void)
-{
-    FinishOctocannonCounter();
-    gBattleMainFunc = gBattleStruct->endTurnAbilityMoveCallback;
-    gBattlescriptCurrInstr = gBattleStruct->endTurnAbilityMoveScript;
-    gCurrentActionFuncId = gBattleStruct->endTurnAbilityMoveSavedAction;
-    gCurrentMove = gBattleStruct->endTurnAbilityMoveSavedMove;
-    gChosenMove = gBattleStruct->endTurnAbilityMoveSavedChosenMove;
-    gCurrMovePos = gBattleStruct->endTurnAbilityMoveSavedMovePos;
-    gBattleResources->battleScriptsStack->size = gBattleStruct->endTurnAbilityMoveSavedScriptStack;
-    gBattleStruct->endTurnAbilityMoveActive = FALSE;
-    ClearDamageCalcResults();
-    gBattleScripting.moveendState = 0;
-}
-
-static void RunEndTurnAbilityMove(enum BattlerId battler, enum Ability ability, enum Move move, enum MoveSlot slot)
-{
-    gBattleStruct->endTurnAbilityMoveCallback = gBattleMainFunc;
-    gBattleStruct->endTurnAbilityMoveScript = gBattlescriptCurrInstr;
-    gBattleStruct->endTurnAbilityMoveSavedAction = gCurrentActionFuncId;
-    gBattleStruct->endTurnAbilityMoveSavedMove = gCurrentMove;
-    gBattleStruct->endTurnAbilityMoveSavedChosenMove = gChosenMove;
-    gBattleStruct->endTurnAbilityMoveSavedMovePos = gCurrMovePos;
-    gBattleStruct->endTurnAbilityMoveSavedScriptStack = gBattleResources->battleScriptsStack->size;
-    gBattleStruct->endTurnAbilityMoveBattler = battler;
-    gBattleStruct->endTurnAbilityMoveActive = TRUE;
-
-    // Each automatic move starts its own finite Dancer chain.
-    for (enum BattlerId other = 0; other < gBattlersCount; other++)
-        gSpecialStatuses[other] = (struct SpecialStatus) {
-            .eruptionHeraldFollowUp = gSpecialStatuses[other].eruptionHeraldFollowUp,
-            .eruptionHeraldPartySlot = gSpecialStatuses[other].eruptionHeraldPartySlot,
-        };
-    for (u32 i = 0; i < gBattlersCount; i++)
-        gBattleMons[i].volatiles.activateDancer = FALSE;
-    gCurrMovePos = slot;
-    gBattlerAttacker = gBattlerAbility = gBattleScripting.battler = battler;
-    gCurrentMove = gCalledMove = move;
-    gChosenMove = ability == ABILITY_ENDLESS_LUAU ? GetBattlerChosenMove(battler) : move;
-    gBattlerTarget = GetBattleMoveTarget(gCalledMove, TARGET_NONE);
-    gLastUsedAbility = ability;
-    RecordAbilityBattle(battler, ability);
-    gBattleMainFunc = FinishEndTurnAbilityMove;
-    BattleScriptExecute(BattleScript_AbilityCalledMove);
-}
-
 void StartEndTurnEruptionHerald(enum BattlerId battler)
 {
-    RunEndTurnAbilityMove(battler, ABILITY_ERUPTION_HERALD, MOVE_ERUPTION, MOVESLOT_0);
+    StartAbilityCalledMove(battler, ABILITY_ERUPTION_HERALD, MOVE_ERUPTION, MOVESLOT_0);
     gSpecialStatuses[battler].postActionAbilityMove = TRUE;
 }
 
@@ -389,15 +355,22 @@ static bool32 HandleEndTurnEruptionHerald(struct BattleCalcValues *cv, enum Batt
 
 void StartEndTurnOctocannon(enum BattlerId battler, enum Move move, enum MoveSlot slot, enum BattlerId target)
 {
-    RunEndTurnAbilityMove(battler, ABILITY_OCTOCANNON, move, slot);
+    StartAbilityCalledMove(battler, ABILITY_OCTOCANNON, move, slot);
     gSpecialStatuses[battler].postActionAbilityMove = TRUE;
     if (target < gBattlersCount)
         gBattlerTarget = gBattleStruct->moveTarget[battler] = target;
 }
 
+void StartEndTurnGallantGuardian(enum BattlerId battler, enum Move move, enum MoveSlot slot, enum BattlerId target)
+{
+    StartAbilityCalledMove(battler, ABILITY_GALLANT_GUARDIAN, move, slot);
+    gSpecialStatuses[battler].postActionAbilityMove = TRUE;
+    gBattlerTarget = gBattleStruct->moveTarget[battler] = target;
+}
+
 static bool32 HandleEndTurnOctocannon(struct BattleCalcValues *cv, enum BattlerId battler)
 {
-    if (TryEndTurnOctocannon())
+    if (TryEndTurnOctocannon() || TryEndTurnGallantGuardian())
         return TRUE;
     gBattleStruct->eventState.endTurnBattler = gBattlersCount;
     return FALSE;
@@ -406,7 +379,8 @@ static bool32 HandleEndTurnOctocannon(struct BattleCalcValues *cv, enum BattlerI
 static bool32 HandleEndTurnEndlessLuau(struct BattleCalcValues *cv, enum BattlerId battler)
 {
     gBattleStruct->eventState.endTurnBattler++;
-    if (!IsBattlerPresent(battler) || GetBattlerAbility(battler) != ABILITY_ENDLESS_LUAU)
+    if (!IsBattlerPresent(battler) || gBattleStruct->battlerState[battler].commandingDondozo
+     || GetBattlerAbility(battler) != ABILITY_ENDLESS_LUAU)
         return FALSE;
 
     enum MoveSlot slots[MAX_MON_MOVES];
@@ -418,8 +392,36 @@ static bool32 HandleEndTurnEndlessLuau(struct BattleCalcValues *cv, enum Battler
         return FALSE;
 
     enum MoveSlot slot = slots[RandomUniform(RNG_ENDLESS_LUAU, 0, count - 1)];
-    RunEndTurnAbilityMove(battler, ABILITY_ENDLESS_LUAU, gBattleMons[battler].moves[slot], slot);
+    StartAbilityCalledMove(battler, ABILITY_ENDLESS_LUAU, gBattleMons[battler].moves[slot], slot);
     return TRUE;
+}
+
+static bool32 HandleEndTurnAquaArtiste(struct BattleCalcValues *cv, enum BattlerId battler)
+{
+    gBattleStruct->eventState.endTurnBattler++;
+    if (!IsBattlerPresent(battler) || gBattleStruct->battlerState[battler].commandingDondozo
+     || GetBattlerAbility(battler) != ABILITY_AQUA_ARTISTE
+     || (gBattleWeather & B_WEATHER_RAIN))
+        return FALSE;
+    StartAbilityCalledMove(battler, ABILITY_AQUA_ARTISTE, MOVE_RAIN_DANCE, MOVESLOT_0);
+    return TRUE;
+}
+
+static bool32 HandleEndTurnSiestaStrength(struct BattleCalcValues *cv, enum BattlerId battler)
+{
+    gBattleStruct->eventState.endTurnBattler++;
+    if (!IsBattlerPresent(battler) || gBattleStruct->battlerState[battler].commandingDondozo
+     || GetBattlerAbility(battler) != ABILITY_SIESTA_STRENGTH
+     || (gBattleMons[battler].status1 & STATUS1_SLEEP))
+        return FALSE;
+    StartAbilityCalledMove(battler, ABILITY_SIESTA_STRENGTH, MOVE_REST, MOVESLOT_0);
+    return TRUE;
+}
+
+static bool32 HandleEndTurnGulpUp(struct BattleCalcValues *cv, enum BattlerId battler)
+{
+    gBattleStruct->eventState.endTurnBattler++;
+    return TryGulpUpEndTurn(battler);
 }
 
 static bool32 HandleEndTurnApexAbilities(struct BattleCalcValues *cv, enum BattlerId battler)
@@ -450,7 +452,7 @@ static bool32 HandleEndTurnApexAbilities(struct BattleCalcValues *cv, enum Battl
               && --gBattleMons[battler].volatiles.timerBallTurns == 0)
         {
             gBattleStruct->eventState.endTurnBattler++;
-            RunEndTurnAbilityMove(battler, ABILITY_I_CHOOSE_YOU, MOVE_EXPLOSION, MOVESLOT_0);
+            StartAbilityCalledMove(battler, ABILITY_I_CHOOSE_YOU, MOVE_EXPLOSION, MOVESLOT_0);
             return TRUE;
         }
     }
@@ -476,6 +478,9 @@ static bool32 HandleEndTurnWish(struct BattleCalcValues *cv, enum BattlerId batt
             wishHeal = GetMonData(&GetBattlerParty(battler)[gBattleStruct->wish[battler].partyId], MON_DATA_MAX_HP) / 2;
         else
             wishHeal = GetBattlerMaxHP(battler) / 2;
+
+        if (gBattleStruct->wish[battler].granted)
+            wishHeal = wishHeal * 3 / 2;
 
         SetHealAmount(battler, wishHeal);
 
@@ -700,6 +705,8 @@ static bool32 HandleEndTurnPoison(struct BattleCalcValues *cv, enum BattlerId ba
     if (IsBattlerPresent(battler) && (gBattleMons[battler].status1 & STATUS1_POISON || isToxicPoison))
     {
         u32 damage = isToxicPoison ? AdvanceBadPoisonDamage(battler) : GetBattlerMaxHP(battler) / 8;
+        if (!isToxicPoison && HasOpposingNeurotoxic(battler, cv->abilities))
+            damage = max(1, damage) * 2;
         if (IsAbilityAndRecord(battler, ability, ABILITY_MAGIC_GUARD))
             return FALSE;
 
@@ -856,6 +863,19 @@ static bool32 HandleEndTurnSpikyGrip(struct BattleCalcValues *cv, enum BattlerId
 
     SetPassiveDamageAmount(battler, damage);
     BattleScriptCall(BattleScript_SpikyGripTurnDmg);
+    return TRUE;
+}
+
+static bool32 HandleEndTurnTrapjaw(struct BattleCalcValues *cv, enum BattlerId battler)
+{
+    gBattleStruct->eventState.endTurnBattler++;
+    if (!IsBattlerPresent(battler))
+        return FALSE;
+    u32 damage = GetTrapjawDamage(battler);
+    if (!damage || IsAbilityAndRecord(battler, cv->abilities[battler], ABILITY_MAGIC_GUARD))
+        return FALSE;
+    SetPassiveDamageAmount(battler, damage);
+    BattleScriptCall(BattleScript_TrapjawTurnDmg);
     return TRUE;
 }
 
@@ -1586,8 +1606,20 @@ static bool32 HandleEndTurnThirdEventBlock(struct BattleCalcValues *cv, enum Bat
         case ABILITY_TECHNICOLOR:
         case ABILITY_INFINITE_STASH:
         case ABILITY_HARVEST:
+        case ABILITY_NECTAR_HOARDER:
+        case ABILITY_MATCHMAKER:
+        case ABILITY_VOID_HORROR:
+        case ABILITY_COSMIC_ENIGMA:
+        case ABILITY_TALLY_ME_BANANA:
+        case ABILITY_PONDSHAKER:
+        case ABILITY_DREAMS_OF_BEAUTY:
+        case ABILITY_PEARL_POWER:
+        case ABILITY_SANDSTALKER:
+        case ABILITY_SHINING_SIGNAL:
+        case ABILITY_STIM_SCENT:
         case ABILITY_MOODY:
         case ABILITY_PICKUP:
+        case ABILITY_HYPERENERGETIC:
         case ABILITY_SPEED_BOOST:
         case ABILITY_DROPS_OF_GOD:
         case ABILITY_BLAZING_GLORY:
@@ -1792,6 +1824,7 @@ static bool32 (*const sEndTurnEffectHandlers[])(struct BattleCalcValues *cv, enu
     [ENDTURN_WRAP] = HandleEndTurnWrap,
     [ENDTURN_ABYSSAL_EMBRACE] = HandleEndTurnAbyssalEmbrace,
     [ENDTURN_SPIKY_GRIP] = HandleEndTurnSpikyGrip,
+    [ENDTURN_TRAPJAW] = HandleEndTurnTrapjaw,
     [ENDTURN_SCALY_SCRAPPER] = HandleEndTurnScalyScrapper,
     [ENDTURN_SALT_CURE] = HandleEndTurnSaltCure,
     [ENDTURN_BARBED_STRIKES] = HandleEndTurnBarbedStrikes,
@@ -1827,6 +1860,9 @@ static bool32 (*const sEndTurnEffectHandlers[])(struct BattleCalcValues *cv, enu
     [ENDTURN_SEND_OUT_REPLACEMENTS_5] = HandleEndTurnSendOutReplacements,
     [ENDTURN_ERUPTION_HERALD] = HandleEndTurnEruptionHerald,
     [ENDTURN_ENDLESS_LUAU] = HandleEndTurnEndlessLuau,
+    [ENDTURN_SIESTA_STRENGTH] = HandleEndTurnSiestaStrength,
+    [ENDTURN_AQUA_ARTISTE] = HandleEndTurnAquaArtiste,
+    [ENDTURN_GULP_UP] = HandleEndTurnGulpUp,
     [ENDTURN_APEX_ABILITIES] = HandleEndTurnApexAbilities,
     [ENDTURN_ECOCOLLAPSE] = HandleEndTurnEcocollapse,
     [ENDTURN_FAINTED_MON_ACTIONS] = HandleEndTurnFaintedMonActions,

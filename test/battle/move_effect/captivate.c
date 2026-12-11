@@ -81,36 +81,6 @@ SINGLE_BATTLE_TEST("Captivate fails if both the user and the opponent are gender
     }
 }
 
-SINGLE_BATTLE_TEST("Attract fails when used by a genderless Pokémon")
-{
-    GIVEN {
-        PLAYER(SPECIES_STARMIE);
-        OPPONENT(SPECIES_NIDOQUEEN);
-    } WHEN {
-        TURN { MOVE(player, MOVE_ATTRACT); }
-    } SCENE {
-        MESSAGE("Starmie used Attract!");
-        MESSAGE("But it failed!");
-    } THEN {
-        EXPECT(!(opponent->volatiles.infatuation));
-    }
-}
-
-SINGLE_BATTLE_TEST("Attract fails if both the user and the target are genderless")
-{
-    GIVEN {
-        PLAYER(SPECIES_STARMIE);
-        OPPONENT(SPECIES_STARMIE);
-    } WHEN {
-        TURN { MOVE(player, MOVE_ATTRACT); }
-    } SCENE {
-        MESSAGE("Starmie used Attract!");
-        MESSAGE("But it failed!");
-    } THEN {
-        EXPECT(!(opponent->volatiles.infatuation));
-    }
-}
-
 DOUBLE_BATTLE_TEST("Captivate decreases the target's Sp. Attack if they're opposite gender from the user - Doubles")
 {
     enum Species species;

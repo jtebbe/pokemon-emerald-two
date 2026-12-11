@@ -706,6 +706,14 @@ TEST("Battle strings fit on the battle message window")
         PREPARE_MON_NICK_WITH_PREFIX_LOWER_BUFFER(gBattleTextBuff1, 1, 0);
         PREPARE_ABILITY_BUFFER(gBattleTextBuff2, longAbilityID);
         break;
+    // Banana messages can list three maximum-length nicknames.
+    case STRINGID_BANANAHEALEDONE:
+    case STRINGID_BANANAHEALEDTWO:
+    case STRINGID_BANANAHEALEDTHREE:
+        StringCopy(gBattleTextBuff1, nickname);
+        StringCopy(gBattleTextBuff2, nickname);
+        StringCopy(gBattleTextBuff3, nickname);
+        break;
     // Buffer Stat name to B_BUFF1, "drastically rose" to B_BUFF2
     case STRINGID_STATROSE:
     case STRINGID_USINGITEMSTATOFPKMNROSE:

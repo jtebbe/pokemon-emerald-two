@@ -31,22 +31,19 @@ SINGLE_BATTLE_TEST("Cute Charm inflicts infatuation on contact")
     }
 }
 
-SINGLE_BATTLE_TEST("Cute Charm cannot infatuate same gender")
+SINGLE_BATTLE_TEST("Cute Charm can infatuate the same gender")
 {
     GIVEN {
         PLAYER(SPECIES_WOBBUFFET) { Gender(MON_MALE); }
         OPPONENT(SPECIES_CLEFAIRY) { Gender(MON_MALE); Ability(ABILITY_CUTE_CHARM); }
     } WHEN {
-        TURN { MOVE(player, MOVE_SCRATCH); }
-        TURN { MOVE(player, MOVE_SCRATCH); }
+        TURN { MOVE(player, MOVE_SCRATCH, WITH_RNG(RNG_CUTE_CHARM, TRUE)); }
     } SCENE {
-        ANIMATION(ANIM_TYPE_MOVE, MOVE_SCRATCH, player);
-        NOT ABILITY_POPUP(opponent, ABILITY_CUTE_CHARM);
-        ANIMATION(ANIM_TYPE_MOVE, MOVE_SCRATCH, player);
-    }
+        ABILITY_POPUP(opponent, ABILITY_CUTE_CHARM);
+    } THEN { EXPECT(player->volatiles.infatuation); }
 }
 
-SINGLE_BATTLE_TEST("Cute Charm cannot infatuate if either Pokémon is genderless")
+SINGLE_BATTLE_TEST("Cute Charm can infatuate if either Pokémon is genderless")
 {
     enum Species playerSpecies, opponentSpecies;
 
@@ -64,9 +61,9 @@ SINGLE_BATTLE_TEST("Cute Charm cannot infatuate if either Pokémon is genderless
         TURN { MOVE(player, MOVE_SCRATCH, WITH_RNG(RNG_CUTE_CHARM, 1)); }
     } SCENE {
         ANIMATION(ANIM_TYPE_MOVE, MOVE_SCRATCH, player);
-        NOT ABILITY_POPUP(opponent, ABILITY_CUTE_CHARM);
+        ABILITY_POPUP(opponent, ABILITY_CUTE_CHARM);
     } THEN {
-        EXPECT(!(player->volatiles.infatuation));
+        EXPECT(player->volatiles.infatuation);
     }
 }
 

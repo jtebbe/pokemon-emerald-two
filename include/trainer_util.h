@@ -4,7 +4,6 @@
 struct TrainerGenerator
 {
     u8 gender:6;
-    u8 smartTera:1;
     u8 trainerClass;
     u8 levelOverride; // 0 keeps the level defined in the trainer's party.
     u8 name[TRAINER_NAME_LENGTH + 1];

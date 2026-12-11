@@ -46,6 +46,16 @@ enum Stat const sAccurateStatOrder[NUM_BATTLE_STATS] =
     STAT_EVASION,
 };
 
+const struct AdditionalEffect gAscensionStatChangeEffect = {
+    .moveEffect = STAT_CHANGE_EFFECT_PLUS,
+    .self = TRUE,
+    .attack = 1,
+    .defense = 1,
+    .speed = 1,
+    .spAtk = 1,
+    .spDef = 1,
+};
+
 static void SetStrengthSapHealing(enum BattlerId battlerAtk, enum BattlerId battlerDef, enum Stat stat)
 {
     u32 healAmount = 0;
@@ -194,7 +204,7 @@ bool32 CanAnyStatChange(struct BattleCalcValues *cv, struct StatChange *st)
 
     for (u32 i = 0; i < numAdditionalEffects; i++)
     {
-        const struct AdditionalEffect *additionalEffect = GetMoveAdditionalEffectById(cv->move, i);
+        const struct AdditionalEffect *additionalEffect = GetStatChangeEffectForAbility(cv->move, cv->abilities[cv->battlerAtk], GetMoveAdditionalEffectById(cv->move, i));
 
         for (enum Stat j = STAT_ATK; j < NUM_BATTLE_STATS; j++)
         {
@@ -451,6 +461,7 @@ static void StatChanged(struct BattleCalcValues *cv, struct StatChange *st, bool
 {
     AddBattlerMoveResultFlag(cv->battlerDef, MOVE_RESULT_STAT_CHANGED);
     gBattleScripting.battler = cv->battlerDef;
+    u32 stageBefore = gBattleMons[cv->battlerDef].statStages[st->stat];
     gBattleMons[cv->battlerDef].statStages[st->stat] += st->stage;
 
     if (st->stage > 0)
@@ -463,6 +474,11 @@ static void StatChanged(struct BattleCalcValues *cv, struct StatChange *st, bool
         if (gBattleMons[cv->battlerDef].statStages[st->stat] < MIN_STAT_STAGE)
             gBattleMons[cv->battlerDef].statStages[st->stat] = MIN_STAT_STAGE;
     }
+
+    if (gBattleStruct->apexDrainRecording && cv->battlerAtk == gBattleStruct->apexDrainSource
+     && cv->battlerDef == gBattleStruct->apexDrainTarget && st->stat <= STAT_SPDEF
+     && stageBefore > gBattleMons[cv->battlerDef].statStages[st->stat])
+        gBattleStruct->apexDrainLosses[st->stat] += stageBefore - gBattleMons[cv->battlerDef].statStages[st->stat];
 
     if (cv->moveEffect == EFFECT_STOCKPILE && st->stage > 0)
     {
@@ -677,6 +693,7 @@ static bool32 IsIntimidateBlocked(struct BattleCalcValues *cv, struct StatChange
     case ABILITY_DECAPITATOR:
     case ABILITY_SPEEDY_SENTRY:
     case ABILITY_BEAR_NECESSITIES:
+    case ABILITY_HYPERENERGETIC:
     case ABILITY_SCRAPPY:
     case ABILITY_DOUBLE_TEAMING:
     case ABILITY_OWN_TEMPO:
@@ -900,6 +917,7 @@ bool32 ShouldDefiantCompetitiveActivate(enum BattlerId battler, enum Ability abi
         if (CompareStat(battler, STAT_ATK, MAX_STAT_STAGE, CMP_EQUAL, ability))
             return FALSE;
         break;
+    case ABILITY_OTHERWORDLY:
     case ABILITY_COMPETITIVE:
         if (CompareStat(battler, STAT_SPATK, MAX_STAT_STAGE, CMP_EQUAL, ability))
             return FALSE;
@@ -1113,7 +1131,7 @@ bool32 CanStatChange(struct BattleCalcValues *cv, struct StatChange *st)
     {
         // Special Case for speed boost since shouldn't try to lower opposing stats on speed boost
         // Also for user it might make sense to lower the stat. Regardless this whole check is better suited for CheckViability since the move wouldn't fail in this case
-        if (cv->battlerAtk != cv->battlerDef && st->stat == STAT_SPEED && st->stage < 0 && cv->abilities[cv->battlerDef] == ABILITY_SPEED_BOOST)
+        if (cv->battlerAtk != cv->battlerDef && st->stat == STAT_SPEED && st->stage < 0 && (cv->abilities[cv->battlerDef] == ABILITY_SPEED_BOOST || cv->abilities[cv->battlerDef] == ABILITY_HYPERENERGETIC))
             return FALSE;
 
         if (CompareStat(cv->battlerDef, st->stat, MIN_STAT_STAGE, CMP_EQUAL, ABILITY_NONE))

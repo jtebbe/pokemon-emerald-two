@@ -4,7 +4,7 @@
 ASSUMPTIONS
 {
     ASSUME(GetMoveEffect(MOVE_UPPER_HAND) == EFFECT_UPPER_HAND);
-    ASSUME(GetMovePriority(MOVE_UPPER_HAND) == 3);
+    ASSUME(GetMovePriority(MOVE_UPPER_HAND) == 4);
     ASSUME(MoveHasAdditionalEffect(MOVE_UPPER_HAND, MOVE_EFFECT_FLINCH) == TRUE);
 }
 
@@ -75,15 +75,16 @@ SINGLE_BATTLE_TEST("Upper Hand succeeds if the target's move is boosted in prior
 SINGLE_BATTLE_TEST("Upper Hand fails if the target moves first")
 {
     GIVEN {
-        ASSUME(GetMoveCategory(MOVE_DRAINING_KISS) == DAMAGE_CATEGORY_SPECIAL);
         ASSUME(GetMovePriority(MOVE_DRAINING_KISS) == 0);
-        ASSUME(IsHealingMove(MOVE_DRAINING_KISS)); // Doesn't have the Healing Move flag in Gen 5
-        PLAYER(SPECIES_MIENSHAO) { Speed(5); }
+        ASSUME(IsHealingMove(MOVE_DRAINING_KISS));
+        // Sumo Strikes lowers our custom +4 Upper Hand to Triage's +3 bracket.
+        PLAYER(SPECIES_MIENSHAO) { Speed(5); Ability(ABILITY_SUMO_STRIKES); }
         OPPONENT(SPECIES_COMFEY) { Speed(10); Ability(ABILITY_TRIAGE); }
     } WHEN {
         TURN { MOVE(opponent, MOVE_DRAINING_KISS); MOVE(player, MOVE_UPPER_HAND); }
     } SCENE {
         ANIMATION(ANIM_TYPE_MOVE, MOVE_DRAINING_KISS, opponent);
+        HP_BAR(player);
         NOT ANIMATION(ANIM_TYPE_MOVE, MOVE_UPPER_HAND, player);
     }
 }

@@ -1,7 +1,6 @@
 #include "global.h"
 #include "test/battle.h"
 #include "battle_util.h"
-#include "battle_apex_johto.h"
 #include "battle_ai_util.h"
 #include "battle_ai_switch.h"
 #include "battle_main.h"
@@ -213,6 +212,23 @@ SINGLE_BATTLE_TEST("Emblazened absorbs Fire before taking any Fire hit")
     GIVEN { PLAYER(SPECIES_HOUNDOUR) { Item(ITEM_APEX_METEORITE); } OPPONENT(SPECIES_WOBBUFFET); }
     WHEN { TURN { MOVE(opponent, MOVE_EMBER); } }
     SCENE { ABILITY_POPUP(player, ABILITY_EMBLAZENED); NOT HP_BAR(player); }
+}
+
+AI_DOUBLE_BATTLE_TEST("Emblazened allies do not need a Fire attack to activate their damage boost")
+{
+    enum Move move;
+    PARAMETRIZE { move = MOVE_EMBER; }
+    PARAMETRIZE { move = MOVE_LAVA_PLUME; }
+    GIVEN {
+        AI_FLAGS(AI_FLAG_CHECK_BAD_MOVE | AI_FLAG_CHECK_VIABILITY | AI_FLAG_TRY_TO_FAINT | AI_FLAG_OMNISCIENT);
+        PLAYER(SPECIES_WOBBUFFET) { HP(3000); MaxHP(3000); }
+        PLAYER(SPECIES_WOBBUFFET) { HP(3000); MaxHP(3000); }
+        OPPONENT(SPECIES_WOBBUFFET) { Moves(move, MOVE_SCRATCH); }
+        OPPONENT(SPECIES_HOUNDOOM) { Item(ITEM_APEX_METEORITE); Moves(MOVE_EMBER); }
+    } WHEN {
+        TURN { SCORE_LT_VAL(opponentLeft, move, AI_SCORE_DEFAULT - 10, target: opponentRight); }
+    }
+    THEN { EXPECT(!ShouldTriggerAbility(B_BATTLER_1, B_BATTLER_3, ABILITY_EMBLAZENED)); }
 }
 
 SINGLE_BATTLE_TEST("Unstoppable Roll maximizes Speed and boosts physical and special moves", s16 damage)

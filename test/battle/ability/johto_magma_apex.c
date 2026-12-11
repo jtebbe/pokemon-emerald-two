@@ -444,7 +444,7 @@ SINGLE_BATTLE_TEST("Fortification blocks Struggle recoil while preserving attack
     THEN { EXPECT_EQ(player->hp, 400); }
 }
 
-SINGLE_BATTLE_TEST("Fortification blocks confusion and disobedience self-damage")
+SINGLE_BATTLE_TEST("Fortification blocks confusion self-damage")
 {
     GIVEN {
         PLAYER(SPECIES_SHUCKLE) { Item(ITEM_APEX_METEORITE); }

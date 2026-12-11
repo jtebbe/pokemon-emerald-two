@@ -25,6 +25,8 @@
 
 #include "script.h"
 #include "test/test.h"
+#include "constants/event_objects.h"
+#include "constants/opponents.h"
 
 #define OVERWORLD_SCRIPT(...) \
     ({ \
@@ -46,6 +48,8 @@
 // TODO: Find a better approach to this.
 asm(".set FALSE, 0\n"
     ".set TRUE, 1\n"
+    ".set LOCALID_NONE, " STR(LOCALID_NONE) "\n"
+    ".set TRAINER_NONE, " STR(TRAINER_NONE) "\n"
     ".set PARTY_SIZE, " STR(PARTY_SIZE) "\n"
     ".set VARS_START, " STR(VARS_START) "\n"
     ".set VARS_END, " STR(VARS_END) "\n"

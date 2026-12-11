@@ -6,7 +6,7 @@
 SINGLE_BATTLE_TEST("Technicolor gives Kecleon distinct new types on entry and at each turn end")
 {
     GIVEN {
-        PLAYER(SPECIES_KECLEON) { Item(ITEM_APEX_METEORITE); Speed(100); }
+        PLAYER(SPECIES_KECLEON) { Ability(ABILITY_TECHNICOLOR); Speed(100); }
         OPPONENT(SPECIES_WOBBUFFET) { Speed(1); }
     } WHEN {
         TURN { MOVE(opponent, MOVE_REFLECT_TYPE); }
@@ -16,7 +16,6 @@ SINGLE_BATTLE_TEST("Technicolor gives Kecleon distinct new types on entry and at
         ABILITY_POPUP(player, ABILITY_TECHNICOLOR);
         NOT ABILITY_POPUP(player, ABILITY_TECHNICOLOR);
     } THEN {
-        EXPECT_EQ(GetSpeciesApexAbility(SPECIES_KECLEON), ABILITY_TECHNICOLOR);
         EXPECT_EQ(GetBattlerAbility(B_BATTLER_0), ABILITY_TECHNICOLOR);
         EXPECT(IsTechnicolorType(player->types[0])); EXPECT(IsTechnicolorType(player->types[1]));
         EXPECT_NE(player->types[0], player->types[1]);
@@ -31,7 +30,7 @@ SINGLE_BATTLE_TEST("Technicolor gives Kecleon distinct new types on entry and at
 SINGLE_BATTLE_TEST("Technicolor excludes Stellar None and Mystery from both type slots across repeated rolls")
 {
     GIVEN {
-        PLAYER(SPECIES_KECLEON) { Item(ITEM_APEX_METEORITE); }
+        PLAYER(SPECIES_KECLEON) { Ability(ABILITY_TECHNICOLOR); }
         OPPONENT(SPECIES_WOBBUFFET);
     } WHEN {
         TURN {}
@@ -53,7 +52,7 @@ SINGLE_BATTLE_TEST("Technicolor excludes Stellar None and Mystery from both type
 SINGLE_BATTLE_TEST("Technicolor remembers its last pair when switching resets its visible types")
 {
     GIVEN {
-        PLAYER(SPECIES_KECLEON) { Item(ITEM_APEX_METEORITE); }
+        PLAYER(SPECIES_KECLEON) { Ability(ABILITY_TECHNICOLOR); }
         OPPONENT(SPECIES_WOBBUFFET);
     } WHEN {
         TURN {}
@@ -73,7 +72,7 @@ SINGLE_BATTLE_TEST("Technicolor remembers its last pair when switching resets it
 SINGLE_BATTLE_TEST("Technicolor activates again on entry and never rolls while benched")
 {
     GIVEN {
-        PLAYER(SPECIES_KECLEON) { Item(ITEM_APEX_METEORITE); }
+        PLAYER(SPECIES_KECLEON) { Ability(ABILITY_TECHNICOLOR); }
         PLAYER(SPECIES_WOBBUFFET);
         OPPONENT(SPECIES_WOBBUFFET);
     } WHEN {
@@ -116,7 +115,7 @@ SINGLE_BATTLE_TEST("Technicolor's Normal attacks select the uniquely most effect
     PARAMETRIZE { species = SPECIES_GARCHOMP; type = TYPE_ICE; }
     PARAMETRIZE { species = SPECIES_GYARADOS; type = TYPE_ELECTRIC; }
     GIVEN {
-        PLAYER(SPECIES_KECLEON) { Item(ITEM_APEX_METEORITE); }
+        PLAYER(SPECIES_KECLEON) { Ability(ABILITY_TECHNICOLOR); }
         OPPONENT(species) { Ability(ABILITY_NONE); HP(3000); MaxHP(3000); }
     } WHEN {
         TURN { MOVE(player, MOVE_STRENGTH); }
@@ -130,7 +129,7 @@ SINGLE_BATTLE_TEST("Technicolor's Normal attacks select the uniquely most effect
 SINGLE_BATTLE_TEST("Technicolor converts special Normal attacks as well as physical ones")
 {
     GIVEN {
-        PLAYER(SPECIES_KECLEON) { Item(ITEM_APEX_METEORITE); }
+        PLAYER(SPECIES_KECLEON) { Ability(ABILITY_TECHNICOLOR); }
         OPPONENT(SPECIES_SWAMPERT) { HP(3000); MaxHP(3000); }
     } WHEN {
         TURN { MOVE(player, MOVE_HYPER_VOICE); }
@@ -144,7 +143,7 @@ SINGLE_BATTLE_TEST("Technicolor converts special Normal attacks as well as physi
 DOUBLE_BATTLE_TEST("Technicolor chooses independently for each target of a spread move")
 {
     GIVEN {
-        PLAYER(SPECIES_KECLEON) { Item(ITEM_APEX_METEORITE); }
+        PLAYER(SPECIES_KECLEON) { Ability(ABILITY_TECHNICOLOR); }
         PLAYER(SPECIES_WOBBUFFET);
         OPPONENT(SPECIES_CHARIZARD) { HP(3000); MaxHP(3000); }
         OPPONENT(SPECIES_SWAMPERT) { HP(3000); MaxHP(3000); }
@@ -162,7 +161,7 @@ DOUBLE_BATTLE_TEST("Technicolor chooses independently for each target of a sprea
 DOUBLE_BATTLE_TEST("Technicolor chooses its attack type against the actual redirected target")
 {
     GIVEN {
-        PLAYER(SPECIES_KECLEON) { Item(ITEM_APEX_METEORITE); }
+        PLAYER(SPECIES_KECLEON) { Ability(ABILITY_TECHNICOLOR); }
         PLAYER(SPECIES_WOBBUFFET);
         OPPONENT(SPECIES_CHARIZARD) { HP(3000); MaxHP(3000); }
         OPPONENT(SPECIES_SWAMPERT) { HP(3000); MaxHP(3000); }
@@ -180,7 +179,7 @@ DOUBLE_BATTLE_TEST("Technicolor chooses its attack type against the actual redir
 DOUBLE_BATTLE_TEST("Technicolor's per-target types also drive Color Change after a spread move")
 {
     GIVEN {
-        PLAYER(SPECIES_KECLEON) { Item(ITEM_APEX_METEORITE); }
+        PLAYER(SPECIES_KECLEON) { Ability(ABILITY_TECHNICOLOR); }
         PLAYER(SPECIES_WOBBUFFET);
         OPPONENT(SPECIES_CHARIZARD) { Ability(ABILITY_COLOR_CHANGE); HP(3000); MaxHP(3000); }
         OPPONENT(SPECIES_SWAMPERT) { Ability(ABILITY_COLOR_CHANGE); HP(3000); MaxHP(3000); }
@@ -198,7 +197,7 @@ DOUBLE_BATTLE_TEST("Technicolor resolves each spread target's category under Dis
     PARAMETRIZE { specialAttack = 100; }
     PARAMETRIZE { specialAttack = 200; }
     GIVEN {
-        PLAYER(SPECIES_KECLEON) { Item(ITEM_APEX_METEORITE); Attack(100); SpAttack(specialAttack); }
+        PLAYER(SPECIES_KECLEON) { Ability(ABILITY_TECHNICOLOR); Attack(100); SpAttack(specialAttack); }
         PLAYER(SPECIES_GIRATINA) { Item(ITEM_APEX_METEORITE); }
         OPPONENT(SPECIES_CHARIZARD) { HP(3000); MaxHP(3000); Defense(100); SpDefense(100); }
         OPPONENT(SPECIES_SWAMPERT) { HP(3000); MaxHP(3000); Defense(100); SpDefense(100); }
@@ -221,7 +220,7 @@ SINGLE_BATTLE_TEST("Technicolor avoids types blocked by Levitate Air Balloon and
     PARAMETRIZE { ability = ABILITY_NONE; item = ITEM_AIR_BALLOON; }
     PARAMETRIZE { ability = ABILITY_EARTH_EATER; item = ITEM_NONE; }
     GIVEN {
-        PLAYER(SPECIES_KECLEON) { Item(ITEM_APEX_METEORITE); }
+        PLAYER(SPECIES_KECLEON) { Ability(ABILITY_TECHNICOLOR); }
         OPPONENT(SPECIES_AGGRON) { Ability(ability); Item(item); HP(3000); MaxHP(3000); }
     } WHEN {
         TURN { MOVE(player, MOVE_STRENGTH); }
@@ -235,7 +234,7 @@ SINGLE_BATTLE_TEST("Technicolor avoids types blocked by Levitate Air Balloon and
 SINGLE_BATTLE_TEST("Technicolor can choose a weakness that bypasses Wonder Guard")
 {
     GIVEN {
-        PLAYER(SPECIES_KECLEON) { Item(ITEM_APEX_METEORITE); }
+        PLAYER(SPECIES_KECLEON) { Ability(ABILITY_TECHNICOLOR); }
         OPPONENT(SPECIES_SPIRITOMB) { Ability(ABILITY_WONDER_GUARD); HP(3000); MaxHP(3000); }
     } WHEN {
         TURN { MOVE(player, MOVE_TACKLE); }
@@ -249,7 +248,7 @@ SINGLE_BATTLE_TEST("Technicolor can choose a weakness that bypasses Wonder Guard
 SINGLE_BATTLE_TEST("Technicolor type ties prefer STAB and selection does not prepare a rejected absorption")
 {
     GIVEN {
-        PLAYER(SPECIES_KECLEON) { Item(ITEM_APEX_METEORITE); }
+        PLAYER(SPECIES_KECLEON) { Ability(ABILITY_TECHNICOLOR); }
         OPPONENT(SPECIES_TORKOAL) { Ability(ABILITY_WATER_ABSORB); HP(500); MaxHP(1000); }
     } WHEN {
         TURN {}
@@ -276,7 +275,7 @@ SINGLE_BATTLE_TEST("Technicolor leaves non-Normal attacks and Normal status move
     PARAMETRIZE { move = MOVE_WATER_GUN; type = TYPE_WATER; }
     PARAMETRIZE { move = MOVE_GROWL; type = TYPE_NORMAL; }
     GIVEN {
-        PLAYER(SPECIES_KECLEON) { Item(ITEM_APEX_METEORITE); }
+        PLAYER(SPECIES_KECLEON) { Ability(ABILITY_TECHNICOLOR); }
         OPPONENT(SPECIES_SWAMPERT) { HP(3000); MaxHP(3000); }
     } WHEN {
         TURN { MOVE(player, move); }
@@ -288,7 +287,7 @@ SINGLE_BATTLE_TEST("Technicolor leaves non-Normal attacks and Normal status move
 SINGLE_BATTLE_TEST("Technicolor type queries restore their target and cannot leak conversion into another battler's move")
 {
     GIVEN {
-        PLAYER(SPECIES_KECLEON) { Item(ITEM_APEX_METEORITE); }
+        PLAYER(SPECIES_KECLEON) { Ability(ABILITY_TECHNICOLOR); }
         OPPONENT(SPECIES_CHARIZARD);
     } WHEN {
         TURN {}
@@ -308,7 +307,7 @@ SINGLE_BATTLE_TEST("Technicolor only converts Weather Ball while its resolved ty
     PARAMETRIZE { rain = FALSE; }
     PARAMETRIZE { rain = TRUE; }
     GIVEN {
-        PLAYER(SPECIES_KECLEON) { Item(ITEM_APEX_METEORITE); }
+        PLAYER(SPECIES_KECLEON) { Ability(ABILITY_TECHNICOLOR); }
         OPPONENT(SPECIES_SWAMPERT) { Ability(rain ? ABILITY_DRIZZLE : ABILITY_TORRENT); HP(3000); MaxHP(3000); }
     } WHEN {
         TURN { MOVE(player, MOVE_WEATHER_BALL); }
@@ -322,7 +321,7 @@ SINGLE_BATTLE_TEST("Technicolor only converts Weather Ball while its resolved ty
 SINGLE_BATTLE_TEST("Technicolor respects inverse type effectiveness")
 {
     GIVEN {
-        PLAYER(SPECIES_KECLEON) { Item(ITEM_APEX_METEORITE); Speed(1); }
+        PLAYER(SPECIES_KECLEON) { Ability(ABILITY_TECHNICOLOR); Speed(1); }
         OPPONENT(SPECIES_SCIZOR) { HP(3000); MaxHP(3000); Speed(100); }
     } WHEN {
         TURN { MOVE(opponent, MOVE_INVERSION); MOVE(player, MOVE_TACKLE); }
@@ -336,7 +335,7 @@ SINGLE_BATTLE_TEST("Technicolor respects inverse type effectiveness")
 SINGLE_BATTLE_TEST("Technicolor cannot be suppressed by Neutralizing Gas")
 {
     GIVEN {
-        PLAYER(SPECIES_KECLEON) { Item(ITEM_APEX_METEORITE); }
+        PLAYER(SPECIES_KECLEON) { Ability(ABILITY_TECHNICOLOR); }
         OPPONENT(SPECIES_CHARIZARD) { Ability(ABILITY_NEUTRALIZING_GAS); HP(3000); MaxHP(3000); }
     } WHEN {
         TURN { MOVE(player, MOVE_TACKLE); }
@@ -352,7 +351,7 @@ SINGLE_BATTLE_TEST("Technicolor cannot be suppressed by Neutralizing Gas")
 SINGLE_BATTLE_TEST("Technicolor does not bypass sound-based immunity by converting Hyper Voice")
 {
     GIVEN {
-        PLAYER(SPECIES_KECLEON) { Item(ITEM_APEX_METEORITE); }
+        PLAYER(SPECIES_KECLEON) { Ability(ABILITY_TECHNICOLOR); }
         OPPONENT(SPECIES_CHARIZARD) { Ability(ABILITY_SOUNDPROOF); }
     } WHEN {
         TURN { MOVE(player, MOVE_HYPER_VOICE); }

@@ -29,7 +29,7 @@ AI_SINGLE_BATTLE_TEST("Technicolor AI predicts converted damage and selects it o
     GIVEN {
         AI_FLAGS(AI_FLAG_CHECK_BAD_MOVE | AI_FLAG_CHECK_VIABILITY | AI_FLAG_PREFER_HIGHEST_DAMAGE_MOVE | AI_FLAG_OMNISCIENT);
         PLAYER(SPECIES_SWAMPERT) { HP(3000); MaxHP(3000); Defense(100); SpDefense(100); }
-        OPPONENT(SPECIES_KECLEON) { Item(ITEM_APEX_METEORITE); Attack(100); SpAttack(100); Moves(MOVE_STRENGTH, MOVE_THUNDERBOLT); }
+        OPPONENT(SPECIES_KECLEON) { Ability(ABILITY_TECHNICOLOR); Attack(100); SpAttack(100); Moves(MOVE_STRENGTH, MOVE_THUNDERBOLT); }
     } WHEN {
         memset(sTechnicolorSeen, 0, sizeof(sTechnicolorSeen));
         sDynamicAiFunc = ObserveTechnicolor;
@@ -54,7 +54,7 @@ AI_SINGLE_BATTLE_TEST("Technicolor AI predicts the observed defensive pair each 
     PARAMETRIZE {}
     GIVEN {
         AI_FLAGS(AI_FLAG_CHECK_BAD_MOVE | AI_FLAG_CHECK_VIABILITY);
-        PLAYER(SPECIES_KECLEON) { Item(ITEM_APEX_METEORITE); HP(3000); MaxHP(3000); SpDefense(100); }
+        PLAYER(SPECIES_KECLEON) { Ability(ABILITY_TECHNICOLOR); HP(3000); MaxHP(3000); SpDefense(100); }
         OPPONENT(SPECIES_WOBBUFFET) { SpAttack(100); Moves(MOVE_WATER_GUN); }
     } WHEN {
         memset(sTechnicolorSeen, 0, sizeof(sTechnicolorSeen));
@@ -86,7 +86,7 @@ AI_SINGLE_BATTLE_TEST("Technicolor AI avoids absorbed candidate types when forec
     GIVEN {
         AI_FLAGS(AI_FLAG_CHECK_BAD_MOVE | AI_FLAG_CHECK_VIABILITY | AI_FLAG_OMNISCIENT);
         PLAYER(SPECIES_AGGRON) { Ability(ABILITY_EARTH_EATER); HP(3000); MaxHP(3000); }
-        OPPONENT(SPECIES_KECLEON) { Item(ITEM_APEX_METEORITE); Moves(MOVE_STRENGTH); }
+        OPPONENT(SPECIES_KECLEON) { Ability(ABILITY_TECHNICOLOR); Moves(MOVE_STRENGTH); }
     } WHEN {
         memset(sTechnicolorSeen, 0, sizeof(sTechnicolorSeen));
         sDynamicAiFunc = ObserveTechnicolor;
@@ -109,7 +109,7 @@ AI_DOUBLE_BATTLE_TEST("Technicolor AI forecasts spread damage with a different r
         AI_FLAGS(AI_FLAG_CHECK_BAD_MOVE | AI_FLAG_CHECK_VIABILITY | AI_FLAG_OMNISCIENT);
         PLAYER(SPECIES_CHARIZARD) { HP(3000); MaxHP(3000); }
         PLAYER(SPECIES_SWAMPERT) { HP(3000); MaxHP(3000); }
-        OPPONENT(SPECIES_KECLEON) { Item(ITEM_APEX_METEORITE); Moves(MOVE_SWIFT); }
+        OPPONENT(SPECIES_KECLEON) { Ability(ABILITY_TECHNICOLOR); Moves(MOVE_SWIFT); }
         OPPONENT(SPECIES_WOBBUFFET) { Moves(MOVE_CELEBRATE); }
     } WHEN {
         memset(sTechnicolorSeen, 0, sizeof(sTechnicolorSeen));
@@ -159,7 +159,7 @@ AI_SINGLE_BATTLE_TEST("Technicolor switch AI averages unknown entry types and re
         AI_FLAGS(AI_FLAG_CHECK_BAD_MOVE | AI_FLAG_CHECK_VIABILITY | AI_FLAG_SMART_MON_CHOICES | AI_FLAG_OMNISCIENT);
         PLAYER(SPECIES_JELLICENT) { Ability(ABILITY_CURSED_BODY); HP(1000); MaxHP(1000); Speed(100); Moves(MOVE_SHADOW_SNEAK, MOVE_WATER_GUN); }
         OPPONENT(SPECIES_PONYTA) { HP(1); Level(1); Speed(1); Moves(MOVE_CELEBRATE); }
-        OPPONENT(SPECIES_KECLEON) { Item(ITEM_APEX_METEORITE); HP(1000); MaxHP(1000); Speed(2); Moves(move); }
+        OPPONENT(SPECIES_KECLEON) { Ability(ABILITY_TECHNICOLOR); HP(1000); MaxHP(1000); Speed(2); Moves(move); }
         OPPONENT(SPECIES_KECLEON) { Ability(ABILITY_COLOR_CHANGE); HP(1000); MaxHP(1000); Speed(2); Moves(move); }
     } WHEN {
         memset(sTechnicolorCandidateSeen, 0, sizeof(sTechnicolorCandidateSeen));

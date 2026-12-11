@@ -44,6 +44,7 @@
 #include "constants/battle_special.h"
 #include "constants/event_objects.h"
 #include "constants/items.h"
+#include "constants/premade.h"
 #include "constants/songs.h"
 #include "constants/trainers.h"
 #include "constants/weather.h"
@@ -75,6 +76,17 @@ static const u8 *GetIntroSpeechOfApproachingTrainer(void);
 static const u8 *GetTrainerCantBattleSpeech(void);
 static void CreateNPCTrainerParty(struct Pokemon *party, u16 trainerNum);
 static void DoTrainerBattle(void);
+
+struct PremadeParty
+{
+    const struct TrainerMon *party;
+    u8 partySize;
+};
+
+static const struct PremadeParty sPremadeParties[PREMADE_COUNT] =
+{
+    #include "data/premade.h"
+};
 
 EWRAM_DATA TrainerBattleParameter gTrainerBattleParameter = {0};
 EWRAM_DATA u16 gPartnerTrainerId = 0;
@@ -639,15 +651,8 @@ enum BattleTransition GetTrainerBattleTransition(void)
         || trainerClass == TRAINER_CLASS_AQUA_ADMIN)
         return B_TRANSITION_AQUA;
 
-    switch (GetTrainerBattleType(trainerId))
-    {
-    case TRAINER_BATTLE_TYPE_SINGLES:
-        minPartyCount = 1;
-        break;
-    case TRAINER_BATTLE_TYPE_DOUBLES:
-        minPartyCount = 2; // double battles always at least have 2 Pokémon.
-        break;
-    }
+    if (GetTrainerBattleTypeFlags(GetTrainerBattleType(trainerId)) & BATTLE_TYPE_DOUBLE)
+        minPartyCount = 2;
 
     transitionType = GetBattleTransitionTypeByMap();
     enemyLevel = GetSumOfEnemyPartyLevel(trainerId, minPartyCount);
@@ -974,12 +979,7 @@ void BattleSetup_StartTrainerBattle(void)
     if (TRAINER_BATTLE_PARAM.earlyRival && GetRivalBattleFlags() & RIVAL_BATTLE_TUTORIAL)
         gBattleTypeFlags |= BATTLE_TYPE_FIRST_BATTLE;
 
-    {
-        if (GetTrainerBattleType(TRAINER_BATTLE_PARAM.opponentA) == TRAINER_BATTLE_TYPE_DOUBLES)
-        {
-            gBattleTypeFlags |= BATTLE_TYPE_DOUBLE;
-        }
-    }
+    gBattleTypeFlags |= GetTrainerBattleTypeFlags(GetTrainerBattleType(TRAINER_BATTLE_PARAM.opponentA));
 
     sNoOfPossibleTrainerRetScripts = gNoOfApproachingTrainers;
     gNoOfApproachingTrainers = 0;
@@ -1011,6 +1011,9 @@ static void CB2_EndDebugBattle(void)
 
 void BattleSetup_StartTrainerBattle_Debug(void)
 {
+    u32 trainerBattleFlags = GetTrainerBattleTypeFlags(GetTrainerBattleType(TRAINER_BATTLE_PARAM.opponentA));
+    if (trainerBattleFlags & BATTLE_TYPE_DOUBLE_TESTING)
+        gBattleTypeFlags |= trainerBattleFlags;
     sNoOfPossibleTrainerRetScripts = gNoOfApproachingTrainers;
     gNoOfApproachingTrainers = 0;
     sShouldCheckTrainerBScript = FALSE;
@@ -1321,4 +1324,35 @@ void CreateTrainerPartyForPlayer(void)
 
     gPartnerTrainerId = gSpecialVar_0x8004;
     CreateNPCTrainerPartyFromTrainer(gParties[B_TRAINER_PLAYER], GetTrainerStructFromId(gSpecialVar_0x8004));
+}
+
+bool32 SetPlayerPremadeParty(u32 partyId)
+{
+    if (partyId >= PREMADE_COUNT)
+        return FALSE;
+
+    const struct PremadeParty *premade = &sPremadeParties[partyId];
+    if (premade->party == NULL || premade->partySize == 0 || premade->partySize > PARTY_SIZE)
+        return FALSE;
+    for (u32 i = 0; i < premade->partySize; i++)
+        if (premade->party[i].species == SPECIES_NONE || premade->party[i].species >= NUM_SPECIES)
+            return FALSE;
+
+    struct TrainerGenerator generator = {0};
+    generator.otID = OTID_STRUCT_PLAYER_ID;
+    generator.gender = gSaveData.playerGender;
+    generator.localRngState = LocalRandomSeed(Random32());
+    StringCopy(generator.name, gSaveData.playerName);
+
+    ZeroPlayerPartyMons();
+    for (u32 i = 0; i < premade->partySize; i++)
+        GenerateMonFromTrainerMon(&gParties[B_TRAINER_PLAYER][i], &premade->party[i], &generator);
+    CalculatePlayerPartyCount();
+    return TRUE;
+}
+
+u16 GivePlayerPremadeParty(void)
+{
+    Script_RequestEffects(SCREFF_V1 | SCREFF_SAVE);
+    return SetPlayerPremadeParty(gSpecialVar_0x8004);
 }

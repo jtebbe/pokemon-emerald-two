@@ -3971,6 +3971,18 @@ BattleScript_AirPurifierActivates::
 	trystatchanges BS_ABILITY_BATTLER, STAT_CHANGE_IGNORE_SELF
 	return
 
+BattleScript_BoulderBreakerClearsRocks::
+	call BattleScript_AbilityPopUp
+	printstring STRINGID_BOULDERBREAKERCLEAR
+	waitmessage B_WAIT_TIME_LONG
+	return
+
+BattleScript_BoulderBreakerBoost::
+	call BattleScript_AbilityPopUp
+	printstring STRINGID_BOULDERBREAKERBOOST
+	waitmessage B_WAIT_TIME_LONG
+	return
+
 BattleScript_RockyCarapaceClearsHazards::
 	call BattleScript_AbilityPopUp
 	printstring STRINGID_ROCKYCARAPACECLEAR
@@ -4603,41 +4615,12 @@ BattleScript_BattlerGotOverItsInfatuation::
 	waitmessage B_WAIT_TIME_LONG
 	return
 
-BattleScript_IgnoresWhileAsleep::
-	printstring STRINGID_PKMNIGNORESASLEEP
-	waitmessage B_WAIT_TIME_LONG
-	goto BattleScript_MoveEnd
-
-BattleScript_IgnoresAndUsesRandomMove::
-	printstring STRINGID_PKMNIGNOREDORDERS
-	waitmessage B_WAIT_TIME_LONG
-	return
-
-BattleScript_MoveUsedLoafingAround::
-	jumpifbyte CMP_EQUAL, cMULTISTRING_CHOOSER, B_MSG_LOAFING, BattleScript_MoveUsedLoafingAroundMsg
-	@ Handle the alternate inability-to-move message.
-	jumpifbyte CMP_NOT_EQUAL, cMULTISTRING_CHOOSER, B_MSG_INCAPABLE_OF_POWER, BattleScript_MoveUsedLoafingAroundMsg
-	setbyte gBattleCommunication, 0
-	setbyte cMULTISTRING_CHOOSER, B_MSG_INCAPABLE_OF_POWER
-BattleScript_MoveUsedLoafingAroundMsg::
-	printfromtable gInobedientStringIds
-	waitmessage B_WAIT_TIME_LONG
-	goto BattleScript_MoveEnd
 BattleScript_TruantLoafingAround::
 	flushtextbox
 	call BattleScript_AbilityPopUp
-	goto BattleScript_MoveUsedLoafingAroundMsg
-
-BattleScript_IgnoresAndFallsAsleep::
-	printstring STRINGID_PKMNBEGANTONAP
+	printstring STRINGID_PKMNLOAFING
 	waitmessage B_WAIT_TIME_LONG
-	seteffectprimary BS_ATTACKER, BS_ATTACKER, MOVE_EFFECT_SLEEP
 	goto BattleScript_MoveEnd
-
-BattleScript_IgnoresAndHitsItself::
-	printstring STRINGID_PKMNWONTOBEY
-	waitmessage B_WAIT_TIME_LONG
-	goto BattleScript_DoSelfConfusionDmg
 
 BattleScript_SubstituteTookDamage::
 	printstring STRINGID_SUBSTITUTEDAMAGED
@@ -5139,6 +5122,7 @@ BattleScript_RedCardActivates::
 	swapattackerwithtarget
 	jumpifvolatile BS_EFFECT_BATTLER, VOLATILE_ROOT, BattleScript_RedCardIngrain
 	jumpifability BS_EFFECT_BATTLER, ABILITY_SUCTION_CUPS, BattleScript_RedCardSuctionCups
+	jumpifability BS_EFFECT_BATTLER, ABILITY_IMMOBILE_FEEDER, BattleScript_RedCardImmobileFeeder
 	removeitem BS_SCRIPTING
 	setbyte sSWITCH_CASE, B_SWITCH_RED_CARD
 	forcerandomswitch BattleScript_RedCardEnd
@@ -5150,6 +5134,9 @@ BattleScript_RedCardIngrainContinue:
 	destroyitempopup
 	removeitem BS_SCRIPTING
 	goto BattleScript_RedCardEnd
+BattleScript_RedCardImmobileFeeder:
+	printstring STRINGID_IMMOBILEFEEDERHELDFIRM
+	goto BattleScript_RedCardIngrainContinue
 BattleScript_RedCardSuctionCups:
 	printstring STRINGID_PKMNANCHORSITSELFWITH
 	goto BattleScript_RedCardIngrainContinue
@@ -5568,4 +5555,397 @@ BattleScript_GoldenRainbowSendOut:
     switchinevents
     callnative BS_GoldenRainbowSendOutEnd
     restoreattacker
+    return
+
+BattleScript_ToxicDust::
+    saveattacker
+    savetarget
+    call BattleScript_AbilityPopUp
+BattleScript_ToxicDustLoop:
+    callnative BS_ToxicDustNext
+    .4byte BattleScript_ToxicDustEnd
+    goto BattleScript_ToxicDustLoop
+BattleScript_ToxicDustEnd:
+    restoretarget
+    restoreattacker
+    return
+
+BattleScript_SilkSprayer::
+    saveattacker
+    copybyte gBattlerAttacker, gEffectBattler
+    call BattleScript_AbilityPopUp
+    printstring STRINGID_SILKSPRAYER
+    waitmessage B_WAIT_TIME_LONG
+    trystatchanges BS_ATTACKER, STAT_CHANGE_NO_FLAGS
+    copybyte gBattlerAbility, gBattlerAttacker
+    destroyabilitypopup
+    restoreattacker
+    return
+
+BattleScript_NectarHoarder::
+    call BattleScript_AbilityPopUp
+    playanimation BS_SCRIPTING, B_ANIM_HELD_ITEM_BERRY
+    waitanimation
+    printstring STRINGID_NECTARHOARDER
+    waitmessage B_WAIT_TIME_LONG
+    callnative BS_NectarHoarderHeal
+    trystatchanges BS_SCRIPTING, STAT_CHANGE_IGNORE_SELF
+    return
+
+BattleScript_GulpUpEntry::
+    call BattleScript_AbilityPopUp
+    printstring STRINGID_GULPUP
+    waitmessage B_WAIT_TIME_LONG
+    trystatchanges BS_SCRIPTING, STAT_CHANGE_IGNORE_SELF
+    return
+
+BattleScript_GulpUpSwitch::
+    call BattleScript_AbilityPopUp
+    callnative BS_GulpUpBattler
+    .byte FALSE
+    returntoball BS_SCRIPTING, FALSE
+    switchoutabilities BS_SCRIPTING
+    callnative BS_GulpUpBattler
+    .byte TRUE
+    returntoball BS_SCRIPTING, FALSE
+    switchoutabilities BS_SCRIPTING
+    callnative BS_GulpUpBattler
+    .byte FALSE
+    openpartyscreen BS_SCRIPTING, BattleScript_GulpUpSwitchEnd
+    waitstate
+    switchhandleorder BS_SCRIPTING, 2
+    callnative BS_GulpUpBattler
+    .byte TRUE
+    openpartyscreen BS_SCRIPTING, BattleScript_GulpUpSwitchEnd
+    waitstate
+    switchhandleorder BS_SCRIPTING, 2
+    callnative BS_GulpUpBattler
+    .byte FALSE
+    call BattleScript_GulpUpSendReplacement
+    callnative BS_GulpUpBattler
+    .byte TRUE
+    call BattleScript_GulpUpSendReplacement
+    switchinevents
+BattleScript_GulpUpSwitchEnd:
+    return
+
+BattleScript_GulpUpSendReplacement:
+    getswitchedmondata BS_SCRIPTING
+    switchindataupdate BS_SCRIPTING
+    hpthresholds BS_SCRIPTING
+    printstring STRINGID_SWITCHINMON
+    switchinanim BS_SCRIPTING, FALSE, TRUE
+    waitstate
+    switchineffects BS_SCRIPTING
+    return
+
+BattleScript_GulpUpForcedWithdraw::
+    callnative BS_GulpUpBattler
+    .byte TRUE
+    returntoball BS_SCRIPTING, FALSE
+    waitstate
+    switchoutabilities BS_SCRIPTING
+    callnative BS_GulpUpRestoreScripting
+    return
+
+BattleScript_GulpUpForcedReplacement::
+    savetarget
+    copybyte gBattlerTarget, sBATTLER
+    getswitchedmondata BS_SCRIPTING
+    switchindataupdate BS_SCRIPTING
+    hpthresholds BS_SCRIPTING
+    printstring STRINGID_PKMNWASDRAGGEDOUT
+    switchinanim BS_SCRIPTING, FALSE, FALSE
+    waitstate
+    switchineffects BS_SCRIPTING
+    switchinevents
+    restoretarget
+    return
+
+BattleScript_SnotRocks::
+    saveattacker
+    savetarget
+    call BattleScript_AbilityPopUp
+BattleScript_SnotRocksLoop:
+    callnative BS_SnotRocksNext
+    .4byte BattleScript_SnotRocksEnd
+    goto BattleScript_SnotRocksLoop
+BattleScript_SnotRocksEnd:
+    restoretarget
+    restoreattacker
+    return
+
+BattleScript_TrapjawActivates::
+    call BattleScript_AbilityPopUp
+    printstring STRINGID_TRAPJAWTRAPPED
+    waitmessage B_WAIT_TIME_LONG
+    return
+
+BattleScript_TrapjawTurnDmg::
+    printstring STRINGID_TRAPJAWHURT
+    waitmessage B_WAIT_TIME_LONG
+    goto BattleScript_DoTurnDmg
+
+BattleScript_SignalBoosts::
+    saveattacker
+    savetarget
+    call BattleScript_AbilityPopUp
+BattleScript_SignalBoostLoop:
+    callnative BS_SignalBoostNext
+    .4byte BattleScript_SignalBoostEnd
+    trystatchanges BS_EFFECT_BATTLER, STAT_CHANGE_IGNORE_SELF
+    goto BattleScript_SignalBoostLoop
+BattleScript_SignalBoostEnd:
+    restoretarget
+    restoreattacker
+    return
+
+BattleScript_ThornsEmbraceEntry::
+    saveattacker
+    savetarget
+    call BattleScript_AbilityPopUp
+BattleScript_ThornsEmbraceEntryLoop:
+    callnative BS_ThornsEmbraceNext
+    .4byte BattleScript_EntryAbilityTargetsEnd
+    call BattleScript_MoveEffectAttract
+    goto BattleScript_ThornsEmbraceEntryLoop
+BattleScript_EntryAbilityTargetsEnd:
+    restoretarget
+    restoreattacker
+    return
+
+BattleScript_EntryBinding::
+    saveattacker
+    savetarget
+    call BattleScript_AbilityPopUp
+BattleScript_EntryBindingLoop:
+    callnative BS_EntryBindingNext
+    .4byte BattleScript_EntryAbilityTargetsEnd
+    printfromtable gWrappedStringIds
+    waitmessage B_WAIT_TIME_LONG
+    goto BattleScript_EntryBindingLoop
+
+BattleScript_BlazingCaldera::
+    call BattleScript_AbilityPopUp
+    call BattleScript_SeaOfFireActivates
+    return
+
+BattleScript_ThornsEmbraceGrass::
+    saveattacker
+    savetarget
+    call BattleScript_AbilityPopUp
+    callnative BS_ThornsTrap
+    callnative BS_ThornsPoison
+    restoretarget
+    restoreattacker
+    return
+
+BattleScript_PearlPower::
+    call BattleScript_AbilityPopUp
+    printstring STRINGID_PEARLPOWER
+    waitmessage B_WAIT_TIME_LONG
+    return
+
+BattleScript_DizzyingDance::
+    saveattacker
+    savetarget
+    call BattleScript_AbilityPopUp
+BattleScript_DizzyingDanceLoop:
+    callnative BS_DizzyingDanceNext
+    .4byte BattleScript_DizzyingDanceEnd
+    call BattleScript_MoveEffectConfusion
+    goto BattleScript_DizzyingDanceLoop
+BattleScript_DizzyingDanceEnd:
+    restoretarget
+    restoreattacker
+    return
+
+BattleScript_FanTheFlames::
+    saveattacker
+    savetarget
+    copybyte gBattlerTarget, gEffectBattler
+    copybyte gBattlerAttacker, sBATTLER
+    call BattleScript_AbilityPopUp
+    playanimation BS_ATTACKER, B_ANIM_FAN_THE_FLAMES
+    waitanimation
+    trystatchanges BS_ATTACKER, STAT_CHANGE_BYPASS_SUBSTITUTE
+    restoretarget
+    restoreattacker
+    return
+
+BattleScript_Permafrost::
+    saveattacker
+    savetarget
+    copybyte gBattlerAttacker, sBATTLER
+    call BattleScript_AbilityPopUp
+BattleScript_PermafrostLoop:
+    callnative BS_PermafrostNext
+    .4byte BattleScript_PermafrostEnd
+    trystatchanges BS_ATTACKER, STAT_CHANGE_BYPASS_SUBSTITUTE
+    goto BattleScript_PermafrostLoop
+BattleScript_PermafrostEnd:
+    restoretarget
+    restoreattacker
+    return
+
+BattleScript_AncientRubble::
+    call BattleScript_AbilityPopUp
+    jumpifbyte CMP_EQUAL, gBattleCommunication + MULTISTRING_CHOOSER, 2, BattleScript_AncientRubbleSpikes
+    printstring STRINGID_POINTEDSTONESFLOAT
+    waitmessage B_WAIT_TIME_LONG
+    jumpifbyte CMP_EQUAL, gBattleCommunication + MULTISTRING_CHOOSER, 1, BattleScript_AncientRubbleEnd
+BattleScript_AncientRubbleSpikes:
+    printstring STRINGID_SPIKESSCATTERED
+    waitmessage B_WAIT_TIME_LONG
+BattleScript_AncientRubbleEnd:
+    return
+
+BattleScript_SkyAdjudicator::
+    call BattleScript_AbilityPopUp
+    printstring STRINGID_SKYADJUDICATOR
+    waitmessage B_WAIT_TIME_LONG
+    return
+
+BattleScript_MatchmakerDrain::
+    saveattacker
+    savetarget
+    copybyte gBattlerAttacker, sBATTLER
+    call BattleScript_AbilityPopUp
+    callnative BS_ApexDrainNext
+    .byte 0
+    .4byte BattleScript_ApexDrainEnd
+    trystatchanges BS_ATTACKER, STAT_CHANGE_BYPASS_SUBSTITUTE
+    callnative BS_ApexDrainFinish
+    .byte 0
+    trybattlerstatchange BS_ATTACKER, STAT_CHANGE_NO_FLAGS
+    goto BattleScript_ApexDrainEnd
+
+BattleScript_VoidHorror::
+    saveattacker
+    savetarget
+    copybyte gBattlerAttacker, sBATTLER
+    call BattleScript_AbilityPopUp
+BattleScript_VoidHorrorLoop:
+    callnative BS_ApexDrainNext
+    .byte 1
+    .4byte BattleScript_VoidHorrorHealing
+    trystatchanges BS_ATTACKER, STAT_CHANGE_BYPASS_SUBSTITUTE
+    callnative BS_ApexDrainFinish
+    .byte 1
+    goto BattleScript_VoidHorrorLoop
+BattleScript_VoidHorrorHealing:
+    callnative BS_VoidHorrorHeal
+BattleScript_ApexDrainEnd:
+    restoretarget
+    restoreattacker
+    return
+
+BattleScript_AbyssalJawsDive::
+    call BattleScript_AbilityPopUp
+    playmoveanimation MOVE_DIVE
+    waitanimation
+    printstring STRINGID_PKMNHIDUNDERWATER
+    waitmessage B_WAIT_TIME_LONG
+    goto BattleScript_MoveEnd
+
+BattleScript_AbyssalJawsEmerge::
+    makevisible BS_ATTACKER
+    waitstate
+    return
+
+BattleScript_MasterPuppetry::
+    call BattleScript_AbilityPopUp
+    printstring STRINGID_MASTERPUPPETRY
+    waitmessage B_WAIT_TIME_LONG
+    healthbarupdate BS_EFFECT_BATTLER
+    datahpupdate BS_EFFECT_BATTLER, ASSURANCE_IGNORE
+    tryfaintmon BS_EFFECT_BATTLER
+    return
+
+BattleScript_PuppetryAttention::
+    call BattleScript_AbilityPopUp
+    printstring STRINGID_PUPPETRYATTENTION
+    waitmessage B_WAIT_TIME_LONG
+    return
+
+BattleScript_TallyMeBananaGrows::
+    call BattleScript_AbilityPopUp
+    printstring STRINGID_GREWBANANA
+    waitmessage B_WAIT_TIME_LONG
+    return
+
+BattleScript_TallyMeBananaHeals::
+    call BattleScript_AbilityPopUp
+    jumpifbyte CMP_EQUAL, gBattleCommunication + MULTISTRING_CHOOSER, 2, BattleScript_BananaThree
+    jumpifbyte CMP_EQUAL, gBattleCommunication + MULTISTRING_CHOOSER, 1, BattleScript_BananaTwo
+    printstring STRINGID_BANANAHEALEDONE
+    goto BattleScript_BananaMessageEnd
+BattleScript_BananaTwo:
+    printstring STRINGID_BANANAHEALEDTWO
+    goto BattleScript_BananaMessageEnd
+BattleScript_BananaThree:
+    printstring STRINGID_BANANAHEALEDTHREE
+BattleScript_BananaMessageEnd:
+    waitmessage B_WAIT_TIME_LONG
+    return
+
+BattleScript_BellsOfDeath::
+    saveattacker
+    savetarget
+    copybyte gBattlerAttacker, sBATTLER
+    call BattleScript_AbilityPopUp
+    playmoveanimation MOVE_PERISH_SONG
+    waitanimation
+BattleScript_BellsOfDeathLoop:
+    callnative BS_BellsOfDeathNext
+    .4byte BattleScript_BellsOfDeathEnd
+    goto BattleScript_BellsOfDeathLoop
+BattleScript_BellsOfDeathEnd:
+    restoretarget
+    restoreattacker
+    return
+
+BattleScript_CalamityHerald::
+    call BattleScript_AbilityPopUp
+    printstring STRINGID_METEORAPPROACHING
+    waitmessage B_WAIT_TIME_LONG
+    return
+
+BattleScript_Pondshaker::
+    saveattacker
+    savetarget
+    copybyte gBattlerAttacker, sBATTLER
+    copybyte gBattlerTarget, sBATTLER
+    call BattleScript_AbilityPopUp
+    playanimation BS_ATTACKER, B_ANIM_PONDSHAKER
+    waitanimation
+    printstring STRINGID_FIREWEAKENED
+    waitmessage B_WAIT_TIME_LONG
+    printstring STRINGID_ELECTRICITYWEAKENED
+    waitmessage B_WAIT_TIME_LONG
+    restoretarget
+    restoreattacker
+    return
+
+BattleScript_AncientEffigy::
+    saveattacker
+    savetarget
+    call BattleScript_AbilityPopUp
+BattleScript_AncientEffigyLoop:
+    callnative BS_AncientEffigyNext
+    .4byte BattleScript_EntryAbilityTargetsEnd
+    healthbarupdate BS_TARGET
+    datahpupdate BS_TARGET, FALSE
+    tryfaintmon BS_TARGET
+    goto BattleScript_AncientEffigyLoop
+
+BattleScript_HighlyAdaptiveImmune::
+    call BattleScript_ColorChangeActivates
+    goto BattleScript_DoesntAffectScripting
+
+BattleScript_ImmobileFeederPreventsSwitch::
+    pause B_WAIT_TIME_SHORT
+    call BattleScript_AbilityPopUp
+    printstring STRINGID_IMMOBILEFEEDERHELDFIRM
+    waitmessage B_WAIT_TIME_LONG
     return

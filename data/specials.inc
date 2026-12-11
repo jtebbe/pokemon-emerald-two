@@ -18,6 +18,7 @@
 gSpecials::
 .endif
 	def_special HealPlayerParty
+	def_special GivePlayerPremadeParty, requests_effects=1
 	def_special ShowTrainerIntroSpeech
 	def_special ShowTrainerCantBattleSpeech
 	def_special GetTrainerFlag

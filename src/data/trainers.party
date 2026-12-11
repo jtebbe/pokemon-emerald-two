@@ -73,6 +73,7 @@ Pic: Hiker
 Gender: Male
 Music: Male
 Double Battle: No
+AI: Smart Trainer
 
 === TRAINER_BINGUS_SINGLES ===
 Name: Bingus
@@ -81,6 +82,7 @@ Pic: Youngster
 Gender: Male
 Music: Male
 Battle Type: Singles
+AI: Smart Trainer
 
 Bulbasaur
 Level: 5
@@ -98,6 +100,7 @@ Pic: Youngster
 Gender: Male
 Music: Male
 Battle Type: Doubles
+AI: Smart Trainer
 
 Bulbasaur
 Level: 5
@@ -107,5 +110,630 @@ Level: 5
 
 Squirtle
 Level: 5
+
+=== TRAINER_MARIA ===
+Name: Maria
+Class: Pokefan
+Pic: Pokefan F
+Gender: Female
+Music: Female
+Battle Type: Double Testing
+AI: Smart Trainer
+
+Mankey @ Apex Meteorite  
+Ability: Defiant  
+Level: 27  
+EVs: 252 HP / 4 Atk / 252 Spe  
+Jolly Nature  
+- Power-Up Punch  
+- Ice Punch  
+- Thunder Punch  
+- Drain Punch  
+
+Riolu @ Eviolite  
+Ability: Inner Focus  
+Level: 27    
+EVs: 252 HP / 4 SpA / 252 SpD  
+Calm Nature  
+IVs: 0 Atk  
+- Follow Me  
+- Aura Pulse  
+- Detect  
+- Helping Hand  
+
+Dewpider @ Rocky Helmet  
+Ability: Water Bubble  
+Level: 27  
+EVs: 248 HP / 8 SpA / 252 SpD  
+Calm Nature  
+IVs: 0 Atk  
+- Infestation  
+- Aqua Ring  
+- Protect  
+- Icy Wind  
+
+
+
+=== TRAINER_ALEXANDRE ===
+Name: Alexandre
+Class: Pokefan
+Pic: Pokefan M
+Gender: Male
+Music: Male
+Battle Type: Double Testing
+AI: Smart Trainer
+
+Tornadus (M) @ Covert Cloak  
+Ability: Prankster  
+EVs: 252 HP / 128 Def / 128 SpD  
+Bold Nature  
+- Sunny Day  
+- Tailwind  
+- Bleakwind Storm  
+- Heat Wave  
+
+Entei @ Apex Meteorite  
+Ability: Inner Focus  
+EVs: 252 SpA / 4 SpD / 252 Spe  
+Timid Nature  
+- Snarl  
+- Hyper Voice  
+- Protect  
+- Heat Wave  
+
+Jirachi @ Leftovers  
+Ability: Serene Grace  
+EVs: 252 HP / 128 Def / 128 SpD  
+Bold Nature  
+- Follow Me  
+- Body Slam  
+- Iron Head  
+- Protect  
+
+
+
+=== TRAINER_HERSCHEL ===
+Name: Herschel
+Class: Expert
+Pic: Expert M
+Gender: Male
+Music: Male
+Battle Type: Double Testing
+AI: Smart Trainer
+
+Lunatone @ Apex Meteorite 
+Ability: Levitate  
+EVs: 252 HP / 252 Def / 4 SpD  
+Bold Nature  
+- Hypnosis  
+- Meteoric Wrath  
+- Trick Room  
+- Psyshock
+
+Kingambit @ Chople Berry  
+Ability: Defiant  
+EVs: 252 HP / 252 Atk / 4 SpD  
+Adamant Nature  
+- Snatch  
+- Sucker Punch  
+- Iron Head  
+- Protect
+
+Gallade (M) @ Focus Sash  
+Ability: Sharpness  
+EVs: 4 HP / 252 Atk / 252 Spe  
+Jolly Nature  
+- Hypnosis  
+- Sacred Sword  
+- Psycho Cut  
+- Serrated Slice
+
+Xurkitree @ Air Balloon  
+Ability: Beast Boost  
+EVs: 4 HP / 252 SpA / 252 Spe  
+Timid Nature  
+- Thunderbolt  
+- Hypnosis  
+- Dazzling Gleam  
+- Protect
+
+Deoxys-Defense @ Leftovers  
+Ability: Pressure  
+EVs: 252 HP / 252 Def / 4 SpD  
+Calm Nature    
+- Amnesia  
+- Mind Crush  
+- Recover  
+- Ally Switch
+
+Gengar @ Focus Sash  
+Ability: Cursed Body  
+EVs: 252 HP / 4 SpA / 252 Spe  
+Timid Nature  
+- Haunting Shrieks  
+- Sludge Bomb  
+- Protect  
+- Encore
+
+=== TRAINER_GERTRUDE ===
+Name: Gertrude
+Class: Expert
+Pic: Expert F
+Gender: Female
+Music: Female
+Battle Type: Double Testing
+AI: Smart Trainer
+
+Eevee @ Apex Meteorite  
+Ability: Run Away  
+Level: 10  
+EVs: 36 Atk / 236 SpD  
+Careful Nature  
+- Quick Attack  
+- Charm  
+- Protect  
+- Tackle  
+
+Abra @ Focus Sash
+Ability: Synchronize  
+Level: 10  
+EVs: 36 HP / 236 SpA / 236 Spe  
+Timid Nature  
+IVs: 0 Atk  
+- Confusion  
+- Teleport  
+- Swift  
+- Protect  
+
+Igglybuff @ Eviolite  
+Ability: Friend Guard  
+Level: 10  
+EVs: 36 Atk / 236 SpD  
+Careful Nature  
+- Follow Me  
+- Heal Bell  
+- Pound  
+- Protect  
+
+=== TRAINER_DAN ===
+Name: Dan
+Class: Bug Catcher
+Pic: Bug Catcher
+Gender: Male
+Music: Male
+Battle Type: Double Testing
+AI: Smart Trainer
+
+Ledian @ Apex Meteorite  
+Ability: Iron Fist  
+EVs: 252 SpA / 4 SpD / 252 Spe  
+Timid Nature  
+- Bug Buzz  
+- Focus Blast  
+- Giga Drain  
+- Protect  
+
+Accelgor @ Flame Orb  
+Ability: Sticky Hold  
+EVs: 4 HP / 252 SpA / 252 Spe  
+Timid Nature  
+- Protect  
+- Bug Buzz  
+- Dark Pulse  
+- Encore  
+
+Vivillon @ Focus Sash  
+Ability: Friend Guard  
+EVs: 4 HP / 252 SpA / 252 Spe  
+Timid Nature  
+- Tailwind  
+- Harsh Zephyr  
+- Bug Buzz  
+- Protect  
+
+
+
+=== TRAINER_JOSHUA ===
+Name: Joshua
+Class: Pokemaniac
+Pic: Pokemaniac
+Gender: Male
+Music: Male
+Battle Type: Double Testing
+AI: Smart Trainer
+
+Rapidash @ Apex Meteorite  
+Ability: Flash Fire  
+EVs: 252 Atk / 4 SpD / 252 Spe  
+Adamant Nature  
+- Swords Dance  
+- Protect  
+- High Horsepower  
+- Flare Blitz  
+
+Glimmora @ Focus Sash  
+Ability: Toxic Debris  
+EVs: 4 HP / 252 SpA / 252 Spe  
+Timid Nature  
+IVs: 0 Atk  
+- Gemshot  
+- Sludge Bomb  
+- Spiky Shield  
+- Stealth Rock  
+
+Haxorus @ Loaded Dice  
+Ability: Mold Breaker  
+EVs: 4 HP / 252 Atk / 252 Spe  
+Adamant Nature  
+- Dragon Dance  
+- Scale Shot  
+- Iron Head  
+- Protect  
+
+Rotom-Wash @ Leftovers  
+Ability: Levitate  
+EVs: 252 HP / 252 SpA / 4 SpD  
+Modest Nature  
+IVs: 0 Atk  
+- Hex  
+- Nasty Plot  
+- Thunderbolt  
+- Hydro Pump  
+
+Zoroark @ Choice Specs  
+Ability: Illusion  
+EVs: 4 HP / 252 SpA / 252 Spe  
+Timid Nature  
+IVs: 0 Atk  
+- Void Blast  
+- Flamethrower  
+- Extrasensory  
+- Grass Knot  
+
+Granbull @ Assault Vest  
+Ability: Intimidate  
+EVs: 248 HP / 252 Atk / 8 SpD  
+Adamant Nature  
+- Play Rough  
+- Crunch  
+- Fire Punch  
+- Ice Punch  
+
+=== TRAINER_EDWARD ===
+Name: Edward
+Class: Gentleman
+Pic: Gentleman
+Gender: Male
+Music: Male
+Battle Type: Double Testing
+AI: Smart Trainer
+
+Electrode @ Apex Meteorite  
+Ability: Soundproof  
+EVs: 4 HP / 252 SpA / 252 Spe  
+Timid Nature  
+IVs: 0 Atk  
+Ball: Master
+- Volt Switch  
+- Discharge  
+- Hyper Beam  
+- Protect  
+
+Landorus-Therian (M) @ Choice Scarf  
+Ability: Intimidate  
+EVs: 252 Atk / 4 SpD / 252 Spe  
+Adamant Nature  
+- U-turn  
+- Stomping Tantrum  
+- Rock Slide  
+- Stone Edge  
+
+Marowak-Alola @ Thick Club  
+Ability: Cursed Body  
+EVs: 248 HP / 252 Atk / 8 SpD  
+Adamant Nature  
+- Shadow Bone  
+- Flare Blitz  
+- Protect  
+- Shadow Sneak  
+
+=== TRAINER_AUDREY ===
+Name: Audrey
+Class: Pkmn Ranger
+Pic: Pokemon Ranger F
+Gender: Female
+Music: Female
+Battle Type: Double Testing
+AI: Smart Trainer
+
+Houndoom @ Apex Meteorite  
+Ability: Flash Fire  
+EVs: 252 SpA / 4 SpD / 252 Spe  
+Timid Nature  
+IVs: 0 Atk  
+- Void Blast  
+- Heat Wave  
+- Protect  
+- Nasty Plot
+
+Charizard @ Charizardite Y  
+Ability: Blaze  
+EVs: 252 HP / 4 SpA / 252 Spe  
+Timid Nature  
+IVs: 0 Atk  
+- Tailwind  
+- Heat Wave  
+- Weather Ball  
+- Solar Beam
+
+Enamorus (F) @ Assault Vest  
+Ability: Contrary  
+EVs: 4 HP / 252 SpA / 252 Spe  
+Timid Nature  
+IVs: 0 Atk  
+Tera Type: Grass
+- Harsh Zephyr  
+- Moonblast  
+- Protect  
+- Grass Knot
+
+=== TRAINER_SHARON ===
+Name: Sharon
+Class: Lady
+Pic: Lady
+Gender: Female
+Music: Female
+Battle Type: Double Testing
+AI: Smart Trainer
+
+Delcatty @ Apex Meteorite  
+Ability: Cute Charm  
+EVs: 252 Atk / 4 SpD / 252 Spe  
+Jolly Nature  
+- Fake Out  
+- Last Resort  
+
+Persian @ Silk Scarf  
+Ability: Technician  
+EVs: 252 Atk / 4 SpD / 252 Spe  
+Jolly Nature  
+- Fake Out  
+- Bite  
+- Double-Edge  
+- Feint  
+
+Tsareena (F) @ Assault Vest  
+Ability: Queenly Majesty  
+EVs: 252 HP / 252 Atk / 4 SpD  
+Adamant Nature  
+- Knock Off  
+- High Jump Kick  
+- Triple Axel  
+- Play Rough  
+
+=== TRAINER_XIAO ===
+Name: Xiao
+Class: Psychic
+Pic: Psychic M
+Gender: Male
+Music: Male
+Battle Type: Double Testing
+AI: Smart Trainer
+
+Espeon @ Apex Meteorite  
+Ability: Magic Bounce  
+EVs: 252 SpA / 4 SpD / 252 Spe  
+Timid Nature  
+IVs: 0 Atk  
+- Nasty Plot  
+- Psyshock  
+- Alluring Voice  
+- Protect  
+
+Grimmsnarl (M) @ Sitrus Berry  
+Ability: Prankster  
+EVs: 252 HP / 252 Atk / 4 Def  
+Adamant Nature  
+- Fake Out  
+- Dark Imitation  
+- Play Rough  
+- Sucker Punch  
+
+Indeedee-F (F) @ Psychic Seed  
+Ability: Psychic Surge  
+EVs: 4 HP / 252 SpA / 252 Spe  
+Timid Nature  
+IVs: 0 Atk  
+- Psychic  
+- Hyper Voice  
+- Protect  
+- Follow Me  
+
+=== TRAINER_RACHEL ===
+Name: Rachel
+Class: Hex Maniac
+Pic: Hex Maniac
+Gender: Female
+Music: Female
+Battle Type: Double Testing
+AI: Smart Trainer
+
+Dusknoir @ Apex Meteorite  
+Ability: Frisk  
+EVs: 252 HP / 252 Atk / 4 SpD  
+Brave Nature  
+- Poltergeist  
+- Shadow Sneak  
+- Leech Life  
+- Protect  
+
+Orbeetle @ Colbur Berry  
+Ability: Frisk  
+EVs: 248 HP / 252 SpA / 8 SpD  
+Quiet Nature  
+IVs: 0 Atk  
+- Trick Room  
+- Bug Buzz  
+- Psyshock  
+- Calm Mind  
+
+Escavalier @ Assault Vest  
+Ability: Shell Armor  
+EVs: 248 HP / 252 Atk / 8 SpD  
+Brave Nature  
+- Close Combat  
+- X-Scissor  
+- Knock Off  
+- Poison Jab  
+
+=== TRAINER_YANCY ===
+Name: Yancy
+Class: Hiker
+Pic: Hiker
+Gender: Male
+Music: Male
+Battle Type: Double Testing
+AI: Smart Trainer
+
+Tyranitar @ Apex Meteorite  
+Ability: Sand Stream  
+EVs: 4 HP / 252 Atk / 252 Spe  
+Adamant Nature  
+- Rock Slide  
+- Knock Off  
+- High Horsepower  
+- Rock Polish  
+
+Medicham @ Assault Vest  
+Ability: Pure Power  
+EVs: 4 HP / 252 Atk / 252 Spe  
+Jolly Nature  
+- Fake Out  
+- Close Combat  
+- Ice Punch  
+- Zen Headbutt  
+
+Clodsire @ Air Balloon  
+Ability: Water Absorb  
+EVs: 248 HP / 8 Atk / 252 SpD  
+Careful Nature  
+- Toxic  
+- Protect  
+- Recover  
+- High Horsepower  
+
+=== TRAINER_ZACK ===
+Name: Zack
+Class: Guitarist
+Pic: Guitarist
+Gender: Male
+Music: Male
+Battle Type: Double Testing
+AI: Smart Trainer
+
+Moltres @ Apex Meteorite  
+Ability: Pressure  
+EVs: 252 SpA / 4 SpD / 252 Spe  
+Timid Nature  
+IVs: 0 Atk  
+- Heat Wave  
+- Tailwind  
+- Protect  
+- Harsh Zephyr
+
+Scovillain @ Focus Sash  
+Ability: Chlorophyll  
+EVs: 252 SpA / 4 SpD / 252 Spe  
+Modest Nature  
+IVs: 0 Atk  
+- Rage Powder  
+- Flamethrower  
+- Protect  
+- Sunbloom
+
+Raging Bolt @ Assault Vest  
+Ability: Protosynthesis  
+EVs: 252 HP / 252 SpA / 4 SpD  
+Modest Nature  
+IVs: 20 Atk  
+- Weather Ball  
+- Thunderclap  
+- Thunderbolt  
+- Dragon Pulse
+
+=== TRAINER_ERIC ===
+Name: Eric
+Class: School Kid
+Pic: School Kid M
+Gender: Male
+Music: Male
+Battle Type: Double Testing
+AI: Smart Trainer
+
+Mewtwo @ Apex Meteorite  
+Ability: Pressure  
+EVs: 4 HP / 252 SpA / 252 Spe  
+Timid Nature  
+IVs: 0 Atk  
+- Icy Wind  
+- Aura Sphere  
+- Psystrike  
+- Protect  
+
+Palafin @ Leftovers  
+Ability: Zero to Hero  
+EVs: 252 HP / 252 Atk / 4 SpD  
+Adamant Nature  
+- Bulk Up  
+- Jet Punch  
+- Drain Punch  
+- Protect  
+
+Iron Hands @ Sitrus Berry  
+Ability: Quark Drive  
+EVs: 248 HP / 252 Atk / 8 SpD  
+Adamant Nature  
+- Fake Out  
+- Wild Charge  
+- Close Combat  
+- Protect  
+
+=== TRAINER_TRISTAN ===
+Name: Tristan
+Class: Fisherman
+Pic: Fisherman
+Gender: Male
+Music: Male
+Battle Type: Double Testing
+AI: Smart Trainer
+
+Gyarados @ Apex Meteorite  
+Ability: Intimidate  
+EVs: 252 HP / 252 Atk / 4 Def  
+Adamant Nature  
+- Waterfall  
+- Outrage  
+- Crunch  
+- Ice Fang
+
+Dondozo @ Leftovers  
+Ability: Unaware  
+Tera Type: Dragon
+EVs: 252 HP / 4 Def / 252 SpD  
+Careful Nature  
+- Storm Sacrifice  
+- Curse  
+- Liquidation  
+- Rock Slide
+
+Pikachu @ Light Ball  
+Ability: Lightning Rod  
+EVs: 252 SpA / 4 SpD / 252 Spe  
+Modest Nature  
+IVs: 0 Atk  
+- Thunder  
+- Protect  
+- Alluring Voice  
+- Surf  
 
 /* Unused trainer IDs are reserved in constants/opponents.h. */

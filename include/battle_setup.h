@@ -91,5 +91,7 @@ u8 GetRivalBattleFlags(void);
 void BattleSetup_StartBXPYBattle(u32 battleType);
 
 void CreateNPCTrainerPartyFromTrainer(struct Pokemon *party, const struct Trainer *trainer);
+bool32 SetPlayerPremadeParty(u32 partyId);
+u16 GivePlayerPremadeParty(void);
 
 #endif // GUARD_BATTLE_SETUP_H

@@ -46,6 +46,15 @@ void ClearOtherStatChangeValues(enum BattlerId battler);
 void ClearBothStatChangeQueues(void);
 enum StatChangeResult TrySingleStatChange(struct BattleCalcValues *cv, struct StatChange *st);
 u32 GetStatStage(enum Stat stat, const struct AdditionalEffect *additionalEffect);
+extern const struct AdditionalEffect gAscensionStatChangeEffect;
+// Resolve the ability override once per effect, before iterating its stat stages.
+static inline const struct AdditionalEffect *GetStatChangeEffectForAbility(enum Move move, enum Ability ability, const struct AdditionalEffect *effect)
+{
+    if (move == MOVE_MEDITATE && ability == ABILITY_ASCENSION)
+        return &gAscensionStatChangeEffect;
+    return effect;
+}
+
 bool32 ShouldDefiantCompetitiveActivate(enum BattlerId battler, enum Ability ability);
 enum MoveResult DoStatChangeResolution(struct BattleCalcValues *cv);
 bool32 CanStatChange(struct BattleCalcValues *cv, struct StatChange *st);

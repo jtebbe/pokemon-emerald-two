@@ -399,6 +399,9 @@ bool32 ShouldUsePledgeMove(enum BattlerId battlerAtk, enum BattlerId battlerDef,
 void AI_SetBattlerTurnOrder(u8 *aiTurnOrder);
 
 // Switching and item helpers
+// MAX_BATTLERS_COUNT clears the candidate; the setter returns the old candidate.
+enum BattlerId AI_SetStatBoostSwitchCandidate(enum BattlerId battler);
+bool32 AI_IsStatBoostSwitchCandidate(enum BattlerId battler);
 bool32 AiExpectsToFaintPlayer(enum BattlerId battler);
 
 // These are for the purpose of not doubling up on moves during double battles.

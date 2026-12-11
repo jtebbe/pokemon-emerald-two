@@ -1106,6 +1106,23 @@ static const struct SpriteFrameImage sPicTable_ApricornTree[] = {
     overworld_frame(gObjectEventPic_ApricornTree, 2, 2, 0),
 };
 
+// These FRLG sprites are also used by Outdoor in Emerald.
+static const struct SpriteFrameImage sPicTable_Rocker[] = {
+    overworld_ascending_frames(gObjectEventPic_Rocker, 2, 4),
+};
+
+static const struct SpriteFrameImage sPicTable_GBAKid[] = {
+    overworld_frame(gObjectEventPic_GBAKid, 2, 4, 0),
+    overworld_frame(gObjectEventPic_GBAKid, 2, 4, 1),
+    overworld_frame(gObjectEventPic_GBAKid, 2, 4, 2),
+    overworld_frame(gObjectEventPic_GBAKid, 2, 4, 0),
+    overworld_frame(gObjectEventPic_GBAKid, 2, 4, 0),
+    overworld_frame(gObjectEventPic_GBAKid, 2, 4, 1),
+    overworld_frame(gObjectEventPic_GBAKid, 2, 4, 1),
+    overworld_frame(gObjectEventPic_GBAKid, 2, 4, 2),
+    overworld_frame(gObjectEventPic_GBAKid, 2, 4, 2),
+};
+
 #if IS_FRLG
 
 static const struct SpriteFrameImage sPicTable_RedNormal[] = {
@@ -1438,9 +1455,6 @@ static const struct SpriteFrameImage sPicTable_Man[] = {
     overworld_ascending_frames(gObjectEventPic_Man, 2, 4),
 };
 
-static const struct SpriteFrameImage sPicTable_Rocker[] = {
-    overworld_ascending_frames(gObjectEventPic_Rocker, 2, 4),
-};
 
 static const struct SpriteFrameImage sPicTable_MrFuji[] = {
     overworld_ascending_frames(gObjectEventPic_MrFuji, 2, 4),
@@ -1669,17 +1683,6 @@ static const struct SpriteFrameImage sPicTable_Pokedex[] = {
     overworld_frame(gObjectEventPic_Pokedex, 2, 2, 0),
 };
 
-static const struct SpriteFrameImage sPicTable_GBAKid[] = {
-    overworld_frame(gObjectEventPic_GBAKid, 2, 4, 0),
-    overworld_frame(gObjectEventPic_GBAKid, 2, 4, 1),
-    overworld_frame(gObjectEventPic_GBAKid, 2, 4, 2),
-    overworld_frame(gObjectEventPic_GBAKid, 2, 4, 0),
-    overworld_frame(gObjectEventPic_GBAKid, 2, 4, 0),
-    overworld_frame(gObjectEventPic_GBAKid, 2, 4, 1),
-    overworld_frame(gObjectEventPic_GBAKid, 2, 4, 1),
-    overworld_frame(gObjectEventPic_GBAKid, 2, 4, 2),
-    overworld_frame(gObjectEventPic_GBAKid, 2, 4, 2),
-};
 
 static const struct SpriteFrameImage sPicTable_FossilFrlg[] = {
     overworld_frame(gObjectEventPic_FossilFrlg, 2, 2, 0),

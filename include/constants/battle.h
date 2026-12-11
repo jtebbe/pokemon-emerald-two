@@ -106,6 +106,7 @@ enum BattleSide
 #define BATTLE_TYPE_LINK_IN_BATTLE     (1 << 5) // Set on battle entry, cleared on exit. Checked rarely
 #define BATTLE_TYPE_MULTI              (1 << 6)
 #define BATTLE_TYPE_SAFARI             (1 << 7)
+#define BATTLE_TYPE_DOUBLE_TESTING     (1 << 8)
 #define BATTLE_TYPE_CATCH_TUTORIAL     (1 << 9)
 #define BATTLE_TYPE_ROAMER             (1 << 10)
 #define BATTLE_TYPE_RAID               (1 << 12)
@@ -319,6 +320,7 @@ enum CriticalHitBoost
     F(VOLATILE_SCALY_SCRAPPER,             scalyScrapper,                 (u32, MAX_BATTLERS_COUNT)) \
     F(VOLATILE_EMBLAZENED_STAGE,           emblazenedStage,               (u32, 15)) \
     F(VOLATILE_COPYRIGHT_FRAUD,            copyrightFraud,                (bool8, 1)) \
+    F(VOLATILE_BOULDER_BREAKER,           boulderBreakerBoosted,          (bool8, 1)) \
     F(VOLATILE_ALGAE_ACTIVE,              algaeActive,                    (bool8, 1)) \
     F(VOLATILE_UMBRAL_THIRST,              umbralThirst,                   (bool8, 1)) \
     F(VOLATILE_MULTIVOLVED,                multivolved,                    (bool8, 1))
@@ -364,6 +366,7 @@ enum QueuedSwitch
 {
     NO_QUEUED_SWITCH,
     QUEUED_SWITCH_SEND_REPLACEMENT,
+    QUEUED_SWITCH_GULP_UP,
     QUEUED_SWITCH_OPEN_PARTY_SCREEN,
 };
 

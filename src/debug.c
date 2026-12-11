@@ -1914,7 +1914,7 @@ static u32 GetTrainerIdFromLocalId(u32 localId)
 {
     Debug_Trainers_ResetTrainersData();
     ParseObjectEventScript(gMapHeader.events->objectEvents[localId - 1].script);
-    if (GetTrainerBattleType(sDebugMenuListData->data[0]) == TRAINER_BATTLE_TYPE_DOUBLES)
+    if (GetTrainerBattleTypeFlags(GetTrainerBattleType(sDebugMenuListData->data[0])) & BATTLE_TYPE_DOUBLE)
         sDebugMenuListData->data[5] = TRUE;
     return sDebugMenuListData->data[0];
 }
@@ -2048,7 +2048,7 @@ static bool32 DebugSelection_ ## label1 ## _Complete(u8 taskId) {               
     {                                                                               \
         sDebugMenuListData->data[dataIndex] = DebugSelection_GetData(taskId, 0);    \
         if (dataIndex == 0)                                                        \
-            sDebugMenuListData->data[5] = GetTrainerBattleType(sDebugMenuListData->data[0]) == TRAINER_BATTLE_TYPE_DOUBLES; \
+            sDebugMenuListData->data[5] = (GetTrainerBattleTypeFlags(GetTrainerBattleType(sDebugMenuListData->data[0])) & BATTLE_TYPE_DOUBLE) != 0; \
         sDebugMenuListData->data[3] = FALSE;                                        \
         sDebugMenuListData->data[1] = 0;                                            \
     }                                                                               \
@@ -3853,9 +3853,7 @@ static void DebugAction_Party_BattleSingle(u8 taskId)
     CreateNPCTrainerPartyFromTrainer(gParties[B_TRAINER_PLAYER], &sDebugTrainers[DIFFICULTY_NORMAL][DEBUG_TRAINER_PLAYER]);
     CreateNPCTrainerPartyFromTrainer(gParties[B_TRAINER_OPPONENT_A], GetDebugAiTrainer());
 
-    gBattleTypeFlags = BATTLE_TYPE_TRAINER;
-    if (sDebugTrainers[DIFFICULTY_NORMAL][DEBUG_TRAINER_AI].battleType == TRAINER_BATTLE_TYPE_DOUBLES)
-        gBattleTypeFlags |= BATTLE_TYPE_DOUBLE;
+    gBattleTypeFlags = BATTLE_TYPE_TRAINER | GetTrainerBattleTypeFlags(sDebugTrainers[DIFFICULTY_NORMAL][DEBUG_TRAINER_AI].battleType);
     gDebugAIFlags = sDebugTrainers[DIFFICULTY_NORMAL][DEBUG_TRAINER_AI].aiFlags;
     gIsDebugBattle = TRUE;
     gBattleEnvironment = BattleSetup_GetEnvironmentId();

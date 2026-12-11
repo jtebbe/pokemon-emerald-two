@@ -218,6 +218,8 @@ static void HandleSetEffectAbsorb(struct BattleCalcValues *cv, struct SetEffect 
         s32 healAmount = (damage + rounding) * absorbPercentage / 100;
 
         healAmount = GetDrainedBigRootHp(cv->battlerAtk, healAmount);
+        if (cv->abilities[cv->battlerAtk] == ABILITY_IMMOBILE_FEEDER)
+            healAmount *= 2;
         gEffectBattler = cv->battlerAtk;
         gBattlerAbility = gBattleScripting.battler = cv->battlerDef;
 
@@ -384,7 +386,7 @@ static void HandleSetEffectRemoveArgType(struct BattleCalcValues *cv, struct Set
 static void HandleSetEffectRecharge(struct BattleCalcValues *cv, struct SetEffect *se)
 {
     enum Ability ability = cv->abilities[se->effectBattler];
-    if (AbilitySkipsRecharge(ability) || IsOctocannonCounter(se->effectBattler))
+    if (AbilitySkipsRecharge(ability) || IsImmediateAbilityCounter(se->effectBattler))
     {
         RecordAbilityBattle(se->effectBattler, ability);
         if (HasApexAbility(se->effectBattler))
@@ -1279,6 +1281,7 @@ static void HandleSetEffectWish(struct BattleCalcValues *cv, struct SetEffect *s
     }
     else if (!cv->onlyChecking)
     {
+        gBattleStruct->wish[cv->battlerAtk].granted = cv->abilities[cv->battlerAtk] == ABILITY_WISH_GRANTED;
         gBattleStruct->wish[cv->battlerAtk].counter = 2;
         gBattleStruct->wish[cv->battlerAtk].partyId = gBattlerPartyIndexes[cv->battlerAtk];
     }
@@ -1522,7 +1525,7 @@ static void HandleSetEffectWeather(struct BattleCalcValues *cv, struct SetEffect
         bool32 currWeatherBlocked = gBattleWeather & (B_WEATHER_PRIMAL_ANY | gBattleWeatherInfo[weather].flag);
         if (cv->move == MOVE_STORM_SACRIFICE)
             currWeatherBlocked = IsStormSacrificeBlocked();
-        se->effectFailed = gBattleStruct->overworldWeatherPresent || currWeatherBlocked;
+        se->effectFailed = IsSkyAdjudicatorActive() || gBattleStruct->overworldWeatherPresent || currWeatherBlocked;
         if (cv->moveEffect == EFFECT_WEATHER_AND_SWITCH && CanBattlerSwitch(cv->battlerAtk))
             se->effectFailed = FALSE;
         return;
@@ -1538,6 +1541,9 @@ static void HandleSetEffectWeather(struct BattleCalcValues *cv, struct SetEffect
 
     switch (TryChangeBattleWeather(cv->battlerAtk, weather, ABILITY_NONE))
     {
+    case WEATHER_FAILURE_SKY_ADJUDICATOR:
+        SetEffectFail(BattleScript_ButItFailedRet, cv->isStatusMove);
+        break;
     case WEATHER_FAILURE_PRIMAL:
         SetEffectFail(BattleScript_FailOnPrimalWeather, cv->isStatusMove);
         break;
@@ -2282,7 +2288,7 @@ static void HandleSetEffectAttract(struct BattleCalcValues *cv, struct SetEffect
         SetEffectFail(BattleScript_AromaVeilProtectsRet);
         gBattlerAbility = aromaVeilBattler;
     }
-    else if (gBattleMons[se->effectBattler].volatiles.infatuation || !AreBattlersOfOppositeGender(cv->battlerAtk, se->effectBattler))
+    else if (gBattleMons[se->effectBattler].volatiles.infatuation)
     {
         SetEffectFail(BattleScript_ButItFailedRet, cv->isStatusMove);
     }
@@ -2296,6 +2302,8 @@ static void HandleSetEffectAttract(struct BattleCalcValues *cv, struct SetEffect
     }
     else if (!cv->onlyChecking)
     {
+        if (cv->abilities[cv->battlerAtk] == ABILITY_BEAUTY_BELOW && !IsBattlerAlly(cv->battlerAtk, se->effectBattler))
+            gBattleStruct->beautyBelowBoosts[cv->battlerAtk]++;
         gBattleMons[se->effectBattler].volatiles.infatuation = INFATUATED_WITH(cv->battlerAtk);
         BattleScriptPushAndSet(se->script, BattleScript_MoveEffectAttract);
     }
@@ -2994,14 +3002,17 @@ static void HandleSetEffectTailwind(struct BattleCalcValues *cv, struct SetEffec
 {
     u32 side = GetBattlerSide(se->effectBattler);
 
-    if (IsBattlerInTailwind(se->effectBattler, cv->abilities[se->effectBattler]))
+    if (IsBattlerInTailwind(se->effectBattler, cv->abilities[se->effectBattler]) && cv->abilities[cv->battlerAtk] != ABILITY_JETSTREAM_RIDER)
     {
         SetEffectFail(BattleScript_ButItFailedRet, cv->isStatusMove);
     }
     else if (!cv->onlyChecking)
     {
+        if (gSideStatuses[side] & SIDE_STATUS_TAILWIND)
+            gSideTimers[side].tailwindTimer = min(255, gSideTimers[side].tailwindTimer + 5);
+        else
+            gSideTimers[side].tailwindTimer = GetBattleEffectDuration(cv->battlerAtk, GetConfig(B_TAILWIND_TURNS) >= GEN_5 ? 4 : 3);
         gSideStatuses[side] |= SIDE_STATUS_TAILWIND;
-        gSideTimers[side].tailwindTimer = GetBattleEffectDuration(cv->battlerAtk, GetConfig(B_TAILWIND_TURNS) >= GEN_5 ? 4 : 3);
         gBattlescriptCurrInstr = se->script;
         PrepareStringBattleWithWait(STRINGID_TAILWINDBLEW, se->effectBattler);
         BattleScriptPushAndSet(se->script, BattleScript_TailwindMessageWait);
@@ -3342,6 +3353,7 @@ static void HandleSetEffectMeteoricWrath(struct BattleCalcValues *cv, struct Set
     else if (!cv->onlyChecking)
     {
         // The casting turn consumes the first tick; impact is two turns later.
+        gBattleStruct->calamityHeraldMeteor = FALSE;
         gBattleStruct->meteoricWrathTimer = 3;
         gBattleStruct->meteoricWrathBattler = cv->battlerAtk;
         PrepareStringBattleWithWait(STRINGID_METEORAPPROACHING, cv->battlerAtk);
@@ -3669,7 +3681,8 @@ static bool32 DoesRoarFail(enum BattlerId battlerAtk, enum BattlerId effectBattl
     if (FlagGet(WE_FLAG_NO_RUNNING))
         return TRUE;
 
-    if (gBattleStruct->battlerState[effectBattler].commanderSpecies != SPECIES_NONE
+    if ((gBattleStruct->battlerState[effectBattler].commanderSpecies != SPECIES_NONE
+      && !gBattleStruct->battlerState[effectBattler].gulpUpActive)
      || gBattleMons[effectBattler].volatiles.semiInvulnerable == STATE_COMMANDER)
         return TRUE;
 
@@ -3682,10 +3695,11 @@ static void HandleSetEffectRoar(struct BattleCalcValues *cv, struct SetEffect *s
     {
         SetEffectFail(BattleScript_ButItFailedRet, cv->isStatusMove);
     }
-    else if (cv->abilities[se->effectBattler] == ABILITY_SUCTION_CUPS)
+    else if (HasSuctionCupsAbility(cv->abilities[se->effectBattler]))
     {
         gBattlerAbility = se->effectBattler;
-        SetEffectFail(BattleScript_AbilityPreventsPhasingOut, cv->isStatusMove);
+        SetEffectFail(cv->abilities[se->effectBattler] == ABILITY_IMMOBILE_FEEDER
+            ? BattleScript_ImmobileFeederPreventsSwitch : BattleScript_AbilityPreventsPhasingOut, cv->isStatusMove);
     }
     else if (gBattleMons[se->effectBattler].volatiles.root)
     {
@@ -4056,6 +4070,9 @@ static void HandleSetEffectPowerShift(struct BattleCalcValues *cv, struct SetEff
 
 static bool32 IsInstructBannedChargingMove(u32 battler)
 {
+    if (gBattleStruct->abyssalJawsMoves[battler] != MOVE_NONE)
+        return TRUE;
+
     if (gChosenActionByBattler[battler] != B_ACTION_USE_MOVE || HasBattlerActedThisTurn(battler))
         return FALSE;
 

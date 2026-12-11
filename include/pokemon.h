@@ -221,7 +221,6 @@ struct BattlePokemon
     u32 status1;
     struct Volatiles volatiles;
     u32 otId;
-    u8 metLevel:7;
     u8 isShiny:1;
 };
 

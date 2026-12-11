@@ -767,8 +767,15 @@
 
 
 	@ Starts a trainer battle, skipping intro text. Takes a trainer and loss text
-	.macro trainerbattle_no_intro trainer:req, lose_text:req
-	trainerbattle LOCALID_NONE, \trainer, NULL, \lose_text, NULL, LOCALID_NONE, TRAINER_NONE, NULL, NULL, NULL, NULL, NULL, FALSE, TRUE, FALSE, FALSE, TRUE, FALSE, FALSE, TRUE
+	@ Set skipFlagCheck=TRUE for repeatable battles, even after defeating the trainer.
+	.macro trainerbattle_no_intro trainer:req, lose_text:req, isDouble=FALSE, continueScript=FALSE, skipFlagCheck=FALSE
+	trainerbattle LOCALID_NONE, \trainer, NULL, \lose_text, NULL, LOCALID_NONE, TRAINER_NONE, NULL, NULL, NULL, NULL, NULL, \isDouble, TRUE, FALSE, \continueScript, TRUE, FALSE, \skipFlagCheck
+	.endm
+
+	@ Replaces the player's entire party; VAR_RESULT is TRUE on success.
+	.macro givepremadeparty party:req
+	setvar VAR_0x8004, \party
+	specialvar VAR_RESULT, GivePlayerPremadeParty
 	.endm
 
 	@ Starts a double battle with the player against two trainers

@@ -71,7 +71,24 @@ void ModifyPersonalityForNature(u32 *personality, s32 newNature)
         diff = NUM_NATURES - diff;
         sign *= -1;
     }
-    *personality += (sModuloLUT[diff] * 0x100 * sign);
+    u32 steps = sModuloLUT[diff];
+    u32 adjustment = steps * 0x100;
+    // Wrapping a u32 changes its remainder modulo 25. Use the equivalent
+    // adjustment in the opposite direction instead, preserving the low byte.
+    if (sign > 0)
+    {
+        if (*personality > UINT32_MAX - adjustment)
+            *personality -= (NUM_NATURES - steps) * 0x100;
+        else
+            *personality += adjustment;
+    }
+    else
+    {
+        if (*personality < adjustment)
+            *personality += (NUM_NATURES - steps) * 0x100;
+        else
+            *personality -= adjustment;
+    }
 }
 
 bool32 SetCorrectAbilityNum(struct Pokemon *mon, enum Species species, enum Ability ability)
@@ -116,8 +133,6 @@ void MakeTrainerGenerator(struct TrainerGenerator *trainerGen, const struct Trai
 {
     trainerGen->levelOverride = 0;
     trainerGen->gender = trainer->gender;
-    if (trainer->aiFlags & AI_FLAG_SMART_TERA)
-        trainerGen->smartTera = TRUE;
     StringCopyN(trainerGen->name, trainer->trainerName, TRAINER_NAME_LENGTH + 1);
     trainerGen->trainerClass = trainer->trainerClass;
     trainerGen->otID = OTID_STRUCT_RANDOM_NO_SHINY;
@@ -129,8 +144,6 @@ void MakePartnerGenerator(struct TrainerGenerator *trainerGen, const struct Trai
     u32 otID;
     trainerGen->levelOverride = GetTrainerScalingLevel();
     trainerGen->gender = partner->gender;
-    if (partner->aiFlags & AI_FLAG_SMART_TERA)
-        trainerGen->smartTera = TRUE;
     StringCopyN(trainerGen->name, partner->trainerName, TRAINER_NAME_LENGTH + 1);
     trainerGen->trainerClass = partner->trainerClass;
     otID = Crc32B((const u8 *)partner, sizeof(struct Trainer));
@@ -216,7 +229,7 @@ void GenerateMonFromTrainerMon(struct Pokemon *mon, const struct TrainerMon *tra
         data = trainerMon->teraType;
         SetMonData(mon, MON_DATA_TERA_TYPE, &data);
     }
-    else if (!trainer->smartTera)
+    else
     {
         data = TYPE_MYSTERY;
         SetMonData(mon, MON_DATA_TERA_TYPE, &data);

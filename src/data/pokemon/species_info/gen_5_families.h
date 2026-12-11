@@ -8775,6 +8775,7 @@ const struct SpeciesInfo gSpeciesInfoGen5[] =
 #if P_FAMILY_ALOMOMOLA
     [SPECIES_ALOMOMOLA] =
     {
+        .apexAbility = ABILITY_MATCHMAKER,
         .baseHP        = 165,
         .baseAttack    = 75,
         .baseDefense   = 80,

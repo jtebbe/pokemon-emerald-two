@@ -4867,7 +4867,7 @@ bool32 TryFormChange(struct Pokemon *mon, enum FormChanges method, enum BattleTr
     enum Species targetSpecies = GetFormChangeTargetSpecies(mon, method);
 
     struct PartyState *battlePartyState = GetBattlerPartyStateByPokemon(mon, trainer);
-    if (currentSpecies == SPECIES_UNOWN_LEXICON && battlePartyState != NULL
+    if ((currentSpecies == SPECIES_UNOWN_LEXICON || GetBaseSpecies(currentSpecies) == SPECIES_DEOXYS_NORMAL) && battlePartyState != NULL
      && battlePartyState->changedSpecies != SPECIES_NONE
      && (method == FORM_CHANGE_BATTLE_SWITCH_OUT || method == FORM_CHANGE_FAINT || method == FORM_CHANGE_END_BATTLE))
         targetSpecies = battlePartyState->changedSpecies;

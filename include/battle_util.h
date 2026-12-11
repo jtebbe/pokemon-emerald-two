@@ -49,7 +49,8 @@ struct DamageContext
     u32 frostfeltHatredWeakened:1; // AI forecast, applied per hit without changing the real field.
     u32 scorchingBlast:1; // Primary Fire typing, including while checking a second type.
     u32 choosingHiddenPower:1;
-    u32 padding:3;
+    u32 choosingAdaptiveType:1; // Freeze the incoming type while testing defensive typings.
+    u32 padding:2;
 };
 
 // Helper struct to keep the arg list small and prevent constant recalculations of abilities/hold effects.
@@ -72,9 +73,12 @@ void SetHiddenPowerType(enum BattlerId attacker, enum BattlerId target, bool32 r
 u32 GetEcocollapseTypeMask(enum BattlerId battler);
 bool32 CleaningStationCanHelp(enum BattlerId battler);
 void ApplyCleaningStation(enum BattlerId battler);
-bool32 IsOctocannonCounter(enum BattlerId battler);
-void FinishOctocannonCounter(void);
+bool32 IsImmediateAbilityCounter(enum BattlerId battler);
+void FinishImmediateAbilityCounter(void);
+void StartAbilityCalledMove(enum BattlerId battler, enum Ability ability, enum Move move, enum MoveSlot slot);
 bool32 TryEndTurnOctocannon(void);
+bool32 TryEndTurnGallantGuardian(void);
+void StartEndTurnGallantGuardian(enum BattlerId battler, enum Move move, enum MoveSlot slot, enum BattlerId target);
 void StartEndTurnOctocannon(enum BattlerId battler, enum Move move, enum MoveSlot slot, enum BattlerId target);
 bool32 TryLunarRevival(enum BattlerId battler);
 bool32 TryScaredyMawSwitch(void);
@@ -91,7 +95,7 @@ bool32 ShouldTeraShellDistortTypeMatchups(struct DamageContext *ctx);
 bool32 IsUnnerveBlocked(enum BattlerId battler, enum Item itemId);
 bool32 IsAffectedByFollowMe(enum BattlerId battlerAtk, enum BattleSide defSide, enum Move move);
 enum BattlerId GetFollowMeTarget(enum BattlerId battlerAtk, enum BattleSide defSide, enum Move move);
-enum BattlerId GetMushroomMadnessTarget(enum BattlerId battlerAtk, enum BattleSide defSide, enum Move move, const enum Ability *abilities, enum HoldEffect holdEffectAtk);
+enum BattlerId GetPassiveAbilityRedirector(enum BattlerId battlerAtk, enum BattleSide defSide, enum Move move, const enum Ability *abilities, enum HoldEffect holdEffectAtk);
 void HandleAction_UseMove(void);
 void HandleAction_Switch(void);
 void HandleAction_UseItem(void);
@@ -152,6 +156,42 @@ static inline bool32 HasApexMoveStatus(enum Ability ability)
 enum MoveEffect GetApexMoveStatus(enum Ability ability, enum Type moveType);
 bool32 CanFrigidStareFrostbite(enum BattlerId battler, enum BattlerId target, enum Ability targetAbility);
 bool32 TryFieldEffects(enum FieldEffectCases caseId);
+bool32 TrySlipstream(struct BattleCalcValues *cv);
+bool32 TryToxicDustEntry(enum BattlerId battler);
+bool32 TrySilkSprayer(enum BattlerId battler);
+bool32 TryNectarHoarder(enum BattlerId battler);
+bool32 TryGulpUp(enum BattlerId battler);
+void ReleaseGulpUp(enum BattlerId battler);
+bool32 CanGulpUpPairSwitch(enum BattlerId battler);
+bool32 TryGulpUpEndTurn(enum BattlerId battler);
+bool32 TryGulpUpForcedExit(enum BattlerId battler);
+bool32 TrySnotRocks(enum BattlerId battler);
+u32 GetAvailableCoreStatBoostMask(enum BattlerId battler, enum Stat excluded);
+bool32 TryShiningSignalOrStimScent(enum BattlerId battler, enum Ability ability);
+bool32 TryThornsEmbraceEntry(enum BattlerId battler);
+bool32 TryLordOfTheSeaEntry(enum BattlerId battler);
+bool32 TryBlazingCalderaEntry(enum BattlerId battler);
+void ApplyLordOfTheSeaWhirlpool(enum BattlerId source, enum BattlerId target);
+u32 GetHighlyAdaptiveTypeMask(struct DamageContext *ctx);
+bool32 CanHighlyAdaptiveChangeType(struct DamageContext *ctx);
+bool32 TryPondshakerEntry(enum BattlerId battler);
+bool32 IsPondshakerSportActive(enum BattlerId battler);
+bool32 IsHpDrainingMove(enum Move move);
+bool32 TryFanTheFlamesEntry(enum BattlerId battler);
+bool32 TryDizzyingDanceEntry(enum BattlerId battler);
+bool32 TrySandTrapEntry(enum BattlerId battler);
+bool32 TryPearlPower(enum BattlerId battler, bool32 entry);
+void ApplyEntryBinding(enum BattlerId source, enum BattlerId target, enum Move move);
+bool32 TryNaughtyOrNiceEntry(enum BattlerId battler);
+bool32 TryGracefulGlideEntry(enum BattlerId battler);
+bool32 TryUnstoppableRollEntry(enum BattlerId battler);
+bool32 TryForestWeirdingEntry(enum BattlerId battler);
+bool32 TryCopyrightFraudEntry(enum BattlerId battler);
+bool32 TryLonLonBredEntry(enum BattlerId battler);
+bool32 TryPurifyingNomadEntry(enum BattlerId battler);
+bool32 TryGoldenRainbowEntry(enum BattlerId battler);
+bool32 TryThunderRunnerTerrainBoost(enum BattlerId battler);
+bool32 TryEruptionHeraldFollowUp(bool32 endTurn);
 u32 AbilityBattleEffects(enum AbilityEffect caseID, enum BattlerId battler, enum Ability ability, enum Move move, bool32 shouldAbilityTrigger);
 bool32 TryPrimalReversion(enum BattlerId battler);
 bool32 IsNeutralizingGasOnField(void);
@@ -182,6 +222,12 @@ u32 IsAbilityPreventingEscape(enum BattlerId battler);
 bool32 IsBattlerProtected(struct BattleCalcValues *cv);
 bool32 CanApexAbilityBypassProtect(enum BattlerId battlerAtk, enum BattlerId battlerDef, enum Ability ability, enum Move move);
 enum ProtectType GetProtectType(enum ProtectMethod method);
+bool32 IsRagebaiterActive(void);
+bool32 IsTrapjawActive(enum BattlerId battler);
+u32 GetTrapjawDamage(enum BattlerId battler);
+bool32 CanThornsEmbraceInfatuate(enum BattlerId target);
+u32 GetEmblazenedBurnDamage(enum BattlerId battler);
+bool32 IsRapidNRashRecoilMove(enum Move move);
 bool32 CanBattlerEscape(enum BattlerId battler); // no ability check
 u32 GetAbyssalEmbraceDamage(enum BattlerId battler);
 u32 GetSpikyGripDamage(enum BattlerId battler);
@@ -196,7 +242,6 @@ void ClearVariousBattlerFlags(enum BattlerId battler);
 void HandleAction_RunBattleScript(void);
 u32 SetRandomTarget(enum BattlerId battlerAtk);
 u32 GetBattleMoveTarget(enum Move move, enum MoveTarget moveTarget);
-enum Obedience GetAttackerObedienceForAction(void);
 enum HoldEffect GetBattlerHoldEffect(enum BattlerId battler);
 enum HoldEffect GetBattlerHoldEffectIgnoreAbility(enum BattlerId battler);
 enum HoldEffect GetBattlerHoldEffectIgnoreNegation(enum BattlerId battler);
@@ -204,11 +249,21 @@ enum HoldEffect GetBattlerHoldEffectInternal(enum BattlerId battler, enum Abilit
 u32 GetBattlerHoldEffectParam(enum BattlerId battler);
 bool32 CanBattlerAvoidContactEffects(enum BattlerId battlerAtk, enum BattlerId battlerDef, enum Ability abilityAtk, enum HoldEffect holdEffectAtk, enum Move move);
 bool32 IsMoveMakingContact(enum BattlerId battlerAtk, enum BattlerId battlerDef, enum Ability abilityAtk, enum HoldEffect holdEffectAtk, enum Move move);
+bool32 IsCanopyAllyType(enum BattlerId battler, enum Type type);
 bool32 IsBattlerGrounded(enum BattlerId battler, enum Ability ability, enum HoldEffect holdEffect);
 u32 GetMoveSlot(enum Move *moves, enum Move move);
 u32 CountOtherBattlersKnowingMove(enum BattlerId battler, enum Move move, bool32 aiCalc);
 u32 GetBattlerWeight(enum BattlerId battler, enum Ability ability, enum HoldEffect holdEffect);
 u32 GetCriticalHitOdds(u32 critChance);
+u32 GetToxicDustDivisor(void);
+s32 ApplyToxicDustDamage(struct DamageContext *ctx, s32 damage);
+bool32 DiveBomberAlwaysCrits(struct DamageContext *ctx);
+s32 ApplyDiveBomberDamage(struct DamageContext *ctx, s32 damage);
+s32 ApplyApexHitDamageModifiers(struct DamageContext *ctx, s32 damage);
+bool32 HasTruePolarityPartner(enum BattlerId battler, enum Ability ability);
+bool32 HasOpposingNeurotoxic(enum BattlerId battler, const enum Ability abilities[]);
+bool32 HasApexRawStatBoost(enum BattlerId battler, enum Ability ability, enum Stat stat);
+u32 ApplyApexRawStatModifiers(enum BattlerId battler, enum Ability ability, enum Stat stat, u32 value);
 s32 CalcCritChanceStage(struct DamageContext *ctx);
 s32 CalcCritChanceStageGen1(struct DamageContext *ctx);
 s32 CalculateMoveDamage(struct DamageContext *ctx);
@@ -220,6 +275,10 @@ uq4_12_t CalcPartyMonTypeEffectivenessMultiplier(enum Move move, enum Species sp
 uq4_12_t GetTypeModifier(enum Type atkType, enum Type defType);
 uq4_12_t GetOverworldTypeEffectiveness(struct Pokemon *mon, enum Type moveType);
 void UpdateMoveResultFlags(uq4_12_t modifier, u32 *resultFlags);
+u32 GetSnotRocksDamage(enum BattlerId battler, enum Ability ability, enum HoldEffect holdEffect, enum Hazards hazard);
+enum BattlerId GetGemGremlinOnSide(enum BattleSide side);
+bool32 TryGemGremlin(enum BattlerId battler);
+bool32 TryGemGremlinField(void);
 s32 GetStealthHazardDamage(enum TypeSideHazard hazardType, enum BattlerId battler);
 u32 GetSerpentsRetortDamage(enum BattlerId battler);
 s32 GetStealthHazardDamageByTypesAndHP(enum TypeSideHazard hazardType, enum Type type1, enum Type type2, u32 maxHp);
@@ -301,6 +360,7 @@ enum MoveTarget GetBattlerMoveSelectionTargetType(enum BattlerId battler, enum M
 enum MoveTarget GetBattlerMoveTargetType(enum BattlerId battler, enum Move move);
 enum MoveTarget GetMindlessRampageMoveTarget(enum Move move, enum MoveTarget target);
 u32 GetBattlerMoveStrikeCount(enum BattlerId battler, enum Move move);
+bool32 IsMoveAfterimageSlashAffected(enum BattlerId battler, enum Ability ability, enum Move move);
 bool32 IsMoveGnashingTeethAffected(enum BattlerId battler, enum Move move);
 bool32 IsMoveReverberationsAffected(enum BattlerId battler, enum Move move);
 bool32 IsMoveGreatMindsAffected(enum BattlerId battler, enum Move move);
@@ -391,6 +451,7 @@ bool32 IsHazardOnSideAndClear(enum BattleSide side, enum Hazards hazardType);
 void RemoveHazardFromField(enum BattleSide side, enum Hazards hazardType);
 enum TwoTurnMoveActivation GetTwoTurnMoveActivation(struct BattleCalcValues *cv, u32 weather);
 bool32 CanMoveSkipAccuracyCalc(struct BattleCalcValues *cv, u32 weather, enum ResultOption option);
+u32 ApplySwiftSkitterAccuracy(enum BattlerId attacker, enum BattlerId defender, u32 accuracy);
 u32 GetTotalAccuracy(struct BattleCalcValues *cv, u32 weather);
 u32 GetAbyssalShockBattler(enum BattlerId battler, const enum Ability *abilities);
 bool32 DoesOHKOMoveMissTarget(struct BattleCalcValues *cv);
@@ -442,6 +503,13 @@ bool32 IsNaturalEnemy(enum Species speciesAttacker, enum Species speciesTarget);
 enum Stat GetDownloadStat(enum BattlerId battler);
 bool32 BattlerJustSwitchedIn(enum BattlerId battler);
 bool32 IsBattlersFirstTurn(enum BattlerId battler);
+u32 CountHealthyTrainerMons(enum BattlerId battler);
+bool32 IsProtectivePowerOutnumbered(enum BattlerId battler);
+enum BattlerId GetCopyrightFraudTarget(enum BattlerId battler);
+bool32 ApplyCopyrightFraud(enum BattlerId battler, bool32 recordHistory);
+enum BattlerId GetLonLonBredTarget(enum BattlerId battler);
+bool32 PurifyingNomadCanCureParty(enum BattlerId battler);
+u32 GetGoldenRainbowRevivalMask(enum BattlerId battler);
 struct PartyState *GetBattlerPartyState(enum BattlerId battler);
 void SetValuesOnFaint(enum BattlerId battler);
 bool32 IsVictoryCatch(void);
@@ -487,20 +555,43 @@ static inline bool32 HasClearBodyAbility(enum Ability ability)
     return ability == ABILITY_CLEAR_BODY || ability == ABILITY_AQUA_HERITAGE;
 }
 
+enum AbilityCoreTrait
+{
+    ABILITY_CORE_MAGIC_GUARD = 1 << 0,
+    ABILITY_CORE_WONDER_GUARD = 1 << 1,
+    ABILITY_CORE_SOUND_ECHO = 1 << 2,
+    ABILITY_CORE_CONTACT_IMMUNITY = 1 << 3,
+    ABILITY_CORE_SERENE_GRACE = 1 << 4,
+    ABILITY_CORE_PRANKSTER = 1 << 5,
+};
+
+// Flat flags avoid growing chains of comparisons in repeated AI forecasts.
+extern const u8 gAbilityCoreTraits[ABILITIES_COUNT];
+
+static inline bool32 HasWonderGuardAbility(enum Ability ability)
+{
+    return (gAbilityCoreTraits[ability] & ABILITY_CORE_WONDER_GUARD) != 0;
+}
+
+static inline bool32 HasReverberationsAbility(enum Ability ability)
+{
+    return (gAbilityCoreTraits[ability] & ABILITY_CORE_SOUND_ECHO) != 0;
+}
+
 static inline bool32 HasMagicGuardAbility(enum Ability ability)
 {
-    return ability == ABILITY_MAGIC_GUARD || ability == ABILITY_FORTIFICATION;
+    return (gAbilityCoreTraits[ability] & ABILITY_CORE_MAGIC_GUARD) != 0;
 }
 
 static inline bool32 HasIntimidateAbility(enum Ability ability)
 {
-    return ability == ABILITY_SCAREDY_MAW || ability == ABILITY_INTIMIDATE || ability == ABILITY_FURIOUS_CHARGE || ability == ABILITY_MINDLESS_RAMPAGE
+    return ability == ABILITY_FEROCIOUS_FANGS || ability == ABILITY_SCAREDY_MAW || ability == ABILITY_INTIMIDATE || ability == ABILITY_FURIOUS_CHARGE || ability == ABILITY_MINDLESS_RAMPAGE
         || ability == ABILITY_AERIAL_TERROR;
 }
 
 static inline bool32 HasSereneGraceAbility(enum Ability ability)
 {
-    return ability == ABILITY_SERENE_GRACE || ability == ABILITY_GENTLE_SOUL || ability == ABILITY_LUCKY_LIL_EGG;
+    return (gAbilityCoreTraits[ability] & ABILITY_CORE_SERENE_GRACE) != 0;
 }
 
 static inline bool32 HasStormDrainAbility(enum Ability ability)
@@ -511,12 +602,22 @@ static inline bool32 HasStormDrainAbility(enum Ability ability)
 static inline bool32 HasCriticalHitImmunityAbility(enum Ability ability)
 {
     return ability == ABILITY_BATTLE_ARMOR || ability == ABILITY_SHELL_ARMOR
-        || ability == ABILITY_BATTLE_KING || ability == ABILITY_SEA_GUARDIAN || ability == ABILITY_HORN_LAUNCH || ability == ABILITY_ANCIENT_WOOL;
+        || ability == ABILITY_BATTLE_KING || ability == ABILITY_SEA_GUARDIAN || ability == ABILITY_HORN_LAUNCH || ability == ABILITY_ANCIENT_WOOL || ability == ABILITY_SILK_SHIELD || ability == ABILITY_PRIMAL_PREDATOR;
+}
+
+static inline bool32 HasCompetitiveAbility(enum Ability ability)
+{
+    return ability == ABILITY_COMPETITIVE || ability == ABILITY_OTHERWORDLY;
+}
+
+static inline bool32 HasSuctionCupsAbility(enum Ability ability)
+{
+    return ability == ABILITY_SUCTION_CUPS || ability == ABILITY_IMMOBILE_FEEDER;
 }
 
 static inline bool32 HasInnerFocusAbility(enum Ability ability)
 {
-    return ability == ABILITY_INNER_FOCUS || ability == ABILITY_DECAPITATOR || ability == ABILITY_SPEEDY_SENTRY;
+    return ability == ABILITY_INNER_FOCUS || ability == ABILITY_DECAPITATOR || ability == ABILITY_SPEEDY_SENTRY || ability == ABILITY_IMMOBILE_FEEDER;
 }
 
 static inline bool32 HasMindsEyeAbility(enum Ability ability)
@@ -526,7 +627,7 @@ static inline bool32 HasMindsEyeAbility(enum Ability ability)
 
 static inline bool32 HasInsomniaAbility(enum Ability ability)
 {
-    return ability == ABILITY_INSOMNIA || ability == ABILITY_DARKENED_SKIES;
+    return ability == ABILITY_INSOMNIA || ability == ABILITY_DARKENED_SKIES || ability == ABILITY_HYPERENERGETIC;
 }
 
 static inline bool32 IsWebMove(enum Move move)
@@ -562,7 +663,7 @@ static inline bool32 IsBelowDecapitatorThreshold(u32 hp, u32 maxHP)
 
 static inline bool32 HasScrappyAbility(enum Ability ability)
 {
-    return ability == ABILITY_SCRAPPY || ability == ABILITY_DOUBLE_TEAMING || ability == ABILITY_BEAR_NECESSITIES;
+    return ability == ABILITY_SCRAPPY || ability == ABILITY_DOUBLE_TEAMING || ability == ABILITY_BEAR_NECESSITIES || ability == ABILITY_HYPERENERGETIC;
 }
 
 static inline bool32 HasFlowerVeilAbility(enum Ability ability)
@@ -582,7 +683,7 @@ static inline bool32 HasObliviousAbility(enum Ability ability)
 
 static inline bool32 HasPranksterAbility(enum Ability ability)
 {
-    return ability == ABILITY_PRANKSTER || ability == ABILITY_EVIL_TRICKSTER;
+    return (gAbilityCoreTraits[ability] & ABILITY_CORE_PRANKSTER) != 0;
 }
 
 static inline bool32 HasHyperCutterAbility(enum Ability ability)
@@ -590,11 +691,17 @@ static inline bool32 HasHyperCutterAbility(enum Ability ability)
     return ability == ABILITY_HYPER_CUTTER || ability == ABILITY_BIG_MEATY_CLAWS;
 }
 
+static inline bool32 HasCanopyAllyType(enum BattlerId battler, enum Ability ability, enum Type type)
+{
+    return ability == ABILITY_CANOPYS_SHADOW && IsCanopyAllyType(battler, type);
+}
+
 static inline bool32 HasLevitateAbility(enum Ability ability)
 {
     return ability == ABILITY_LEVITATE || ability == ABILITY_EELEVATE
         || ability == ABILITY_MAGLEV_POLARITY || ability == ABILITY_EVIL_TRICKSTER
-        || ability == ABILITY_NOXIOUS_CLOUD || ability == ABILITY_AIR_PURIFIER || ability == ABILITY_LEGACY_LEXICON;
+        || ability == ABILITY_NOXIOUS_CLOUD || ability == ABILITY_AIR_PURIFIER || ability == ABILITY_LEGACY_LEXICON
+        || ability == ABILITY_SONIC_SANDRIDER;
 }
 
 static inline bool32 HasUnnerveAbility(enum Ability ability)
@@ -604,4 +711,17 @@ static inline bool32 HasUnnerveAbility(enum Ability ability)
         || ability == ABILITY_AERIAL_TERROR;
 }
 
+bool32 TryMasterPuppetryEntry(enum BattlerId battler);
+bool32 CanMasterPuppetryRetarget(enum BattlerId holder, enum BattlerId attacker, enum Move move);
+bool32 TryTallyMeBananaSwitchOut(enum BattlerId battler);
+bool32 CanShiveringMessFrostbite(enum BattlerId source, enum BattlerId target, enum Ability targetAbility);
+bool32 IsAbyssalJawsMove(enum BattlerId battler, enum Move move);
+void SetTrueAncientCategoryContext(enum BattlerId attacker, enum BattlerId defender, const enum Ability *abilities);
+bool32 IsSkyAdjudicatorActive(void);
+bool32 IsWeatherTerrainAbility(enum Ability ability);
+bool32 TryMatchmakerEntry(enum BattlerId battler);
+bool32 TryPermafrostEntry(enum BattlerId battler);
+bool32 TryAncientRubbleEntry(enum BattlerId battler);
+bool32 TrySkyAdjudicatorEntry(enum BattlerId battler);
+bool32 TryCosmicEnigma(enum BattlerId battler);
 #endif // GUARD_BATTLE_UTIL_H

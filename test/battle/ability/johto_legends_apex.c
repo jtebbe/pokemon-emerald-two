@@ -1,7 +1,6 @@
 #include "global.h"
 #include "test/battle.h"
 #include "battle_util.h"
-#include "battle_apex_johto.h"
 #include "battle_ai_util.h"
 #include "battle_ai_switch.h"
 #include "battle_main.h"

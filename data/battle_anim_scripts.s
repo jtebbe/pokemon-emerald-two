@@ -29406,3 +29406,44 @@ gBattleAnimGeneral_MeteoricWrathImpact::
 	call UnsetBackground
 	blendoff
 	end
+
+gBattleAnimGeneral_FanTheFlames::
+	playsewithpan SE_M_DOUBLE_TEAM, SOUND_PAN_ATTACKER
+	createsprite gFanTheFlamesBallSpriteTemplate, ANIM_TARGET, 2, 20, 0, 0, 0, 35, -25
+	waitforvisualfinish
+	createvisualtask AnimTask_FanTheFlamesImpact, 2
+	delay 2
+	playsewithpan SE_M_SAND_ATTACK, SOUND_PAN_TARGET
+	createsprite gFanTheFlamesSmokeSpriteTemplate, ANIM_TARGET, 4, 0, -12, 104, 0, 75
+	createsprite gFanTheFlamesSmokeSpriteTemplate, ANIM_TARGET, 4, 0, -12, 72, 1, 75
+	createsprite gFanTheFlamesSmokeSpriteTemplate, ANIM_TARGET, 4, 0, -6, 56, 1, 75
+	createsprite gFanTheFlamesSmokeSpriteTemplate, ANIM_TARGET, 4, 0, -6, 88, 0, 75
+	createsprite gFanTheFlamesSmokeSpriteTemplate, ANIM_TARGET, 4, 0, 0, 56, 0, 75
+	createsprite gFanTheFlamesSmokeSpriteTemplate, ANIM_TARGET, 4, 0, 0, 88, 1, 75
+	createsprite gFanTheFlamesSmokeSpriteTemplate, ANIM_TARGET, 4, 0, 6, 72, 0, 75
+	createsprite gFanTheFlamesSmokeSpriteTemplate, ANIM_TARGET, 4, 0, 6, 104, 1, 75
+	createsprite gFanTheFlamesSmokeSpriteTemplate, ANIM_TARGET, 4, 0, 12, 72, 0, 75
+	createsprite gFanTheFlamesSmokeSpriteTemplate, ANIM_TARGET, 4, 0, 12, 56, 1, 75
+	createsprite gFanTheFlamesSmokeSpriteTemplate, ANIM_TARGET, 4, 0, 18, 80, 0, 75
+	createsprite gFanTheFlamesSmokeSpriteTemplate, ANIM_TARGET, 4, 0, 18, 72, 1, 75
+	waitforvisualfinish
+	end
+
+gBattleAnimGeneral_Pondshaker::
+    createvisualtask AnimTask_WaterSport, 5
+    createvisualtask AnimTask_Splash, 2, ANIM_ATTACKER, 6
+    playsewithpan SE_M_SURF, SOUND_PAN_ATTACKER
+    delay 24
+    createsprite gMudsportMudSpriteTemplate, ANIM_TARGET, 2, 0, -4, -16
+    createsprite gMudsportMudSpriteTemplate, ANIM_TARGET, 2, 0, 4, -12
+    playsewithpan SE_M_DIG, SOUND_PAN_ATTACKER
+    delay 32
+    createsprite gMudsportMudSpriteTemplate, ANIM_TARGET, 2, 0, -3, -12
+    createsprite gMudsportMudSpriteTemplate, ANIM_TARGET, 2, 0, 5, -14
+    playsewithpan SE_M_SURF, SOUND_PAN_ATTACKER
+    delay 32
+    createsprite gMudsportMudSpriteTemplate, ANIM_TARGET, 2, 0, -5, -18
+    createsprite gMudsportMudSpriteTemplate, ANIM_TARGET, 2, 0, 3, -14
+    playsewithpan SE_M_DIG, SOUND_PAN_ATTACKER
+    waitforvisualfinish
+    end

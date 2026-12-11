@@ -24,7 +24,8 @@ void ActivateTera(enum BattlerId battler)
     SetGimmickAsActivated(battler, GIMMICK_TERA);
 
     // Remove Tera Orb charge.
-    if (IsTeraOrbCharged()
+    if (!HasAnyBattleFlags(BATTLE_TYPE_DOUBLE_TESTING)
+        && IsTeraOrbCharged()
         && IsOnPlayerSide(battler)
         && !(IsDoubleBattle() && !IsPartnerMonFromSameTrainer(battler)))
     {
@@ -70,6 +71,10 @@ bool32 CanTerastallize(enum BattlerId battler)
 {
     enum HoldEffect holdEffect = GetBattlerHoldEffectIgnoreNegation(battler);
 
+    // File-defined teams opt in explicitly, including player premade parties.
+    if (GetBattlerTeraType(battler) == TYPE_MYSTERY)
+        return FALSE;
+
     if (gBattleMons[battler].volatiles.transformed && GetBaseSpecies(gBattleMons[battler].species) == SPECIES_TERAPAGOS)
         return FALSE;
 
@@ -84,7 +89,7 @@ bool32 CanTerastallize(enum BattlerId battler)
     {
         return FALSE;
     }
-    else if (!IsTeraOrbCharged())
+    else if (!HasAnyBattleFlags(BATTLE_TYPE_DOUBLE_TESTING) && !IsTeraOrbCharged())
     {
         return FALSE;
     }

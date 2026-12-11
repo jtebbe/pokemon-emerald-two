@@ -38,6 +38,16 @@ TEST("Level five evolution still respects Everstone")
     EXPECT_EQ(GetEvolutionTargetSpecies(&mon, EVO_MODE_NORMAL, ITEM_NONE, NULL, &canStop, CHECK_EVO), SPECIES_NONE);
 }
 
+TEST("Luvdisc evolves into Alomomola starting at level 31")
+{
+    struct Pokemon mon;
+    bool32 canStop;
+    CreateMon(&mon, SPECIES_LUVDISC, 30, 0, OTID_STRUCT_PRESET(0));
+    EXPECT_EQ(GetEvolutionTargetSpecies(&mon, EVO_MODE_NORMAL, ITEM_NONE, NULL, &canStop, CHECK_EVO), SPECIES_NONE);
+    CreateMon(&mon, SPECIES_LUVDISC, 31, 0, OTID_STRUCT_PRESET(0));
+    EXPECT_EQ(GetEvolutionTargetSpecies(&mon, EVO_MODE_NORMAL, ITEM_NONE, NULL, &canStop, CHECK_EVO), SPECIES_ALOMOMOLA);
+}
+
 TEST("Eevee retains its time and Fairy move evolution conditions at level five")
 {
     const struct Evolution *evolutions = GetSpeciesEvolutions(SPECIES_EEVEE);

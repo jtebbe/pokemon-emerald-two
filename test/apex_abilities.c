@@ -28,6 +28,247 @@ TEST("Species and forms default to no Apex ability unless explicitly assigned")
             expected = ABILITY_LEGACY_LEXICON;
         switch (species)
         {
+        case SPECIES_SNOVER:
+        case SPECIES_ABOMASNOW:
+        case SPECIES_ABOMASNOW_MEGA:
+            expected = ABILITY_WINTERS_CARESS;
+            break;
+        case SPECIES_LUNATONE:
+            expected = ABILITY_LUNAR_MAGIC;
+            break;
+        case SPECIES_SOLROCK:
+            expected = ABILITY_SOLAR_PULL;
+            break;
+        case SPECIES_BARBOACH:
+        case SPECIES_WHISCASH:
+            expected = ABILITY_PONDSHAKER;
+            break;
+        case SPECIES_CORPHISH:
+        case SPECIES_CRAWDAUNT:
+            expected = ABILITY_CLAW_BASHER;
+            break;
+        case SPECIES_BALTOY:
+        case SPECIES_CLAYDOL:
+            expected = ABILITY_ANCIENT_EFFIGY;
+            break;
+        case SPECIES_LILEEP:
+        case SPECIES_CRADILY:
+            expected = ABILITY_IMMOBILE_FEEDER;
+            break;
+        case SPECIES_ANORITH:
+        case SPECIES_ARMALDO:
+            expected = ABILITY_PRIMAL_PREDATOR;
+            break;
+        case SPECIES_FEEBAS:
+            expected = ABILITY_DREAMS_OF_BEAUTY;
+            break;
+        case SPECIES_MILOTIC:
+            expected = ABILITY_OTHERWORDLY;
+            break;
+        case SPECIES_TORKOAL:
+            expected = ABILITY_FAN_THE_FLAMES;
+            break;
+        case SPECIES_SPOINK:
+        case SPECIES_GRUMPIG:
+            expected = ABILITY_PEARL_POWER;
+            break;
+        case SPECIES_SPINDA:
+            expected = ABILITY_DIZZYING_DANCE;
+            break;
+        case SPECIES_TRAPINCH:
+            expected = ABILITY_SAND_TRAP;
+            break;
+        case SPECIES_VIBRAVA:
+        case SPECIES_FLYGON:
+            expected = ABILITY_SONIC_SANDRIDER;
+            break;
+        case SPECIES_CACNEA:
+        case SPECIES_CACTURNE:
+            expected = ABILITY_SANDSTALKER;
+            break;
+        case SPECIES_SWABLU:
+        case SPECIES_ALTARIA:
+        case SPECIES_ALTARIA_MEGA:
+            expected = ABILITY_LIVING_CLOUD;
+            break;
+        case SPECIES_ZANGOOSE:
+            expected = ABILITY_RIP_AND_TEAR;
+            break;
+        case SPECIES_SEVIPER:
+            expected = ABILITY_NEUROTOXIC;
+            break;
+        case SPECIES_VOLBEAT:
+            expected = ABILITY_SHINING_SIGNAL;
+            break;
+        case SPECIES_ILLUMISE:
+            expected = ABILITY_STIM_SCENT;
+            break;
+        case SPECIES_BUDEW:
+        case SPECIES_ROSELIA:
+        case SPECIES_ROSERADE:
+            expected = ABILITY_THORNS_EMBRACE;
+            break;
+        case SPECIES_GULPIN:
+        case SPECIES_SWALOT:
+            expected = ABILITY_TOXIC_GLUTTON;
+            break;
+        case SPECIES_CARVANHA:
+        case SPECIES_SHARPEDO:
+        case SPECIES_SHARPEDO_MEGA:
+            expected = ABILITY_RAPID_N_RASH;
+            break;
+        case SPECIES_WAILMER:
+        case SPECIES_WAILORD:
+            expected = ABILITY_LORD_OF_THE_SEA;
+            break;
+        case SPECIES_NUMEL:
+        case SPECIES_CAMERUPT:
+        case SPECIES_CAMERUPT_MEGA:
+            expected = ABILITY_BLAZING_CALDERA;
+            break;
+        case SPECIES_SKITTY:
+        case SPECIES_DELCATTY:
+            expected = ABILITY_LAP_OF_LUXURY;
+            break;
+        case SPECIES_SABLEYE:
+        case SPECIES_SABLEYE_MEGA:
+            expected = ABILITY_GEM_GREMLIN;
+            break;
+        case SPECIES_MAWILE:
+        case SPECIES_MAWILE_MEGA:
+            expected = ABILITY_TRAPJAW;
+            break;
+        case SPECIES_ARON:
+        case SPECIES_LAIRON:
+        case SPECIES_AGGRON:
+        case SPECIES_AGGRON_MEGA:
+            expected = ABILITY_ARMORED_TITAN;
+            break;
+        case SPECIES_MEDITITE:
+        case SPECIES_MEDICHAM:
+        case SPECIES_MEDICHAM_MEGA:
+            expected = ABILITY_ASCENSION;
+            break;
+        case SPECIES_ELECTRIKE:
+        case SPECIES_MANECTRIC:
+        case SPECIES_MANECTRIC_MEGA:
+            expected = ABILITY_AMPED_UP;
+            break;
+        case SPECIES_PLUSLE:
+            expected = ABILITY_TRUE_ANODE;
+            break;
+        case SPECIES_MINUN:
+            expected = ABILITY_TRUE_CATHODE;
+            break;
+        case SPECIES_NINCADA:
+            expected = ABILITY_CONSTANT_MOLT;
+            break;
+        case SPECIES_SHEDINJA:
+            expected = ABILITY_SACRED_GUARD;
+            break;
+        case SPECIES_NINJASK:
+            expected = ABILITY_HYPERSONIC_WINGS;
+            break;
+        case SPECIES_WHISMUR:
+        case SPECIES_LOUDRED:
+        case SPECIES_EXPLOUD:
+            expected = ABILITY_REVERBERATION;
+            break;
+        case SPECIES_MAKUHITA:
+        case SPECIES_HARIYAMA:
+            expected = ABILITY_SUMO_STRIKES;
+            break;
+        case SPECIES_NOSEPASS:
+        case SPECIES_PROBOPASS:
+            expected = ABILITY_SNOT_ROCKS;
+            break;
+        case SPECIES_RALTS:
+        case SPECIES_KIRLIA:
+        case SPECIES_GARDEVOIR:
+        case SPECIES_GARDEVOIR_MEGA:
+            expected = ABILITY_PROTECTIVE_POWER;
+            break;
+        case SPECIES_GALLADE:
+        case SPECIES_GALLADE_MEGA:
+            expected = ABILITY_GALLANT_GUARDIAN;
+            break;
+        case SPECIES_SURSKIT:
+        case SPECIES_MASQUERAIN:
+            expected = ABILITY_SWIFT_SKITTER;
+            break;
+        case SPECIES_SHROOMISH:
+        case SPECIES_BRELOOM:
+            expected = ABILITY_BLOOM_BOXER;
+            break;
+        case SPECIES_SLAKOTH:
+        case SPECIES_SLAKING:
+            expected = ABILITY_SIESTA_STRENGTH;
+            break;
+        case SPECIES_VIGOROTH:
+            expected = ABILITY_HYPERENERGETIC;
+            break;
+        case SPECIES_LOTAD:
+        case SPECIES_LOMBRE:
+        case SPECIES_LUDICOLO:
+            expected = ABILITY_AQUA_ARTISTE;
+            break;
+        case SPECIES_SEEDOT:
+        case SPECIES_NUZLEAF:
+        case SPECIES_SHIFTRY:
+            expected = ABILITY_CANOPYS_SHADOW;
+            break;
+        case SPECIES_TAILLOW:
+        case SPECIES_SWELLOW:
+            expected = ABILITY_DIVE_BOMBER;
+            break;
+        case SPECIES_WINGULL:
+        case SPECIES_PELIPPER:
+            expected = ABILITY_GULP_UP;
+            break;
+        case SPECIES_ZIGZAGOON:
+        case SPECIES_LINOONE:
+            expected = ABILITY_SLIPSTREAM;
+            break;
+        case SPECIES_ZIGZAGOON_GALAR:
+        case SPECIES_LINOONE_GALAR:
+        case SPECIES_OBSTAGOON:
+            expected = ABILITY_RAGEBAITER;
+            break;
+        case SPECIES_WURMPLE:
+            expected = ABILITY_SILK_SPRAYER;
+            break;
+        case SPECIES_SILCOON:
+        case SPECIES_CASCOON:
+            expected = ABILITY_SILK_SHIELD;
+            break;
+        case SPECIES_BEAUTIFLY:
+            expected = ABILITY_NECTAR_HOARDER;
+            break;
+        case SPECIES_DUSTOX:
+            expected = ABILITY_TOXIC_DUST;
+            break;
+        case SPECIES_POOCHYENA:
+        case SPECIES_MIGHTYENA:
+            expected = ABILITY_FEROCIOUS_FANGS;
+            break;
+        case SPECIES_TREECKO:
+        case SPECIES_GROVYLE:
+        case SPECIES_SCEPTILE:
+        case SPECIES_SCEPTILE_MEGA:
+            expected = ABILITY_AFTERIMAGE_SLASH;
+            break;
+        case SPECIES_TORCHIC:
+        case SPECIES_COMBUSKEN:
+        case SPECIES_BLAZIKEN:
+        case SPECIES_BLAZIKEN_MEGA:
+            expected = ABILITY_CLAWS_ABLAZE;
+            break;
+        case SPECIES_MUDKIP:
+        case SPECIES_MARSHTOMP:
+        case SPECIES_SWAMPERT:
+        case SPECIES_SWAMPERT_MEGA:
+            expected = ABILITY_BOULDER_BREAKER;
+            break;
         case SPECIES_RAIKOU:
             expected = ABILITY_THUNDER_RUNNER;
             break;
@@ -536,7 +777,7 @@ TEST("Species and forms default to no Apex ability unless explicitly assigned")
             expected = ABILITY_FICKLE_FORECASTS;
             break;
         case SPECIES_KECLEON:
-            expected = ABILITY_TECHNICOLOR;
+            expected = ABILITY_HIGHLY_ADAPTIVE;
             break;
         case SPECIES_FROSLASS:
         case SPECIES_FROSLASS_MEGA:
@@ -759,6 +1000,104 @@ TEST("Species and forms default to no Apex ability unless explicitly assigned")
         case SPECIES_METANG:
         case SPECIES_METAGROSS:
             expected = ABILITY_QUANTUM_THOUGHT;
+            break;
+        case SPECIES_SHUPPET:
+        case SPECIES_BANETTE:
+        case SPECIES_BANETTE_MEGA:
+            expected = ABILITY_MASTER_PUPPETRY;
+            break;
+        case SPECIES_DUSKULL:
+        case SPECIES_DUSCLOPS:
+        case SPECIES_DUSKNOIR:
+            expected = ABILITY_SOUL_STRIKES;
+            break;
+        case SPECIES_TROPIUS:
+            expected = ABILITY_TALLY_ME_BANANA;
+            break;
+        case SPECIES_CHINGLING:
+        case SPECIES_CHIMECHO:
+        case SPECIES_CHIMECHO_MEGA:
+            expected = ABILITY_BELLS_OF_DEATH;
+            break;
+        case SPECIES_ABSOL:
+        case SPECIES_ABSOL_MEGA:
+        case SPECIES_ABSOL_MEGA_Z:
+            expected = ABILITY_CALAMITY_HERALD;
+            break;
+        case SPECIES_SNORUNT:
+            expected = ABILITY_SHIVERING_MESS;
+            break;
+        case SPECIES_GLALIE:
+        case SPECIES_GLALIE_MEGA:
+            expected = ABILITY_FRIGID_FACE;
+            break;
+        case SPECIES_SPHEAL:
+        case SPECIES_SEALEO:
+        case SPECIES_WALREIN:
+            expected = ABILITY_RUBBER_BLUBBER;
+            break;
+        case SPECIES_CLAMPERL:
+            expected = ABILITY_PEARL_TRAP;
+            break;
+        case SPECIES_HUNTAIL:
+            expected = ABILITY_ABYSSAL_JAWS;
+            break;
+        case SPECIES_GOREBYSS:
+            expected = ABILITY_BEAUTY_BELOW;
+            break;
+        case SPECIES_RELICANTH:
+            expected = ABILITY_TRUE_ANCIENT;
+            break;
+        case SPECIES_LUVDISC:
+        case SPECIES_ALOMOMOLA:
+            expected = ABILITY_MATCHMAKER;
+            break;
+        case SPECIES_BAGON:
+        case SPECIES_SHELGON:
+            expected = ABILITY_DREAMS_OF_FLIGHT;
+            break;
+        case SPECIES_SALAMENCE:
+        case SPECIES_SALAMENCE_MEGA:
+            expected = ABILITY_SKY_SOVEREIGN;
+            break;
+        case SPECIES_REGIROCK:
+            expected = ABILITY_ANCIENT_RUBBLE;
+            break;
+        case SPECIES_REGICE:
+            expected = ABILITY_PERMAFROST;
+            break;
+        case SPECIES_REGISTEEL:
+            expected = ABILITY_RIGID_FRAME;
+            break;
+        case SPECIES_LATIAS:
+        case SPECIES_LATIAS_MEGA:
+        case SPECIES_LATIOS:
+        case SPECIES_LATIOS_MEGA:
+            expected = ABILITY_JETSTREAM_RIDER;
+            break;
+        case SPECIES_KYOGRE:
+        case SPECIES_KYOGRE_PRIMAL:
+            expected = ABILITY_TORRENTIAL_TIDE;
+            break;
+        case SPECIES_GROUDON:
+        case SPECIES_GROUDON_PRIMAL:
+            expected = ABILITY_DESSICATION;
+            break;
+        case SPECIES_RAYQUAZA:
+        case SPECIES_RAYQUAZA_MEGA:
+            expected = ABILITY_SKY_ADJUDICATOR;
+            break;
+        case SPECIES_JIRACHI:
+            expected = ABILITY_WISH_GRANTED;
+            break;
+        case SPECIES_DEOXYS_NORMAL:
+        case SPECIES_DEOXYS_ATTACK:
+        case SPECIES_DEOXYS_DEFENSE:
+        case SPECIES_DEOXYS_SPEED:
+            expected = ABILITY_COSMIC_ENIGMA;
+            break;
+        case SPECIES_DEOXYS_COSMIC:
+            expected = ABILITY_VOID_HORROR;
             break;
         default:
             break;

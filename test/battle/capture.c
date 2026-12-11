@@ -23,7 +23,6 @@ WILD_BATTLE_TEST("Capture: Incapacitated catch bonus apply correcly with all gen
 
     GIVEN {
         WITH_CONFIG(B_INCAPACITATED_CATCH_BONUS, gen);
-        WITH_CONFIG(B_MISSING_BADGE_CATCH_MALUS, GEN_7);
         PLAYER(SPECIES_WOBBUFFET);
         OPPONENT(SPECIES_CLEFFA) {Status1(status);}
     } WHEN {
@@ -54,7 +53,6 @@ WILD_BATTLE_TEST("Capture: Low level catch bonus apply correcly with all gen con
 
     GIVEN {
         WITH_CONFIG(B_LOW_LEVEL_CATCH_BONUS, gen);
-        WITH_CONFIG(B_MISSING_BADGE_CATCH_MALUS, GEN_7);
         PLAYER(SPECIES_WOBBUFFET);
         OPPONENT(SPECIES_CLEFFA) {Level(level);}
     } WHEN {
@@ -66,7 +64,7 @@ WILD_BATTLE_TEST("Capture: Low level catch bonus apply correcly with all gen con
     }
 }
 
-WILD_BATTLE_TEST("Capture: Missing badge malus apply correcly in gen 8")
+WILD_BATTLE_TEST("Capture: Higher-level targets have no badge penalty with Poke Balls")
 {
     u32 expectedOdds = 0;
     u32 recordedOdds;
@@ -76,7 +74,7 @@ WILD_BATTLE_TEST("Capture: Missing badge malus apply correcly in gen 8")
     for (u32 j = 0; j < 8; j++)
     {
         PARAMETRIZE(expectedOdds = 50, playerLevel = 100, numBadges = j);
-        PARAMETRIZE(expectedOdds = 5, playerLevel = 99, numBadges = j);
+        PARAMETRIZE(expectedOdds = 50, playerLevel = 99, numBadges = j);
     }
     PARAMETRIZE(expectedOdds = 50, playerLevel = 100, numBadges = 8);
     PARAMETRIZE(expectedOdds = 50, playerLevel = 99, numBadges = 8);
@@ -90,7 +88,6 @@ WILD_BATTLE_TEST("Capture: Missing badge malus apply correcly in gen 8")
             else
                 FlagClear(FLAG_BADGE01_GET + j);
         }
-        WITH_CONFIG(B_MISSING_BADGE_CATCH_MALUS, GEN_8);
         PLAYER(SPECIES_WOBBUFFET) {Level(playerLevel);}
         OPPONENT(SPECIES_CLEFFA);
     } WHEN {
@@ -102,7 +99,7 @@ WILD_BATTLE_TEST("Capture: Missing badge malus apply correcly in gen 8")
     }
 }
 
-WILD_BATTLE_TEST("Capture: Missing badge malus apply correcly in gen 9")
+WILD_BATTLE_TEST("Capture: Higher-level targets have no badge penalty with Quick Balls")
 {
     u32 expectedOdds;
     u32 recordedOdds;
@@ -110,14 +107,14 @@ WILD_BATTLE_TEST("Capture: Missing badge malus apply correcly in gen 9")
     u32 numBadges = 0;
 
     PARAMETRIZE(expectedOdds = 250, level = 100, numBadges = 8);
-    PARAMETRIZE(expectedOdds = 200, level = 100, numBadges = 7);
-    PARAMETRIZE(expectedOdds = 160, level = 100, numBadges = 6);
-    PARAMETRIZE(expectedOdds = 128, level = 100, numBadges = 5);
+    PARAMETRIZE(expectedOdds = 250, level = 100, numBadges = 7);
+    PARAMETRIZE(expectedOdds = 250, level = 100, numBadges = 6);
+    PARAMETRIZE(expectedOdds = 250, level = 100, numBadges = 5);
     PARAMETRIZE(expectedOdds = 250, level = 40, numBadges = 4);
     PARAMETRIZE(expectedOdds = 250, level = 40, numBadges = 3);
-    PARAMETRIZE(expectedOdds = 200, level = 40, numBadges = 2);
-    PARAMETRIZE(expectedOdds = 160, level = 40, numBadges = 1);
-    PARAMETRIZE(expectedOdds = 128, level = 40, numBadges = 0);
+    PARAMETRIZE(expectedOdds = 250, level = 40, numBadges = 2);
+    PARAMETRIZE(expectedOdds = 250, level = 40, numBadges = 1);
+    PARAMETRIZE(expectedOdds = 250, level = 40, numBadges = 0);
 
     GIVEN {
         for (u32 j = 0; j < 8; j++)
@@ -127,7 +124,6 @@ WILD_BATTLE_TEST("Capture: Missing badge malus apply correcly in gen 9")
             else
                 FlagClear(FLAG_BADGE01_GET + j);
         }
-        WITH_CONFIG(B_MISSING_BADGE_CATCH_MALUS, GEN_9);
         PLAYER(SPECIES_WOBBUFFET);
         OPPONENT(SPECIES_CLEFFA)  {Level(level);};
     } WHEN {
@@ -161,7 +157,6 @@ WILD_BATTLE_TEST("Capture: Tranformed Pokemon get the catch rate of the copied s
 
     GIVEN {
         WITH_CONFIG(B_TRANSFORM_CATCH_RATE, gen);
-        WITH_CONFIG(B_MISSING_BADGE_CATCH_MALUS, GEN_7);
         PLAYER(SPECIES_CLEFFA);
         OPPONENT(SPECIES_DITTO) {Ability(ABILITY_IMPOSTER);}
     } WHEN {
@@ -190,7 +185,6 @@ WILD_BATTLE_TEST("Capture: when CRITICAL_CAPTURE_IF_OWNED is enabled, capture of
         ASSUME(gSpeciesInfo[SPECIES_CATERPIE].catchRate > 155);
         if (alreadyOwned)
             GetSetPokedexFlag(NATIONAL_DEX_CATERPIE, FLAG_SET_CAUGHT);
-        WITH_CONFIG(B_MISSING_BADGE_CATCH_MALUS, GEN_7);
         WITH_CONFIG(B_CRITICAL_CAPTURE_IF_OWNED, GEN_9);
         PLAYER(SPECIES_WOBBUFFET);
         OPPONENT(SPECIES_CATERPIE);
@@ -224,7 +218,6 @@ WILD_BATTLE_TEST("Capture: when CRITICAL_CAPTURE_IF_OWNED is enabled, failed cap
 
     GIVEN {
         GetSetPokedexFlag(NATIONAL_DEX_CATERPIE, FLAG_SET_CAUGHT);
-        WITH_CONFIG(B_MISSING_BADGE_CATCH_MALUS, GEN_7);
         WITH_CONFIG(B_CRITICAL_CAPTURE_IF_OWNED, GEN_9);
         PLAYER(SPECIES_WOBBUFFET);
         OPPONENT(SPECIES_CATERPIE);

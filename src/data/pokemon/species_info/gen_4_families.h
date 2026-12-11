@@ -5471,6 +5471,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
 #if P_FAMILY_SNOVER
     [SPECIES_SNOVER] =
     {
+        .apexAbility = ABILITY_WINTERS_CARESS,
         .baseHP        = 60,
         .baseAttack    = 62,
         .baseDefense   = 50,
@@ -5552,6 +5553,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
 
     [SPECIES_ABOMASNOW] =
     {
+        .apexAbility = ABILITY_WINTERS_CARESS,
         .baseHP        = 90,
         .baseAttack    = 92,
         .baseDefense   = 75,
@@ -5633,6 +5635,7 @@ const struct SpeciesInfo gSpeciesInfoGen4[] =
 #if P_MEGA_EVOLUTIONS
     [SPECIES_ABOMASNOW_MEGA] =
     {
+        .apexAbility = ABILITY_WINTERS_CARESS,
         .baseHP        = 90,
         .baseAttack    = 132,
         .baseDefense   = 105,

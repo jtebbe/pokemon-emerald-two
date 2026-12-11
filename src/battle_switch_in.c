@@ -7,6 +7,8 @@
 #include "battle_switch_in.h"
 #include "battle_controllers.h"
 #include "battle_ai_record.h"
+#include "battle_main.h"
+#include "malloc.h"
 #include "config_changes.h"
 #include "constants/battle.h"
 #include "constants/moves.h"
@@ -15,8 +17,161 @@ static bool32 FirstEventBlockEvents(struct BattleCalcValues *calcValues);
 static bool32 TryHazardsOnSwitchIn(enum BattlerId battler, enum Ability ability, enum HoldEffect holdEffect, enum Hazards hazardType);
 static bool32 SecondEventBlockEvents(struct BattleCalcValues *calcValues);
 
+// An entry attack interrupts the send-out/pivot script, not a selected action.
+// Keep its control state on the heap only while that extra move is running.
+struct SwitchInAbilityMoveState
+{
+    void (*callback)(void);
+    const u8 *script;
+    struct EventStates events;
+    struct BattleScripting scripting;
+    struct BattleScriptsStack scriptStack;
+    struct SpecialStatus statuses[MAX_BATTLERS_COUNT];
+    enum PartySlot partySlots[MAX_BATTLERS_COUNT];
+    enum BattlerId speedOrder[MAX_BATTLERS_COUNT];
+    enum BattlerId rawSpeedOrder[MAX_BATTLERS_COUNT];
+    u16 moveTargets[MAX_BATTLERS_COUNT];
+    u32 moveResults[MAX_BATTLERS_COUNT];
+    u32 moveDamage[MAX_BATTLERS_COUNT];
+    s32 hpUpdates[MAX_BATTLERS_COUNT];
+    enum BattlerId attacker, target, effectBattler, abilityBattler, faintedBattler;
+    enum Move move, chosenMove, calledMove;
+    enum Type moveType;
+    u32 hitMarker;
+    u8 action, actionNumber, moveSlot, multiHitCounter;
+    u8 switchCounter, switchMask, actionSwitchMask, hazardsCounter;
+    bool8 battlersSorted;
+};
+
+static void FinishSwitchInAbilityMove(void)
+{
+    // Resolve replacements here. Setting this while launching the move would
+    // make RunTurnActionsFunctions advance to end-of-turn before Blizzard runs.
+    gCurrentTurnActionNumber = gBattlersCount;
+    if (gBattleControllerExecFlags != 0 || HandleFaintedMonActions())
+        return;
+
+    struct SwitchInAbilityMoveState *state = gBattleStruct->switchInAbilityMove;
+    gBattleMainFunc = state->callback;
+    gBattlescriptCurrInstr = state->script;
+    gBattleStruct->eventState = state->events;
+    gBattleScripting = state->scripting;
+    *gBattleResources->battleScriptsStack = state->scriptStack;
+    gBattleStruct->switchInBattlerCounter = state->switchCounter;
+    gBattleStruct->actionSwitchInMask = state->actionSwitchMask;
+    gBattleStruct->hazardsCounter = state->hazardsCounter;
+    gBattleStruct->battlersSorted = state->battlersSorted;
+    for (enum BattlerId battler = 0; battler < gBattlersCount; battler++)
+    {
+        if (gBattlerPartyIndexes[battler] == state->partySlots[battler])
+        {
+            gSpecialStatuses[battler] = state->statuses[battler];
+            gBattleStruct->battlerState[battler].switchIn = (state->switchMask >> battler) & 1;
+        }
+    }
+    memcpy(gBattlersBySpeed, state->speedOrder, sizeof(state->speedOrder));
+    memcpy(gBattlersByRawSpeed, state->rawSpeedOrder, sizeof(state->rawSpeedOrder));
+    memcpy(gBattleStruct->moveTarget, state->moveTargets, sizeof(state->moveTargets));
+    memcpy(gBattleStruct->moveResultFlags, state->moveResults, sizeof(state->moveResults));
+    memcpy(gBattleStruct->moveDamage, state->moveDamage, sizeof(state->moveDamage));
+    memcpy(gBattleStruct->passiveHpUpdate, state->hpUpdates, sizeof(state->hpUpdates));
+    gBattlerAttacker = state->attacker;
+    gBattlerTarget = state->target;
+    gEffectBattler = state->effectBattler;
+    gBattlerAbility = state->abilityBattler;
+    gBattlerFainted = state->faintedBattler;
+    gCurrentMove = state->move;
+    gChosenMove = state->chosenMove;
+    gCalledMove = state->calledMove;
+    gBattleStruct->dynamicMoveType = state->moveType;
+    gCurrentActionFuncId = state->action;
+    gCurrentTurnActionNumber = state->actionNumber;
+    gCurrMovePos = state->moveSlot;
+    gMultiHitCounter = state->multiHitCounter;
+    u32 faintedMask = 0;
+    for (enum BattlerId battler = 0; battler < MAX_BATTLERS_COUNT; battler++)
+        faintedMask |= HITMARKER_FAINTED(battler);
+    gHitMarker = (state->hitMarker & ~faintedMask) | (gHitMarker & faintedMask);
+    gBattleStruct->switchInAbilityMove = NULL;
+    Free(state);
+}
+
+static bool32 TrySwitchInAbilityMove(void)
+{
+    if (!gBattleStruct->pendingSwitchInAbilityMoves || gBattleStruct->endTurnAbilityMoveActive
+     || gBattleStruct->switchInAbilityMove != NULL)
+        return FALSE;
+
+    for (enum BattlerId battler = 0; battler < gBattlersCount; battler++)
+    {
+        if (!(gBattleStruct->pendingSwitchInAbilityMoves & (1u << battler)))
+            continue;
+        gBattleStruct->pendingSwitchInAbilityMoves &= ~(1u << battler);
+        if (!IsBattlerPresent(battler) || GetBattlerAbility(battler) != ABILITY_WINTERS_CARESS
+         || (!IsBattlerPresent(GetBattlerLeftFoe(battler))
+          && !(IsDoubleBattle() && IsBattlerPresent(GetBattlerRightFoe(battler)))))
+            continue;
+
+        struct SwitchInAbilityMoveState *state = AllocZeroed(sizeof(*state));
+        state->callback = gBattleMainFunc;
+        state->script = gBattlescriptCurrInstr;
+        state->events = gBattleStruct->eventState;
+        state->scripting = gBattleScripting;
+        state->scriptStack = *gBattleResources->battleScriptsStack;
+        memcpy(state->statuses, gSpecialStatuses, sizeof(state->statuses));
+        memcpy(state->partySlots, gBattlerPartyIndexes, sizeof(state->partySlots));
+        memcpy(state->speedOrder, gBattlersBySpeed, sizeof(state->speedOrder));
+        memcpy(state->rawSpeedOrder, gBattlersByRawSpeed, sizeof(state->rawSpeedOrder));
+        memcpy(state->moveTargets, gBattleStruct->moveTarget, sizeof(state->moveTargets));
+        memcpy(state->moveResults, gBattleStruct->moveResultFlags, sizeof(state->moveResults));
+        memcpy(state->moveDamage, gBattleStruct->moveDamage, sizeof(state->moveDamage));
+        memcpy(state->hpUpdates, gBattleStruct->passiveHpUpdate, sizeof(state->hpUpdates));
+        state->attacker = gBattlerAttacker;
+        state->target = gBattlerTarget;
+        state->effectBattler = gEffectBattler;
+        state->abilityBattler = gBattlerAbility;
+        state->faintedBattler = gBattlerFainted;
+        state->move = gCurrentMove;
+        state->chosenMove = gChosenMove;
+        state->calledMove = gCalledMove;
+        state->moveType = gBattleStruct->dynamicMoveType;
+        state->hitMarker = gHitMarker;
+        state->action = gCurrentActionFuncId;
+        state->actionNumber = gCurrentTurnActionNumber;
+        state->moveSlot = gCurrMovePos;
+        state->multiHitCounter = gMultiHitCounter;
+        state->switchCounter = gBattleStruct->switchInBattlerCounter;
+        state->actionSwitchMask = gBattleStruct->actionSwitchInMask;
+        state->hazardsCounter = gBattleStruct->hazardsCounter;
+        state->battlersSorted = gBattleStruct->battlersSorted;
+        for (enum BattlerId other = 0; other < gBattlersCount; other++)
+        {
+            if (gBattleStruct->battlerState[other].switchIn)
+                state->switchMask |= 1u << other;
+            gBattleStruct->battlerState[other].switchIn = FALSE;
+        }
+        gBattleStruct->switchInAbilityMove = state;
+        gBattleStruct->eventState = (struct EventStates) { .switchIn = SWITCH_IN_EVENTS_COUNT };
+        gBattleScripting = (struct BattleScripting) {
+            .battleStyle = state->scripting.battleStyle,
+            .windowsType = state->scripting.windowsType,
+            .specialTrainerBattleType = state->scripting.specialTrainerBattleType,
+            .multiplayerId = state->scripting.multiplayerId,
+            .expOnCatch = state->scripting.expOnCatch,
+        };
+        gBattleMainFunc = FinishSwitchInAbilityMove;
+        StartAbilityCalledMove(battler, ABILITY_WINTERS_CARESS, MOVE_BLIZZARD, MOVESLOT_0);
+        gSpecialStatuses[battler].postActionAbilityMove = TRUE;
+        return TRUE;
+    }
+    return FALSE;
+}
+
 bool32 DoSwitchInEvents(void)
 {
+    if (TrySwitchInAbilityMove())
+        return TRUE;
+
     enum BattlerId battler;
 
     struct BattleCalcValues calcValues = {0};
@@ -128,6 +283,20 @@ bool32 DoSwitchInEvents(void)
         {
             battler = gBattlersBySpeed[gBattleStruct->switchInBattlerCounter++];
             enum BattleSide side = GetBattlerSide(battler);
+            if (calcValues.abilities[battler] == ABILITY_GEM_GREMLIN && TryGemGremlin(battler))
+                return TRUE;
+            if (calcValues.abilities[battler] == ABILITY_BOULDER_BREAKER
+             && IsBattlerAlive(battler) && gBattleStruct->battlerState[battler].switchIn
+             && IsHazardOnSide(side, HAZARDS_STEALTH_ROCK))
+            {
+                RemoveHazardFromField(side, HAZARDS_STEALTH_ROCK);
+                gBattleMons[battler].volatiles.boulderBreakerBoosted = TRUE;
+                gBattleScripting.battler = gBattlerAbility = battler;
+                gLastUsedAbility = ABILITY_BOULDER_BREAKER;
+                RecordAbilityBattle(battler, gLastUsedAbility);
+                BattleScriptCall(BattleScript_BoulderBreakerClearsRocks);
+                return TRUE;
+            }
             if (calcValues.abilities[battler] != ABILITY_ROCKY_CARAPACE
              || !gBattleStruct->battlerState[battler].switchIn
              || !AreAnyHazardsOnSide(side))
@@ -265,6 +434,7 @@ bool32 DoSwitchInEvents(void)
             {
                 gBattleStruct->battlerState[battler].hpOnSwitchout = gBattleMons[battler].hp;
                 gBattleStruct->battlerState[battler].switchIn = FALSE;
+                gBattleStruct->actionSwitchInMask &= ~(1u << battler);
             }
         }
 

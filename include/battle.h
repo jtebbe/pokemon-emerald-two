@@ -137,6 +137,8 @@ struct SpecialStatus
     u8 protectMessagePrinted:1;
     u8 reverberationsEcho:1;
     u8 multiHitTargets:4;
+    u8 afterimageCritTargets:4;
+    u8 reverberationFullEcho:1;
 
     u8 gemParam:7;
     u8 gemBoost:1;
@@ -421,6 +423,7 @@ struct BattleVideo {
 
 struct Wish
 {
+    bool8 granted;
     u16 counter;
     enum PartySlot partyId;
 };
@@ -460,6 +463,10 @@ struct BattlerState
     u32 canPickupItem:1;
     u32 ateBoost:1;
     u32 wasAboveHalfHp:1; // For Berserk, Emergency Exit, Wimp Out and Anger Shell.
+    u16 gulpUpResolveTurn;
+    u32 gulpUpActive:1;
+    u32 gulpUpPending:1;
+    u32 gulpUpUsed:1;
     enum Species commanderSpecies:11;
     u32 selectionScriptFinished:1;
     u32 lastMoveTarget:3; // The last target on which each mon used a move, for the sake of Instruct
@@ -507,8 +514,10 @@ struct PartyState
     u32 speedySentryUsed:1;
     u32 lunarRevivalUsed:1;
     u32 goldenRainbowUsed:1;
+    u32 blazingCalderaUsed:1;
     u32 lonLonBredUses:2;
     u32 ecoTypeChosen:1;
+    u32 masterPuppetryUsed:1;
     enum Type ecoLastType:5;
     enum Item usedHeldItem;
     u16 multivolveHp;
@@ -554,6 +563,7 @@ struct BattleStruct
     struct EventStates eventState;
     struct FutureSight futureSight[MAX_BATTLERS_COUNT];
     u8 speedySentryBattler;
+    bool8 calamityHeraldMeteor;
     u8 meteoricWrathTimer;
     u8 meteoricWrathBattler;
     struct Wish wish[MAX_BATTLERS_COUNT];
@@ -726,7 +736,7 @@ struct BattleStruct
     u8 adrenalineOrbActivated:1; // prevents looping after an adrenaline stat changed
     bool8 hasNineTailLegendSeals;
     struct NineTailLegendState nineTailLegend[MAX_BATTLE_TRAINERS][PARTY_SIZE];
-    // A called end-turn move and its Dancer chain return to the end-turn script.
+    // Automatic moves and their Dancer chains return to the interrupted script.
     void (*endTurnAbilityMoveCallback)(void);
     const u8 *endTurnAbilityMoveScript;
     enum Move endTurnAbilityMoveSavedMove;
@@ -736,6 +746,8 @@ struct BattleStruct
     u8 endTurnAbilityMoveSavedScriptStack;
     enum BattlerId endTurnAbilityMoveBattler;
     bool8 endTurnAbilityMoveActive;
+    u8 pendingSwitchInAbilityMoves;
+    struct SwitchInAbilityMoveState *switchInAbilityMove;
     u32 relentlessChaseDamage;
     u8 guardiansGrowlRattled;
     u8 succulentTrapPoisonTargets;
@@ -746,11 +758,16 @@ struct BattleStruct
     struct EventStates goldenRainbowSavedEvents;
     u8 goldenRainbowSavedCounter;
     u8 goldenRainbowSavedFlags;
+    u8 gulpUpSource;
+    u8 gulpUpSavedScripting;
+    u8 abilityEffectSource;
+    u8 abilityEffectTargets;
+    u8 abilityEffectCursor;
     u8 naughtyNiceTargets;
     u8 naughtyNiceCursor;
     u8 ecocollapseTargets;
     u8 ecocollapseCursor;
-    u8 octocannonHitTargets;
+    u8 reactiveMoveHitTargets;
     struct {
         bool8 active;
         enum BattlerId battler;
@@ -760,7 +777,7 @@ struct BattleStruct
         u8 rechargeTimer;
         enum SemiInvulnerableState semiInvulnerable;
         enum Move lockedMove;
-    } octocannon;
+    } abilityCounter;
     u8 pricklyDefenseHazards;
     u8 returnFireHazard;
     u8 highlyFlammableBattler;
@@ -778,6 +795,33 @@ struct BattleStruct
     u8 noblesseObligeTargets:4; // Recipients of direct critical damage during this move.
     u8 overwhelmTargets:4; // Recipients of direct damage during this move.
     struct PostActionContactMove postActionContactMoves[MAX_BATTLERS_COUNT][MAX_BATTLERS_COUNT];
+    // Keep move history outside the frequently indexed BattlerState layout.
+    enum Move reverberationLastMoves[MAX_BATTLERS_COUNT];
+    u8 pearlPowerStats[MAX_BATTLERS_COUNT]; // Mask of the two currently doubled core stats.
+    u8 apexDrainHealing;
+    u8 apexDrainLosses[NUM_STATS];
+    bool8 apexDrainRecording;
+    u8 apexDrainTarget;
+    u8 apexDrainSource;
+    u8 apexDrainCursor;
+    u8 cosmicEnigmaTurns[MAX_BATTLERS_COUNT];
+    enum Species cosmicEnigmaTarget[MAX_BATTLERS_COUNT];
+    u8 skySovereignFlyingKOs;
+    u8 skySovereignOtherKOs;
+    bool8 persistentPrimalWeather;
+    enum Move abyssalJawsMoves[MAX_BATTLERS_COUNT];
+    enum Move abyssalJawsReleasedMoves[MAX_BATTLERS_COUNT];
+    u8 beautyBelowBoosts[MAX_BATTLERS_COUNT];
+    bool8 trueAncientSplit; // Scoped to the current attacker/recipient calculation.
+    enum DamageCategory resolvedTargetCategories[MAX_BATTLERS_COUNT];
+    u8 actionSwitchInMask; // Explicit turn-action switches, consumed after entry events.
+    u8 masterPuppetryTargets[MAX_BATTLERS_COUNT]; // Encoded forced target + 1.
+    enum Move masterPuppetryMoves[MAX_BATTLERS_COUNT];
+    u8 masterPuppetryRedirectTurns[MAX_BATTLERS_COUNT];
+    u8 bananaCount[MAX_BATTLERS_COUNT];
+    u16 rubberBlubberHpLost[MAX_BATTLERS_COUNT]; // Direct HP lost on this strike only.
+    u8 frigidFaceFaintTargets; // Snapshot before the fainted victim's status is cleared.
+    u8 trapjawSources[MAX_BATTLERS_COUNT]; // Encoded source + 1; cleared on either departure.
 };
 
 struct AiBattleData
@@ -1113,6 +1157,7 @@ extern enum MoveSlot gMoveSelectionCursor[MAX_BATTLERS_COUNT];
 extern u8 gBattlerStatusSummaryTaskId[MAX_BATTLERS_COUNT];
 extern u8 gBattlerInMenuId;
 extern bool8 gDoingBattleAnim;
+extern bool8 gBattleCaptureSuccessActive;
 extern u32 gTransformedPersonalities[MAX_BATTLERS_COUNT];
 extern bool8 gTransformedShininess[MAX_BATTLERS_COUNT];
 extern u8 gPlayerDpadHoldFrames;
@@ -1206,7 +1251,7 @@ static inline bool32 IsBattlerUsingAbilityMove(enum BattlerId battler)
 static inline bool32 HasDancerAbility(enum Ability ability)
 {
     return ability == ABILITY_DANCER || ability == ABILITY_ENDLESS_LUAU || ability == ABILITY_SHADOW_DANCER
-        || ability == ABILITY_YAOI_ON_ICE;
+        || ability == ABILITY_YAOI_ON_ICE || ability == ABILITY_AQUA_ARTISTE;
 }
 
 static inline bool32 HasSimpleAbility(enum Ability ability)

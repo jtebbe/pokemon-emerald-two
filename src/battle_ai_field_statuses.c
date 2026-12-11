@@ -155,10 +155,13 @@ static bool32 DoesAbilityBenefitFromWeather(enum Ability ability, u32 weather)
 {
     switch (ability)
     {
+    case ABILITY_AMPED_UP:
+        return (weather & B_WEATHER_RAIN) && gFieldTimers.terrain == B_TERRAIN_ELECTRIC;
     case ABILITY_ADAPTIVE_BUILD:
         return (weather & (B_WEATHER_RAIN | B_WEATHER_SNOW));
     case ABILITY_FORECAST:
         return (weather & (B_WEATHER_RAIN | B_WEATHER_SUN | B_WEATHER_ICY_ANY));
+    case ABILITY_SACRED_GUARD:
     case ABILITY_FORTIFICATION:
     case ABILITY_MAGIC_GUARD:
     case ABILITY_OVERCOAT:
@@ -211,6 +214,7 @@ static bool32 DoesAbilityBenefitFromTerrain(enum Ability ability, enum BattleTer
     case ABILITY_HADRON_ENGINE:
     case ABILITY_QUARK_DRIVE:
     case ABILITY_SURGE_SURFER:
+    case ABILITY_AMPED_UP:
         return terrain == B_TERRAIN_ELECTRIC;
     case ABILITY_GRASS_PELT:
         return terrain == B_TERRAIN_GRASSY;

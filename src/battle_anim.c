@@ -275,6 +275,8 @@ static const u8* const sBattleAnims_General[NUM_B_ANIMS_GENERAL] =
     [B_ANIM_HELD_ITEM_BERRY]        = gBattleAnimGeneral_HeldItemBerry,
     [B_ANIM_PROTECTED_ITSELF]       = gBattleAnimGeneral_ProtectedItself,
     [B_ANIM_METEORIC_WRATH_IMPACT]  = gBattleAnimGeneral_MeteoricWrathImpact,
+    [B_ANIM_FAN_THE_FLAMES]         = gBattleAnimGeneral_FanTheFlames,
+    [B_ANIM_PONDSHAKER]             = gBattleAnimGeneral_Pondshaker,
 };
 
 static const u8* const sBattleAnims_Special[NUM_B_ANIMS_SPECIAL] =

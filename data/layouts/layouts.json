@@ -4,8 +4,8 @@
     {
       "id": "LAYOUT_OUTDOOR",
       "name": "Outdoor_Layout",
-      "width": 30,
-      "height": 30,
+      "width": 26,
+      "height": 23,
       "primary_tileset": "gTileset_LumberVillage",
       "secondary_tileset": "gTileset_MirageTower",
       "border_filepath": "data/layouts/Outdoor/border.bin",

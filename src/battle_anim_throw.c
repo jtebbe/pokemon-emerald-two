@@ -231,6 +231,8 @@ struct PokeBallParticles
         .paletteTag = AnimTag,                    \
         .oam = &gOamData_AffineOff_ObjNormal_8x8, \
         .anims = sAnims_BallParticles,            \
+        .freeable = TRUE,                         \
+        .freeFunction = DestroyBallOpenAnimationParticle \
     }
 
 static const struct PokeBallParticles sBallParticles[POKEBALL_COUNT] =
@@ -1262,6 +1264,7 @@ static void SpriteCB_Ball_Capture_Step(struct Sprite *sprite)
     else if (sprite->sTimer == 95)
     {
         gDoingBattleAnim = FALSE;
+        gBattleCaptureSuccessActive = TRUE;
         UpdateOamPriorityInAllHealthboxes(1, FALSE);
         m4aMPlayAllStop();
         PlaySE(MUS_RG_CAUGHT_INTRO);

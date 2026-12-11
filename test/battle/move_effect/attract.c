@@ -73,7 +73,7 @@ SINGLE_BATTLE_TEST("Attract fails if the target is already infatuated")
     }
 }
 
-SINGLE_BATTLE_TEST("Attract fails when used on a Pokémon of the same gender")
+SINGLE_BATTLE_TEST("Attract works on Pokémon of the same gender")
 {
     GIVEN {
         PLAYER(SPECIES_NIDOQUEEN);
@@ -82,13 +82,13 @@ SINGLE_BATTLE_TEST("Attract fails when used on a Pokémon of the same gender")
         TURN { MOVE(player, MOVE_ATTRACT); }
     } SCENE {
         MESSAGE("Nidoqueen used Attract!");
-        MESSAGE("But it failed!");
+        MESSAGE("The opposing Nidoqueen fell in love!");
     } THEN {
-        EXPECT(!(opponent->volatiles.infatuation));
+        EXPECT(opponent->volatiles.infatuation);
     }
 }
 
-SINGLE_BATTLE_TEST("Attract fails when used on a genderless Pokémon")
+SINGLE_BATTLE_TEST("Attract works on genderless Pokémon")
 {
     GIVEN {
         ASSUME(gSpeciesInfo[SPECIES_STARMIE].genderRatio == MON_GENDERLESS);
@@ -98,8 +98,40 @@ SINGLE_BATTLE_TEST("Attract fails when used on a genderless Pokémon")
         TURN { MOVE(player, MOVE_ATTRACT); }
     } SCENE {
         MESSAGE("Nidoqueen used Attract!");
-        MESSAGE("But it failed!");
+        MESSAGE("The opposing Starmie fell in love!");
     } THEN {
-        EXPECT(!(opponent->volatiles.infatuation));
+        EXPECT(opponent->volatiles.infatuation);
+    }
+}
+
+SINGLE_BATTLE_TEST("Attract works when used by a genderless Pokémon")
+{
+    GIVEN {
+        PLAYER(SPECIES_STARMIE);
+        OPPONENT(SPECIES_NIDOQUEEN);
+    } WHEN {
+        TURN { MOVE(player, MOVE_ATTRACT); }
+    } SCENE {
+        MESSAGE("Starmie used Attract!");
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_ATTRACT, player);
+        MESSAGE("The opposing Nidoqueen fell in love!");
+    } THEN {
+        EXPECT_EQ((u32)opponent->volatiles.infatuation, INFATUATED_WITH(B_BATTLER_0));
+    }
+}
+
+SINGLE_BATTLE_TEST("Attract works when both the user and the target are genderless")
+{
+    GIVEN {
+        PLAYER(SPECIES_STARMIE);
+        OPPONENT(SPECIES_STARMIE);
+    } WHEN {
+        TURN { MOVE(player, MOVE_ATTRACT); }
+    } SCENE {
+        MESSAGE("Starmie used Attract!");
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_ATTRACT, player);
+        MESSAGE("The opposing Starmie fell in love!");
+    } THEN {
+        EXPECT_EQ((u32)opponent->volatiles.infatuation, INFATUATED_WITH(B_BATTLER_0));
     }
 }

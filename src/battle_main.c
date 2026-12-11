@@ -1,4 +1,5 @@
 #include "global.h"
+#include "battle_util.h"
 #include "battle_i_choose_you.h"
 #include "battle.h"
 #include "battle_anim.h"
@@ -209,6 +210,7 @@ EWRAM_DATA enum MoveSlot gMoveSelectionCursor[MAX_BATTLERS_COUNT] = {MOVESLOT_0}
 EWRAM_DATA u8 gBattlerStatusSummaryTaskId[MAX_BATTLERS_COUNT] = {0};
 EWRAM_DATA u8 gBattlerInMenuId = 0;
 EWRAM_DATA bool8 gDoingBattleAnim = FALSE;
+EWRAM_DATA bool8 gBattleCaptureSuccessActive = FALSE;
 EWRAM_DATA u32 gTransformedPersonalities[MAX_BATTLERS_COUNT] = {0};
 EWRAM_DATA bool8 gTransformedShininess[MAX_BATTLERS_COUNT] = {0};
 EWRAM_DATA u8 gPlayerDpadHoldFrames = 0;
@@ -567,6 +569,7 @@ static void CB2_InitBattleInternal(void)
     InitBattleBgsVideo();
     LoadBattleTextboxAndBackground();
     ResetSpriteData();
+    gBattleCaptureSuccessActive = FALSE;
     ResetTasks();
     if (B_FAST_INTRO_NO_SLIDE == FALSE && !gTestRunnerHeadless)
         DrawBattleEntryBackground();
@@ -1566,6 +1569,37 @@ void BattleMainCB2(void)
     RunTextPrinters();
     UpdatePaletteFade();
     RunTasks();
+
+    // Keep hardware-facing work on the normal VBlank cadence. Only advance
+    // battle presentation state a second time, and avoid states where a
+    // repeated input or real-time audio/fade timing could cause problems.
+    if (gSaveData.optionsBattleSpeed
+     && !(gBattleTypeFlags & BATTLE_TYPE_LINK)
+     && !gBattleCaptureSuccessActive
+     && !gPaletteFade.active)
+    {
+        bool32 ballActive = FALSE;
+
+        for (enum BattlerId battler = 0; battler < gBattlersCount; battler++)
+        {
+            if (gBattleSpritesDataPtr->healthBoxesData[battler].ballAnimActive
+             || gBattleSpritesDataPtr->healthBoxesData[battler].waitForCry)
+            {
+                ballActive = TRUE;
+                break;
+            }
+        }
+
+        if (!ballActive && gBattleMainFunc != HandleTurnActionSelectionState)
+        {
+            for (enum BattlerId battler = 0; battler < gBattlersCount; battler++)
+                gBattlerControllerFuncs[battler](battler);
+        }
+
+        AnimateSprites();
+        BuildOamBuffer();
+        RunTasks();
+    }
 }
 
 #if TESTING
@@ -1598,6 +1632,7 @@ static void FreeRestoreBattleData(void)
     gMain.callback1 = gPreBattleCallback1;
     gScanlineEffect.state = 3;
     gMain.inBattle = FALSE;
+    gBattleCaptureSuccessActive = FALSE;
     ZeroEnemyPartyMons();
     m4aSongNumStop(SE_LOW_HEALTH);
     FreeMonSpritesGfx();
@@ -2361,6 +2396,9 @@ static void BattleStartClearSetData(void)
 
 static void ClearSetDataOnLeave(enum BattlerId battlerLeavingField)
 {
+    ReleaseGulpUp(battlerLeavingField);
+    gBattleStruct->battlerState[battlerLeavingField].gulpUpUsed = FALSE;
+    gBattleStruct->battlerState[battlerLeavingField].gulpUpPending = FALSE;
     // Clear Rage Fist stacks
     if (GetConfig(B_RAGE_FIST) >= GEN_CHAMPIONS)
         GetBattlerPartyState(battlerLeavingField)->timesGotHit = 0;
@@ -2396,10 +2434,26 @@ static void ClearSetDataOnLeave(enum BattlerId battlerLeavingField)
     gBattleStruct->battlerState[battlerLeavingField].wasAboveHalfHp = gBattleMons[battlerLeavingField].hp > gBattleMons[battlerLeavingField].maxHP / 2;
     gBattleStruct->choicedMove[battlerLeavingField] = MOVE_NONE;
 
+    gBattleStruct->cosmicEnigmaTurns[battlerLeavingField] = 0;
+    gBattleStruct->cosmicEnigmaTarget[battlerLeavingField] = SPECIES_NONE;
+    gBattleStruct->abyssalJawsMoves[battlerLeavingField] = MOVE_NONE;
+    gBattleStruct->abyssalJawsReleasedMoves[battlerLeavingField] = MOVE_NONE;
+    gBattleStruct->beautyBelowBoosts[battlerLeavingField] = 0;
+    gBattleStruct->bananaCount[battlerLeavingField] = 0;
+    gBattleStruct->masterPuppetryRedirectTurns[battlerLeavingField] = 0;
+    gBattleStruct->masterPuppetryTargets[battlerLeavingField] = 0;
+    gBattleStruct->masterPuppetryMoves[battlerLeavingField] = MOVE_NONE;
+    gBattleStruct->rubberBlubberHpLost[battlerLeavingField] = 0;
+    for (enum BattlerId other = 0; other < gBattlersCount; other++)
+        if (gBattleStruct->masterPuppetryTargets[other] == battlerLeavingField + 1)
+            gBattleStruct->masterPuppetryTargets[other] = 0;
+    gBattleStruct->pearlPowerStats[battlerLeavingField] = 0;
+    gBattleStruct->trapjawSources[battlerLeavingField] = 0;
     gLastMoves[battlerLeavingField] = MOVE_NONE;
     gLastLandedMoves[battlerLeavingField] = MOVE_NONE;
     gLastHitByType[battlerLeavingField] = 0;
     gLastUsedMoveType[battlerLeavingField] = 0;
+    gBattleStruct->reverberationLastMoves[battlerLeavingField] = MOVE_NONE;
     gLastResultingMoves[battlerLeavingField] = MOVE_NONE;
     gLastPrintedMoves[battlerLeavingField] = MOVE_NONE;
     gLastHitBy[battlerLeavingField] = 0xFF;
@@ -2426,6 +2480,8 @@ static void ClearSetDataOnLeave(enum BattlerId battlerLeavingField)
             gBattleMons[battler].volatiles.wrapped = FALSE;
         if (gBattleMons[battler].volatiles.abyssalEmbrace == battlerLeavingField + 1)
             gBattleMons[battler].volatiles.abyssalEmbrace = 0;
+        if (gBattleStruct->trapjawSources[battler] == battlerLeavingField + 1)
+            gBattleStruct->trapjawSources[battler] = 0;
         if (gBattleMons[battler].volatiles.spikyGrip == battlerLeavingField + 1)
             gBattleMons[battler].volatiles.spikyGrip = 0;
         if (gBattleMons[battler].volatiles.scalyScrapper == battlerLeavingField + 1)
@@ -3031,6 +3087,10 @@ static void TryDoEventsBeforeFirstTurn(void)
         for (enum BattlerId battler = 0; battler < MAX_BATTLERS_COUNT; battler++)
         {
             gBattleStruct->monToSwitchIntoId[battler] = PARTY_SLOT_NONE;
+            gBattleStruct->masterPuppetryTargets[battler] = 0;
+            gBattleStruct->masterPuppetryMoves[battler] = MOVE_NONE;
+            if (gBattleStruct->masterPuppetryRedirectTurns[battler])
+                gBattleStruct->masterPuppetryRedirectTurns[battler]--;
             gChosenActionByBattler[battler] = B_ACTION_NONE;
             gChosenMoveByBattler[battler] = MOVE_NONE;
         }
@@ -3124,6 +3184,10 @@ bool32 EndTurnEvents(void) // Called from Battle Script
 
     for (enum BattlerId battler = 0; battler < gBattlersCount; battler++)
     {
+        gBattleStruct->masterPuppetryTargets[battler] = 0;
+        gBattleStruct->masterPuppetryMoves[battler] = MOVE_NONE;
+        if (gBattleStruct->masterPuppetryRedirectTurns[battler])
+            gBattleStruct->masterPuppetryRedirectTurns[battler]--;
         gChosenActionByBattler[battler] = B_ACTION_NONE;
         gChosenMoveByBattler[battler] = MOVE_NONE;
         gBattleStruct->monToSwitchIntoId[battler] = PARTY_SLOT_NONE;
@@ -3783,6 +3847,22 @@ void SwapTurnOrder(u8 id1, u8 id2)
 }
 
 // For AI, so it doesn't 'cheat' by knowing player's ability
+bool32 BloomBoxerGainsPriority(enum BattlerId battler, enum Move move, enum BattlerId target)
+{
+    if (target >= gBattlersCount || !IsBattlerPresent(target))
+        return FALSE;
+    enum MoveTarget moveTarget = GetBattlerMoveTargetType(battler, move);
+    if (moveTarget != TARGET_SELECTED && moveTarget != TARGET_SMART && moveTarget != TARGET_RANDOM
+     && moveTarget != TARGET_OPPONENT && moveTarget != TARGET_ALLY && moveTarget != TARGET_USER_OR_ALLY)
+        return FALSE;
+    return (GetEffectiveBattlerStatus(target, gAiLogicData->aiCalcInProgress ? gAiLogicData->abilities[target] : GetBattlerAbility(target)) & STATUS1_ANY) != 0;
+}
+
+bool32 HasSandstalkerPriority(enum Ability ability, u32 weather)
+{
+    return ability == ABILITY_SANDSTALKER && (weather & B_WEATHER_SANDSTORM);
+}
+
 u32 GetBattlerTotalSpeedStat(enum BattlerId battler, enum Ability ability, enum HoldEffect holdEffect)
 {
     u32 speed = gBattleMons[battler].speed;
@@ -3793,7 +3873,7 @@ u32 GetBattlerTotalSpeedStat(enum BattlerId battler, enum Ability ability, enum 
 
     u32 weather = GetWeather();
     // weather abilities
-    if ((ability == ABILITY_SWIFT_SWIM || ability == ABILITY_HONED_HUNTER)
+    if ((ability == ABILITY_SWIFT_SWIM || ability == ABILITY_HONED_HUNTER || ability == ABILITY_PRIMAL_PREDATOR)
      && holdEffect != HOLD_EFFECT_UTILITY_UMBRELLA && weather & B_WEATHER_RAIN)
         speed *= 2;
     else if (ability == ABILITY_TIDAL_RULER && holdEffect != HOLD_EFFECT_UTILITY_UMBRELLA && (weather & B_WEATHER_RAIN))
@@ -3808,7 +3888,7 @@ u32 GetBattlerTotalSpeedStat(enum BattlerId battler, enum Ability ability, enum 
     // other abilities
     if (ability == ABILITY_QUICK_FEET && gBattleMons[battler].status1 & STATUS1_ANY)
         speed = (speed * 150) / 100;
-    else if (ability == ABILITY_SURGE_SURFER && gFieldTimers.terrain == B_TERRAIN_ELECTRIC)
+    else if ((ability == ABILITY_SURGE_SURFER || ability == ABILITY_AMPED_UP) && gFieldTimers.terrain == B_TERRAIN_ELECTRIC)
         speed *= 2;
     else if (ability == ABILITY_SLOW_START && gBattleMons[battler].volatiles.slowStartTimer != 0)
         speed /= 2;
@@ -3820,6 +3900,12 @@ u32 GetBattlerTotalSpeedStat(enum BattlerId battler, enum Ability ability, enum 
         speed = (GetParadoxBoostedStatId(battler) == STAT_SPEED) ? (speed * 150) / 100 : speed;
     else if (ability == ABILITY_UNBURDEN && gBattleMons[battler].volatiles.unburdenActive)
         speed *= 2;
+
+    if (ability == ABILITY_PEARL_POWER || ability == ABILITY_DIZZYING_DANCE)
+        speed = ApplyApexRawStatModifiers(battler, ability, STAT_SPEED, speed);
+
+    if ((ability == ABILITY_TRUE_ANODE || ability == ABILITY_TRUE_CATHODE) && HasTruePolarityPartner(battler, ability))
+        speed = speed * 3 / 2;
 
     // player's badge boost
     if ((!((gBattleTypeFlags & BATTLE_TYPE_LINK)) && ShouldGetStatBadgeBoost(B_FLAG_BADGE_BOOST_SPEED, battler)) && IsOnPlayerSide(battler))
@@ -3931,13 +4017,13 @@ static enum BattlerId SucculentTrapRedirectedTarget(enum BattlerId battler, enum
     enum BattleMoveEffects effect = GetMoveEffect(move);
     // Resolve attention without recording abilities while comparing turn order.
     if (effect == EFFECT_SNIPE_SHOT || effect == EFFECT_SKY_DROP
-     || ability == ABILITY_STALWART || ability == ABILITY_PROPELLER_TAIL
+     || (ability == ABILITY_STALWART || ability == ABILITY_IMMOBILE_FEEDER) || ability == ABILITY_PROPELLER_TAIL
      || (IsPursuitMove(battler, move, ability) && IsPursuitTargetSet()))
         return target;
     if (gSideTimers[side].followmeTimer && IsBattlerAlive(gSideTimers[side].followmeTarget)
      && (!gSideTimers[side].followmePowder || IsAffectedByPowderMove(battler, ability, holdEffect)))
         return gSideTimers[side].followmeTarget;
-    enum BattlerId redirector = GetMushroomMadnessTarget(battler, side, move, abilities, holdEffect);
+    enum BattlerId redirector = GetPassiveAbilityRedirector(battler, side, move, abilities, holdEffect);
     if (redirector < gBattlersCount)
         return redirector;
 
@@ -4016,6 +4102,12 @@ s32 GetBattleMovePriorityBeforeFieldAbilities(enum BattlerId battler, enum Abili
     s32 priority = 0;
 
     priority = GetMovePriority(move);
+    if ((ability == ABILITY_TOXIC_GLUTTON && move == MOVE_STOCKPILE)
+     || (ability == ABILITY_RAPID_N_RASH && IsRapidNRashRecoilMove(move)))
+        priority++;
+
+    if (move == MOVE_MEDITATE && ability == ABILITY_ASCENSION)
+        priority = 3;
 
     // Only these moves need target state to determine their native priority.
     if ((move == MOVE_FIERCE_RUSHDOWN || move == MOVE_DARK_IMITATION || move == MOVE_SIMPLIFY)
@@ -4051,6 +4143,23 @@ s32 GetBattleMovePriorityBeforeFieldAbilities(enum BattlerId battler, enum Abili
     else if (IsPiercingHornMove(ability, move))
     {
         priority = -4;
+    }
+    else if (ability == ABILITY_WISH_GRANTED && (move == MOVE_WISH || move == MOVE_HEALING_WISH || move == MOVE_DOOM_DESIRE))
+    {
+        priority++;
+    }
+    else if (ability == ABILITY_SKY_ADJUDICATOR && !IsBattleMoveStatus(move) && target < gBattlersCount
+          && IsWeatherTerrainAbility(gAiLogicData->aiCalcInProgress ? gAiLogicData->abilities[target] : GetBattlerAbility(target)))
+    {
+        priority++;
+    }
+    else if (ability == ABILITY_SUMO_STRIKES)
+    {
+        priority--;
+    }
+    else if (ability == ABILITY_BLOOM_BOXER && BloomBoxerGainsPriority(battler, move, target))
+    {
+        priority++;
     }
     else if (ability == ABILITY_LULLING_MELODIES
           && IsLullingMelodiesMove(move)
@@ -4114,12 +4223,16 @@ s32 GetWhichBattlerFasterArgs(struct BattleCalcValues *calcValues, bool32 ignore
         bool32 battler1HasQuickEffect = gProtectStructs[calcValues->battlerAtk].quickDraw || gProtectStructs[calcValues->battlerAtk].usedCustapBerry
             || (!ignoreChosenMoves && gChosenActionByBattler[calcValues->battlerAtk] == B_ACTION_USE_MOVE
              && (calcValues->abilities[calcValues->battlerAtk] == ABILITY_OMNIMOVEMENT
+              || (calcValues->abilities[calcValues->battlerAtk] == ABILITY_SANDSTALKER && HasSandstalkerPriority(ABILITY_SANDSTALKER, GetWeather()))
+              || HasCanopyAllyType(calcValues->battlerAtk, calcValues->abilities[calcValues->battlerAtk], TYPE_GRASS)
               || IsMartialMasterMove(calcValues->abilities[calcValues->battlerAtk], gChosenMoveByBattler[calcValues->battlerAtk])
               || IsViciousStingsMove(calcValues->battlerAtk, calcValues->abilities[calcValues->battlerAtk],
                   calcValues->holdEffects[calcValues->battlerAtk], gChosenMoveByBattler[calcValues->battlerAtk])));
         bool32 battler2HasQuickEffect = gProtectStructs[calcValues->battlerDef].quickDraw || gProtectStructs[calcValues->battlerDef].usedCustapBerry
             || (!ignoreChosenMoves && gChosenActionByBattler[calcValues->battlerDef] == B_ACTION_USE_MOVE
              && (calcValues->abilities[calcValues->battlerDef] == ABILITY_OMNIMOVEMENT
+              || (calcValues->abilities[calcValues->battlerDef] == ABILITY_SANDSTALKER && HasSandstalkerPriority(ABILITY_SANDSTALKER, GetWeather()))
+              || HasCanopyAllyType(calcValues->battlerDef, calcValues->abilities[calcValues->battlerDef], TYPE_GRASS)
               || IsMartialMasterMove(calcValues->abilities[calcValues->battlerDef], gChosenMoveByBattler[calcValues->battlerDef])
               || IsViciousStingsMove(calcValues->battlerDef, calcValues->abilities[calcValues->battlerDef],
                   calcValues->holdEffects[calcValues->battlerDef], gChosenMoveByBattler[calcValues->battlerDef])));
@@ -5056,6 +5169,7 @@ static enum Type TrySetAteType(enum Move move, enum BattlerId battlerAtk, enum A
     case ABILITY_REFRIGERATE:
         ateType = TYPE_ICE;
         break;
+    case ABILITY_DREAMS_OF_FLIGHT:
     case ABILITY_AERILATE:
         ateType = TYPE_FLYING;
         break;
@@ -5136,6 +5250,9 @@ enum Type GetDynamicMoveType(struct Pokemon *mon, enum Move move, enum BattlerId
         types[1] = GetSpeciesType(species, 1);
         types[2] = TYPE_MYSTERY;
     }
+
+    if (ability == ABILITY_TOXIC_GLUTTON && moveEffect == EFFECT_SPIT_UP)
+        return TYPE_POISON;
 
     switch (moveEffect)
     {

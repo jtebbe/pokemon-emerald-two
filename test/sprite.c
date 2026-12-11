@@ -3,6 +3,12 @@
 #include "malloc.h"
 #include "random.h"
 #include "sprite.h"
+#include "battle.h"
+#include "battle_anim.h"
+#include "battle_gfx_sfx_util.h"
+#include "event_object_movement.h"
+#include "constants/event_objects.h"
+#include "task.h"
 #include "test/test.h"
 
 #define OAM_MATRIX_COUNT 32
@@ -11,6 +17,87 @@ EWRAM_DATA static u16 sSpritePriorities[MAX_SPRITES] = {0};
 EWRAM_DATA static u8 sSpriteOrder[MAX_SPRITES] = {0};
 
 static void Old_BuildOamBuffer(void);
+
+static u32 sReclaimedSprites;
+
+static void ReclaimTestSprite(struct Sprite *sprite)
+{
+    sReclaimedSprites++;
+    DestroySprite(sprite);
+}
+
+TEST("Object sprite templates do not inherit uninitialized reclamation metadata")
+{
+    struct SpriteTemplate template;
+    const struct SubspriteTable *subsprites = NULL;
+    memset(&template, 0xFF, sizeof(template));
+    CopyObjectGraphicsInfoToSpriteTemplate(OBJ_EVENT_GFX_POKEFAN_M, SpriteCallbackDummy, &template, &subsprites);
+    EXPECT(!template.freeable);
+    EXPECT(template.freeFunction == NULL);
+}
+
+TEST("Sprites prefer unused slots before reclaiming expendable sprites")
+{
+    struct SpriteTemplate expendable = gDummySpriteTemplate;
+    expendable.freeable = TRUE;
+    expendable.freeFunction = ReclaimTestSprite;
+    sReclaimedSprites = 0;
+    ResetSpriteData();
+    CreateSprite(&expendable, 0, 0, 0);
+    EXPECT_EQ(CreateSpriteUnchecked(&gDummySpriteTemplate, 0, 0, 0), 1);
+    EXPECT_EQ(sReclaimedSprites, 0);
+    ResetSpriteData();
+}
+
+TEST("Sprites reclaim only marked sprites with a destructor when all slots are occupied")
+{
+    ResetSpriteData();
+    sReclaimedSprites = 0;
+    for (u32 i = 0; i < MAX_SPRITES; i++)
+        CreateSprite(&gDummySpriteTemplate, 0, 0, 0);
+    EXPECT_EQ(CreateSpriteUnchecked(&gDummySpriteTemplate, 0, 0, 0), MAX_SPRITES);
+    gSprites[10].freeable = TRUE;
+    EXPECT_EQ(CreateSpriteUnchecked(&gDummySpriteTemplate, 0, 0, 0), MAX_SPRITES);
+    gSprites[20].freeFunction = ReclaimTestSprite;
+    EXPECT_EQ(CreateSpriteUnchecked(&gDummySpriteTemplate, 0, 0, 0), MAX_SPRITES);
+    gSprites[30].freeable = TRUE;
+    gSprites[30].freeFunction = ReclaimTestSprite;
+    EXPECT_EQ(CreateSpriteUnchecked(&gDummySpriteTemplate, 16, 24, 0), 30);
+    EXPECT_EQ(sReclaimedSprites, 1);
+    EXPECT_EQ(gSprites[30].x, 16);
+    EXPECT_EQ(gSprites[30].y, 24);
+    EXPECT(!gSprites[30].freeable);
+    EXPECT(gSprites[30].freeFunction == NULL);
+    EXPECT_EQ(CreateSpriteUnchecked(&gDummySpriteTemplate, 0, 0, 0), MAX_SPRITES);
+    ResetSpriteData();
+}
+
+TEST("Reclaiming ball particles under sprite pressure balances counters and releases graphics")
+{
+    ResetSpriteData();
+    ResetTasks();
+    FreeAllSpritePalettes();
+    AllocateBattleSpritesData();
+    gMain.inBattle = TRUE;
+    for (u32 i = 0; i < MAX_SPRITES - 1; i++)
+        CreateSprite(&gDummySpriteTemplate, 0, 0, 0);
+
+    AnimateBallOpenParticles(120, 80, 0, 0, BALL_MASTER);
+    RunTasks();
+    EXPECT_EQ(gBattleSpritesDataPtr->animationData->numBallParticles, 1);
+    EXPECT(gSprites[MAX_SPRITES - 1].freeable);
+    u16 tileTag = gSprites[MAX_SPRITES - 1].template->tileTag;
+    u16 paletteTag = gSprites[MAX_SPRITES - 1].template->paletteTag;
+    EXPECT_NE(GetSpriteTileStartByTag(tileTag), 0xFFFF);
+    EXPECT_EQ(CreateSpriteUnchecked(&gDummySpriteTemplate, 0, 0, 0), MAX_SPRITES - 1);
+    EXPECT_EQ(gBattleSpritesDataPtr->animationData->numBallParticles, 0);
+    EXPECT_EQ(GetSpriteTileStartByTag(tileTag), 0xFFFF);
+    EXPECT_EQ(IndexOfSpritePaletteTag(paletteTag), 0xFF);
+
+    gMain.inBattle = FALSE;
+    FreeBattleSpritesData();
+    ResetSpriteData();
+}
 
 static void ExpectEqOamBuffers(const struct OamData *oldOamBuffer, const struct OamData *newOamBuffer)
 {

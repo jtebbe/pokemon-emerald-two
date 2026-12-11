@@ -28,6 +28,9 @@ static void AnimTask_RockMonBackAndForth_Step(u8);
 
 extern const struct SpriteTemplate gThoughtBubbleSpriteTemplate;
 
+static void AnimFanTheFlamesSmoke(struct Sprite *sprite);
+static void AnimFanTheFlamesBall(struct Sprite *sprite);
+static void AnimFanTheFlamesBallStep(struct Sprite *sprite);
 static void AnimBlackSmoke_Step(struct Sprite *);
 static void AnimWhiteHalo(struct Sprite *);
 static void AnimWhiteHalo_Step1(struct Sprite *);
@@ -152,6 +155,22 @@ const struct SpriteTemplate gBlackBallSpriteTemplate =
     .paletteTag = ANIM_TAG_BLACK_BALL,
     .oam = &gOamData_AffineOff_ObjNormal_8x8,
     .callback = AnimThrowProjectile,
+};
+
+const struct SpriteTemplate gFanTheFlamesSmokeSpriteTemplate =
+{
+    .tileTag = ANIM_TAG_BLACK_SMOKE,
+    .paletteTag = ANIM_TAG_BLACK_SMOKE,
+    .oam = &gOamData_AffineOff_ObjNormal_32x16,
+    .callback = AnimFanTheFlamesSmoke,
+};
+
+const struct SpriteTemplate gFanTheFlamesBallSpriteTemplate =
+{
+    .tileTag = ANIM_TAG_BLACK_BALL,
+    .paletteTag = ANIM_TAG_BLACK_BALL,
+    .oam = &gOamData_AffineOff_ObjNormal_8x8,
+    .callback = AnimFanTheFlamesBall,
 };
 
 const union AnimCmd gOpeningEyeAnimCmds[] =
@@ -1295,6 +1314,50 @@ void AnimTask_SmokescreenImpact(u8 taskId)
         GetBattlerSpriteCoord(gBattleAnimTarget, BATTLER_COORD_X_2) + 8,
         GetBattlerSpriteCoord(gBattleAnimTarget, BATTLER_COORD_Y_PIC_OFFSET) + 8,
         FALSE);
+    DestroyAnimVisualTask(taskId);
+}
+
+static void GetFanTheFlamesTargetPosition(s16 *x, s16 *y)
+{
+    if (IsDoubleBattle())
+        SetAverageBattlerPositions(gBattleAnimTarget, TRUE, x, y);
+    else
+    {
+        *x = GetBattlerSpriteCoord(gBattleAnimTarget, BATTLER_COORD_X_2);
+        *y = GetBattlerSpriteCoord(gBattleAnimTarget, BATTLER_COORD_Y_PIC_OFFSET);
+    }
+}
+
+static void AnimFanTheFlamesSmoke(struct Sprite *sprite)
+{
+    GetFanTheFlamesTargetPosition(&sprite->x, &sprite->y);
+    AnimBlackSmoke(sprite);
+}
+
+static void AnimFanTheFlamesBall(struct Sprite *sprite)
+{
+    s16 x, y;
+    GetFanTheFlamesTargetPosition(&x, &y);
+    InitSpritePosToAnimAttacker(sprite, TRUE);
+    sprite->data[0] = gBattleAnimArgs[4];
+    sprite->data[2] = x;
+    sprite->data[4] = y;
+    sprite->data[5] = gBattleAnimArgs[5];
+    InitAnimArcTranslation(sprite);
+    sprite->callback = AnimFanTheFlamesBallStep;
+}
+
+static void AnimFanTheFlamesBallStep(struct Sprite *sprite)
+{
+    if (TranslateAnimHorizontalArc(sprite))
+        DestroyAnimSprite(sprite);
+}
+
+void AnimTask_FanTheFlamesImpact(u8 taskId)
+{
+    s16 x, y;
+    GetFanTheFlamesTargetPosition(&x, &y);
+    SmokescreenImpact(x + 8, y + 8, FALSE);
     DestroyAnimVisualTask(taskId);
 }
 

@@ -89,4 +89,24 @@ void BS_GoldenRainbowPrepare(void);
 void BS_GoldenRainbowSendOutBegin(void);
 void BS_GoldenRainbowSendOutEnd(void);
 
+void BS_GulpUpBattler(void);
+void BS_GulpUpRestoreScripting(void);
+void BS_ToxicDustNext(void);
+void BS_SnotRocksNext(void);
+void BS_AncientEffigyNext(void);
+void BS_NectarHoarderHeal(void);
+
+void BS_SignalBoostNext(void);
+void BS_EntryBindingNext(void);
+void BS_ThornsEmbraceNext(void);
+void BS_ThornsTrap(void);
+void BS_ThornsPoison(void);
+
+void BS_DizzyingDanceNext(void);
+
+void BS_BellsOfDeathNext(void);
+void BS_PermafrostNext(void);
+void BS_ApexDrainNext(void);
+void BS_ApexDrainFinish(void);
+void BS_VoidHorrorHeal(void);
 #endif // GUARD_BATTLE_SCRIPT_COMMANDS_H

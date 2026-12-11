@@ -2338,6 +2338,9 @@ static bool32 BattleTest_CheckProgress(void *data)
         Test_MgbaPrintf("Battle timeout: callback=%p main=%p exec=%x state=%d turn=%d",
             gMain.callback2, gBattleMainFunc, gBattleControllerExecFlags,
             gBattleCommunication[MULTIUSE_STATE], gBattleResults.battleTurnCounter);
+        Test_MgbaPrintf("Script=%p opcode=%d action=%d turnAction=%d faintedAction=%d",
+            gBattlescriptCurrInstr, *gBattlescriptCurrInstr, gCurrentActionFuncId,
+            gCurrentTurnActionNumber, gBattleStruct->eventState.faintedAction);
         for (u32 i = 0; i < gBattlersCount; i++)
             Test_MgbaPrintf("Controller %d: %p command=%d position=%d", i,
                 gBattlerControllerFuncs[i], gBattleResources->bufferA[i][0], gBattlerPositions[i]);

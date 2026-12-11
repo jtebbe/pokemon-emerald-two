@@ -85,7 +85,21 @@ enum TrainerBattleType
 {
     TRAINER_BATTLE_TYPE_SINGLES,
     TRAINER_BATTLE_TYPE_DOUBLES,
+    TRAINER_BATTLE_TYPE_DOUBLE_TESTING,
 };
+
+static inline u32 GetTrainerBattleTypeFlags(enum TrainerBattleType battleType)
+{
+    switch (battleType)
+    {
+    case TRAINER_BATTLE_TYPE_DOUBLE_TESTING:
+        return BATTLE_TYPE_DOUBLE | BATTLE_TYPE_DOUBLE_TESTING;
+    case TRAINER_BATTLE_TYPE_DOUBLES:
+        return BATTLE_TYPE_DOUBLE;
+    default:
+        return 0;
+    }
+}
 
 enum MultiTeamSize
 {
