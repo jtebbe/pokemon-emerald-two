@@ -5313,6 +5313,7 @@ static enum MoveEndResult MoveEndDamagedEffectsBlock(struct BattleCalcValues *cv
                 {
                     gBattleScripting.battler = battlerDef;
                     GetBattlerPartyState(battlerDef)->belchActive = TRUE;
+                    gSpecialStatuses[battlerDef].ateBerry = TRUE;
                     gSpecialStatuses[battlerDef].berryReducedMessagePrinted = TRUE;
                     if (gSpecialStatuses[battlerDef].infiniteStashBerry != ITEM_NONE)
                     {
@@ -6211,7 +6212,7 @@ static enum MoveEndResult MoveEndSecondMoveBlock(struct BattleCalcValues *cv)
             }
             break;
         case EFFECT_CEASELESS_EDGE:
-            if ((cv->move != MOVE_SERRATED_SLICE || IS_BATTLER_OF_TYPE(battlerDef, TYPE_STEEL))
+            if (cv->move == MOVE_SERRATED_SLICE && IS_BATTLER_OF_TYPE(battlerDef, TYPE_STEEL)
              && gSideTimers[side].spikesAmount < 3
              && IsBattlerTurnDamaged(battlerDef, INCLUDING_SUBSTITUTES)
              && IsBattlerAlive(cv->battlerAtk))
@@ -6599,7 +6600,7 @@ static enum MoveEndResult MoveEndHornLaunch(struct BattleCalcValues *cv)
              || gBattleMons[target].volatiles.root || HasSuctionCupsAbility(cv->abilities[target]) || cv->abilities[target] == ABILITY_GUARD_DOG)
                 continue;
             SaveBattlerTarget(gBattlerTarget);
-            gBattlerTarget = target;
+            gEffectBattler = gBattlerTarget = target;
             gBattleScripting.switchCase = B_SWITCH_HIT;
             gBattleScripting.battler = gBattlerAbility = cv->battlerAtk;
             gLastUsedAbility = ABILITY_HORN_LAUNCH;
@@ -7014,8 +7015,6 @@ static enum MoveEndResult MoveEndNaturalGiftItemRemoval(struct BattleCalcValues 
 
 static enum MoveEndResult MoveEndThirdMoveBlock(struct BattleCalcValues *cv)
 {
-    enum MoveEndResult result = MOVEEND_RESULT_CONTINUE;
-
     if (gSpecialStatuses[cv->battlerAtk].greatMindsExplosion)
     {
         gSpecialStatuses[cv->battlerAtk].greatMindsExplosion = FALSE;

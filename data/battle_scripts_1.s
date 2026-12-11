@@ -934,11 +934,13 @@ BattleScript_PricklyDefenseNext::
 
 BattleScript_FangsFromAbove::
     saveattacker
+    copybyte sSAVED_BATTLER_2, gEffectBattler
     copybyte gBattlerAttacker, sBATTLER
     call BattleScript_AbilityPopUp
     printstring STRINGID_TAILWINDBLEW
     call BattleScript_TailwindMessageWait
     copybyte sBATTLER, gBattlerAttacker
+    copybyte gEffectBattler, sSAVED_BATTLER_2
     restoreattacker
     return
 

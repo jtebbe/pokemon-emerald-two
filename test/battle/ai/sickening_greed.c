@@ -43,12 +43,12 @@ AI_SINGLE_BATTLE_TEST("Sickening Greed AI stops using immune Pay Day once all co
 {
     GIVEN {
         AI_FLAGS(AI_FLAG_CHECK_BAD_MOVE | AI_FLAG_CHECK_VIABILITY | AI_FLAG_PREFER_HIGHEST_DAMAGE_MOVE | AI_FLAG_OMNISCIENT);
-        PLAYER(SPECIES_GASTLY) { HP(10000); MaxHP(10000); Speed(1); Moves(MOVE_CELEBRATE); }
+        PLAYER(SPECIES_GASTLY) { HP(9999); MaxHP(9999); Speed(1); Moves(MOVE_CELEBRATE); }
         OPPONENT(SPECIES_PERSIAN) { Item(ITEM_APEX_METEORITE); Speed(100); Moves(MOVE_PAY_DAY, MOVE_NIGHT_SLASH); }
     } WHEN {
         for (u32 turn = 0; turn < 6; turn++) TURN { EXPECT_MOVE(opponent, MOVE_PAY_DAY); }
         TURN { SCORE_GT(opponent, MOVE_NIGHT_SLASH, MOVE_PAY_DAY); EXPECT_MOVE(opponent, MOVE_NIGHT_SLASH); }
-    } THEN { for (enum Stat stat = STAT_ATK; stat < NUM_STATS; stat++) EXPECT_EQ(opponent->statStages[stat], MAX_STAT_STAGE); EXPECT_LT(player->hp, 10000); }
+    } THEN { for (enum Stat stat = STAT_ATK; stat < NUM_STATS; stat++) EXPECT_EQ(opponent->statStages[stat], MAX_STAT_STAGE); EXPECT_LT(player->hp, 9999); }
 }
 
 AI_SINGLE_BATTLE_TEST("Sickening Greed AI adds knockout value while predicting unboosted attack damage", s32 score)

@@ -4249,7 +4249,8 @@ static void HandleSetEffectSmackDown(struct BattleCalcValues *cv, struct SetEffe
 static void HandleSetEffectHitSwitchTarget(struct BattleCalcValues *cv, struct SetEffect * se)
 {
     if (!IsBattlerAlive(cv->battlerAtk)
-     || gBattleStruct->battlerState[se->effectBattler].commanderSpecies != SPECIES_NONE
+     || (gBattleStruct->battlerState[se->effectBattler].commanderSpecies != SPECIES_NONE
+      && !gBattleStruct->battlerState[se->effectBattler].gulpUpActive)
      || cv->abilities[se->effectBattler] == ABILITY_GUARD_DOG)
     {
         SetEffectFail(BattleScript_ButItFailed, cv->isStatusMove);
@@ -4685,6 +4686,7 @@ static inline bool32 IgnoreTargetingForMoveEffect(enum MoveEffect moveEffect) //
     case MOVE_EFFECT_BUG_BITE:
     case MOVE_EFFECT_FLAME_BURST:
     case MOVE_EFFECT_STEALTH_ROCK:
+    case MOVE_EFFECT_SPIKES:
     case MOVE_EFFECT_SUN:
     case MOVE_EFFECT_RAIN:
     case MOVE_EFFECT_SANDSTORM:
