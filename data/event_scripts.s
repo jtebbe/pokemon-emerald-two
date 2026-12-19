@@ -11,6 +11,7 @@
 #include "constants/comparison_operators.h"
 #include "constants/daycare.h"
 #include "constants/difficulty.h"
+#include "constants/draft_house.h"
 #include "constants/easy_chat.h"
 #include "constants/event_objects.h"
 #include "constants/event_object_movement.h"
@@ -155,3 +156,5 @@ EventScript_FieldPoison::
     special TryFieldPoisonWhiteOut
     releaseall
     end
+
+	.include "data/maps/DraftHouseRoom/scripts.inc"

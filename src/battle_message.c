@@ -392,6 +392,8 @@ const u8 *const gBattleStringsTable[STRINGID_COUNT] =
     [STRINGID_PKMNPREVENTSCONFUSIONWITH]            = COMPOUND_STRING("{B_SCR_NAME_WITH_PREFIX} cannot be confused!"),
     [STRINGID_PKMNRAISEDFIREPOWERWITH]              = COMPOUND_STRING("The power of {B_SCR_NAME_WITH_PREFIX}'s Fire-type moves rose!"),
     [STRINGID_SKYADJUDICATOR] = COMPOUND_STRING("{B_SCR_NAME_WITH_PREFIX} cleared the skies!"),
+    [STRINGID_DRAFTHOUSEWINNER] = COMPOUND_STRING("Winner: {B_PLAYER_NAME}"),
+    [STRINGID_DRAFTHOUSEOPPONENTWINS] = COMPOUND_STRING("Winner: {B_TRAINER1_NAME}"),
     [STRINGID_MASTERPUPPETRY] = COMPOUND_STRING("{B_SCR_NAME_WITH_PREFIX} pulled the strings!"),
     [STRINGID_PUPPETRYATTENTION] = COMPOUND_STRING("{B_SCR_NAME_WITH_PREFIX} became the center of attention!"),
     [STRINGID_GREWBANANA] = COMPOUND_STRING("{B_SCR_NAME_WITH_PREFIX} grew another banana!"),
@@ -2499,6 +2501,10 @@ void BufferStringBattle(enum StringID stringID, enum BattlerId battler)
         break;
     case STRINGID_TRAINERSLIDE:
         stringPtr = gBattleStruct->trainerSlideMsg;
+        break;
+    case STRINGID_DRAFTHOUSEWINNER:
+        stringPtr = gBattleStringsTable[gBattleOutcome == B_OUTCOME_WON
+            ? STRINGID_DRAFTHOUSEWINNER : STRINGID_DRAFTHOUSEOPPONENTWINS];
         break;
     default: // load a string from the table
         if (stringID >= STRINGID_COUNT)

@@ -549,6 +549,7 @@ static const struct DebugMenuOption sDebugMenu_Actions_Player[] =
 
 static const struct DebugMenuOption sDebugMenu_Actions_Scripts[] =
 {
+    { COMPOUND_STRING("Draft House"), DebugAction_ExecuteScript, EventScript_OpenDraftHouse },
     { NULL }
 };
 
@@ -3352,7 +3353,8 @@ static void DebugAction_Sound_MUS_SelectId(u8 taskId)
     X(MUS_RG_ENCOUNTER_GYM_LEADER)  \
     X(MUS_RG_ENCOUNTER_DEOXYS)      \
     X(MUS_RG_SLOW_PALLET)           \
-    X(MUS_RG_TEACHY_TV_MENU)
+    X(MUS_RG_TEACHY_TV_MENU)        \
+    X(MUS_CASINO_NIGHT)
 
 #define SOUND_LIST_SE               \
     X(SE_USE_ITEM)                  \

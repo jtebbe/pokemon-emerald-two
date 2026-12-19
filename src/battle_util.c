@@ -505,6 +505,15 @@ static bool32 IsUnnerveAbilityOnOpposingSide(enum BattlerId battler)
 }
 
 // Functions
+void RecordBattleKnockout(enum BattlerId battler, bool32 isMoveHpCost)
+{
+    // Sacrificial moves and fixed HP costs can display the target's damage first.
+    // For the result, the move user's HP cost is paid before the move's damage.
+    gBattleStruct->knockoutOrder[battler] = isMoveHpCost
+        ? gBattleStruct->moveHpCostOrder
+        : ++gBattleStruct->knockoutSequence;
+}
+
 void HandleAction_UseMove(void)
 {
     gBattlerAttacker = gBattlerByTurnOrder[gCurrentTurnActionNumber];
@@ -515,6 +524,8 @@ void HandleAction_UseMove(void)
         return;
     }
 
+    // Reserve a knockout order before any damage from the move is applied.
+    gBattleStruct->moveHpCostOrder = ++gBattleStruct->knockoutSequence;
     gBattleStruct->abyssalJawsReleasedMoves[gBattlerAttacker] = MOVE_NONE;
     gCurrMovePos = gChosenMovePos = gBattleStruct->chosenMovePositions[gBattlerAttacker];
 
@@ -14738,6 +14749,13 @@ bool32 PlayerAndPartnerSharePartyMenu(void)
 
 bool32 AreMultiPartiesHalfTeams(void)
 {
+    // Draft House always has one trainer per side and uses a temporary trainer ID.
+    if (HasAnyBattleFlags(BATTLE_TYPE_DRAFT_HOUSE))
+    {
+        gSpecialVar_Result = FALSE;
+        return FALSE;
+    }
+
 #if TESTING
     u8 *partySizes = gBattleTestRunnerState->data.partySizes;
     bool32 halfTeam = TRUE;

@@ -13,6 +13,8 @@
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
+#include "../../src/data/frontiermons_data.h"
+#include "../../src/data/frontiertrainers_data.h"
 
 #define MAX_TRAINER_AI_FLAGS 64
 #define MAX_TRAINER_ITEMS 4
@@ -90,6 +92,13 @@ struct Pokemon
     struct String tags[MAX_MON_TAGS];
     int tags_n;
     int tags_line;
+
+    unsigned long long draft_tags_add;
+    unsigned long long draft_tags_remove;
+    int draft_tags_line;
+
+    int points;
+    int points_line;
 };
 
 struct Trainer
@@ -133,6 +142,10 @@ struct Trainer
     int starting_status_n;
     int starting_status_line;
 
+    enum FrontierTeamPreference preferences[FRONTIER_TRAINER_MAX_PREFERENCES];
+    int preferences_n;
+    int preferences_line;
+
     struct String difficulty;
     int difficulty_line;
 
@@ -175,6 +188,60 @@ static bool is_literal_string(struct String s1, const char *s2)
             return false;
     }
 }
+
+static int find_named_constant(struct String value, const char *prefix, const char *const *names, unsigned names_n)
+{
+    int prefix_n = strlen(prefix);
+    int start = 0;
+    if (value.string_n >= prefix_n && strncmp((const char *)value.string, prefix, prefix_n) == 0)
+        start = prefix_n;
+
+    for (unsigned i = 0; i < names_n; i++)
+    {
+        int pos = 0, j;
+        for (j = start; j < value.string_n; j++)
+        {
+            unsigned char c = value.string[j];
+            if (c == '\'')
+                continue;
+            if (c >= 'a' && c <= 'z')
+                c += 'A' - 'a';
+            else if (!((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')))
+                c = '_';
+            if (c != names[i][pos])
+                break;
+            pos++;
+        }
+        if (j == value.string_n && names[i][pos] == '\0')
+            return i;
+    }
+    return -1;
+}
+
+static bool is_frontier_tag(struct String tag)
+{
+    static const char *const names[] = {
+#define FRONTIER_TAG_NAME(name, bit) #name,
+        FOREACH_FRONTIER_MON_TAG(FRONTIER_TAG_NAME)
+#undef FRONTIER_TAG_NAME
+    };
+    return find_named_constant(tag, "FRONTIER_MON_TAG_", names, sizeof(names) / sizeof(*names)) >= 0;
+}
+
+static const char *const sFrontierDraftTagNames[FRONTIER_DRAFT_TAG_COUNT] = {
+#define FRONTIER_DRAFT_TAG_NAME(name, member, mask) [FRONTIER_DRAFT_TAG_##name] = #name,
+    FOREACH_FRONTIER_DRAFT_TAG(FRONTIER_DRAFT_TAG_NAME)
+#undef FRONTIER_DRAFT_TAG_NAME
+};
+
+_Static_assert(FRONTIER_DRAFT_TAG_COUNT <= 64, "Frontier draft tags must fit in a 64-bit mask");
+
+static const char *const sFrontierTeamPreferenceNames[FRONTIER_TEAM_COUNT] = {
+    [FRONTIER_TEAM_NONE] = "NONE",
+#define FRONTIER_TEAM_NAME(name) [FRONTIER_TEAM_##name] = #name,
+    FOREACH_FRONTIER_TEAM_PREFERENCE(FRONTIER_TEAM_NAME)
+#undef FRONTIER_TEAM_NAME
+};
 
 static bool __attribute__((unused)) starts_with(struct String s, const char *prefix)
 {
@@ -265,6 +332,8 @@ struct Parsed
 {
     const struct Source *source;
     bool parties_only;
+    bool frontier_mons;
+    bool frontier_trainers;
 
     struct Trainer *trainers;
     int trainers_n;
@@ -993,7 +1062,7 @@ static bool token_human_identifiers(struct Parser *p, const struct Token *t, str
         .offset = t->begin,
     };
     int n = 0;
-    while (*ids_n < max_ids_n)
+    while (n < max_ids_n)
     {
         skip_whitespace(&p_);
         struct Token id;
@@ -1006,7 +1075,50 @@ static bool token_human_identifiers(struct Parser *p, const struct Token *t, str
         else if (!match_exact(&p_, "/"))
             return set_parse_error(p, p_.location, "expected '/' or newline");
     }
+    if (n == max_ids_n && !match_eof(&p_))
+        return set_parse_error(p, p_.location, "too many identifiers");
     *ids_n = n;
+    return true;
+}
+
+static bool parse_frontier_draft_tags(struct Parser *p, const struct Token *value, struct Pokemon *pokemon)
+{
+    struct Source source = *p->source;
+    source.buffer_n = value->end;
+    struct Parser list = {
+        .source = &source,
+        .location = value->location,
+        .offset = value->begin,
+    };
+    unsigned long long add = 0;
+    unsigned long long remove = 0;
+    for (;;)
+    {
+        skip_whitespace(&list);
+        bool suppress = match_exact(&list, "!");
+        struct Token token;
+        skip_whitespace(&list);
+        if (!match_human_identifier(&list, &token))
+            return set_parse_error(p, list.location, "expected a Frontier draft tag");
+        int tag = find_named_constant(token_string(&token), "FRONTIER_DRAFT_TAG_", sFrontierDraftTagNames, FRONTIER_DRAFT_TAG_COUNT);
+        if (tag < 0)
+            return set_parse_error(p, token.location, "unknown Frontier draft tag; see src/data/frontiermons_data.h");
+        unsigned long long bit = 1ULL << tag;
+        if ((add | remove) & bit)
+            return set_parse_error(p, token.location, "duplicate Frontier draft tag");
+        if (suppress)
+            remove |= bit;
+        else
+            add |= bit;
+
+        skip_whitespace(&list);
+        if (match_eof(&list))
+            break;
+        if (!match_exact(&list, "/"))
+            return set_parse_error(p, list.location, "expected '/' between Frontier draft tags");
+    }
+    pokemon->draft_tags_add = add;
+    pokemon->draft_tags_remove = remove;
     return true;
 }
 
@@ -1152,6 +1264,36 @@ static const struct {
     { NULL, NULL, NULL }
 };
 
+static bool is_frontier_trainer_attribute(const struct Token *key)
+{
+    static const char *const attributes[] = {
+        "Name", "Pic", "Class", "Gender", "Items", "Battle Type", "AI", "Mugshot", "Starting Status", "Preference",
+    };
+    for (unsigned i = 0; i < sizeof(attributes) / sizeof(*attributes); i++)
+        if (is_literal_token(key, attributes[i]))
+            return true;
+    return false;
+}
+
+static bool parse_frontier_preferences(struct Parser *p, const struct Token *value, struct Trainer *trainer)
+{
+    struct String names[FRONTIER_TRAINER_MAX_PREFERENCES];
+    if (!token_human_identifiers(p, value, names, &trainer->preferences_n, FRONTIER_TRAINER_MAX_PREFERENCES))
+        return false;
+
+    for (int i = 0; i < trainer->preferences_n; i++)
+    {
+        int preference = find_named_constant(names[i], "FRONTIER_TEAM_", sFrontierTeamPreferenceNames, FRONTIER_TEAM_COUNT);
+        if (preference <= FRONTIER_TEAM_NONE)
+            return set_parse_error(p, value->location, "unknown Frontier team preference");
+        for (int j = 0; j < i; j++)
+            if (trainer->preferences[j] == (enum FrontierTeamPreference)preference)
+                return set_parse_error(p, value->location, "duplicate Frontier team preference");
+        trainer->preferences[i] = preference;
+    }
+    return true;
+}
+
 static bool parse_trainer(struct Parser *p, const struct Parsed *parsed, struct Trainer *trainer)
 {
     bool any_error = false;
@@ -1176,7 +1318,12 @@ static bool parse_trainer(struct Parser *p, const struct Parsed *parsed, struct 
     {
         if (parsed->parties_only)
         {
-            any_error = !set_show_parse_error(p, key.location, "player parties contain only Pokemon sets, not trainer attributes");
+            any_error = !set_show_parse_error(p, key.location, "Pokemon-only entries cannot contain trainer attributes");
+            continue;
+        }
+        if (parsed->frontier_trainers && !is_frontier_trainer_attribute(&key))
+        {
+            any_error = !set_show_parse_error(p, key.location, "unsupported Frontier trainer attribute");
             continue;
         }
         if (is_literal_token(&key, "AI"))
@@ -1263,6 +1410,14 @@ static bool parse_trainer(struct Parser *p, const struct Parsed *parsed, struct 
             if (!token_human_identifiers(p, &value, trainer->starting_status, &trainer->starting_status_n, STARTING_STATUS_COUNT))
                 any_error = !show_parse_error(p);
         }
+        else if (parsed->frontier_trainers && is_literal_token(&key, "Preference"))
+        {
+            if (trainer->preferences_line)
+                any_error = !set_show_parse_error(p, key.location, "duplicate 'Preference'");
+            trainer->preferences_line = value.location.line;
+            if (!parse_frontier_preferences(p, &value, trainer))
+                any_error = !show_parse_error(p);
+        }
         else if (is_literal_token(&key, "Difficulty"))
         {
             if (trainer->difficulty_line)
@@ -1327,9 +1482,18 @@ static bool parse_trainer(struct Parser *p, const struct Parsed *parsed, struct 
         }
     }
     if (!parsed->parties_only && !trainer->pic_line && !trainer->macro_line)
-        any_error = !set_show_parse_error(p, p->location, "expected 'Pic' before Pokemon");
+        any_error = !set_show_parse_error(p, id.location, "expected 'Pic' for trainer");
     if (!parsed->parties_only && !trainer->name_line && !trainer->macro_line)
-        any_error = !set_show_parse_error(p, p->location, "expected 'Name' before Pokemon");
+        any_error = !set_show_parse_error(p, id.location, "expected 'Name' for trainer");
+    if (parsed->frontier_trainers)
+    {
+        while (match_empty_line(p)) {}
+        struct Parser next = *p;
+        struct Token next_id;
+        if (!match_eof(&next) && !parse_section(&next, &next_id))
+            return set_show_parse_error(p, p->location, "Frontier trainers cannot contain Pokemon");
+        return !any_error;
+    }
     if (!match_empty_line(p))
     {
         set_show_parse_error(p, p->location, "expected empty line");
@@ -1480,6 +1644,32 @@ static bool parse_trainer(struct Parser *p, const struct Parsed *parsed, struct 
                 pokemon->tags_line = value.location.line;
                 if (!token_human_identifiers(p, &value, pokemon->tags, &pokemon->tags_n, MAX_MON_TAGS))
                     any_error = !show_parse_error(p);
+                if (parsed->frontier_mons)
+                    for (int tag = 0; tag < pokemon->tags_n; tag++)
+                        if (!is_frontier_tag(pokemon->tags[tag]))
+                            any_error = !set_show_parse_error(p, value.location, "unknown Frontier tag; see src/data/frontiermons_data.h");
+            }
+            else if (is_literal_token(&key, "Draft Tags"))
+            {
+                if (!parsed->frontier_mons)
+                    any_error = !set_show_parse_error(p, key.location, "'Draft Tags' is only supported for Frontier mons");
+                if (pokemon->draft_tags_line)
+                    any_error = !set_show_parse_error(p, key.location, "duplicate 'Draft Tags'");
+                pokemon->draft_tags_line = value.location.line;
+                if (!parse_frontier_draft_tags(p, &value, pokemon))
+                    any_error = !show_parse_error(p);
+            }
+            else if (is_literal_token(&key, "Points"))
+            {
+                if (!parsed->frontier_mons)
+                    any_error = !set_show_parse_error(p, key.location, "'Points' is only supported for Frontier mons");
+                if (pokemon->points_line)
+                    any_error = !set_show_parse_error(p, key.location, "duplicate 'Points'");
+                pokemon->points_line = value.location.line;
+                if (!token_int(p, &value, &pokemon->points))
+                    any_error = !show_parse_error(p);
+                else if (pokemon->points < FRONTIER_MON_MIN_POINTS || pokemon->points > FRONTIER_MON_MAX_POINTS)
+                    any_error = !set_show_parse_error(p, value.location, "'Points' is out of the supported signed range");
             }
             else
             {
@@ -1536,7 +1726,9 @@ static bool parse_trainer(struct Parser *p, const struct Parsed *parsed, struct 
         set_show_parse_error(p, p->location, "partySize larger than supplied pool");
     }
 
-    if (parsed->parties_only && (trainer->pokemon_n < 1 || trainer->pokemon_n > 6))
+    if (parsed->frontier_mons && trainer->pokemon_n != 1)
+        any_error = !set_show_parse_error(p, p->location, "frontier entries must contain exactly one Pokemon");
+    else if (parsed->parties_only && (trainer->pokemon_n < 1 || trainer->pokemon_n > 6))
         any_error = !set_show_parse_error(p, p->location, "player parties must contain one to six Pokemon");
 
     return !any_error;
@@ -1749,7 +1941,357 @@ static void fprint_species(FILE *f, const char *prefix, struct String s)
     }
 }
 
-static void fprint_trainers(const char *output_path, FILE *f, struct Parsed *parsed)
+static void fprint_pokemon(FILE *f, const struct Pokemon *pokemon, const char *tag_prefix)
+{
+    fprintf(f, "            {\n");
+
+    if (!is_empty_string(pokemon->nickname))
+    {
+        fprintf(f, "#line %d\n", pokemon->header_line);
+        fprintf(f, "            .nickname = COMPOUND_STRING(\"");
+        fprint_string(f, pokemon->nickname);
+        fprintf(f, "\"),\n");
+    }
+
+    fprintf(f, "#line %d\n", pokemon->header_line);
+    fprintf(f, "            .species = ");
+    fprint_species(f, "SPECIES", pokemon->species);
+    fprintf(f, ",\n");
+
+    switch (pokemon->gender)
+    {
+        case GENDER_ANY:
+            fprintf(f, "            .gender = TRAINER_MON_RANDOM_GENDER,\n");
+            break;
+        case GENDER_MALE:
+            fprintf(f, "#line %d\n", pokemon->header_line);
+            fprintf(f, "            .gender = TRAINER_MON_MALE,\n");
+            break;
+        case GENDER_FEMALE:
+            fprintf(f, "#line %d\n", pokemon->header_line);
+            fprintf(f, "            .gender = TRAINER_MON_FEMALE,\n");
+            break;
+    }
+
+    if (!is_empty_string(pokemon->item))
+    {
+        fprintf(f, "#line %d\n", pokemon->header_line);
+        fprintf(f, "            .heldItem = ");
+        fprint_constant(f, "ITEM", pokemon->item);
+        fprintf(f, ",\n");
+    }
+
+    if (pokemon->evs_line)
+    {
+        fprintf(f, "#line %d\n", pokemon->evs_line);
+        fprintf(f, "            .ev = ");
+        fprint_stats(f, "TRAINER_PARTY_EVS", pokemon->evs);
+        fprintf(f, ",\n");
+    }
+
+    if (pokemon->ability_line)
+    {
+        fprintf(f, "#line %d\n", pokemon->ability_line);
+        fprintf(f, "            .ability = ");
+        fprint_constant(f, "ABILITY", pokemon->ability);
+        fprintf(f, ",\n");
+    }
+
+    if (pokemon->level_line)
+    {
+        fprintf(f, "#line %d\n", pokemon->level_line);
+        fprintf(f, "            .lvl = %d,\n", pokemon->level);
+    }
+
+    if (pokemon->ball_line)
+    {
+        fprintf(f, "#line %d\n", pokemon->ball_line);
+        fprintf(f, "            .ball = ");
+        fprint_constant(f, "BALL", pokemon->ball);
+        fprintf(f, ",\n");
+    }
+    else
+    {
+        fprintf(f, "            .ball = POKEBALL_COUNT,\n");
+    }
+
+
+    if (pokemon->nature_line)
+    {
+        fprintf(f, "#line %d\n", pokemon->nature_line);
+        fprintf(f, "            .nature = ");
+        fprint_constant(f, "NATURE", pokemon->nature);
+        fprintf(f, ",\n");
+    }
+    else
+    {
+        fprintf(f, "            .nature = NATURE_HARDY,\n");
+    }
+
+    if (pokemon->shiny_line)
+    {
+        fprintf(f, "#line %d\n", pokemon->shiny_line);
+        fprintf(f, "            .isShiny = ");
+        fprint_bool(f, pokemon->shiny);
+        fprintf(f, ",\n");
+    }
+
+    if (pokemon->tera_type_line)
+    {
+        fprintf(f, "#line %d\n", pokemon->tera_type_line);
+        fprintf(f, "            .teraType = ");
+        fprint_constant(f, "TYPE", pokemon->tera_type);
+        fprintf(f, ",\n");
+    }
+
+    if (pokemon->tags_line)
+    {
+        fprintf(f, "#line %d\n", pokemon->tags_line);
+        fprintf(f, "            .tags = ");
+        for (int i = 0; i < pokemon->tags_n; i++)
+        {
+            if (i > 0)
+                fprintf(f, " | ");
+            fprint_constant(f, tag_prefix, pokemon->tags[i]);
+        }
+        fprintf(f, ",\n");
+    }
+
+    if (pokemon->moves_n > 0)
+    {
+        fprintf(f, "            .moves = {\n");
+        fprintf(f, "#line %d\n", pokemon->move1_line);
+        for (int k = 0; k < pokemon->moves_n; k++)
+        {
+            fprintf(f, "                ");
+            fprint_constant(f, "MOVE", pokemon->moves[k]);
+            fprintf(f, ",\n");
+        }
+        fprintf(f, "            },\n");
+    }
+
+    fprintf(f, "            },\n");
+}
+
+static void fprint_frontier_draft_tags(FILE *f, const char *field, unsigned long long mask)
+{
+    if (!mask)
+        return;
+
+    fprintf(f, "        .%s = ", field);
+    const char *separator = "";
+    for (unsigned i = 0; i < FRONTIER_DRAFT_TAG_COUNT; i++)
+    {
+        if (!(mask & (1ULL << i)))
+            continue;
+        fprintf(f, "%sFRONTIER_DRAFT_TAG(%s)", separator, sFrontierDraftTagNames[i]);
+        separator = " | ";
+    }
+    fprintf(f, ",\n");
+}
+
+static void fprint_frontiermons(FILE *f, const struct Parsed *parsed)
+{
+    fprintf(f, "// DO NOT MODIFY! Generated from %s by trainerproc.\n", parsed->source->path);
+    fprintf(f, "#ifndef GUARD_GENERATED_FRONTIERMONS_H\n#define GUARD_GENERATED_FRONTIERMONS_H\n\n");
+    fprintf(f, "#include \"global.h\"\n#include \"data.h\"\n#include \"frontiermons_data.h\"\n\n");
+    fprintf(f, "enum FrontierMonId\n{\n");
+    for (int i = 0; i < parsed->trainers_n; i++)
+    {
+        fprintf(f, "    ");
+        fprint_constant(f, "FRONTIER_MON", parsed->trainers[i].id);
+        fprintf(f, ",\n");
+    }
+    fprintf(f, "    FRONTIER_MON_COUNT\n};\n\n");
+    fprintf(f, "static const struct TrainerMon gFrontierMons[FRONTIER_MON_COUNT] =\n{\n");
+    fprintf(f, "#line 1 \"%s\"\n", parsed->source->path);
+    for (int i = 0; i < parsed->trainers_n; i++)
+    {
+        const struct Trainer *entry = &parsed->trainers[i];
+        fprintf(f, "    [");
+        fprint_constant(f, "FRONTIER_MON", entry->id);
+        fprintf(f, "] =\n");
+        fprint_pokemon(f, &entry->pokemon[0], "FRONTIER_MON_TAG");
+    }
+    fprintf(f, "};\n\nstatic const s32 gFrontierMonPoints[FRONTIER_MON_COUNT] =\n{\n");
+    for (int i = 0; i < parsed->trainers_n; i++)
+    {
+        const struct Trainer *entry = &parsed->trainers[i];
+        if (!entry->pokemon[0].points_line)
+            continue;
+
+        fprintf(f, "    [");
+        fprint_constant(f, "FRONTIER_MON", entry->id);
+        fprintf(f, "] = %d,\n", entry->pokemon[0].points);
+    }
+    fprintf(f, "};\n\nstruct FrontierDraftTags\n{\n    u64 add;\n    u64 remove;\n};\n\n");
+    fprintf(f, "static const struct FrontierDraftTags gFrontierMonDraftTags[FRONTIER_MON_COUNT] =\n{\n");
+    for (int i = 0; i < parsed->trainers_n; i++)
+    {
+        const struct Trainer *entry = &parsed->trainers[i];
+        const struct Pokemon *pokemon = &entry->pokemon[0];
+        if (!pokemon->draft_tags_line)
+            continue;
+
+        fprintf(f, "#line %d\n    [", pokemon->draft_tags_line);
+        fprint_constant(f, "FRONTIER_MON", entry->id);
+        fprintf(f, "] =\n    {\n");
+        fprint_frontier_draft_tags(f, "add", pokemon->draft_tags_add);
+        fprint_frontier_draft_tags(f, "remove", pokemon->draft_tags_remove);
+        fprintf(f, "    },\n");
+    }
+    fprintf(f, "};\n\n#endif // GUARD_GENERATED_FRONTIERMONS_H\n");
+}
+
+static void fprint_trainer_attributes(FILE *f, const struct Trainer *trainer, const char *indent)
+{
+    if (!is_empty_string(trainer->name))
+    {
+        fprintf(f, "#line %d\n", trainer->name_line);
+        fprintf(f, "%s.trainerName = _(\"", indent);
+        fprint_string(f, trainer->name);
+        fprintf(f, "\"),\n");
+    }
+
+    if (!is_empty_string(trainer->class))
+    {
+        fprintf(f, "#line %d\n", trainer->class_line);
+        fprintf(f, "%s.trainerClass = ", indent);
+        fprint_constant(f, "TRAINER_CLASS", trainer->class);
+        fprintf(f, ",\n");
+    }
+
+    if (!is_empty_string(trainer->pic))
+    {
+        fprintf(f, "#line %d\n", trainer->pic_line);
+        fprintf(f, "%s.trainerPic = ", indent);
+        fprint_constant(f, "TRAINER_PIC", trainer->pic);
+        fprintf(f, ",\n");
+    }
+
+    if (!is_empty_string(trainer->gender))
+    {
+        fprintf(f, "#line %d\n", trainer->gender_line);
+        fprintf(f, "%s.gender = ", indent);
+        fprint_constant(f, "TRAINER_GENDER", trainer->gender);
+        fprintf(f, ",\n");
+    }
+
+    if (!is_empty_string(trainer->encounter_music))
+    {
+        fprintf(f, "#line %d\n", trainer->encounter_music_line);
+        fprintf(f, "%s.encounterMusic = ", indent);
+        fprint_constant(f, "TRAINER_ENCOUNTER_MUSIC", trainer->encounter_music);
+        fprintf(f, ",\n");
+    }
+
+    if (trainer->items_n > 0)
+    {
+        fprintf(f, "#line %d\n", trainer->items_line);
+        fprintf(f, "%s.items = { ", indent);
+        for (int i = 0; i < trainer->items_n; i++)
+        {
+            if (i > 0)
+                fprintf(f, ", ");
+            fprint_constant(f, "ITEM", trainer->items[i]);
+        }
+        fprintf(f, " },\n");
+    }
+
+    if (trainer->battle_type_line)
+    {
+        fprintf(f, "#line %d\n", trainer->battle_type_line);
+        fprintf(f, "%s.battleType = ", indent);
+        if (trainer->battle_type == BATTLE_TYPE_DOUBLE)
+            fprintf(f, "TRAINER_BATTLE_TYPE_DOUBLES,\n");
+        else if (trainer->battle_type == BATTLE_TYPE_DOUBLE_TESTING)
+            fprintf(f, "TRAINER_BATTLE_TYPE_DOUBLE_TESTING,\n");
+        else
+            fprintf(f, "TRAINER_BATTLE_TYPE_SINGLES,\n");
+    }
+
+    if (trainer->ai_flags_n > 0)
+    {
+        fprintf(f, "#line %d\n", trainer->ai_flags_line);
+        fprintf(f, "%s.aiFlags = ", indent);
+        for (int i = 0; i < trainer->ai_flags_n; i++)
+        {
+            if (i > 0)
+                fprintf(f, " | ");
+            fprint_constant(f, "AI_FLAG", trainer->ai_flags[i]);
+        }
+        fprintf(f, ",\n");
+    }
+
+    if (!is_empty_string(trainer->mugshot))
+    {
+        fprintf(f, "#line %d\n", trainer->mugshot_line);
+        fprintf(f, "%s.mugshotColor = ", indent);
+        fprint_constant(f, "MUGSHOT_COLOR", trainer->mugshot);
+        fprintf(f, ",\n");
+    }
+
+    if (trainer->starting_status_n > 0)
+    {
+        fprintf(f, "#line %d\n", trainer->starting_status_line);
+        fprintf(f, "%s.startingStatus = { ", indent);
+        for (int i = 0; i < trainer->starting_status_n; i++)
+        {
+            fprintf(f, ".");
+            fprint_symbol(f, trainer->starting_status[i]);
+            fprintf(f, " = TRUE, ");
+        }
+        fprintf(f, "},\n");
+    }
+}
+
+static void fprint_frontiertrainers(FILE *f, const struct Parsed *parsed)
+{
+    fprintf(f, "// DO NOT MODIFY! Generated from %s by trainerproc.\n", parsed->source->path);
+    fprintf(f, "#ifndef GUARD_GENERATED_FRONTIERTRAINERS_H\n#define GUARD_GENERATED_FRONTIERTRAINERS_H\n\n");
+    fprintf(f, "#include \"global.h\"\n#include \"data.h\"\n#include \"battle_transition.h\"\n#include \"constants/battle_ai.h\"\n");
+    fprintf(f, "#include \"frontiertrainers_data.h\"\n\n");
+    fprintf(f, "enum FrontierTrainerId\n{\n");
+    for (int i = 0; i < parsed->trainers_n; i++)
+    {
+        fprintf(f, "    ");
+        fprint_constant(f, "FRONTIER_TRAINER", parsed->trainers[i].id);
+        fprintf(f, ",\n");
+    }
+    fprintf(f, "    FRONTIER_TRAINER_COUNT\n};\n\n");
+    fprintf(f, "struct FrontierTrainer\n{\n");
+    fprintf(f, "    struct Trainer trainer;\n");
+    fprintf(f, "    enum FrontierTeamPreference preferences[FRONTIER_TRAINER_MAX_PREFERENCES];\n");
+    fprintf(f, "};\n\n");
+    fprintf(f, "static const struct FrontierTrainer gFrontierTrainers[FRONTIER_TRAINER_COUNT] =\n{\n");
+    fprintf(f, "#line 1 \"%s\"\n", parsed->source->path);
+    for (int i = 0; i < parsed->trainers_n; i++)
+    {
+        const struct Trainer *trainer = &parsed->trainers[i];
+        fprintf(f, "#line %d\n", trainer->id_line);
+        fprintf(f, "    [");
+        fprint_constant(f, "FRONTIER_TRAINER", trainer->id);
+        fprintf(f, "] =\n    {\n        .trainer =\n        {\n");
+        fprint_trainer_attributes(f, trainer, "            ");
+        fprintf(f, "        },\n");
+        if (trainer->preferences_n > 0)
+        {
+            fprintf(f, "#line %d\n", trainer->preferences_line);
+            fprintf(f, "        .preferences = { ");
+            for (int j = 0; j < trainer->preferences_n; j++)
+            {
+                if (j > 0)
+                    fprintf(f, ", ");
+                fprintf(f, "FRONTIER_TEAM_%s", sFrontierTeamPreferenceNames[trainer->preferences[j]]);
+            }
+            fprintf(f, " },\n");
+        }
+        fprintf(f, "    },\n");
+    }
+    fprintf(f, "};\n\n#endif // GUARD_GENERATED_FRONTIERTRAINERS_H\n");
+}
+
+static void fprint_trainers(FILE *f, struct Parsed *parsed)
 {
     fprintf(f, "//\n");
     fprintf(f, "// DO NOT MODIFY THIS FILE! It is auto-generated from %s\n", parsed->source->path);
@@ -1784,104 +2326,7 @@ static void fprint_trainers(const char *output_path, FILE *f, struct Parsed *par
 
         if (!parsed->parties_only)
         {
-            if (!is_empty_string(trainer->name))
-            {
-                fprintf(f, "#line %d\n", trainer->name_line);
-                fprintf(f, "        .trainerName = _(\"");
-                fprint_string(f, trainer->name);
-                fprintf(f, "\"),\n");
-            }
-
-            if (!is_empty_string(trainer->class))
-            {
-                fprintf(f, "#line %d\n", trainer->class_line);
-                fprintf(f, "        .trainerClass = ");
-                fprint_constant(f, "TRAINER_CLASS", trainer->class);
-                fprintf(f, ",\n");
-            }
-
-            if (!is_empty_string(trainer->pic))
-            {
-                fprintf(f, "#line %d\n", trainer->pic_line);
-                fprintf(f, "        .trainerPic = ");
-                fprint_constant(f, "TRAINER_PIC", trainer->pic);
-                fprintf(f, ",\n");
-            }
-
-            if (!is_empty_string(trainer->gender))
-            {
-                fprintf(f, "#line %d\n", trainer->gender_line);
-                fprintf(f, "        .gender = ");
-                fprint_constant(f, "TRAINER_GENDER", trainer->gender);
-                fprintf(f, ",\n");
-            }
-
-            if (!is_empty_string(trainer->encounter_music))
-            {
-                fprintf(f, "#line %d\n", trainer->encounter_music_line);
-                fprintf(f, "        .encounterMusic = ");
-                fprint_constant(f, "TRAINER_ENCOUNTER_MUSIC", trainer->encounter_music);
-                fprintf(f, ",\n");
-            }
-
-            if (trainer->items_n > 0)
-            {
-                fprintf(f, "#line %d\n", trainer->items_line);
-                fprintf(f, "        .items = { ");
-                for (int i = 0; i < trainer->items_n; i++)
-                {
-                    if (i > 0)
-                        fprintf(f, ", ");
-                    fprint_constant(f, "ITEM", trainer->items[i]);
-                }
-                fprintf(f, " },\n");
-            }
-
-            if (trainer->battle_type_line)
-            {
-                fprintf(f, "#line %d\n", trainer->battle_type_line);
-                fprintf(f, "        .battleType = ");
-                if (trainer->battle_type == BATTLE_TYPE_DOUBLE)
-                    fprintf(f, "TRAINER_BATTLE_TYPE_DOUBLES,\n");
-                else if (trainer->battle_type == BATTLE_TYPE_DOUBLE_TESTING)
-                    fprintf(f, "TRAINER_BATTLE_TYPE_DOUBLE_TESTING,\n");
-                else
-                    fprintf(f, "TRAINER_BATTLE_TYPE_SINGLES,\n");
-            }
-
-            if (trainer->ai_flags_n > 0)
-            {
-                fprintf(f, "#line %d\n", trainer->ai_flags_line);
-                fprintf(f, "        .aiFlags = ");
-                for (int i = 0; i < trainer->ai_flags_n; i++)
-                {
-                    if (i > 0)
-                        fprintf(f, " | ");
-                    fprint_constant(f, "AI_FLAG", trainer->ai_flags[i]);
-                }
-                fprintf(f, ",\n");
-            }
-
-            if (!is_empty_string(trainer->mugshot))
-            {
-                fprintf(f, "#line %d\n", trainer->mugshot_line);
-                fprintf(f, "        .mugshotColor = ");
-                fprint_constant(f, "MUGSHOT_COLOR", trainer->mugshot);
-                fprintf(f, ",\n");
-            }
-
-            if (trainer->starting_status_n > 0)
-            {
-                fprintf(f, "#line %d\n", trainer->starting_status_line);
-                fprintf(f, "        .startingStatus = { ");
-                for (int i = 0; i < trainer->starting_status_n; i++)
-                {
-                    fprintf(f, ".");
-                    fprint_symbol(f, trainer->starting_status[i]);
-                    fprintf(f, " = TRUE, ");
-                }
-                fprintf(f, "},\n");
-            }
+            fprint_trainer_attributes(f, trainer, "        ");
 
             if (!is_empty_string(trainer->pool_rules))
             {
@@ -1960,134 +2405,7 @@ static void fprint_trainers(const char *output_path, FILE *f, struct Parsed *par
         for (int j = 0; j < trainer->pokemon_n && is_empty_string(trainer->copy_pool); j++)
         {
             struct Pokemon *pokemon = &trainer->pokemon[j];
-            fprintf(f, "            {\n");
-
-            if (!is_empty_string(pokemon->nickname))
-            {
-                fprintf(f, "#line %d\n", pokemon->header_line);
-                fprintf(f, "            .nickname = COMPOUND_STRING(\"");
-                fprint_string(f, pokemon->nickname);
-                fprintf(f, "\"),\n");
-            }
-
-            fprintf(f, "#line %d\n", pokemon->header_line);
-            fprintf(f, "            .species = ");
-            fprint_species(f, "SPECIES", pokemon->species);
-            fprintf(f, ",\n");
-
-            switch (pokemon->gender)
-            {
-                case GENDER_ANY:
-                    fprintf(f, "            .gender = TRAINER_MON_RANDOM_GENDER,\n");
-                    break;
-                case GENDER_MALE:
-                    fprintf(f, "#line %d\n", pokemon->header_line);
-                    fprintf(f, "            .gender = TRAINER_MON_MALE,\n");
-                    break;
-                case GENDER_FEMALE:
-                    fprintf(f, "#line %d\n", pokemon->header_line);
-                    fprintf(f, "            .gender = TRAINER_MON_FEMALE,\n");
-                    break;
-            }
-
-            if (!is_empty_string(pokemon->item))
-            {
-                fprintf(f, "#line %d\n", pokemon->header_line);
-                fprintf(f, "            .heldItem = ");
-                fprint_constant(f, "ITEM", pokemon->item);
-                fprintf(f, ",\n");
-            }
-
-            if (pokemon->evs_line)
-            {
-                fprintf(f, "#line %d\n", pokemon->evs_line);
-                fprintf(f, "            .ev = ");
-                fprint_stats(f, "TRAINER_PARTY_EVS", pokemon->evs);
-                fprintf(f, ",\n");
-            }
-
-            if (pokemon->ability_line)
-            {
-                fprintf(f, "#line %d\n", pokemon->ability_line);
-                fprintf(f, "            .ability = ");
-                fprint_constant(f, "ABILITY", pokemon->ability);
-                fprintf(f, ",\n");
-            }
-
-            if (pokemon->level_line)
-            {
-                fprintf(f, "#line %d\n", pokemon->level_line);
-                fprintf(f, "            .lvl = %d,\n", pokemon->level);
-            }
-
-            if (pokemon->ball_line)
-            {
-                fprintf(f, "#line %d\n", pokemon->ball_line);
-                fprintf(f, "            .ball = ");
-                fprint_constant(f, "BALL", pokemon->ball);
-                fprintf(f, ",\n");
-            }
-            else
-            {
-                fprintf(f, "            .ball = POKEBALL_COUNT,\n");
-            }
-
-
-            if (pokemon->nature_line)
-            {
-                fprintf(f, "#line %d\n", pokemon->nature_line);
-                fprintf(f, "            .nature = ");
-                fprint_constant(f, "NATURE", pokemon->nature);
-                fprintf(f, ",\n");
-            }
-            else
-            {
-                fprintf(f, "            .nature = NATURE_HARDY,\n");
-            }
-
-            if (pokemon->shiny_line)
-            {
-                fprintf(f, "#line %d\n", pokemon->shiny_line);
-                fprintf(f, "            .isShiny = ");
-                fprint_bool(f, pokemon->shiny);
-                fprintf(f, ",\n");
-            }
-
-            if (pokemon->tera_type_line)
-            {
-                fprintf(f, "#line %d\n", pokemon->tera_type_line);
-                fprintf(f, "            .teraType = ");
-                fprint_constant(f, "TYPE", pokemon->tera_type);
-                fprintf(f, ",\n");
-            }
-
-            if (pokemon->tags_line)
-            {
-                fprintf(f, "#line %d\n", pokemon->tags_line);
-                fprintf(f, "            .tags = ");
-                for (int i = 0; i < pokemon->tags_n; i++)
-                {
-                    if (i > 0)
-                        fprintf(f, " | ");
-                    fprint_constant(f, "MON_POOL_TAG", pokemon->tags[i]);
-                }
-                fprintf(f, ",\n");
-            }
-
-            if (pokemon->moves_n > 0)
-            {
-                fprintf(f, "            .moves = {\n");
-                fprintf(f, "#line %d\n", pokemon->move1_line);
-                for (int k = 0; k < pokemon->moves_n; k++)
-                {
-                    fprintf(f, "                ");
-                    fprint_constant(f, "MOVE", pokemon->moves[k]);
-                    fprintf(f, ",\n");
-                }
-                fprintf(f, "            },\n");
-            }
-
-            fprintf(f, "            },\n");
+            fprint_pokemon(f, pokemon, "MON_POOL_TAG");
         }
         if (is_empty_string(trainer->copy_pool))
             fprintf(f, "        },\n");
@@ -2097,8 +2415,10 @@ static void fprint_trainers(const char *output_path, FILE *f, struct Parsed *par
 
 static void usage(FILE *file, char *argv0)
 {
-    fprintf(file, "Usage: %s [-p] -o <output> <source>\n", argv0);
+    fprintf(file, "Usage: %s [-p | -f | -t] -o <output> <source>\n", argv0);
     fprintf(file, "  -p  Parse player parties without trainer metadata (one to six Pokemon per entry).\n");
+    fprintf(file, "  -f  Parse individual Frontier mons with tags from frontiermons_data.h.\n");
+    fprintf(file, "  -t  Parse Frontier trainer metadata without parties.\n");
 }
 
 int main(int argc, char *argv[])
@@ -2116,12 +2436,19 @@ int main(int argc, char *argv[])
     const char *real_source_path = NULL;
 
     int opt;
-    while ((opt = getopt(argc, argv, "pi:o:")) != -1)
+    while ((opt = getopt(argc, argv, "fpti:o:")) != -1)
     {
         switch (opt)
         {
+        case 'f':
+            parsed.frontier_mons = true;
+            parsed.parties_only = true;
+            break;
         case 'p':
             parsed.parties_only = true;
+            break;
+        case 't':
+            parsed.frontier_trainers = true;
             break;
         case 'i':
             real_source_path = optarg;
@@ -2136,7 +2463,7 @@ int main(int argc, char *argv[])
         }
     }
 
-    if (!output_path)
+    if (!output_path || (parsed.frontier_trainers && parsed.parties_only))
     {
         usage(stderr, argv[0]);
         goto exit;
@@ -2234,7 +2561,12 @@ int main(int argc, char *argv[])
             goto exit;
         }
     }
-    fprint_trainers(output_path, output_file, &parsed);
+    if (parsed.frontier_mons)
+        fprint_frontiermons(output_file, &parsed);
+    else if (parsed.frontier_trainers)
+        fprint_frontiertrainers(output_file, &parsed);
+    else
+        fprint_trainers(output_file, &parsed);
 
     status = 0;
 

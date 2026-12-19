@@ -2,9 +2,9 @@
 #define GUARD_CONFIG_BXPY_H
 
 #define BXPY_FORCE_MINIMUM_MONS                         TRUE              // When TRUE, the Player must have at least bringSize unfainted Pokémon in the Party.
-#define BXPY_CLAUSE_ITEMS                               TRUE              // When TRUE, the Player cannot have duplicate held items in their Party.
-#define BXPY_CLAUSE_SPECIES                             TRUE              // When TRUE, the Player cannot have duplicate in their Party.
-#define BXPY_CLAUSE_SPECIAL_POKEMON                     TRUE              // When TRUE, the Player cannot have Special Pokemon in their Party. Special is defined as Pokemon with the `excludeFromBingoPool` flag.
+#define BXPY_CLAUSE_ITEMS                               FALSE              // When TRUE, the Player cannot have duplicate held items in their Party.
+#define BXPY_CLAUSE_SPECIES                             FALSE              // When TRUE, the Player cannot have duplicate in their Party.
+#define BXPY_CLAUSE_SPECIAL_POKEMON                     FALSE              // When TRUE, the Player cannot have Special Pokemon in their Party. Special is defined as Pokemon with the `excludeFromBingoPool` flag.
 
 #define BXPY_HEAL                                       BXPY_HEAL_NEVER   // Controls when the Player's party is healed, if at all. Valid values are found in BXPYHealModes in include/constants/bxpy.h.
 
@@ -22,7 +22,7 @@
 // If both BXPY_OPEN_TEAM_SHEET_SHOW_ENEMY_STAT_* configs are TRUE, the Pokemon stats will be visible. If either is FALSE, the stats will display as ???.
 
 #define BXPY_OPEN_TEAM_SHEET_SHOW_ENEMY_STAT_NATURE     TRUE              // When FALSE, the enemy Pokemon's Nature appears as ???. Stats are not colored.
-#define BXPY_OPEN_TEAM_SHEET_SHOW_ENEMY_STAT_EV         FALSE             // When FALSE, the enemy Pokemon's Effort Values appear as ?.
+#define BXPY_OPEN_TEAM_SHEET_SHOW_ENEMY_STAT_EV         TRUE             // When FALSE, the enemy Pokemon's Effort Values appear as ?.
 #define BXPY_OPEN_TEAM_SHEET_SHOW_ENEMY_GIMMICK_TERA    TRUE              // When FALSE, the enemy Pokemon's Tera Type appears as TYPE_MYSTERY. Respects P_SHOW_TERA_TYPE.
 #define BXPY_OPEN_TEAM_SHEET_SHOW_ENEMY_MOVE            TRUE              // When FALSE, the enemy Pokemon's Moves appear as `MOVE_NONE`.
 
@@ -51,7 +51,8 @@
 
 
 // Bring X Pick Y Comestic Configurations
-#define BXPY_SKIN                                       GEN_3             // This changes the graphical skin that the BXPY menu uses. The currently only valid values are GEN_3 or GEN_CHAMPIONS. If an invalid value is used, the game will fall back to GEN_3.
+#define BXPY_SHOW_HP_BARS                               FALSE             // Shows HP bars beside the player's Pokémon in team preview.
+#define BXPY_SKIN                                       GEN_CHAMPIONS             // This changes the graphical skin that the BXPY menu uses. The currently only valid values are GEN_3 or GEN_CHAMPIONS. If an invalid value is used, the game will fall back to GEN_3.
 #define BXPY_SCROLLING_BACKGROUND                       TRUE              // When TRUE, the background on the BXPY menu will scroll. This config only has an effect when BXPY_SKIN == GEN_CHAMPIONS.
 #define MUS_BXPY_BACKGROUND                             MUS_BINGO_LOBBY
 #define SE_BXPY_GENERIC                                 SE_SELECT

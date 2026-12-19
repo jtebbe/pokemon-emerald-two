@@ -109,6 +109,7 @@ enum BattleSide
 #define BATTLE_TYPE_DOUBLE_TESTING     (1 << 8)
 #define BATTLE_TYPE_CATCH_TUTORIAL     (1 << 9)
 #define BATTLE_TYPE_ROAMER             (1 << 10)
+#define BATTLE_TYPE_DRAFT_HOUSE        (1 << 11)
 #define BATTLE_TYPE_RAID               (1 << 12)
 #define BATTLE_TYPE_LEGENDARY          (1 << 13)
 #define BATTLE_TYPE_14                 (1 << 14)

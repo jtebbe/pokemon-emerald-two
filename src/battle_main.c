@@ -2807,7 +2807,11 @@ static void DoBattleIntro(void)
             gBattleStruct->eventState.battleIntro++;
         break;
     case BATTLE_INTRO_STATE_INTRO_TEXT:
-        if (!IsBattlerMarkedForControllerExec(GetBattlerAtPosition(B_POSITION_PLAYER_LEFT)))
+        if (HasAnyBattleFlags(BATTLE_TYPE_DRAFT_HOUSE))
+        {
+            gBattleStruct->eventState.battleIntro = BATTLE_INTRO_STATE_TRAINER_SEND_OUT_TEXT;
+        }
+        else if (!IsBattlerMarkedForControllerExec(GetBattlerAtPosition(B_POSITION_PLAYER_LEFT)))
         {
             PrepareStringBattle(STRINGID_INTROMSG, GetBattlerAtPosition(B_POSITION_PLAYER_LEFT));
             gBattleStruct->eventState.battleIntro++;
@@ -3461,7 +3465,9 @@ static void HandleTurnActionSelectionState(void)
                         return;
                     }
 
-                    if (((gBattleTypeFlags & BATTLE_TYPE_LINK) && !((gTestRunnerEnabled))) || (gBattleMons[battler].volatiles.semiInvulnerable == STATE_SKY_DROP_TARGET))
+                    if (((gBattleTypeFlags & BATTLE_TYPE_LINK) && !((gTestRunnerEnabled)))
+                        || (gBattleTypeFlags & BATTLE_TYPE_DRAFT_HOUSE)
+                        || (gBattleMons[battler].volatiles.semiInvulnerable == STATE_SKY_DROP_TARGET))
                     {
                         gSelectionBattleScripts[battler] = BattleScript_ActionSelectionItemsCantBeUsed;
                         gBattleCommunication[battler] = STATE_SELECTION_SCRIPT;
@@ -4887,6 +4893,13 @@ static void HandleEndTurn_BattleLost(void)
     }
     else
     {
+        if (gBattleTypeFlags & BATTLE_TYPE_DRAFT_HOUSE)
+        {
+            gBattleCommunication[MULTISTRING_CHOOSER] = 0;
+            gBattlescriptCurrInstr = BattleScript_DraftHouseWinner;
+            gBattleMainFunc = HandleEndTurn_FinishBattle;
+            return;
+        }
         if (IsTrainerBattle() && TRAINER_BATTLE_PARAM.earlyRival)
         {
             if (TRAINER_BATTLE_PARAM.earlyRival)
@@ -5036,7 +5049,8 @@ static void FreeResetData_ReturnToOvOrDoEvolutions(void)
 
         gDexNavSpecies = SPECIES_NONE;
         ResetSpriteData();
-        if (!((gBattleTypeFlags & (((BATTLE_TYPE_LINK | BATTLE_TYPE_FIRST_BATTLE) | BATTLE_TYPE_SAFARI) | BATTLE_TYPE_CATCH_TUTORIAL))) && (((B_EVOLUTION_AFTER_WHITEOUT >= GEN_6) || (gBattleOutcome == B_OUTCOME_WON)) || (gBattleOutcome == B_OUTCOME_CAUGHT)))
+        if (!HasAnyBattleFlags(BATTLE_TYPE_LINK | BATTLE_TYPE_FIRST_BATTLE | BATTLE_TYPE_SAFARI | BATTLE_TYPE_CATCH_TUTORIAL | BATTLE_TYPE_DRAFT_HOUSE)
+            && (B_EVOLUTION_AFTER_WHITEOUT >= GEN_6 || gBattleOutcome == B_OUTCOME_WON || gBattleOutcome == B_OUTCOME_CAUGHT))
         {
             gBattleMainFunc = TryEvolvePokemon;
         }
@@ -5126,8 +5140,7 @@ static void ReturnFromBattleToOverworld(void)
         // which deactivates the roamer.
         if ((gBattleOutcome & B_OUTCOME_WON) || gBattleOutcome == B_OUTCOME_CAUGHT)
 #else
-        if ((gBattleOutcome == B_OUTCOME_WON) || gBattleOutcome == B_OUTCOME_CAUGHT ||
-            gBattleOutcome == B_OUTCOME_DREW)
+        if (gBattleOutcome == B_OUTCOME_WON || gBattleOutcome == B_OUTCOME_CAUGHT)
 #endif
             ;
     }
@@ -5558,13 +5571,13 @@ bool32 DidPlayerForfeitNormalTrainerBattle(void)
 // Wins the battle instantly. Used in the battle debug with LIST_ITEM_INSTANT_WIN
 void BattleDebug_WonBattle(void)
 {
-    gBattleOutcome |= B_OUTCOME_WON;
+    gBattleOutcome = B_OUTCOME_WON;
     gBattleMainFunc = sEndTurnFuncsTable[gBattleOutcome & 0x7F];
 }
 
 // Loses the battle instantly. Used in the battle debug with LIST_ITEM_INSTANT_LOSE
 void BattleDebug_LostBattle(void)
 {
-    gBattleOutcome |= B_OUTCOME_LOST;
+    gBattleOutcome = B_OUTCOME_LOST;
     gBattleMainFunc = sEndTurnFuncsTable[gBattleOutcome & 0x7F];
 }

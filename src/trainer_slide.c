@@ -36,7 +36,6 @@
 
 static u32 BattlerHPPercentage(enum BattlerId battler, enum ComparisonOperators operation, u32 threshold);
 static u32 GetPartyMonCount(u32 lastId, struct Pokemon *party, bool32 onlyAlive);
-static bool32 DoesTrainerHaveSlideMessage(enum DifficultyLevel difficulty, u32 trainerId, u32 slideId);
 static bool32 ShouldRunTrainerSlideFirstCriticalHit(enum BattlerId battler, enum TrainerSlideType slideId);
 static bool32 ShouldRunTrainerSlideFirstSuperEffectiveHit(enum BattlerId battler, enum TrainerSlideType slideId);
 static bool32 ShouldRunTrainerSlideFirstSTABMove(u32 lastId, enum BattlerId battler, enum TrainerSlideType slideId);
@@ -106,51 +105,21 @@ static u32 GetPartyMonCount(u32 lastId, struct Pokemon *party, bool32 onlyAlive)
     return count;
 }
 
-static const u8* const *GetTrainerSlideArray(enum DifficultyLevel difficulty, u32 trainerId, u32 slideId)
+static const u8 *GetTrainerSlideMessage(enum DifficultyLevel difficulty, u32 trainerId, enum TrainerSlideType slideId)
 {
 #if TESTING
-    return (FlagGet(TESTING_FLAG_TRAINER_SLIDES) ? sTestTrainerSlides[difficulty][trainerId] : NULL);
+    if (!FlagGet(TESTING_FLAG_TRAINER_SLIDES)
+        || VarGet(TESTING_VAR_TRAINER_SLIDES) != slideId
+        || trainerId >= ARRAY_COUNT(sTestTrainerSlides[difficulty]))
+        return NULL;
+    const u8 *message = sTestTrainerSlides[difficulty][trainerId][slideId];
+    return message != NULL ? message : sTestTrainerSlides[DIFFICULTY_NORMAL][trainerId][slideId];
 #else
-    {
-        return sTrainerSlides[difficulty][trainerId];
-    }
+    if (trainerId >= ARRAY_COUNT(sTrainerSlides[difficulty]))
+        return NULL;
+    const u8 *message = sTrainerSlides[difficulty][trainerId][slideId];
+    return message != NULL ? message : sTrainerSlides[DIFFICULTY_NORMAL][trainerId][slideId];
 #endif // TESTING
-}
-
-static bool32 DoesTrainerHaveSlideMessage(enum DifficultyLevel difficulty, u32 trainerId, u32 slideId)
-{
-    const u8* const *trainerSlides = GetTrainerSlideArray(difficulty, trainerId, slideId);
-    const u8* const *trainerSlidesNormal = GetTrainerSlideArray(DIFFICULTY_NORMAL, trainerId, slideId);
-
-#if TESTING
-    if (VarGet(TESTING_VAR_TRAINER_SLIDES) == slideId)
-    {
-        if (trainerSlides[slideId] == NULL)
-            return (trainerSlidesNormal[slideId] != NULL);
-        else
-            return TRUE;
-    }
-    else
-    {
-        return FALSE;
-    }
-#else
-    if (trainerSlides[slideId] == NULL)
-        return (trainerSlidesNormal[slideId] != NULL);
-    else
-        return TRUE;
-#endif // TESTING
-}
-
-void SetTrainerSlideMessage(enum DifficultyLevel difficulty, u32 trainerId, u32 slideId)
-{
-    const u8* const *trainerSlides = GetTrainerSlideArray(difficulty, trainerId, slideId);
-    const u8* const *trainerSlidesNormal = GetTrainerSlideArray(DIFFICULTY_NORMAL, trainerId, slideId);
-
-    if (trainerSlides[slideId] != NULL)
-        gBattleStruct->trainerSlideMsg = trainerSlides[slideId];
-    else
-        gBattleStruct->trainerSlideMsg = trainerSlidesNormal[slideId];
 }
 
 static bool32 ShouldRunTrainerSlideFirstCriticalHit(enum BattlerId battler, enum TrainerSlideType slideId)
@@ -345,7 +314,8 @@ enum TrainerSlideTargets ShouldDoTrainerSlide(enum BattlerId battler, enum Train
     if (IsTrainerSlidePlayed(battler, slideId))
         return TRAINER_SLIDE_TARGET_NONE;
 
-    if (!DoesTrainerHaveSlideMessage(difficulty,trainerId,slideId))
+    const u8 *message = GetTrainerSlideMessage(difficulty, trainerId, slideId);
+    if (message == NULL)
         return TRAINER_SLIDE_TARGET_NONE;
 
     switch (slideId)
@@ -403,7 +373,7 @@ enum TrainerSlideTargets ShouldDoTrainerSlide(enum BattlerId battler, enum Train
         MarkTrainerSlideAsPlayed(GetPartnerBattler(battler), slideId);
 
     MarkTrainerSlideAsPlayed(battler, slideId);
-    SetTrainerSlideMessage(difficulty,trainerId,slideId);
+    gBattleStruct->trainerSlideMsg = message;
     gBattleScripting.battler = battler;
     return retValue;
 }

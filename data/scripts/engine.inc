@@ -15,5 +15,12 @@ EventScript_AccessPokemonBoxLink::
     releaseall
     end
 
+EventScript_OpenDraftHouse::
+    lockall
+    fadescreen FADE_TO_BLACK
+    special ShowDraftHouse
+    releaseall
+    end
+
 Engine_Text_NoRegisteredItem:
     .string "Register a key item in the BAG first.$"

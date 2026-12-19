@@ -57,6 +57,8 @@ src/data/trainers_frlg.h
 src/data/debug_trainers.h
 src/data/eeveelutions.h
 src/data/premade.h
+src/data/frontiermons.h
+src/data/frontiertrainers.h
 src/data/tutor_moves.h
 src/data/mining_minigame/enums.h
 src/data/mining_minigame/objects.h

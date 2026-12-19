@@ -18,6 +18,7 @@ void BXPY_OverworldRun_ErrorCheck_ClauseSpecialPokemon(void);
 void BXPY_TryHealBeforeBattle(void);
 void BXPY_TryHealAfterBattle(void);
 void BXPY_Init(enum BXPYBattleTypes battleType, u32 bringSize, u32 pickSize, u32 trainerA, const u8 *loseTextA, u32 trainerB, const u8* loseTextB, u32 partnerId);
+void BXPY_InitDraftHouse(void);
 bool8 BXPY_IsSummaryScreenForEnemy(enum PokemonSummaryScreenMode mode);
 bool8 BXPY_ShouldHideEnemyAbility(enum PokemonSummaryScreenMode mode);
 bool8 BXPY_ShouldHideEnemyNature(enum PokemonSummaryScreenMode mode);

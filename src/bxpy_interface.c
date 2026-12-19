@@ -815,6 +815,9 @@ static void LoadGraphics(void)
 
     for (u32 spriteId = 0; spriteId < BXPY_SPRITEID_COUNT; spriteId++)
     {
+        if (!BXPY_SHOW_HP_BARS && spriteId == BXPY_SPRITEID_PLAYER_HP_0)
+            continue;
+
         if (sBXPYSpriteSheets[spriteId].spriteSheet.tag == 0)
             continue;
 
@@ -957,6 +960,13 @@ void BXPY_SetupCallback(void)
     case 2:
         if (BXPY_InitalizeBackgrounds())
             LoadGraphics();
+        else if (BXPY_GetBattleFlags() & BATTLE_TYPE_DRAFT_HOUSE)
+        {
+            BXPY_FreeResources();
+            RestoreDraftHousePlayerParty();
+            SetMainCallback2(CB2_ReturnToFieldContinueScriptPlayMapMusic);
+            return;
+        }
         else
             BXPY_FadescreenAndExitGracefully();
         gMain.state++;
@@ -1224,7 +1234,8 @@ static void BXPY_DisplayPartyMonIcons(enum BXPYWindows windowId, struct Pokemon 
     BXPY_PrintGender(windowId, mon, side, partyMonIndex);
     BXPY_PrintTypes(windowId, mon, side, partyMonIndex);
     BXPY_PrintMonIcon(windowId, mon, side, partyMonIndex,species);
-    BXPY_PrintHP(windowId, mon, side, partyMonIndex);
+    if (BXPY_SHOW_HP_BARS)
+        BXPY_PrintHP(windowId, mon, side, partyMonIndex);
     BXPY_CreateSelectionSprite(partyMonIndex, side);
     BXPY_CreateSelectionSpriteTail(partyMonIndex, side);
 }
@@ -1569,9 +1580,11 @@ static void BXPY_PrintHP(enum BXPYWindows windowId, struct Pokemon *mon, enum Ba
     if (side == B_SIDE_OPPONENT)
         return;
 
-    u32 current = GetMonData(mon,MON_DATA_HP);
-    u32 max = GetMonData(mon,MON_DATA_MAX_HP);
-    u32 percent = (current * BXPY_HP_STEP_COUNT / max) - 1;
+    u32 current = GetMonData(mon, MON_DATA_HP);
+    u32 maxHp = GetMonData(mon, MON_DATA_MAX_HP);
+    if (maxHp == 0)
+        return;
+    u32 step = max(1, current * BXPY_HP_STEP_COUNT / maxHp) - 1;
 
     struct SpriteTemplate TempSpriteTemplate = gDummySpriteTemplate;
 
@@ -1582,12 +1595,14 @@ static void BXPY_PrintHP(enum BXPYWindows windowId, struct Pokemon *mon, enum Ba
 
     u32 y = 23 + (partyMonIndex * 24);
     u32 spriteId = CreateSprite(&TempSpriteTemplate, 113, y, 0);
+    if (spriteId == MAX_SPRITES)
+        return;
     gSprites[spriteId].oam.shape = SPRITE_SHAPE(32x8);
     gSprites[spriteId].oam.size = SPRITE_SIZE(32x8);
     gSprites[spriteId].oam.priority = 1;
     gSprites[spriteId].subpriority = 0;
 
-    StartSpriteAnimIfDifferent(&gSprites[spriteId],percent);
+    StartSpriteAnimIfDifferent(&gSprites[spriteId], step);
     BXPY_SetPlayerHpSpriteId(partyMonIndex, spriteId);
 }
 
@@ -1867,6 +1882,8 @@ void BXPY_InitializeAndSaveCallback(u32 bringSize, u32 pickSize, u32 battleFlags
 {
     if (BXPY_AllocateStructs())
     {
+        if (battleFlags & BATTLE_TYPE_DRAFT_HOUSE)
+            RestoreDraftHousePlayerParty();
         SetMainCallback2(CB2_ReturnToFieldContinueScriptPlayMapMusic);
         return;
     }
@@ -2027,7 +2044,8 @@ static void BXPY_RemovePlayerHPSprites(u32 partyIndex)
     if (spriteId == SPRITE_NONE)
         return;
 
-    DestroySpriteAndFreeResources(&gSprites[spriteId]);
+    // The sheet and palette are shared across rows and preview pages.
+    DestroySprite(&gSprites[spriteId]);
     BXPY_SetPlayerHpSpriteId(partyIndex,SPRITE_NONE);
 }
 

@@ -424,6 +424,32 @@ static void DowngradeBadPoison(void)
     }
 }
 
+static void RestoreUsablePartyAfterVictory(void)
+{
+    struct Pokemon *firstMon = NULL;
+
+    if (gBattleOutcome != B_OUTCOME_WON)
+        return;
+
+    for (enum PartySlot slot = 0; slot < PARTY_SIZE; slot++)
+    {
+        struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][slot];
+        if (!IsMonValidForBattle(mon))
+            continue;
+        if (GetMonData(mon, MON_DATA_HP))
+            return;
+        if (firstMon == NULL)
+            firstMon = mon;
+    }
+
+    // A double knockout can award a win even though the party cannot start another battle.
+    if (firstMon != NULL)
+    {
+        u16 hp = 1;
+        SetMonData(firstMon, MON_DATA_HP, &hp);
+    }
+}
+
 static void CB2_EndWildBattle(void)
 {
     CpuFill16(0, (void *)(BG_PLTT), BG_PLTT_SIZE);
@@ -444,6 +470,7 @@ static void CB2_EndWildBattle(void)
     }
     else
     {
+        RestoreUsablePartyAfterVictory();
         SetMainCallback2(CB2_ReturnToField);
         DowngradeBadPoison();
         gFieldCallback = FieldCB_ReturnToFieldNoScriptCheckMusic;
@@ -463,6 +490,7 @@ static void CB2_EndScriptedWildBattle(void)
     }
     else
     {
+        RestoreUsablePartyAfterVictory();
         DowngradeBadPoison();
         SetMainCallback2(CB2_ReturnToFieldContinueScriptPlayMapMusic);
     }
@@ -484,6 +512,7 @@ static void CB2_EndMarowakBattle(void)
             gSpecialVar_Result = FALSE;
         else
             gSpecialVar_Result = TRUE;
+        RestoreUsablePartyAfterVictory();
         DowngradeBadPoison();
         SetMainCallback2(CB2_ReturnToFieldContinueScriptPlayMapMusic);
     }
@@ -635,7 +664,9 @@ enum BattleTransition GetTrainerBattleTransition(void)
     u8 transitionType;
     u8 enemyLevel;
     u8 playerLevel;
-    u32 trainerId = SanitizeTrainerId(TRAINER_BATTLE_PARAM.opponentA);
+    u32 trainerId = TRAINER_BATTLE_PARAM.opponentA;
+    if (trainerId != TRAINER_DRAFT_HOUSE)
+        trainerId = SanitizeTrainerId(trainerId);
     enum TrainerClassID trainerClass = GetTrainerClassFromId(TRAINER_BATTLE_PARAM.opponentA);
 
     if (DoesTrainerHaveMugshot(trainerId))
@@ -702,6 +733,7 @@ static void CB2_StartFirstBattle(void)
 static void CB2_EndFirstBattle(void)
 {
     Overworld_ClearSavedMusic();
+    RestoreUsablePartyAfterVictory();
     DowngradeBadPoison();
     SetMainCallback2(CB2_ReturnToFieldContinueScriptPlayMapMusic);
 }
@@ -721,7 +753,6 @@ static bool32 IsPlayerDefeated(u32 battleOutcome)
     switch (battleOutcome)
     {
     case B_OUTCOME_LOST:
-    case B_OUTCOME_DREW:
     case B_OUTCOME_FORFEITED:
         return TRUE;
     case B_OUTCOME_WON:
@@ -1074,6 +1105,7 @@ static void CB2_EndTrainerBattle(void)
             HealPlayerParty();
     }
 
+    RestoreUsablePartyAfterVictory();
     if (TRAINER_BATTLE_PARAM.earlyRival)
     {
         if (IsPlayerDefeated(gBattleOutcome) == TRUE)
@@ -1256,8 +1288,23 @@ void SetMultiTrainerBattle(struct ScriptContext *ctx)
     gPartnerTrainerId = TRAINER_PARTNER(ScriptReadHalfword(ctx));
 };
 
+static void CB2_EndDraftHouseBattle(void)
+{
+    RestoreDraftHousePlayerParty();
+    CB2_ReturnToFieldContinueScriptPlayMapMusic();
+}
+
 void BattleSetup_StartBXPYBattle(u32 battleFlags)
 {
+    if (battleFlags & BATTLE_TYPE_DRAFT_HOUSE)
+    {
+        gBattleTypeFlags = battleFlags;
+        gMain.savedCallback = CB2_EndDraftHouseBattle;
+        CreateBattleStartTask_Debug(GetTrainerBattleTransition(), 0);
+        ScriptContext_Stop();
+        return;
+    }
+
     FlagSet(B_FLAG_BXPY);
     gBattleTypeFlags = battleFlags;
     gMain.savedCallback = CB2_EndTrainerBattle;

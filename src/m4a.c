@@ -6,6 +6,9 @@ extern const u8 gCgb3Vol[];
 
 #define BSS_CODE __attribute__((section(".bss.code")))
 
+// One word per stereo sample at the default 13,379 Hz output rate.
+BSS_CODE ALIGNED(4) u32 hq_buffer_ptr[224] = {0};
+
 COMMON_DATA struct SoundInfo gSoundInfo = {0};
 COMMON_DATA struct PokemonCrySong gPokemonCrySongs[MAX_POKEMON_CRIES] = {0};
 COMMON_DATA struct MusicPlayerInfo gPokemonCryMusicPlayers[MAX_POKEMON_CRIES] = {0};
@@ -14,7 +17,7 @@ COMMON_DATA MPlayFunc gMPlayJumpTable[36] = {0};
 COMMON_DATA struct CgbChannel gCgbChans[4] = {0};
 COMMON_DATA struct MusicPlayerInfo gMPlayInfo_SE1 = {0};
 COMMON_DATA struct MusicPlayerInfo gMPlayInfo_SE2 = {0};
-COMMON_DATA struct MusicPlayerTrack gPokemonCryTracks[MAX_POKEMON_CRIES * 2] = {0};
+EWRAM_DATA struct MusicPlayerTrack gPokemonCryTracks[MAX_POKEMON_CRIES * 2] = {0};
 COMMON_DATA struct PokemonCrySong gPokemonCrySong = {0};
 COMMON_DATA u8 gMPlayMemAccArea[0x10] = {0};
 COMMON_DATA struct MusicPlayerInfo gMPlayInfo_SE3 = {0};
@@ -73,9 +76,8 @@ void m4aSoundInit(void)
     SoundInit(&gSoundInfo);
     MPlayExtender(gCgbChans);
     m4aSoundMode(SOUND_MODE_DA_BIT_8
-               | SOUND_MODE_FREQ_13379
                | (12 << SOUND_MODE_MASVOL_SHIFT)
-               | (5 << SOUND_MODE_MAXCHN_SHIFT));
+               | (MAX_DIRECTSOUND_CHANNELS << SOUND_MODE_MAXCHN_SHIFT));
 
     for (i = 0; i < NUM_MUSIC_PLAYERS; i++)
     {
@@ -386,10 +388,20 @@ void SoundInit(struct SoundInfo *soundInfo)
 void SampleFreqSet(u32 freq)
 {
     struct SoundInfo *soundInfo = SOUND_INFO_PTR;
+    u16 samplesPerVBlank;
 
-    freq = (freq & 0xF0000) >> 16;
+    freq = (freq & SOUND_MODE_FREQ) >> SOUND_MODE_FREQ_SHIFT;
+    if (freq == 0 || freq > (SOUND_MODE_FREQ_42048 >> SOUND_MODE_FREQ_SHIFT))
+        return;
+
+    // The mixer processes eight samples per iteration and needs a full frame of scratch space.
+    samplesPerVBlank = gPcmSamplesPerVBlankTable[freq - 1];
+    if (samplesPerVBlank % 8 != 0 || samplesPerVBlank > ARRAY_COUNT(hq_buffer_ptr))
+        return;
+
+    m4aSoundVSyncOff();
     soundInfo->freq = freq;
-    soundInfo->pcmSamplesPerVBlank = gPcmSamplesPerVBlankTable[freq - 1];
+    soundInfo->pcmSamplesPerVBlank = samplesPerVBlank;
     soundInfo->pcmDmaPeriod = PCM_DMA_BUF_SIZE / soundInfo->pcmSamplesPerVBlank;
 
     // LCD refresh rate 59.7275Hz
@@ -463,12 +475,8 @@ void m4aSoundMode(u32 mode)
     }
 
     temp = mode & SOUND_MODE_FREQ;
-
     if (temp)
-    {
-        m4aSoundVSyncOff();
         SampleFreqSet(temp);
-    }
 
     soundInfo->ident = ID_NUMBER;
 }

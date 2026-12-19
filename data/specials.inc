@@ -74,3 +74,9 @@ gSpecials::
 	def_special DoWateringBerryTreeAnim, waitstate=1
 	def_special GiveEggFromDaycare
 	def_special StartMining
+	def_special ShowDraftHouse, waitstate=1
+	def_special IsDraftHouseGauntletActive
+	def_special PrepareDraftHouseOpponent
+	def_special StartDraftHouseGame, waitstate=1
+	def_special RecordDraftHouseGame
+	def_special FinishDraftHouseGauntlet, waitstate=1

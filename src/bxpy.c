@@ -273,11 +273,8 @@ static void BXPY_ErrorCheck_ClauseSpecialPokemon(void)
     BXPY_FormatProblemListList(bannedMons, bannedCount, GetSpeciesName);
 }
 
-void BXPY_Init(enum BXPYBattleTypes battleType, u32 bringSize, u32 pickSize, u32 trainerA, const u8 *loseTextA, u32 trainerB, const u8* loseTextB, u32 partnerId)
+static void BXPY_StartSelection(u32 bringSize, u32 pickSize, u32 battleFlags)
 {
-    BXPY_InitTrainerBattleParams(trainerA, loseTextA, trainerB, loseTextB, partnerId);
-    u32 battleFlags = BXPY_ConvertBattleTypeToFlags(battleType);
-
     u8 playerEnteredMons[PARTY_SIZE];
 
     for (enum PartySlot monsIndex = 0; monsIndex < PARTY_SIZE; monsIndex++)
@@ -286,10 +283,26 @@ void BXPY_Init(enum BXPYBattleTypes battleType, u32 bringSize, u32 pickSize, u32
     BXPY_PreparePartiesAndInit(bringSize, pickSize, battleFlags, playerEnteredMons, 0, BXPY_PAGE_OPPONENT_A,TRUE);
 }
 
+void BXPY_Init(enum BXPYBattleTypes battleType, u32 bringSize, u32 pickSize, u32 trainerA, const u8 *loseTextA, u32 trainerB, const u8 *loseTextB, u32 partnerId)
+{
+    BXPY_InitTrainerBattleParams(trainerA, loseTextA, trainerB, loseTextB, partnerId);
+    BXPY_StartSelection(bringSize, pickSize, BXPY_ConvertBattleTypeToFlags(battleType));
+}
+
+void BXPY_InitDraftHouse(void)
+{
+    BXPY_InitTrainerBattleParams(TRAINER_DRAFT_HOUSE, NULL, TRAINER_NONE, NULL, PARTNER_NONE);
+    BXPY_StartSelection(PARTY_SIZE, 4, BATTLE_TYPE_TRAINER | BATTLE_TYPE_DOUBLE | BATTLE_TYPE_DOUBLE_TESTING | BATTLE_TYPE_DRAFT_HOUSE);
+}
+
 void BXPY_PreparePartiesAndInit(u32 bringSize, u32 pickSize, u32 battleFlags, u8* playerEnteredMons, u32 position, enum BXPYPages page, bool32 isFirstTime)
 {
-    BXPY_PrepareEnemyParty(bringSize, battleFlags);
-    BXPY_PrepareParty(pickSize);
+    // Draft House supplies both complete rosters and retains them through summaries.
+    if (!(battleFlags & BATTLE_TYPE_DRAFT_HOUSE))
+    {
+        BXPY_PrepareEnemyParty(bringSize, battleFlags);
+        BXPY_PrepareParty(pickSize);
+    }
 
     BXPY_InitializeAndSaveCallback(bringSize, pickSize, battleFlags, playerEnteredMons, position, page, isFirstTime);
 }
@@ -370,8 +383,9 @@ void BXPY_SelectPartyMembers(struct Pokemon *party, u8* enteredMons, enum Battle
 {
     struct Pokemon tempParty[PARTY_SIZE];
     u8 participatingPokemonSlot = 0;
+    bool32 trackPlayerSlots = trainer == B_TRAINER_PLAYER && !(gBattleTypeFlags & BATTLE_TYPE_DRAFT_HOUSE);
 
-    if (trainer == B_TRAINER_PLAYER)
+    if (trackPlayerSlots)
         VarSet(B_VAR_SKY_BATTLE,0);
 
     ZeroPartyMons(tempParty);
@@ -382,7 +396,7 @@ void BXPY_SelectPartyMembers(struct Pokemon *party, u8* enteredMons, enum Battle
         if (slot == BXPY_EMPTY_MON)
             continue;
 
-        if (trainer == B_TRAINER_PLAYER)
+        if (trackPlayerSlots)
         {
             participatingPokemonSlot += 1 << slot;
             VarSet(B_VAR_SKY_BATTLE, participatingPokemonSlot);

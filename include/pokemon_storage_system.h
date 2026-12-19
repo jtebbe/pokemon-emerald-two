@@ -50,4 +50,7 @@ void ChooseMonFromStorage();
 u32 CountPartyNonEggMons(void);
 void RemoveSelectedPcMon(struct Pokemon *mon);
 
+extern const struct SpriteTemplate gStorageHandCursorSpriteTemplate;
+void LoadStorageHandCursorGfx(void);
+
 #endif // GUARD_POKEMON_STORAGE_SYSTEM_H

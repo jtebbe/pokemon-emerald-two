@@ -1,0 +1,646 @@
+/*
+Draft House opponents. Seven are drawn without replacement each visit.
+Omit Items and Starting Status for an empty item list and no starting status.
+Preference accepts up to three team styles separated by /, in preference order.
+Their Pokémon are assigned by the draft.
+*/
+
+=== HIKER ===
+Name: Gavin
+Pic: Hiker
+Class: Hiker
+Gender: Male
+Battle Type: Doubles
+AI: Smart Trainer
+Mugshot: Purple
+Preference: Sand / Trick Room / Bulky Offense
+
+=== KINDLER ===
+Name: Reed
+Pic: Kindler
+Class: Kindler
+Gender: Male
+Battle Type: Doubles
+AI: Smart Trainer
+Mugshot: Purple
+Preference: Sun / Tailwind
+
+=== DRAGON_TAMER ===
+Name: Darin
+Pic: Dragon Tamer
+Class: Dragon Tamer
+Gender: Male
+Battle Type: Doubles
+AI: Smart Trainer
+Mugshot: Purple
+Preference: Tailwind / Hyper Offense / Setup
+
+=== BATTLE_GIRL ===
+Name: Tessa
+Pic: Battle Girl
+Class: Battle Girl
+Gender: Female
+Battle Type: Doubles
+AI: Smart Trainer
+Mugshot: Purple
+Preference: Hyper Offense / Tailwind
+
+=== LADY ===
+Name: Clara
+Pic: Lady
+Class: Lady
+Gender: Female
+Battle Type: Doubles
+AI: Smart Trainer
+Mugshot: Purple
+Preference: Pivot Balance / Screens / Misty Terrain
+
+=== HEX_MANIAC ===
+Name: Mara
+Pic: Hex Maniac
+Class: Hex Maniac
+Gender: Female
+Battle Type: Doubles
+AI: Smart Trainer
+Mugshot: Purple
+Preference: Trick Room / Perish Trap / Psychic Terrain
+
+=== PARASOL_LADY ===
+Name: June
+Pic: Parasol Lady
+Class: Parasol Lady
+Gender: Female
+Battle Type: Doubles
+AI: Smart Trainer
+Mugshot: Purple
+Preference: Rain / Balance
+
+=== POKEMON_BREEDER_F ===
+Name: Nell
+Pic: Pokemon Breeder F
+Class: Pkmn Breeder
+Gender: Female
+Battle Type: Doubles
+AI: Smart Trainer
+Mugshot: Purple
+Preference: Grassy Terrain / Balance / Stall
+
+=== COOLTRAINER_M ===
+Name: Brant
+Pic: Cooltrainer M
+Class: Cooltrainer
+Gender: Male
+Battle Type: Doubles
+AI: Smart Trainer
+Mugshot: Purple
+Preference: Pivot Balance / Bulky Offense / Screens
+
+=== BIRD_KEEPER ===
+Name: Perry
+Pic: Bird Keeper
+Class: Bird Keeper
+Gender: Male
+Battle Type: Doubles
+AI: Smart Trainer
+Mugshot: Purple
+Preference: Tailwind / Rain
+
+=== COLLECTOR ===
+Name: Ivo
+Pic: Collector
+Class: Collector
+Gender: Male
+Battle Type: Doubles
+AI: Smart Trainer
+Mugshot: Purple
+Preference: Tailroom / Trick Room / Bulky Offense
+
+=== SWIMMER_M ===
+Name: Cove
+Pic: Swimmer M
+Class: Swimmer M
+Gender: Male
+Battle Type: Doubles
+AI: Smart Trainer
+Mugshot: Purple
+Preference: Rain / Tailwind
+
+=== EXPERT_M ===
+Name: Orin
+Pic: Expert M
+Class: Expert
+Gender: Male
+Battle Type: Doubles
+AI: Smart Trainer
+Mugshot: Purple
+Preference: Pivot Balance / Tailroom / Stall
+
+=== BLACK_BELT ===
+Name: Rocco
+Pic: Black Belt
+Class: Black Belt
+Gender: Male
+Battle Type: Doubles
+AI: Smart Trainer
+Mugshot: Purple
+Preference: Hyper Offense / Bulky Offense
+
+=== AROMA_LADY ===
+Name: Briar
+Pic: Aroma Lady
+Class: Aroma Lady
+Gender: Female
+Battle Type: Doubles
+AI: Smart Trainer
+Mugshot: Purple
+Preference: Sun / Grassy Terrain / Balance
+
+=== RUIN_MANIAC ===
+Name: Dusty
+Pic: Ruin Maniac
+Class: Ruin Maniac
+Gender: Male
+Battle Type: Doubles
+AI: Smart Trainer
+Mugshot: Purple
+Preference: Sand / Trick Room
+
+=== TUBER_F ===
+Name: Callie
+Pic: Tuber F
+Class: Tuber F
+Gender: Female
+Battle Type: Doubles
+AI: Smart Trainer
+Mugshot: Purple
+Preference: Rain / Screens
+
+=== TUBER_M ===
+Name: Milo
+Pic: Tuber M
+Class: Tuber M
+Gender: Male
+Battle Type: Doubles
+AI: Smart Trainer
+Mugshot: Purple
+Preference: Commander / Rain / Hyper Offense
+
+=== COOLTRAINER_F ===
+Name: Sable
+Pic: Cooltrainer F
+Class: Cooltrainer
+Gender: Female
+Battle Type: Doubles
+AI: Smart Trainer
+Mugshot: Purple
+Preference: Bulky Offense / Screens / Tailwind
+
+=== BEAUTY ===
+Name: Della
+Pic: Beauty
+Class: Beauty
+Gender: Female
+Battle Type: Doubles
+AI: Smart Trainer
+Mugshot: Purple
+Preference: Snow / Screens / Setup
+
+=== RICH_BOY ===
+Name: Bennett
+Pic: Rich Boy
+Class: Rich Boy
+Gender: Male
+Battle Type: Doubles
+AI: Smart Trainer
+Mugshot: Purple
+Preference: Sand / Setup / Balance
+
+=== EXPERT_F ===
+Name: Mavis
+Pic: Expert F
+Class: Expert
+Gender: Female
+Battle Type: Doubles
+AI: Smart Trainer
+Mugshot: Purple
+Preference: Trick Room / Stall / Balance
+
+=== POKEMANIAC ===
+Name: Otis
+Pic: Pokemaniac
+Class: Pokemaniac
+Gender: Male
+Battle Type: Doubles
+AI: Smart Trainer
+Mugshot: Purple
+Preference: Trick Room / Setup
+
+=== GUITARIST ===
+Name: Riff
+Pic: Guitarist
+Class: Guitarist
+Gender: Male
+Battle Type: Doubles
+AI: Smart Trainer
+Mugshot: Purple
+Preference: Electric Terrain / Spread Offense / Tailwind
+
+=== CAMPER ===
+Name: Arlo
+Pic: Camper
+Class: Camper
+Gender: Male
+Battle Type: Doubles
+AI: Smart Trainer
+Mugshot: Purple
+Preference: Sun / Tailwind
+
+=== PICNICKER ===
+Name: Fern
+Pic: Picnicker
+Class: Picnicker
+Gender: Female
+Battle Type: Doubles
+AI: Smart Trainer
+Mugshot: Purple
+Preference: Grassy Terrain / Pivot Balance
+
+=== BUG_MANIAC ===
+Name: Basil
+Pic: Bug Maniac
+Class: Bug Maniac
+Gender: Male
+Battle Type: Doubles
+AI: Smart Trainer
+Mugshot: Purple
+Preference: Rain / Tailwind / Setup
+
+=== POKEMON_BREEDER_M ===
+Name: Remy
+Pic: Pokemon Breeder M
+Class: Pkmn Breeder
+Gender: Male
+Battle Type: Doubles
+AI: Smart Trainer
+Mugshot: Purple
+Preference: Balance / Bulky Offense / Grassy Terrain
+
+=== PSYCHIC_M ===
+Name: Niles
+Pic: Psychic M
+Class: Psychic
+Gender: Male
+Battle Type: Doubles
+AI: Smart Trainer
+Mugshot: Purple
+Preference: Psychic Terrain / Trick Room
+
+=== PSYCHIC_F ===
+Name: Cleo
+Pic: Psychic F
+Class: Psychic
+Gender: Female
+Battle Type: Doubles
+AI: Smart Trainer
+Mugshot: Purple
+Preference: Trick Room / Psychic Terrain / Screens
+
+=== GENTLEMAN ===
+Name: Alton
+Pic: Gentleman
+Class: Gentleman
+Gender: Male
+Battle Type: Doubles
+AI: Smart Trainer
+Mugshot: Purple
+Preference: Stall / Balance
+
+=== SCHOOL_KID_M ===
+Name: Quinn
+Pic: School Kid M
+Class: School Kid
+Gender: Male
+Battle Type: Doubles
+AI: Smart Trainer
+Mugshot: Purple
+Preference: Screens / Tailroom
+
+=== SCHOOL_KID_F ===
+Name: Faye
+Pic: School Kid F
+Class: School Kid
+Gender: Female
+Battle Type: Doubles
+AI: Smart Trainer
+Mugshot: Purple
+Preference: Snow / Screens
+
+=== POKEFAN_M ===
+Name: Elroy
+Pic: Pokefan M
+Class: Pokefan
+Gender: Male
+Battle Type: Doubles
+AI: Smart Trainer
+Mugshot: Purple
+Preference: Electric Terrain / Balance
+
+=== POKEFAN_F ===
+Name: Nora
+Pic: Pokefan F
+Class: Pokefan
+Gender: Female
+Battle Type: Doubles
+AI: Smart Trainer
+Mugshot: Purple
+Preference: Misty Terrain / Balance / Perish Trap
+
+=== YOUNGSTER ===
+Name: Kip
+Pic: Youngster
+Class: Youngster
+Gender: Male
+Battle Type: Doubles
+AI: Smart Trainer
+Mugshot: Purple
+Preference: Hyper Offense / Tailwind
+
+=== FISHERMAN ===
+Name: Wade
+Pic: Fisherman
+Class: Fisherman
+Gender: Male
+Battle Type: Doubles
+AI: Smart Trainer
+Mugshot: Purple
+Preference: Commander / Rain / Trick Room
+
+=== CYCLING_TRIATHLETE_M ===
+Name: Axel
+Pic: Cycling Triathlete M
+Class: Triathlete
+Gender: Male
+Battle Type: Doubles
+AI: Smart Trainer
+Mugshot: Purple
+Preference: Tailwind / Electric Terrain
+
+=== RUNNING_TRIATHLETE_F ===
+Name: Rhea
+Pic: Running Triathlete F
+Class: Triathlete
+Gender: Female
+Battle Type: Doubles
+AI: Smart Trainer
+Mugshot: Purple
+Preference: Tailwind / Hyper Offense
+
+=== SWIMMING_TRIATHLETE_F ===
+Name: Pearl
+Pic: Swimming Triathlete F
+Class: Triathlete
+Gender: Female
+Battle Type: Doubles
+AI: Smart Trainer
+Mugshot: Purple
+Preference: Rain / Spread Offense / Tailwind
+
+=== NINJA_BOY ===
+Name: Kenji
+Pic: Ninja Boy
+Class: Ninja Boy
+Gender: Male
+Battle Type: Doubles
+AI: Smart Trainer
+Mugshot: Purple
+Preference: Hyper Offense / Setup / Screens
+
+=== SWIMMER_F ===
+Name: Isla
+Pic: Swimmer F
+Class: Swimmer F
+Gender: Female
+Battle Type: Doubles
+AI: Smart Trainer
+Mugshot: Purple
+Preference: Commander / Rain / Perish Trap
+
+=== SAILOR ===
+Name: Holt
+Pic: Sailor
+Class: Sailor
+Gender: Male
+Battle Type: Doubles
+AI: Smart Trainer
+Mugshot: Purple
+Preference: Rain / Bulky Offense
+
+=== BUG_CATCHER ===
+Name: Yuri
+Pic: Bug Catcher
+Class: Bug Catcher
+Gender: Male
+Battle Type: Doubles
+AI: Smart Trainer
+Mugshot: Purple
+Preference: Tailwind / Sun / Hyper Offense
+
+=== POKEMON_RANGER_M ===
+Name: Ashby
+Pic: Pokemon Ranger M
+Class: Pkmn Ranger
+Gender: Male
+Battle Type: Doubles
+AI: Smart Trainer
+Mugshot: Purple
+Preference: Grassy Terrain / Sun / Bulky Offense
+
+=== POKEMON_RANGER_F ===
+Name: Sierra
+Pic: Pokemon Ranger F
+Class: Pkmn Ranger
+Gender: Female
+Battle Type: Doubles
+AI: Smart Trainer
+Mugshot: Purple
+Preference: Snow / Grassy Terrain / Tailwind
+
+=== LASS ===
+Name: Pippa
+Pic: Lass
+Class: Lass
+Gender: Female
+Battle Type: Doubles
+AI: Smart Trainer
+Mugshot: Purple
+Preference: Misty Terrain / Screens / Balance
+
+=== SUPER_NERD_FRLG ===
+Name: Dex
+Pic: Super Nerd FRLG
+Class: Super Nerd FRLG
+Gender: Male
+Battle Type: Doubles
+AI: Smart Trainer
+Mugshot: Purple
+Preference: Electric Terrain / Trick Room / Screens
+
+=== BIKER_FRLG ===
+Name: Rex
+Pic: Biker FRLG
+Class: Biker FRLG
+Gender: Male
+Battle Type: Doubles
+AI: Smart Trainer
+Mugshot: Purple
+Preference: Hyper Offense / Sand
+
+=== BURGLAR_FRLG ===
+Name: Cole
+Pic: Burglar FRLG
+Class: Burglar FRLG
+Gender: Male
+Battle Type: Doubles
+AI: Smart Trainer
+Mugshot: Purple
+Preference: Sun / Hyper Offense
+
+=== ENGINEER_FRLG ===
+Name: Ike
+Pic: Engineer FRLG
+Class: Engineer FRLG
+Gender: Male
+Battle Type: Doubles
+AI: Smart Trainer
+Mugshot: Purple
+Preference: Electric Terrain / Spread Offense / Rain
+
+=== CUE_BALL_FRLG ===
+Name: Duke
+Pic: Cue Ball FRLG
+Class: Cue Ball FRLG
+Gender: Male
+Battle Type: Doubles
+AI: Smart Trainer
+Mugshot: Purple
+Preference: Sand / Bulky Offense
+
+=== GAMER_FRLG ===
+Name: Cato
+Pic: Gamer FRLG
+Class: Gamer FRLG
+Gender: Male
+Battle Type: Doubles
+AI: Smart Trainer
+Mugshot: Purple
+Preference: Setup / Hyper Offense
+
+=== ROCKER_FRLG ===
+Name: Jett
+Pic: Rocker FRLG
+Class: Rocker FRLG
+Gender: Male
+Battle Type: Doubles
+AI: Smart Trainer
+Mugshot: Purple
+Preference: Electric Terrain / Hyper Offense
+
+=== JUGGLER_FRLG ===
+Name: Ollie
+Pic: Juggler FRLG
+Class: Juggler FRLG
+Gender: Male
+Battle Type: Doubles
+AI: Smart Trainer
+Mugshot: Purple
+Preference: Tailroom / Psychic Terrain / Trick Room
+
+=== TAMER_FRLG ===
+Name: Vance
+Pic: Tamer FRLG
+Class: Tamer FRLG
+Gender: Male
+Battle Type: Doubles
+AI: Smart Trainer
+Mugshot: Purple
+Preference: Sand / Bulky Offense / Balance
+
+=== SCIENTIST_FRLG ===
+Name: Hugh
+Pic: Scientist FRLG
+Class: Scientist FRLG
+Gender: Male
+Battle Type: Doubles
+AI: Smart Trainer
+Mugshot: Purple
+Preference: Trick Room / Spread Offense / Electric Terrain
+
+=== CHANNELER_FRLG ===
+Name: Opal
+Pic: Channeler FRLG
+Class: Channeler FRLG
+Gender: Female
+Battle Type: Doubles
+AI: Smart Trainer
+Mugshot: Purple
+Preference: Perish Trap / Trick Room / Stall
+
+=== CRUSH_GIRL_FRLG ===
+Name: Juno
+Pic: Crush Girl FRLG
+Class: Crush Girl FRLG
+Gender: Female
+Battle Type: Doubles
+AI: Smart Trainer
+Mugshot: Purple
+Preference: Hyper Offense / Screens / Setup
+
+=== PAINTER_FRLG ===
+Name: Indigo
+Pic: Painter FRLG
+Class: Painter FRLG
+Gender: Female
+Battle Type: Doubles
+AI: Smart Trainer
+Mugshot: Purple
+Preference: Misty Terrain / Screens / Balance
+
+=== YOUNGSTER_FRLG ===
+Name: Toby
+Pic: Youngster FRLG
+Class: Youngster FRLG
+Gender: Male
+Battle Type: Doubles
+AI: Smart Trainer
+Mugshot: Purple
+Preference: Hyper Offense / Tailwind
+
+=== COOLTRAINER_M_FRLG ===
+Name: Camden
+Pic: Cooltrainer M FRLG
+Class: Cooltrainer FRLG
+Gender: Male
+Battle Type: Doubles
+AI: Smart Trainer
+Mugshot: Purple
+Preference: Snow / Bulky Offense / Setup
+
+=== COOLTRAINER_F_FRLG ===
+Name: Lydia
+Pic: Cooltrainer F FRLG
+Class: Cooltrainer FRLG
+Gender: Female
+Battle Type: Doubles
+AI: Smart Trainer
+Mugshot: Purple
+Preference: Sun / Tailwind / Balance
+
+=== GENTLEMAN_FRLG ===
+Name: Cedric
+Pic: Gentleman FRLG
+Class: Gentleman FRLG
+Gender: Male
+Battle Type: Doubles
+AI: Smart Trainer
+Mugshot: Purple
+Preference: Stall / Sand / Trick Room

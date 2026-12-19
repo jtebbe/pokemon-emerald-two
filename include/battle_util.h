@@ -98,6 +98,7 @@ bool32 IsAffectedByFollowMe(enum BattlerId battlerAtk, enum BattleSide defSide, 
 enum BattlerId GetFollowMeTarget(enum BattlerId battlerAtk, enum BattleSide defSide, enum Move move);
 enum BattlerId GetPassiveAbilityRedirector(enum BattlerId battlerAtk, enum BattleSide defSide, enum Move move, const enum Ability *abilities, enum HoldEffect holdEffectAtk);
 void HandleAction_UseMove(void);
+void RecordBattleKnockout(enum BattlerId battler, bool32 isMoveHpCost);
 void HandleAction_Switch(void);
 void HandleAction_UseItem(void);
 bool32 TryRunFromBattle(enum BattlerId battler);

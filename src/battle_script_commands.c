@@ -1085,8 +1085,11 @@ static void Cmd_datahpupdate(void)
         else
             gBattleMons[battler].hp = 0;
 
-        if (cmd->assuranceDouble == ASSURANCE_DOUBLE)
+        if (cmd->assuranceDouble != ASSURANCE_IGNORE)
             gProtectStructs[battler].assuranceDoubled = TRUE; // Will reset for the next turn
+
+        if (previousHP && gBattleMons[battler].hp == 0)
+            RecordBattleKnockout(battler, cmd->assuranceDouble == ASSURANCE_DOUBLE_MOVE_HP_COST);
     }
 
     gBattleStruct->passiveHpUpdate[battler] = 0;
@@ -2111,9 +2114,20 @@ bool32 NoAliveMonsForEitherParty(void)
     return (NoAliveMonsForPlayer() || NoAliveMonsForOpponent());
 }
 
-// For battles that aren't link or trainer battles, the only thing this
-// command does is check whether the player has won/lost by totaling each team's HP. It then
-// sets gBattleOutcome accordingly, if necessary.
+static enum BattleSide GetLastKnockoutSide(void)
+{
+    enum BattlerId last = 0;
+
+    for (enum BattlerId battler = 1; battler < gBattlersCount; battler++)
+    {
+        if (gBattleStruct->knockoutOrder[battler] > gBattleStruct->knockoutOrder[last])
+            last = battler;
+    }
+
+    return GetBattlerSide(last);
+}
+
+// Resolve exhausted parties before opening any replacement Pokémon menus.
 static void Cmd_checkteamslost(void)
 {
     CMD_ARGS(const u8 *jumpInstr);
@@ -2121,10 +2135,18 @@ static void Cmd_checkteamslost(void)
     if (gBattleControllerExecFlags)
         return;
 
-    if (NoAliveMonsForPlayer())
-        gBattleOutcome |= B_OUTCOME_LOST;
-    if (NoAliveMonsForOpponent())
-        gBattleOutcome |= B_OUTCOME_WON;
+    if (gBattleOutcome == 0)
+    {
+        bool32 playerLost = NoAliveMonsForPlayer();
+        bool32 opponentLost = NoAliveMonsForOpponent();
+
+        if (playerLost && opponentLost)
+            gBattleOutcome = GetLastKnockoutSide() == B_SIDE_PLAYER ? B_OUTCOME_WON : B_OUTCOME_LOST;
+        else if (playerLost)
+            gBattleOutcome = B_OUTCOME_LOST;
+        else if (opponentLost)
+            gBattleOutcome = B_OUTCOME_WON;
+    }
 
     // Fair switching - everyone has to switch in most at the same time, without knowing which Pokémon the other trainer selected.
     // In vanilla Emerald this was only used for link battles, in expansion it's also used for regular trainer battles.
@@ -3609,6 +3631,12 @@ static void Cmd_getmoneyreward(void)
 {
     CMD_ARGS();
 
+    if (HasAnyBattleFlags(BATTLE_TYPE_DRAFT_HOUSE))
+    {
+        gBattlescriptCurrInstr = cmd->nextInstr;
+        return;
+    }
+
     u32 money;
     u8 sPartyLevel = 1;
 
@@ -3739,6 +3767,7 @@ static void Cmd_hidepartystatussummary(void)
 
 static void ResetValuesForCalledMove(void)
 {
+    gBattleStruct->moveHpCostOrder = ++gBattleStruct->knockoutSequence;
     if (gSpecialStatuses[gBattlerAttacker].postActionAbilityMove)
         gBattleStruct->eventState.atkCanceler = CANCELER_CLEAR_FLAGS;
     else if (gCurrentMove == MOVE_EXPLOSION && gBattleStruct->endTurnAbilityMoveActive
@@ -4575,6 +4604,8 @@ static void Cmd_setatkhptozero(void)
     if (gBattleControllerExecFlags)
         return;
 
+    if (gBattleMons[gBattlerAttacker].hp)
+        RecordBattleKnockout(gBattlerAttacker, TRUE);
     gBattleMons[gBattlerAttacker].hp = 0;
     BtlController_EmitSetMonData(gBattlerAttacker, B_COMM_TO_CONTROLLER, REQUEST_HP_BATTLE, 0, sizeof(gBattleMons[gBattlerAttacker].hp), &gBattleMons[gBattlerAttacker].hp);
     MarkBattlerForControllerExec(gBattlerAttacker);
@@ -7831,7 +7862,7 @@ void BS_JumpIfNoWhiteOut(void)
 {
     NATIVE_ARGS(const u8 *jumpInstr);
 
-    if (FlagGet(B_FLAG_NO_WHITEOUT))
+    if (HasAnyBattleFlags(BATTLE_TYPE_DRAFT_HOUSE) || FlagGet(B_FLAG_NO_WHITEOUT))
         gBattlescriptCurrInstr = cmd->jumpInstr;
     else
         gBattlescriptCurrInstr = cmd->nextInstr;

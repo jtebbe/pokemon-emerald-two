@@ -1,10 +1,11 @@
 	.equiv TRACK_SIZE, 0x50
-	.equiv NUM_TRACKS_BGM, 10
+	.equiv NUM_TRACKS_BGM, 16
 	.equiv NUM_TRACKS_SE1, 3
 	.equiv NUM_TRACKS_SE2, 9
 	.equiv NUM_TRACKS_SE3, 1
 
-	.bss
+	@ Leave IWRAM stack space for the mixer's sample copies.
+	.section .sbss, "aw", %nobits
 	.align 2
 
 gMPlayTrack_BGM::

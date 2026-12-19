@@ -27,6 +27,7 @@ SECTIONS {
     ALIGN(4)
     {
         src/*.o(.sbss);
+        data/*.o(.sbss);
         test/*.o(.sbss);
         . = ALIGN(4);
     } > EWRAM

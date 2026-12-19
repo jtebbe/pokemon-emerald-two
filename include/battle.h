@@ -568,6 +568,9 @@ struct BattleStruct
     struct Wish wish[MAX_BATTLERS_COUNT];
     u16 moveTarget[MAX_BATTLERS_COUNT];
     u8 faintCounter[MAX_BATTLE_TRAINERS]; // Supreme Overload / Last Respects
+    u32 knockoutSequence;
+    u32 moveHpCostOrder;
+    u32 knockoutOrder[MAX_BATTLERS_COUNT];
     u32 expShareExpValue;
     u32 expValue;
     u8 weatherDuration;

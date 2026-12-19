@@ -1,6 +1,8 @@
 #ifndef GUARD_DATA_H
 #define GUARD_DATA_H
 
+#include "draft_house.h"
+
 #include "constants/moves.h"
 #include "constants/trainers.h"
 #include "constants/battle.h"
@@ -279,6 +281,8 @@ static inline u16 GetPartnerIdFromTrainerId(u16 trainerId)
 
 static inline const struct Trainer *GetTrainerStructFromId(u16 trainerId)
 {
+    if (trainerId == TRAINER_DRAFT_HOUSE)
+        return GetDraftHouseOpponent();
     if (gIsDebugBattle) return GetDebugAiTrainer();
     enum DifficultyLevel difficulty;
 

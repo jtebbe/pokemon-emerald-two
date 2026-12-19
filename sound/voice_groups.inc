@@ -101,6 +101,7 @@
 .include "sound/voicegroups/rayquaza_appears.inc"
 .include "sound/voicegroups/b_tower.inc"
 .include "sound/voicegroups/bingo_lobby.inc"
+.include "sound/voicegroups/casino_night.inc"
 .include "sound/voicegroups/vs_rayquaza.inc"
 .include "sound/voicegroups/vs_mew.inc"
 .include "sound/voicegroups/vs_wild.inc"

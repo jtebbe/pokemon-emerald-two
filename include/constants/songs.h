@@ -458,8 +458,6 @@
 #define MUS_RG_SLOW_PALLET          524 // MUS_RG_SLOWMASARA
 #define MUS_RG_TEACHY_TV_MENU       525 // MUS_RG_TVNOIZE
 
-#define END_MUS                     558
-
 // These PH_* constants are phoneme sounds.
 // Each comes in a triplet of PH_*_BLEND, PH_*_HELD, and PH_*_SOLO, and the name of each triplet incorporates the English phonetic sound it represents.
 #define PH_TRAP_BLEND               526
@@ -513,6 +511,9 @@
 #define PH_NURSE_BLEND              574
 #define PH_NURSE_HELD               575
 #define PH_NURSE_SOLO               576
+
+#define MUS_CASINO_NIGHT            577
+#define END_MUS                     (MUS_CASINO_NIGHT + 1)
 
 #define MUS_ROUTE118                0x7FFF  // Map is split into 2 music sections. controlled by GetCurrLocationDefaultMusic().
 

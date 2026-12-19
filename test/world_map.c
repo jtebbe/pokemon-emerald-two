@@ -25,7 +25,7 @@ TEST("Unused object graphics slots resolve safely after removing decorations")
     EXPECT(GetObjectEventGraphicsInfo(NUM_OBJ_EVENT_GFX) == GetObjectEventGraphicsInfo(OBJ_EVENT_GFX_NINJA_BOY));
 }
 
-TEST("Empty world has exactly the four requested map groups")
+TEST("The world has four map groups with the Draft House in the special group")
 {
     EXPECT_EQ(MAP_GROUPS_COUNT, 4);
     EXPECT_EQ(MAP_GROUP_OUTDOOR, 0);
@@ -35,7 +35,8 @@ TEST("Empty world has exactly the four requested map groups")
     EXPECT(gMapGroups[MAP_GROUP_OUTDOOR] != NULL);
     EXPECT(gMapGroups[MAP_GROUP_INDOOR] == NULL);
     EXPECT(gMapGroups[MAP_GROUP_DUNGEON] == NULL);
-    EXPECT(gMapGroups[MAP_GROUP_SPECIAL] == NULL);
+    EXPECT(gMapGroups[MAP_GROUP_SPECIAL] != NULL);
+    EXPECT_EQ(gMapGroups[MAP_GROUP_SPECIAL][MAP_NUM(MAP_DRAFT_HOUSE_ROOM)]->mapLayoutId, LAYOUT_DRAFT_HOUSE_ROOM);
 }
 
 TEST("Outdoor is the authored 26 by 23 Lumber Village and Mirage Tower map")
@@ -50,7 +51,7 @@ TEST("Outdoor is the authored 26 by 23 Lumber Village and Mirage Tower map")
     EXPECT(!map->allowEscaping);
 }
 
-TEST("Outdoor contains the fifteen scripted demo trainers and no connections or other events")
+TEST("Outdoor contains fifteen demo trainers without other events")
 {
     const struct MapHeader *map = Overworld_GetMapHeaderByGroupAndId(MAP_GROUP(MAP_OUTDOOR), MAP_NUM(MAP_OUTDOOR));
     EXPECT(map->mapScripts != NULL);

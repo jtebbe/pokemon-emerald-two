@@ -1,0 +1,5659 @@
+/*
+Original 48 sets, in Pikalytics Reg M-D Bo1 usage order (Dec 16, 2026).
+https://www.pikalytics.com/champions
+Item, ability and moves follow the first tournament build on each species' Builds page.
+Nature and EVs use its ladder spread, translated to level-50 EVs within the 510 cap.
+Mega Dragonite uses Modest for its special set, following its form-specific Pikalytics data.
+Points count down from 48 for the highest-usage entry to 1 for the lowest.
+Tags use the names in frontiermons_data.h, separated by /.
+Draft Tags also use / separators. Prefix a draft tag with ! to suppress that role.
+*/
+
+=== RILLABOOM ===
+
+Rillaboom @ Assault Vest
+Level: 50
+Ability: Grassy Surge
+Adamant Nature
+EVs: 252 HP / 252 Atk / 4 Spe
+Tags: Nonrestricted / Nonlegendary / Grass
+Draft Tags: Grassy Terrain Setter / Grassy Terrain Payoff / Tailwind Attacker / Bulky Attacker / Physical Attacker / Fake Out
+Points: 48
+- Grassy Glide
+- Fake Out
+- Wood Hammer
+- High Horsepower
+
+=== SNEASLER ===
+
+Sneasler @ White Herb
+Level: 50
+Ability: Unburden
+Adamant Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Fighting / Poison
+Draft Tags: Physical Attacker / Fast Attacker / Fake Out
+Points: 47
+- Close Combat
+- Protect
+- Dire Claw
+- Fake Out
+
+=== HEATRAN ===
+
+Heatran @ Shuca Berry
+Level: 50
+Ability: Flash Fire
+Modest Nature
+EVs: 252 HP / 252 SpA / 4 Spe
+Tags: Nonrestricted / Fire / Steel
+Draft Tags: Bulky Attacker / Special Attacker / Foe Only Spread
+Points: 46
+- Earth Power
+- Protect
+- Heat Wave
+- Flash Cannon
+
+=== BASCULEGION ===
+
+Basculegion (M) @ Choice Scarf
+Level: 50
+Ability: Adaptability
+Adamant Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Water / Ghost
+Draft Tags: Tailwind Attacker / Bulky Attacker / Physical Attacker / Priority Attacker / Pivot
+Points: 45
+- Last Respects
+- Aqua Jet
+- Wave Crash
+- Flip Turn
+
+=== INCINEROAR ===
+
+Incineroar @ Sitrus Berry
+Level: 50
+Ability: Intimidate
+Careful Nature
+EVs: 252 HP / 100 Def / 156 SpD
+Tags: Nonrestricted / Nonlegendary / Fire / Dark
+Draft Tags: Trick Room Attacker / Bulky Attacker / Physical Attacker / Pivot / Fake Out / Damage Control
+Points: 44
+- Fake Out
+- Flare Blitz
+- Parting Shot
+- Throat Chop
+
+=== REGIDRAGO ===
+
+Regidrago @ Life Orb
+Level: 50
+Ability: Dragon's Maw
+Timid Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Dragon
+Draft Tags: Tailwind Attacker / Bulky Attacker / Special Attacker / Foe Only Spread
+Points: 43
+- Dragon Energy
+- Earth Power
+- Draco Meteor
+- Protect
+
+=== WHIMSICOTT ===
+
+Whimsicott @ Focus Sash
+Level: 50
+Ability: Prankster
+Timid Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Grass / Fairy
+Draft Tags: Tailwind Setter / Special Attacker / Fast Attacker / Setup Denial
+Points: 42
+- Tailwind
+- Moonblast
+- Protect
+- Encore
+
+=== GARCHOMP ===
+
+Garchomp @ Life Orb
+Level: 50
+Ability: Rough Skin
+Jolly Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Dragon / Ground
+Draft Tags: Bulky Attacker / Physical Attacker / Fast Attacker / Foe Only Spread
+Points: 41
+- Dragon Claw
+- Rock Slide
+- Stomping Tantrum
+- Protect
+
+=== FROSLASS ===
+
+Froslass @ Froslassite
+Level: 50
+Ability: Cursed Body
+Timid Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Ice / Ghost
+Draft Tags: Snow Setter / Snow Payoff / Screens Setter / Special Attacker / Fast Attacker / Damage Control / Foe Only Spread
+Points: 40
+- Blizzard
+- Shadow Ball
+- Protect
+- Aurora Veil
+
+=== REGIELEKI ===
+
+Regieleki @ Focus Sash
+Level: 50
+Ability: Transistor
+Timid Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Electric
+Draft Tags: Special Attacker / Fast Attacker / Speed Control / Pivot / Foe Only Spread
+Points: 39
+- Electroweb
+- Volt Switch
+- Protect
+- Thunderbolt
+
+=== RAICHU ===
+
+Raichu @ Raichunite Y
+Level: 50
+Ability: Lightning Rod
+Timid Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Electric
+Draft Tags: Special Attacker / Fast Attacker / Fake Out
+Points: 38
+- Focus Blast
+- Zap Cannon
+- Protect
+- Fake Out
+
+=== PRIMARINA ===
+
+Primarina @ Leftovers
+Level: 50
+Ability: Liquid Voice
+Modest Nature
+EVs: 164 HP / 188 Def / 32 SpA / 124 Spe
+Tags: Nonrestricted / Nonlegendary / Water / Fairy
+Draft Tags: Setup Sweeper / Special Attacker / Foe Only Spread
+Points: 37
+- Hyper Voice
+- Moonblast
+- Protect
+- Calm Mind
+
+=== KINGAMBIT ===
+
+Kingambit @ Life Orb
+Level: 50
+Ability: Defiant
+Adamant Nature
+EVs: 252 HP / 252 Atk / 4 SpD
+Tags: Nonrestricted / Nonlegendary / Dark / Steel
+Draft Tags: Trick Room Attacker / Setup Sweeper / Bulky Attacker / Physical Attacker / Priority Attacker
+Points: 36
+- Sucker Punch
+- Kowtow Cleave
+- Protect
+- Swords Dance
+
+=== SALAMENCE ===
+
+Salamence @ Salamencite
+Level: 50
+Ability: Intimidate
+Timid Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Dragon / Flying
+Draft Tags: Tailwind Setter / Bulky Attacker / Special Attacker / Fast Attacker / Damage Control / Foe Only Spread
+Points: 35
+- Protect
+- Hyper Voice
+- Tailwind
+- Draco Meteor
+
+=== FLOETTE_ETERNAL ===
+
+Floette-Eternal @ Floettite
+Level: 50
+Ability: Flower Veil
+Modest Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Fairy
+Draft Tags: Tailwind Attacker / Setup Sweeper / Bulky Attacker / Special Attacker / Foe Only Spread
+Points: 34
+- Protect
+- Dazzling Gleam
+- Calm Mind
+- Moonblast
+
+=== GHOLDENGO ===
+
+Gholdengo @ Life Orb
+Level: 50
+Ability: Good as Gold
+Modest Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Steel / Ghost
+Draft Tags: Tailwind Attacker / Setup Sweeper / Bulky Attacker / Special Attacker / Foe Only Spread
+Points: 33
+- Make It Rain
+- Shadow Ball
+- Protect
+- Nasty Plot
+
+=== CHARIZARD ===
+
+Charizard @ Charizardite Y
+Level: 50
+Ability: Blaze
+Modest Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Fire / Flying
+Draft Tags: Sun Setter / Weather Ball User / Tailwind Attacker / Special Attacker / Foe Only Spread
+Points: 32
+- Protect
+- Heat Wave
+- Weather Ball
+- Solar Beam
+
+=== FARIGIRAF ===
+
+Farigiraf @ Sitrus Berry
+Level: 50
+Ability: Armor Tail
+Bold Nature
+EVs: 228 HP / 100 Def / 180 SpD
+Tags: Nonrestricted / Nonlegendary / Normal / Psychic
+Draft Tags: Trick Room Setter / Trick Room Attacker / Special Attacker
+Points: 31
+- Trick Room
+- Helping Hand
+- Psychic
+- Protect
+
+=== ARCHALUDON ===
+
+Archaludon @ Assault Vest
+Level: 50
+Ability: Stamina
+Modest Nature
+EVs: 252 HP / 252 SpD / 4 Spe
+Tags: Nonrestricted / Nonlegendary / Steel / Dragon
+Draft Tags: Rain Payoff / Tailwind Attacker / Special Attacker / Damage Control / Foe Only Spread
+Points: 30
+- Electro Shot
+- Flash Cannon
+- Dragon Pulse
+- Snarl
+
+=== STARAPTOR ===
+
+Staraptor @ Staraptite
+Level: 50
+Ability: Intimidate
+Jolly Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Normal / Flying
+Draft Tags: Tailwind Setter / Bulky Attacker / Physical Attacker / Fast Attacker / Damage Control
+Points: 29
+- Close Combat
+- Protect
+- Brave Bird
+- Tailwind
+
+=== INDEEDEE_F ===
+
+Indeedee (F) @ Rocky Helmet
+Level: 50
+Ability: Psychic Surge
+Relaxed Nature
+EVs: 252 HP / 252 Def / 4 SpD
+Tags: Nonrestricted / Nonlegendary / Psychic / Normal
+Draft Tags: Psychic Terrain Setter / Trick Room Setter / Special Attacker / Redirection
+Points: 28
+- Follow Me
+- Helping Hand
+- Psychic
+- Trick Room
+
+=== PELIPPER ===
+
+Pelipper @ Sitrus Berry
+Level: 50
+Ability: Drizzle
+Modest Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Water / Flying
+Draft Tags: Rain Setter / Weather Ball User / Tailwind Setter / Tailwind Attacker / Special Attacker / Wide Guard
+Points: 27
+- Hurricane
+- Weather Ball
+- Tailwind
+- Wide Guard
+
+=== NINETALES_ALOLA ===
+
+Ninetales-Alola @ Light Clay
+Level: 50
+Ability: Snow Warning
+Timid Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Ice / Fairy
+Draft Tags: Snow Setter / Snow Payoff / Screens Setter / Special Attacker / Fast Attacker / Setup Denial / Damage Control / Foe Only Spread
+Points: 26
+- Blizzard
+- Aurora Veil
+- Protect
+- Encore
+
+=== LATIAS ===
+
+Latias @ Latiasite
+Level: 50
+Ability: Levitate
+Timid Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Dragon / Psychic
+Draft Tags: Tailwind Setter / Bulky Attacker / Special Attacker / Fast Attacker
+Points: 25
+- Mist Ball
+- Protect
+- Tailwind
+- Draco Meteor
+
+=== DONDOZO ===
+
+Dondozo @ Leftovers
+Level: 50
+Ability: Unaware
+Adamant Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Water
+Draft Tags: Trick Room Attacker / Bulky Attacker / Physical Attacker / Spread Attacker / Commander Partner
+Points: 24
+- Order Up
+- Protect
+- Wave Crash
+- Earthquake
+
+=== GRIMMSNARL ===
+
+Grimmsnarl @ Light Clay
+Level: 50
+Ability: Prankster
+Careful Nature
+EVs: 252 HP / 148 Def / 108 SpD
+Tags: Nonrestricted / Nonlegendary / Dark / Fairy
+Draft Tags: Trick Room Attacker / Screens Setter / Physical Attacker / Pivot / Damage Control
+Points: 23
+- Light Screen
+- Reflect
+- Parting Shot
+- Spirit Break
+
+=== TATSUGIRI ===
+
+Tatsugiri @ Tatsugirinite
+Level: 50
+Ability: Commander
+Timid Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Dragon / Water
+Draft Tags: Tailwind Attacker / Special Attacker / Speed Control / Foe Only Spread / Commander User
+Points: 22
+- Protect
+- Muddy Water
+- Draco Meteor
+- Icy Wind
+
+=== SYLVEON ===
+
+Sylveon @ Fairy Feather
+Level: 50
+Ability: Pixilate
+Modest Nature
+EVs: 252 HP / 4 Def / 252 SpA
+Tags: Nonrestricted / Nonlegendary / Fairy
+Draft Tags: Trick Room Attacker / Bulky Attacker / Special Attacker / Foe Only Spread
+Points: 21
+- Hyper Voice
+- Hyper Beam
+- Detect
+- Quick Attack
+
+=== GENGAR ===
+
+Gengar @ Gengarite
+Level: 50
+Ability: Cursed Body
+Timid Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Ghost / Poison
+Draft Tags: Perish Trapper / Perish Singer / Special Attacker / Fast Attacker
+Points: 20
+- Shadow Ball
+- Protect
+- Sludge Bomb
+- Perish Song
+
+=== SINISTCHA ===
+
+Sinistcha @ Rocky Helmet
+Level: 50
+Ability: Hospitality
+Bold Nature
+EVs: 252 HP / 100 Def / 156 SpD
+Tags: Nonrestricted / Nonlegendary / Grass / Ghost
+Draft Tags: Trick Room Attacker / Stall Tool / Special Attacker / Redirection / Foe Only Spread
+Points: 19
+- Matcha Gotcha
+- Rage Powder
+- Protect
+- Strength Sap
+
+=== METAGROSS ===
+
+Metagross @ Metagrossite
+Level: 50
+Ability: Clear Body
+Adamant Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Steel / Psychic
+Draft Tags: Tailwind Attacker / Bulky Attacker / Physical Attacker
+Points: 18
+- Psychic Fangs
+- Protect
+- Stomping Tantrum
+- Iron Head
+
+=== GOLISOPOD ===
+
+Golisopod @ Golisopite
+Level: 50
+Ability: Emergency Exit
+Adamant Nature
+EVs: 252 HP / 252 Atk / 4 SpD
+Tags: Nonrestricted / Nonlegendary / Bug / Water
+Draft Tags: Trick Room Attacker / Bulky Attacker / Physical Attacker / Priority Attacker
+Points: 17
+- Leech Life
+- Protect
+- Iron Head
+- Sucker Punch
+
+=== LATIOS ===
+
+Latios @ Life Orb
+Level: 50
+Ability: Levitate
+Timid Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Dragon / Psychic
+Draft Tags: Tailwind Setter / Bulky Attacker / Special Attacker / Fast Attacker
+Points: 16
+- Luster Purge
+- Draco Meteor
+- Protect
+- Tailwind
+
+=== MILOTIC ===
+
+Milotic @ Sitrus Berry
+Level: 50
+Ability: Competitive
+Calm Nature
+EVs: 252 HP / 132 Def / 60 SpA / 36 SpD / 28 Spe
+Tags: Nonrestricted / Nonlegendary / Water
+Draft Tags: Tailwind Attacker / Bulky Attacker / Special Attacker / Speed Control / Foe Only Spread
+Points: 15
+- Protect
+- Scald
+- Ice Beam
+- Icy Wind
+
+=== GLIMMORA ===
+
+Glimmora @ Glimmoranite
+Level: 50
+Ability: Toxic Debris
+Modest Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Rock / Poison
+Draft Tags: Tailwind Attacker / Bulky Attacker / Special Attacker
+Points: 14
+- Power Gem
+- Earth Power
+- Sludge Bomb
+- Spiky Shield
+
+=== TYRANITAR ===
+
+Tyranitar @ Tyranitarite
+Level: 50
+Ability: Sand Stream
+Adamant Nature
+EVs: 140 HP / 116 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Rock / Dark
+Draft Tags: Sand Setter / Tailwind Attacker / Setup Sweeper / Bulky Attacker / Physical Attacker / Foe Only Spread
+Points: 13
+- Protect
+- Rock Slide
+- Knock Off
+- Dragon Dance
+
+=== GARDEVOIR ===
+
+Gardevoir @ Gardevoirite
+Level: 50
+Ability: Trace
+Modest Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Psychic / Fairy
+Draft Tags: Psychic Terrain Payoff / Tailwind Attacker / Special Attacker / Foe Only Spread / Psychic Spread
+Points: 12
+- Protect
+- Hyper Voice
+- Expanding Force
+- Thunderbolt
+
+=== ARMAROUGE ===
+
+Armarouge @ Focus Sash
+Level: 50
+Ability: Flash Fire
+Modest Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Fire / Psychic
+Draft Tags: Psychic Terrain Payoff / Trick Room Setter / Tailwind Attacker / Bulky Attacker / Special Attacker / Wide Guard / Psychic Spread
+Points: 11
+- Expanding Force
+- Armor Cannon
+- Wide Guard
+- Trick Room
+
+=== CAMERUPT ===
+
+Camerupt @ Cameruptite
+Level: 50
+Ability: Solid Rock
+Quiet Nature
+EVs: 252 HP / 4 Def / 252 SpA
+Tags: Nonrestricted / Nonlegendary / Fire / Ground
+Draft Tags: Trick Room Attacker / Bulky Attacker / Special Attacker / Foe Only Spread
+Points: 10
+- Earth Power
+- Protect
+- Heat Wave
+- Ancient Power
+
+=== TERRAKION ===
+
+Terrakion @ Life Orb
+Level: 50
+Ability: Justified
+Jolly Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Rock / Fighting
+Draft Tags: Bulky Attacker / Physical Attacker / Fast Attacker / Foe Only Spread
+Points: 9
+- Rock Slide
+- Protect
+- Close Combat
+- High Horsepower
+
+=== ZANGOOSE ===
+
+Zangoose @ Toxic Orb
+Level: 50
+Ability: Toxic Boost
+Adamant Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Normal
+Draft Tags: Tailwind Attacker / Physical Attacker / Fake Out
+Points: 8
+- Facade
+- Fake Out
+- Close Combat
+- Knock Off
+
+=== TALONFLAME ===
+
+Talonflame @ Sharp Beak
+Level: 50
+Ability: Gale Wings
+Jolly Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Fire / Flying
+Draft Tags: Tailwind Setter / Physical Attacker / Fast Attacker
+Points: 7
+- Tailwind
+- Flare Blitz
+- Protect
+- Brave Bird
+
+=== EXCADRILL ===
+
+Excadrill @ Focus Sash
+Level: 50
+Ability: Sand Rush
+Adamant Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Ground / Steel
+Draft Tags: Sand Payoff / Tailwind Attacker / Bulky Attacker / Physical Attacker / Foe Only Spread
+Points: 6
+- Iron Head
+- Protect
+- High Horsepower
+- Rock Slide
+
+=== ANNIHILAPE ===
+
+Annihilape @ Sitrus Berry
+Level: 50
+Ability: Defiant
+Adamant Nature
+EVs: 228 HP / 4 Atk / 236 SpD / 40 Spe
+Tags: Nonrestricted / Nonlegendary / Fighting / Ghost
+Draft Tags: Tailwind Attacker / Setup Sweeper / Bulky Attacker / Physical Attacker
+Points: 5
+- Rage Fist
+- Protect
+- Drain Punch
+- Bulk Up
+
+=== DRAGONITE ===
+
+Dragonite @ Dragoninite
+Level: 50
+Ability: Multiscale
+Modest Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Dragon / Flying
+Draft Tags: Tailwind Setter / Tailwind Attacker / Bulky Attacker / Special Attacker / Foe Only Spread
+Points: 4
+- Protect
+- Dragon Pulse
+- Tailwind
+- Heat Wave
+
+=== VENUSAUR ===
+
+Venusaur @ Focus Sash
+Level: 50
+Ability: Chlorophyll
+Modest Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Grass / Poison
+Draft Tags: Sun Payoff / Tailwind Attacker / Bulky Attacker / Special Attacker
+Points: 3
+- Sludge Bomb
+- Protect
+- Sleep Powder
+- Leaf Storm
+
+=== DELPHOX ===
+
+Delphox @ Delphoxite
+Level: 50
+Ability: Blaze
+Timid Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Fire / Psychic
+Draft Tags: Setup Sweeper / Special Attacker / Fast Attacker / Foe Only Spread
+Points: 2
+- Heat Wave
+- Protect
+- Psychic
+- Nasty Plot
+
+=== ARCANINE_HISUI ===
+
+Arcanine-Hisui @ Focus Sash
+Level: 50
+Ability: Rock Head
+Jolly Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Fire / Rock
+Draft Tags: Tailwind Attacker / Bulky Attacker / Physical Attacker / Priority Attacker
+Points: 1
+- Flare Blitz
+- Extreme Speed
+- Head Smash
+- Protect
+
+/*
+Regulation M-D expansion (Dec 17, 2026).
+Eligibility follows the official Pokémon and held item lists.
+Moves, item and ability use Pikalytics tournament builds where available and
+otherwise the published doubles frequencies. Mega sets use the starting form
+with its Mega Stone. Ranked Stat Points are translated to level-50 EVs. Where
+M-D lacks a form-specific spread, some Megas use a compatible M-C spread.
+https://www.pikalytics.com/pokedex/gen9championsvgc2026regmd
+https://championsbattledata.com/
+The first 48 sets retain their draft points. Added sets start at zero.
+*/
+
+=== CHARIZARD_BASE ===
+
+Charizard @ Choice Specs
+Level: 50
+Ability: Blaze
+Modest Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Fire / Flying
+Draft Tags: Weather Ball User / Tailwind Attacker / Special Attacker / Foe Only Spread
+Points: 0
+- Heat Wave
+- Weather Ball
+- Solar Beam
+- Scorching Sands
+
+=== BLASTOISE ===
+
+Blastoise @ White Herb
+Level: 50
+Ability: Rain Dish
+Modest Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Water
+Draft Tags: Rain Payoff / Tailwind Attacker / Setup Sweeper / Bulky Attacker / Special Attacker / Foe Only Spread
+Points: 0
+- Water Spout
+- Dark Pulse
+- Protect
+- Shell Smash
+
+=== BEEDRILL ===
+
+Beedrill @ Choice Band
+Level: 50
+Ability: Sniper
+Jolly Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Bug / Poison
+Draft Tags: Tailwind Attacker / Physical Attacker / Pivot
+Points: 0
+- Poison Jab
+- U-turn
+- Drill Run
+- Fell Stinger
+
+=== PIDGEOT ===
+
+Pidgeot @ Sharp Beak
+Level: 50
+Ability: Keen Eye
+Timid Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Normal / Flying
+Draft Tags: Rain Payoff / Tailwind Setter / Special Attacker / Fast Attacker / Foe Only Spread
+Points: 0
+- Hurricane
+- Heat Wave
+- Protect
+- Tailwind
+
+=== ARBOK ===
+
+Arbok @ Choice Scarf
+Level: 50
+Ability: Intimidate
+Adamant Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Poison
+Draft Tags: Tailwind Attacker / Physical Attacker / Priority Attacker / Damage Control / Spread Attacker
+Points: 0
+- Gunk Shot
+- Stomping Tantrum
+- Sucker Punch
+- Earthquake
+
+=== PIKACHU ===
+
+Pikachu @ Light Ball
+Level: 50
+Ability: Lightning Rod
+Jolly Nature
+EVs: 4 HP / 244 Atk / 4 Def / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Electric
+Draft Tags: Physical Attacker / Fast Attacker / Fake Out / Disruption
+Points: 0
+- Fake Out
+- Protect
+- Volt Tackle
+- Feint
+
+=== RAICHU_BASE ===
+
+Raichu @ Focus Sash
+Level: 50
+Ability: Lightning Rod
+Timid Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Electric
+Draft Tags: Special Attacker / Fast Attacker / Pivot / Fake Out / Setup Denial
+Points: 0
+- Fake Out
+- Protect
+- Volt Switch
+- Encore
+
+=== RAICHU_ALOLA ===
+
+Raichu-Alola @ Focus Sash
+Level: 50
+Ability: Surge Surfer
+Modest Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Electric / Psychic
+Draft Tags: Electric Terrain Payoff / Psychic Terrain Payoff / Tailwind Attacker / Special Attacker / Fake Out / Psychic Spread
+Points: 0
+- Rising Voltage
+- Expanding Force
+- Protect
+- Fake Out
+
+=== CLEFABLE ===
+
+Clefable @ Rocky Helmet
+Level: 50
+Ability: Unaware
+Bold Nature
+EVs: 252 HP / 252 Def / 4 SpD
+Tags: Nonrestricted / Nonlegendary / Fairy
+Draft Tags: Trick Room Attacker / Special Attacker / Redirection
+Points: 0
+- Protect
+- Follow Me
+- Moonblast
+- Helping Hand
+
+=== NINETALES ===
+
+Ninetales @ Charcoal
+Level: 50
+Ability: Drought
+Timid Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Fire
+Draft Tags: Sun Setter / Sun Payoff / Special Attacker / Fast Attacker / Foe Only Spread
+Points: 0
+- Heat Wave
+- Protect
+- Solar Beam
+- Scorching Sands
+
+=== WIGGLYTUFF ===
+
+Wigglytuff @ Sitrus Berry
+Level: 50
+Ability: Competitive
+Modest Nature
+EVs: 252 HP / 4 Def / 252 SpA
+Tags: Nonrestricted / Nonlegendary / Normal / Fairy
+Draft Tags: Trick Room Attacker / Bulky Attacker / Special Attacker / Foe Only Spread
+Points: 0
+- Protect
+- Dazzling Gleam
+- Hyper Voice
+- Moonblast
+
+=== VILEPLUME ===
+
+Vileplume @ Focus Sash
+Level: 50
+Ability: Chlorophyll
+Timid Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Grass / Poison
+Draft Tags: Sun Payoff / Special Attacker
+Points: 0
+- Sludge Bomb
+- Sleep Powder
+- After You
+- Protect
+
+=== PERSIAN ===
+
+Persian @ Focus Sash
+Level: 50
+Ability: Technician
+Jolly Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Normal
+Draft Tags: Speed Control / Fake Out / Disruption / Damage Control / Foe Only Spread
+Points: 0
+- Fake Out
+- Feint
+- Icy Wind
+- Snarl
+
+=== PERSIAN_ALOLA ===
+
+Persian-Alola @ Sitrus Berry
+Level: 50
+Ability: Fur Coat
+Timid Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Dark
+Draft Tags: Physical Attacker / Fast Attacker / Pivot / Fake Out / Damage Control / Foe Only Spread
+Points: 0
+- Fake Out
+- Snarl
+- Foul Play
+- Parting Shot
+
+=== ARCANINE ===
+
+Arcanine @ Assault Vest
+Level: 50
+Ability: Intimidate
+Adamant Nature
+EVs: 252 HP / 252 Atk / 4 Spe
+Tags: Nonrestricted / Nonlegendary / Fire
+Draft Tags: Tailwind Attacker / Bulky Attacker / Physical Attacker / Priority Attacker / Damage Control / Foe Only Spread
+Points: 0
+- Flare Blitz
+- Extreme Speed
+- Snarl
+- Wild Charge
+
+=== ALAKAZAM ===
+
+Alakazam @ Focus Sash
+Level: 50
+Ability: Inner Focus
+Timid Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Psychic
+Draft Tags: Psychic Terrain Payoff / Special Attacker / Fast Attacker / Psychic Spread
+Points: 0
+- Expanding Force
+- Protect
+- Focus Blast
+- Shadow Ball
+
+=== MACHAMP ===
+
+Machamp @ Flame Orb
+Level: 50
+Ability: Guts
+Adamant Nature
+EVs: 252 HP / 252 Atk / 4 Def
+Tags: Nonrestricted / Nonlegendary / Fighting
+Draft Tags: Trick Room Attacker / Bulky Attacker / Physical Attacker / Priority Attacker / Wide Guard
+Points: 0
+- Bullet Punch
+- Wide Guard
+- Close Combat
+- Stone Edge
+
+=== VICTREEBEL ===
+
+Victreebel @ Miracle Seed
+Level: 50
+Ability: Chlorophyll
+Modest Nature
+EVs: 252 HP / 252 SpA / 4 Spe
+Tags: Nonrestricted / Nonlegendary / Grass / Poison
+Draft Tags: Sun Payoff / Trick Room Attacker / Stall Tool / Special Attacker
+Points: 0
+- Protect
+- Giga Drain
+- Sludge Bomb
+- Strength Sap
+
+=== SLOWBRO ===
+
+Slowbro @ Leftovers
+Level: 50
+Ability: Oblivious
+Quiet Nature
+EVs: 252 HP / 4 Def / 252 SpD
+Tags: Nonrestricted / Nonlegendary / Water / Psychic
+Draft Tags: Psychic Terrain Payoff / Trick Room Setter / Trick Room Attacker / Stall Tool / Bulky Attacker / Special Attacker / Psychic Spread
+Points: 0
+- Trick Room
+- Scald
+- Slack Off
+- Expanding Force
+
+=== SLOWBRO_GALAR ===
+
+Slowbro-Galar @ Quick Claw
+Level: 50
+Ability: Quick Draw
+Quiet Nature
+EVs: 252 HP / 252 SpA / 4 SpD
+Tags: Nonrestricted / Nonlegendary / Poison / Psychic
+Draft Tags: Psychic Terrain Payoff / Trick Room Setter / Trick Room Attacker / Bulky Attacker / Special Attacker / Psychic Spread
+Points: 0
+- Shell Side Arm
+- Psychic
+- Expanding Force
+- Trick Room
+
+=== FARFETCHD ===
+
+Farfetch'd @ Leek
+Level: 50
+Ability: Defiant
+Brave Nature
+EVs: 252 HP / 252 Atk / 4 Def
+Tags: Nonrestricted / Nonlegendary / Normal / Flying
+Draft Tags: Trick Room Attacker / Physical Attacker
+Points: 0
+- Protect
+- Brave Bird
+- Slash
+- Leaf Blade
+
+=== GENGAR_BASE ===
+
+Gengar @ Focus Sash
+Level: 50
+Ability: Cursed Body
+Timid Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Ghost / Poison
+Draft Tags: Perish Singer / Special Attacker / Fast Attacker
+Points: 0
+- Shadow Ball
+- Protect
+- Sludge Bomb
+- Perish Song
+
+=== KANGASKHAN ===
+
+Kangaskhan @ Silk Scarf
+Level: 50
+Ability: Scrappy
+Adamant Nature
+EVs: 244 HP / 252 Atk / 4 Def / 4 SpD
+Tags: Nonrestricted / Nonlegendary / Normal
+Draft Tags: Tailwind Attacker / Bulky Attacker / Physical Attacker / Priority Attacker / Fake Out
+Points: 0
+- Fake Out
+- Double-Edge
+- Sucker Punch
+- Drain Punch
+
+=== STARMIE ===
+
+Starmie @ Choice Scarf
+Level: 50
+Ability: Natural Cure
+Jolly Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Water / Psychic
+Draft Tags: Psychic Terrain Payoff / Physical Attacker / Special Attacker / Fast Attacker / Priority Attacker / Psychic Spread
+Points: 0
+- Liquidation
+- Ice Spinner
+- Aqua Jet
+- Expanding Force
+
+=== MR_MIME ===
+
+SPECIES_MR_MIME @ Focus Sash
+Level: 50
+Ability: Filter
+Bold Nature
+EVs: 252 HP / 252 Def / 4 SpD
+Tags: Nonrestricted / Nonlegendary / Psychic / Fairy
+Draft Tags: Special Attacker / Fake Out / Wide Guard / Foe Only Spread
+Points: 0
+- Wide Guard
+- Fake Out
+- Dazzling Gleam
+- Ally Switch
+
+=== PINSIR ===
+
+Pinsir @ Psychic Seed
+Level: 50
+Ability: Hyper Cutter
+Jolly Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Bug
+Draft Tags: Tailwind Attacker / Physical Attacker / Disruption
+Points: 0
+- Storm Throw
+- Body Slam
+- Feint
+- Protect
+
+=== TAUROS ===
+
+Tauros @ Life Orb
+Level: 50
+Ability: Sheer Force
+Jolly Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Normal
+Draft Tags: Physical Attacker / Fast Attacker / Foe Only Spread
+Points: 0
+- Rock Slide
+- Iron Head
+- Throat Chop
+- Zen Headbutt
+
+=== TAUROS_PALDEA_COMBAT ===
+
+Tauros-Paldea-Combat @ Sitrus Berry
+Level: 50
+Ability: Intimidate
+Adamant Nature
+EVs: 28 HP / 252 Atk / 228 Spe
+Tags: Nonrestricted / Nonlegendary / Fighting
+Draft Tags: Tailwind Attacker / Physical Attacker / Damage Control / Foe Only Spread
+Points: 0
+- Raging Bull
+- Protect
+- Rock Slide
+- Earthquake
+
+=== TAUROS_PALDEA_BLAZE ===
+
+Tauros-Paldea-Blaze @ Life Orb
+Level: 50
+Ability: Intimidate
+Adamant Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Fighting / Fire
+Draft Tags: Tailwind Attacker / Physical Attacker / Damage Control / Foe Only Spread
+Points: 0
+- Close Combat
+- Raging Bull
+- Rock Slide
+- Protect
+
+=== TAUROS_PALDEA_AQUA ===
+
+Tauros-Paldea-Aqua @ Life Orb
+Level: 50
+Ability: Intimidate
+Adamant Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Fighting / Water
+Draft Tags: Tailwind Attacker / Physical Attacker / Priority Attacker / Damage Control
+Points: 0
+- Close Combat
+- Aqua Jet
+- Raging Bull
+- Protect
+
+=== GYARADOS ===
+
+Gyarados @ Leftovers
+Level: 50
+Ability: Intimidate
+Adamant Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Water / Flying
+Draft Tags: Physical Attacker / Fast Attacker / Speed Control / Setup Denial / Damage Control
+Points: 0
+- Waterfall
+- Protect
+- Taunt
+- Thunder Wave
+
+=== DITTO ===
+
+Ditto @ Choice Scarf
+Level: 50
+Ability: Imposter
+Timid Nature
+EVs: 244 HP / 4 Def / 4 SpD / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Normal
+Draft Tags: Revenge Killer
+Points: 0
+- Transform
+
+=== VAPOREON ===
+
+Vaporeon @ Mystic Water
+Level: 50
+Ability: Water Absorb
+Bold Nature
+EVs: 252 HP / 252 Def / 4 SpD
+Tags: Nonrestricted / Nonlegendary / Water
+Draft Tags: Trick Room Attacker / Bulky Attacker / Special Attacker / Spread Attacker
+Points: 0
+- Ice Beam
+- Scald
+- Surf
+- Detect
+
+=== JOLTEON ===
+
+Jolteon @ Flame Orb
+Level: 50
+Ability: Quick Feet
+Timid Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Electric
+Draft Tags: Special Attacker / Fast Attacker / Spread Attacker
+Points: 0
+- Detect
+- Discharge
+- Thunderbolt
+- Charm
+
+=== FLAREON ===
+
+Flareon @ Life Orb
+Level: 50
+Ability: Flash Fire
+Brave Nature
+EVs: 252 HP / 252 Atk / 4 Def
+Tags: Nonrestricted / Nonlegendary / Fire
+Draft Tags: Trick Room Attacker / Physical Attacker / Priority Attacker
+Points: 0
+- Superpower
+- Quick Attack
+- Detect
+- Flare Blitz
+
+=== AERODACTYL ===
+
+Aerodactyl @ Focus Sash
+Level: 50
+Ability: Unnerve
+Jolly Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Rock / Flying
+Draft Tags: Tailwind Setter / Physical Attacker / Fast Attacker / Foe Only Spread
+Points: 0
+- Rock Slide
+- Tailwind
+- Protect
+- Dual Wingbeat
+
+=== SNORLAX ===
+
+Snorlax @ Leftovers
+Level: 50
+Ability: Thick Fat
+Relaxed Nature
+EVs: 252 HP / 252 Def / 4 SpD
+Tags: Nonrestricted / Nonlegendary / Normal
+Draft Tags: Trick Room Attacker / Physical Attacker
+Points: 0
+- Protect
+- Fissure
+- Stockpile
+- Smack Down
+
+=== DRAGONITE_BASE ===
+
+Dragonite @ Life Orb
+Level: 50
+Ability: Inner Focus
+Adamant Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Dragon / Flying
+Draft Tags: Physical Attacker / Fast Attacker / Setup Denial
+Points: 0
+- Low Kick
+- Ice Spinner
+- Haze
+- Scale Shot
+
+=== MEGANIUM ===
+
+Meganium @ Leftovers
+Level: 50
+Ability: Leaf Guard
+Modest Nature
+EVs: 252 HP / 252 SpA / 4 Spe
+Tags: Nonrestricted / Nonlegendary / Grass
+Draft Tags: Weather Ball User / Tailwind Attacker / Bulky Attacker / Special Attacker / Foe Only Spread
+Points: 0
+- Solar Beam
+- Weather Ball
+- Protect
+- Dazzling Gleam
+
+=== TYPHLOSION ===
+
+Typhlosion @ Charcoal
+Level: 50
+Ability: Flash Fire
+Modest Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Fire
+Draft Tags: Tailwind Attacker / Special Attacker / Foe Only Spread
+Points: 0
+- Eruption
+- Scorching Sands
+- Protect
+- Heat Wave
+
+=== TYPHLOSION_HISUI ===
+
+Typhlosion-Hisui @ Choice Specs
+Level: 50
+Ability: Blaze
+Modest Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Fire / Ghost
+Draft Tags: Tailwind Attacker / Special Attacker / Foe Only Spread
+Points: 0
+- Eruption
+- Shadow Ball
+- Focus Blast
+- Fire Blast
+
+=== FERALIGATR ===
+
+Feraligatr @ Life Orb
+Level: 50
+Ability: Sheer Force
+Adamant Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Water
+Draft Tags: Tailwind Attacker / Bulky Attacker / Physical Attacker
+Points: 0
+- Liquidation
+- Protect
+- Ice Punch
+- Double-Edge
+
+=== ARIADOS ===
+
+Ariados @ Focus Sash
+Level: 50
+Ability: Insomnia
+Impish Nature
+EVs: 252 HP / 156 Def / 100 SpD
+Tags: Nonrestricted / Nonlegendary / Bug / Poison
+Draft Tags: Trick Room Attacker / Physical Attacker / Redirection
+Points: 0
+- Rage Powder
+- Protect
+- Cross Poison
+- Toxic Thread
+
+=== AMPHAROS ===
+
+Ampharos @ Magnet
+Level: 50
+Ability: Static
+Quiet Nature
+EVs: 252 HP / 4 Def / 252 SpA
+Tags: Nonrestricted / Nonlegendary / Electric
+Draft Tags: Trick Room Attacker / Bulky Attacker / Special Attacker / Spread Attacker
+Points: 0
+- Dragon Pulse
+- Protect
+- Thunderbolt
+- Parabolic Charge
+
+=== AZUMARILL ===
+
+Azumarill @ Mystic Water
+Level: 50
+Ability: Huge Power
+Adamant Nature
+EVs: 252 HP / 252 Atk / 4 SpD
+Tags: Nonrestricted / Nonlegendary / Water / Fairy
+Draft Tags: Trick Room Attacker / Bulky Attacker / Physical Attacker / Priority Attacker
+Points: 0
+- Aqua Jet
+- Play Rough
+- Protect
+- Liquidation
+
+=== POLITOED ===
+
+Politoed @ Mystic Water
+Level: 50
+Ability: Drizzle
+Modest Nature
+EVs: 252 HP / 4 Def / 252 SpA
+Tags: Nonrestricted / Nonlegendary / Water
+Draft Tags: Rain Setter / Weather Ball User / Trick Room Attacker / Bulky Attacker / Special Attacker / Foe Only Spread
+Points: 0
+- Protect
+- Weather Ball
+- Muddy Water
+- Ice Beam
+
+=== ESPEON ===
+
+Espeon @ Focus Sash
+Level: 50
+Ability: Magic Bounce
+Timid Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Psychic
+Draft Tags: Psychic Terrain Payoff / Special Attacker / Fast Attacker / Psychic Spread
+Points: 0
+- Expanding Force
+- Power Gem
+- Psychic
+- Shadow Ball
+
+=== UMBREON ===
+
+Umbreon @ Leftovers
+Level: 50
+Ability: Inner Focus
+Bold Nature
+EVs: 252 HP / 252 Def / 4 SpD
+Tags: Nonrestricted / Nonlegendary / Dark
+Draft Tags: Trick Room Attacker / Stall Tool / Bulky Attacker / Physical Attacker / Damage Control / Foe Only Spread
+Points: 0
+- Foul Play
+- Snarl
+- Moonlight
+- Toxic
+
+=== SLOWKING ===
+
+Slowking @ Leftovers
+Level: 50
+Ability: Regenerator
+Quiet Nature
+EVs: 252 HP / 252 Def / 4 SpD
+Tags: Nonrestricted / Nonlegendary / Water / Psychic
+Draft Tags: Snow Setter / Trick Room Setter / Trick Room Attacker / Bulky Attacker / Special Attacker / Pivot
+Points: 0
+- Trick Room
+- Scald
+- Chilly Reception
+- Psychic
+
+=== SLOWKING_GALAR ===
+
+Slowking-Galar @ Leftovers
+Level: 50
+Ability: Regenerator
+Relaxed Nature
+EVs: 252 HP / 252 Def / 4 SpD
+Tags: Nonrestricted / Nonlegendary / Poison / Psychic
+Draft Tags: Snow Setter / Trick Room Setter / Trick Room Attacker / Bulky Attacker / Special Attacker / Pivot
+Points: 0
+- Sludge Bomb
+- Trick Room
+- Chilly Reception
+- Psychic
+
+=== FORRETRESS ===
+
+Forretress @ Leftovers
+Level: 50
+Ability: Sturdy
+Relaxed Nature
+EVs: 252 HP / 252 Def / 4 SpD
+Tags: Nonrestricted / Nonlegendary / Bug / Steel
+Draft Tags: Trick Room Attacker / Physical Attacker
+Points: 0
+- Body Press
+- Lunge
+- Protect
+- Gyro Ball
+
+=== STEELIX ===
+
+Steelix @ Quick Claw
+Level: 50
+Ability: Sturdy
+Brave Nature
+EVs: 252 HP / 252 Atk / 4 SpD
+Tags: Nonrestricted / Nonlegendary / Steel / Ground
+Draft Tags: Trick Room Attacker / Physical Attacker / Wide Guard
+Points: 0
+- Heavy Slam
+- High Horsepower
+- Wide Guard
+- Protect
+
+=== QWILFISH ===
+
+Qwilfish @ Life Orb
+Level: 50
+Ability: Intimidate
+Jolly Nature
+EVs: 252 Atk / 4 SpD / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Water / Poison
+Draft Tags: Tailwind Attacker / Physical Attacker / Pivot / Damage Control
+Points: 0
+- Barb Barrage
+- Protect
+- Flip Turn
+- Liquidation
+
+=== SCIZOR ===
+
+Scizor @ Life Orb
+Level: 50
+Ability: Technician
+Adamant Nature
+EVs: 252 HP / 252 Atk / 4 SpD
+Tags: Nonrestricted / Nonlegendary / Bug / Steel
+Draft Tags: Trick Room Attacker / Physical Attacker / Priority Attacker
+Points: 0
+- Bug Bite
+- Bullet Punch
+- Protect
+- Dual Wingbeat
+
+=== HERACROSS ===
+
+Heracross @ Flame Orb
+Level: 50
+Ability: Guts
+Adamant Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Bug / Fighting
+Draft Tags: Tailwind Attacker / Physical Attacker
+Points: 0
+- Close Combat
+- Megahorn
+- Rock Blast
+- Protect
+
+=== SKARMORY ===
+
+Skarmory @ Rocky Helmet
+Level: 50
+Ability: Sturdy
+Jolly Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Steel / Flying
+Draft Tags: Tailwind Setter / Tailwind Attacker / Physical Attacker
+Points: 0
+- Iron Head
+- Brave Bird
+- Protect
+- Tailwind
+
+=== HOUNDOOM ===
+
+Houndoom @ Focus Sash
+Level: 50
+Ability: Flash Fire
+Timid Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Dark / Fire
+Draft Tags: Tailwind Attacker / Special Attacker / Foe Only Spread
+Points: 0
+- Heat Wave
+- Dark Pulse
+- Protect
+- Scorching Sands
+
+=== TYRANITAR_BASE ===
+
+Tyranitar @ Assault Vest
+Level: 50
+Ability: Sand Stream
+Adamant Nature
+EVs: 140 HP / 116 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Rock / Dark
+Draft Tags: Sand Setter / Tailwind Attacker / Bulky Attacker / Physical Attacker / Foe Only Spread
+Points: 0
+- Rock Slide
+- Knock Off
+- Low Kick
+- Ice Punch
+
+=== SCEPTILE ===
+
+Sceptile @ Focus Sash
+Level: 50
+Ability: Overgrow
+Timid Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Grass
+Draft Tags: Special Attacker / Fast Attacker
+Points: 0
+- Dragon Pulse
+- Earth Power
+- Energy Ball
+- Detect
+
+=== BLAZIKEN ===
+
+Blaziken @ Focus Sash
+Level: 50
+Ability: Speed Boost
+Adamant Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Fire / Fighting
+Draft Tags: Tailwind Attacker / Physical Attacker / Foe Only Spread
+Points: 0
+- Close Combat
+- Flare Blitz
+- Detect
+- Rock Slide
+
+=== SWAMPERT ===
+
+Swampert @ Sitrus Berry
+Level: 50
+Ability: Torrent
+Adamant Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Water / Ground
+Draft Tags: Tailwind Attacker / Bulky Attacker / Physical Attacker
+Points: 0
+- Protect
+- Wave Crash
+- Ice Punch
+- High Horsepower
+
+=== GARDEVOIR_BASE ===
+
+Gardevoir @ Choice Scarf
+Level: 50
+Ability: Trace
+Modest Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Psychic / Fairy
+Draft Tags: Psychic Terrain Payoff / Tailwind Attacker / Special Attacker / Foe Only Spread / Psychic Spread
+Points: 0
+- Hyper Voice
+- Expanding Force
+- Thunderbolt
+- Mystical Fire
+
+=== SABLEYE ===
+
+Sableye @ Focus Sash
+Level: 50
+Ability: Prankster
+Careful Nature
+EVs: 252 HP / 60 Def / 196 SpD
+Tags: Nonrestricted / Nonlegendary / Dark / Ghost
+Draft Tags: Fake Out / Setup Denial
+Points: 0
+- Encore
+- Fake Out
+- Disable
+- Detect
+
+=== MAWILE ===
+
+Mawile @ Life Orb
+Level: 50
+Ability: Intimidate
+Brave Nature
+EVs: 252 HP / 252 Atk / 4 SpD
+Tags: Nonrestricted / Nonlegendary / Steel / Fairy
+Draft Tags: Trick Room Attacker / Physical Attacker / Priority Attacker / Damage Control
+Points: 0
+- Play Rough
+- Sucker Punch
+- Protect
+- Iron Head
+
+=== AGGRON ===
+
+Aggron @ Leftovers
+Level: 50
+Ability: Sturdy
+Careful Nature
+EVs: 252 HP / 4 Def / 252 SpD
+Tags: Nonrestricted / Nonlegendary / Steel / Rock
+Draft Tags: Trick Room Attacker / Setup Sweeper / Physical Attacker
+Points: 0
+- Body Press
+- Heavy Slam
+- Iron Defense
+- Protect
+
+=== MEDICHAM ===
+
+Medicham @ Focus Sash
+Level: 50
+Ability: Pure Power
+Jolly Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Fighting / Psychic
+Draft Tags: Tailwind Attacker / Physical Attacker / Fake Out
+Points: 0
+- Skill Swap
+- Close Combat
+- Fake Out
+- Psycho Cut
+
+=== MANECTRIC ===
+
+Manectric @ Focus Sash
+Level: 50
+Ability: Lightning Rod
+Timid Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Electric
+Draft Tags: Special Attacker / Fast Attacker / Damage Control / Foe Only Spread
+Points: 0
+- Protect
+- Thunderbolt
+- Snarl
+- Overheat
+
+=== SWALOT ===
+
+Swalot @ Leftovers
+Level: 50
+Ability: Liquid Ooze
+Modest Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Poison
+Draft Tags: Tailwind Attacker / Stall Tool / Bulky Attacker / Physical Attacker / Special Attacker / Setup Denial
+Points: 0
+- Toxic
+- Protect
+- Body Press
+- Clear Smog
+
+=== SHARPEDO ===
+
+Sharpedo @ Focus Sash
+Level: 50
+Ability: Speed Boost
+Adamant Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Water / Dark
+Draft Tags: Tailwind Attacker / Physical Attacker
+Points: 0
+- Protect
+- Crunch
+- Liquidation
+- Psychic Fangs
+
+=== CAMERUPT_BASE ===
+
+Camerupt @ Life Orb
+Level: 50
+Ability: Solid Rock
+Quiet Nature
+EVs: 252 HP / 4 Def / 252 SpA
+Tags: Nonrestricted / Nonlegendary / Fire / Ground
+Draft Tags: Trick Room Attacker / Special Attacker / Foe Only Spread
+Points: 0
+- Earth Power
+- Protect
+- Heat Wave
+- Ancient Power
+
+=== TORKOAL ===
+
+Torkoal @ Charcoal
+Level: 50
+Ability: Drought
+Quiet Nature
+EVs: 252 HP / 252 SpA / 4 SpD
+Tags: Nonrestricted / Nonlegendary / Fire
+Draft Tags: Sun Setter / Weather Ball User / Trick Room Attacker / Special Attacker / Foe Only Spread
+Points: 0
+- Eruption
+- Protect
+- Weather Ball
+- Earth Power
+
+=== GRUMPIG ===
+
+Grumpig @ Assault Vest
+Level: 50
+Ability: Thick Fat
+Modest Nature
+EVs: 100 HP / 252 SpA / 156 SpD
+Tags: Nonrestricted / Nonlegendary / Psychic
+Draft Tags: Tailwind Attacker / Special Attacker / Speed Control / Damage Control / Foe Only Spread
+Points: 0
+- Earth Power
+- Snarl
+- Psychic
+- Icy Wind
+
+=== FLYGON ===
+
+Flygon @ Life Orb
+Level: 50
+Ability: Levitate
+Modest Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Ground / Dragon
+Draft Tags: Tailwind Attacker / Bulky Attacker / Special Attacker
+Points: 0
+- Protect
+- Earth Power
+- Draco Meteor
+- Flamethrower
+
+=== ALTARIA ===
+
+Altaria @ Haban Berry
+Level: 50
+Ability: Cloud Nine
+Modest Nature
+EVs: 252 HP / 4 SpD / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Dragon / Flying
+Draft Tags: Tailwind Setter / Special Attacker / Fast Attacker / Setup Denial / Foe Only Spread
+Points: 0
+- Hyper Voice
+- Protect
+- Tailwind
+- Haze
+
+=== SEVIPER ===
+
+Seviper @ Choice Scarf
+Level: 50
+Ability: Infiltrator
+Adamant Nature
+EVs: 252 HP / 252 Atk / 4 Def
+Tags: Nonrestricted / Nonlegendary / Poison
+Draft Tags: Trick Room Attacker / Physical Attacker
+Points: 0
+- Gunk Shot
+- Poison Jab
+- Sludge Bomb
+- Knock Off
+
+=== CASTFORM ===
+
+Castform @ Choice Scarf
+Level: 50
+Ability: Forecast
+Modest Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Normal
+Draft Tags: Weather Ball User / Tailwind Attacker / Special Attacker / Foe Only Spread
+Points: 0
+- Weather Ball
+- Thunder
+- Blizzard
+- Solar Beam
+
+=== KECLEON ===
+
+Kecleon @ Assault Vest
+Level: 50
+Ability: Protean
+Brave Nature
+EVs: 252 HP / 252 Atk / 4 Def
+Tags: Nonrestricted / Nonlegendary / Normal
+Draft Tags: Trick Room Attacker / Physical Attacker / Fake Out
+Points: 0
+- Fake Out
+- Ice Punch
+- Drain Punch
+- Power Whip
+
+=== BANETTE ===
+
+Banette @ Focus Sash
+Level: 50
+Ability: Frisk
+Adamant Nature
+EVs: 252 HP / 236 Def / 20 SpD
+Tags: Nonrestricted / Nonlegendary / Ghost
+Draft Tags: Trick Room Attacker / Physical Attacker / Setup Denial
+Points: 0
+- Poltergeist
+- Destiny Bond
+- Encore
+- Swagger
+
+=== CHIMECHO ===
+
+Chimecho @ Sitrus Berry
+Level: 50
+Ability: Levitate
+Quiet Nature
+EVs: 252 HP / 4 Def / 252 SpA
+Tags: Nonrestricted / Nonlegendary / Psychic
+Draft Tags: Trick Room Setter / Trick Room Attacker / Special Attacker
+Points: 0
+- Trick Room
+- Psychic
+- Flash Cannon
+- Protect
+
+=== ABSOL ===
+
+Absol @ Scope Lens
+Level: 50
+Ability: Super Luck
+Jolly Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Dark
+Draft Tags: Tailwind Attacker / Physical Attacker
+Points: 0
+- Night Slash
+- Shadow Claw
+- Close Combat
+- Detect
+
+=== GLALIE ===
+
+Glalie @ Choice Scarf
+Level: 50
+Ability: Inner Focus
+Adamant Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Ice
+Draft Tags: Tailwind Attacker / Bulky Attacker / Physical Attacker / Priority Attacker / Spread Attacker
+Points: 0
+- Explosion
+- Ice Shard
+- Body Slam
+- Earthquake
+
+=== SALAMENCE_BASE ===
+
+Salamence @ Life Orb
+Level: 50
+Ability: Intimidate
+Timid Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Dragon / Flying
+Draft Tags: Tailwind Setter / Bulky Attacker / Special Attacker / Fast Attacker / Damage Control / Foe Only Spread
+Points: 0
+- Protect
+- Hyper Voice
+- Tailwind
+- Draco Meteor
+
+=== METAGROSS_BASE ===
+
+Metagross @ Assault Vest
+Level: 50
+Ability: Clear Body
+Adamant Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Steel / Psychic
+Draft Tags: Tailwind Attacker / Bulky Attacker / Physical Attacker / Priority Attacker
+Points: 0
+- Psychic Fangs
+- Stomping Tantrum
+- Iron Head
+- Bullet Punch
+
+=== REGIROCK ===
+
+Regirock @ Grassy Seed
+Level: 50
+Ability: Clear Body
+Impish Nature
+EVs: 196 HP / 236 Def / 68 SpD / 4 Spe
+Tags: Nonrestricted / Rock
+Draft Tags: Trick Room Attacker / Setup Sweeper / Bulky Attacker / Physical Attacker / Foe Only Spread
+Points: 0
+- Body Press
+- Rock Slide
+- Protect
+- Iron Defense
+
+=== REGICE ===
+
+Regice @ Weakness Policy
+Level: 50
+Ability: Ice Body
+Modest Nature
+EVs: 252 HP / 252 SpA / 4 Spe
+Tags: Nonrestricted / Ice
+Draft Tags: Snow Payoff / Trick Room Attacker / Bulky Attacker / Special Attacker / Foe Only Spread
+Points: 0
+- Blizzard
+- Ice Beam
+- Thunderbolt
+- Protect
+
+=== REGISTEEL ===
+
+Registeel @ Leftovers
+Level: 50
+Ability: Clear Body
+Impish Nature
+EVs: 252 HP / 252 Def / 4 SpD
+Tags: Nonrestricted / Steel
+Draft Tags: Trick Room Attacker / Setup Sweeper / Physical Attacker
+Points: 0
+- Body Press
+- Iron Defense
+- Protect
+- Heavy Slam
+
+=== LATIAS_BASE ===
+
+Latias @ Haban Berry
+Level: 50
+Ability: Levitate
+Timid Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Dragon / Psychic
+Draft Tags: Tailwind Setter / Bulky Attacker / Special Attacker / Fast Attacker
+Points: 0
+- Mist Ball
+- Tailwind
+- Draco Meteor
+- Protect
+
+=== TORTERRA ===
+
+Torterra @ White Herb
+Level: 50
+Ability: Shell Armor
+Adamant Nature
+EVs: 252 HP / 252 Atk / 4 SpD
+Tags: Nonrestricted / Nonlegendary / Grass / Ground
+Draft Tags: Trick Room Attacker / Bulky Attacker / Physical Attacker / Wide Guard
+Points: 0
+- Wood Hammer
+- Headlong Rush
+- Wide Guard
+- Protect
+
+=== INFERNAPE ===
+
+Infernape @ Focus Sash
+Level: 50
+Ability: Blaze
+Jolly Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Fire / Fighting
+Draft Tags: Physical Attacker / Fast Attacker / Fake Out
+Points: 0
+- Fake Out
+- Close Combat
+- Fire Punch
+- Flare Blitz
+
+=== EMPOLEON ===
+
+Empoleon @ Assault Vest
+Level: 50
+Ability: Competitive
+Modest Nature
+EVs: 252 HP / 4 Def / 252 SpA
+Tags: Nonrestricted / Nonlegendary / Water / Steel
+Draft Tags: Trick Room Attacker / Bulky Attacker / Special Attacker / Spread Attacker
+Points: 0
+- Flash Cannon
+- Ice Beam
+- Hydro Pump
+- Surf
+
+=== STARAPTOR_BASE ===
+
+Staraptor @ Choice Scarf
+Level: 50
+Ability: Intimidate
+Jolly Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Normal / Flying
+Draft Tags: Physical Attacker / Fast Attacker / Damage Control
+Points: 0
+- Close Combat
+- Brave Bird
+- Dual Wingbeat
+- Final Gambit
+
+=== LUXRAY ===
+
+Luxray @ Flame Orb
+Level: 50
+Ability: Guts
+Adamant Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Electric
+Draft Tags: Tailwind Attacker / Physical Attacker / Pivot
+Points: 0
+- Protect
+- Supercell Slam
+- Psychic Fangs
+- Volt Switch
+
+=== ROSERADE ===
+
+Roserade @ Focus Sash
+Level: 50
+Ability: Poison Point
+Modest Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Grass / Poison
+Draft Tags: Tailwind Attacker / Special Attacker
+Points: 0
+- Sludge Bomb
+- Protect
+- Energy Ball
+- Giga Drain
+
+=== RAMPARDOS ===
+
+Rampardos @ Life Orb
+Level: 50
+Ability: Sheer Force
+Brave Nature
+EVs: 252 HP / 252 Atk / 4 Def
+Tags: Nonrestricted / Nonlegendary / Rock
+Draft Tags: Trick Room Attacker / Physical Attacker / Foe Only Spread
+Points: 0
+- Rock Slide
+- Protect
+- Fire Punch
+- Head Smash
+
+=== BASTIODON ===
+
+Bastiodon @ Leftovers
+Level: 50
+Ability: Sturdy
+Relaxed Nature
+EVs: 252 HP / 252 Def / 4 SpD
+Tags: Nonrestricted / Nonlegendary / Rock / Steel
+Draft Tags: Trick Room Attacker / Setup Sweeper / Physical Attacker / Wide Guard
+Points: 0
+- Body Press
+- Wide Guard
+- Iron Defense
+- Protect
+
+=== LOPUNNY ===
+
+Lopunny @ Assault Vest
+Level: 50
+Ability: Limber
+Jolly Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Normal
+Draft Tags: Physical Attacker / Fast Attacker / Pivot / Fake Out
+Points: 0
+- Fake Out
+- Close Combat
+- Triple Axel
+- U-turn
+
+=== SPIRITOMB ===
+
+Spiritomb @ Roseli Berry
+Level: 50
+Ability: Infiltrator
+Sassy Nature
+EVs: 252 HP / 172 Def / 84 SpD
+Tags: Nonrestricted / Nonlegendary / Ghost / Dark
+Draft Tags: Trick Room Setter / Trick Room Attacker / Stall Tool / Special Attacker / Damage Control / Foe Only Spread
+Points: 0
+- Trick Room
+- Will-O-Wisp
+- Hex
+- Snarl
+
+=== LUCARIO ===
+
+Lucario @ Focus Sash
+Level: 50
+Ability: Inner Focus
+Modest Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Fighting / Steel
+Draft Tags: Tailwind Attacker / Special Attacker
+Points: 0
+- Aura Sphere
+- Flash Cannon
+- Detect
+- Protect
+
+=== HIPPOWDON ===
+
+Hippowdon @ Leftovers
+Level: 50
+Ability: Sand Stream
+Careful Nature
+EVs: 252 HP / 4 Def / 252 SpD
+Tags: Nonrestricted / Nonlegendary / Ground
+Draft Tags: Sand Setter / Trick Room Attacker / Bulky Attacker / Physical Attacker / Disruption
+Points: 0
+- Protect
+- Yawn
+- High Horsepower
+- Stone Edge
+
+=== TOXICROAK ===
+
+Toxicroak @ Focus Sash
+Level: 50
+Ability: Dry Skin
+Adamant Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Poison / Fighting
+Draft Tags: Rain Payoff / Tailwind Attacker / Physical Attacker / Priority Attacker / Fake Out
+Points: 0
+- Fake Out
+- Close Combat
+- Poison Jab
+- Sucker Punch
+
+=== ABOMASNOW ===
+
+Abomasnow @ Focus Sash
+Level: 50
+Ability: Snow Warning
+Quiet Nature
+EVs: 252 HP / 4 Def / 252 SpA
+Tags: Nonrestricted / Nonlegendary / Grass / Ice
+Draft Tags: Snow Setter / Snow Payoff / Trick Room Attacker / Bulky Attacker / Special Attacker / Foe Only Spread
+Points: 0
+- Blizzard
+- Protect
+- Earth Power
+- Giga Drain
+
+=== WEAVILE ===
+
+Weavile @ Focus Sash
+Level: 50
+Ability: Pickpocket
+Jolly Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Dark / Ice
+Draft Tags: Physical Attacker / Fast Attacker / Fake Out
+Points: 0
+- Fake Out
+- Knock Off
+- Triple Axel
+- Protect
+
+=== RHYPERIOR ===
+
+Rhyperior @ Life Orb
+Level: 50
+Ability: Solid Rock
+Brave Nature
+EVs: 252 HP / 252 Atk / 4 SpD
+Tags: Nonrestricted / Nonlegendary / Ground / Rock
+Draft Tags: Trick Room Attacker / Bulky Attacker / Physical Attacker / Foe Only Spread
+Points: 0
+- Rock Slide
+- High Horsepower
+- Protect
+- Rock Wrecker
+
+=== LEAFEON ===
+
+Leafeon @ Life Orb
+Level: 50
+Ability: Chlorophyll
+Adamant Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Grass
+Draft Tags: Sun Payoff / Tailwind Attacker / Physical Attacker
+Points: 0
+- Play Rough
+- Solar Blade
+- Leaf Blade
+- Protect
+
+=== GLACEON ===
+
+Glaceon @ Choice Specs
+Level: 50
+Ability: Snow Cloak
+Modest Nature
+EVs: 252 HP / 252 SpA / 4 Spe
+Tags: Nonrestricted / Nonlegendary / Ice
+Draft Tags: Snow Payoff / Trick Room Attacker / Bulky Attacker / Special Attacker / Foe Only Spread
+Points: 0
+- Freeze-Dry
+- Blizzard
+- Mud Shot
+- Shadow Ball
+
+=== GLISCOR ===
+
+Gliscor @ Toxic Orb
+Level: 50
+Ability: Poison Heal
+Adamant Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Ground / Flying
+Draft Tags: Tailwind Setter / Tailwind Attacker / Physical Attacker
+Points: 0
+- Protect
+- High Horsepower
+- Tailwind
+- Dual Wingbeat
+
+=== MAMOSWINE ===
+
+Mamoswine @ Focus Sash
+Level: 50
+Ability: Oblivious
+Adamant Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Ice / Ground
+Draft Tags: Tailwind Attacker / Bulky Attacker / Physical Attacker / Priority Attacker
+Points: 0
+- Icicle Crash
+- High Horsepower
+- Ice Shard
+- Protect
+
+=== PORYGON_Z ===
+
+Porygon-Z @ Choice Specs
+Level: 50
+Ability: Download
+Modest Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Normal
+Draft Tags: Snow Payoff / Tailwind Attacker / Special Attacker / Pivot / Foe Only Spread
+Points: 0
+- Tri Attack
+- Volt Switch
+- Blizzard
+- Trick
+
+=== GALLADE ===
+
+Gallade @ Life Orb
+Level: 50
+Ability: Sharpness
+Adamant Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Psychic / Fighting
+Draft Tags: Tailwind Attacker / Physical Attacker
+Points: 0
+- Psycho Cut
+- Sacred Sword
+- Protect
+- Leaf Blade
+
+=== FROSLASS_BASE ===
+
+Froslass @ Focus Sash
+Level: 50
+Ability: Cursed Body
+Timid Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Ice / Ghost
+Draft Tags: Snow Payoff / Screens Setter / Special Attacker / Fast Attacker / Damage Control / Foe Only Spread
+Points: 0
+- Blizzard
+- Shadow Ball
+- Protect
+- Aurora Veil
+
+=== ROTOM ===
+
+Rotom @ Choice Scarf
+Level: 50
+Ability: Levitate
+Modest Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Electric / Ghost
+Draft Tags: Tailwind Attacker / Special Attacker / Pivot
+Points: 0
+- Shadow Ball
+- Thunderbolt
+- Trick
+- Volt Switch
+
+=== ROTOM_HEAT ===
+
+Rotom-Heat @ Choice Scarf
+Level: 50
+Ability: Levitate
+Timid Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Electric / Fire
+Draft Tags: Tailwind Attacker / Special Attacker / Pivot / Spread Attacker
+Points: 0
+- Overheat
+- Volt Switch
+- Discharge
+- Trick
+
+=== ROTOM_WASH ===
+
+Rotom-Wash @ Sitrus Berry
+Level: 50
+Ability: Levitate
+Modest Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Electric / Water
+Draft Tags: Tailwind Attacker / Stall Tool / Special Attacker / Damage Control
+Points: 0
+- Hydro Pump
+- Will-O-Wisp
+- Protect
+- Thunderbolt
+
+=== ROTOM_FROST ===
+
+Rotom-Frost @ Choice Scarf
+Level: 50
+Ability: Levitate
+Modest Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Electric / Ice
+Draft Tags: Snow Payoff / Tailwind Attacker / Special Attacker / Speed Control / Pivot / Foe Only Spread
+Points: 0
+- Blizzard
+- Thunderbolt
+- Volt Switch
+- Electroweb
+
+=== ROTOM_FAN ===
+
+Rotom-Fan @ Choice Scarf
+Level: 50
+Ability: Levitate
+Modest Nature
+EVs: 252 SpA / 4 SpD / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Electric / Flying
+Draft Tags: Tailwind Attacker / Special Attacker / Pivot / Spread Attacker
+Points: 0
+- Air Slash
+- Thunderbolt
+- Volt Switch
+- Discharge
+
+=== ROTOM_MOW ===
+
+Rotom-Mow @ Choice Scarf
+Level: 50
+Ability: Levitate
+Modest Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Electric / Grass
+Draft Tags: Tailwind Attacker / Special Attacker / Speed Control / Pivot / Foe Only Spread
+Points: 0
+- Leaf Storm
+- Volt Switch
+- Thunderbolt
+- Electroweb
+
+=== REGIGIGAS ===
+
+Regigigas @ Chople Berry
+Level: 50
+Ability: Slow Start
+Adamant Nature
+EVs: 252 HP / 252 Atk / 4 Spe
+Tags: Nonrestricted / Normal
+Draft Tags: Tailwind Attacker / Bulky Attacker / Physical Attacker
+Points: 0
+- Protect
+- Drain Punch
+- High Horsepower
+- Body Slam
+
+=== SERPERIOR ===
+
+Serperior @ Wide Lens
+Level: 50
+Ability: Contrary
+Timid Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Grass
+Draft Tags: Bulky Attacker / Special Attacker / Fast Attacker
+Points: 0
+- Leaf Storm
+- Protect
+- Dragon Pulse
+- Giga Drain
+
+=== EMBOAR ===
+
+Emboar @ Assault Vest
+Level: 50
+Ability: Reckless
+Adamant Nature
+EVs: 252 HP / 252 Atk / 4 Def
+Tags: Nonrestricted / Nonlegendary / Fire / Fighting
+Draft Tags: Trick Room Attacker / Bulky Attacker / Physical Attacker / Priority Attacker
+Points: 0
+- Flare Blitz
+- Sucker Punch
+- Drain Punch
+- Close Combat
+
+=== SAMUROTT ===
+
+Samurott @ Choice Scarf
+Level: 50
+Ability: Torrent
+Timid Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Water
+Draft Tags: Tailwind Attacker / Bulky Attacker / Special Attacker / Priority Attacker
+Points: 0
+- Hydro Pump
+- Ice Beam
+- Grass Knot
+- Vacuum Wave
+
+=== SAMUROTT_HISUI ===
+
+Samurott-Hisui @ Life Orb
+Level: 50
+Ability: Sharpness
+Adamant Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Water / Dark
+Draft Tags: Tailwind Attacker / Physical Attacker / Priority Attacker
+Points: 0
+- Sacred Sword
+- Ceaseless Edge
+- Aqua Cutter
+- Sucker Punch
+
+=== WATCHOG ===
+
+Watchog @ Focus Sash
+Level: 50
+Ability: Analytic
+Brave Nature
+EVs: 252 HP / 252 Atk / 4 Def
+Tags: Nonrestricted / Nonlegendary / Normal
+Draft Tags: Trick Room Attacker / Physical Attacker
+Points: 0
+- Gunk Shot
+- Low Kick
+- Double-Edge
+- Giga Impact
+
+=== LIEPARD ===
+
+Liepard @ Focus Sash
+Level: 50
+Ability: Prankster
+Jolly Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Dark
+Draft Tags: Fake Out / Setup Denial
+Points: 0
+- Fake Out
+- Encore
+- Screech
+- Fake Tears
+
+=== SIMISAGE ===
+
+Simisage @ Focus Sash
+Level: 50
+Ability: Overgrow
+Jolly Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Grass
+Draft Tags: Physical Attacker / Fast Attacker / Fake Out / Foe Only Spread
+Points: 0
+- Fake Out
+- Protect
+- Rock Slide
+- Seed Bomb
+
+=== SIMISEAR ===
+
+Simisear @ Charcoal
+Level: 50
+Ability: Blaze
+Timid Nature
+EVs: 4 Def / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Fire
+Draft Tags: Special Attacker / Fast Attacker / Fake Out / Foe Only Spread
+Points: 0
+- Fake Out
+- Heat Wave
+- Protect
+- Thief
+
+=== SIMIPOUR ===
+
+Simipour @ Focus Sash
+Level: 50
+Ability: Torrent
+Timid Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Water
+Draft Tags: Special Attacker / Fast Attacker / Fake Out
+Points: 0
+- Fake Out
+- Ice Beam
+- Scald
+- Protect
+
+=== MUSHARNA ===
+
+Musharna @ Sitrus Berry
+Level: 50
+Ability: Telepathy
+Relaxed Nature
+EVs: 252 HP / 4 Def / 252 SpA
+Tags: Nonrestricted / Nonlegendary / Psychic
+Draft Tags: Psychic Terrain Payoff / Trick Room Setter / Trick Room Attacker / Bulky Attacker / Special Attacker / Psychic Spread
+Points: 0
+- Trick Room
+- Expanding Force
+- Moonblast
+- Psychic
+
+=== AUDINO ===
+
+Audino @ Mental Herb
+Level: 50
+Ability: Healer
+Relaxed Nature
+EVs: 252 HP / 252 Def / 4 SpD
+Tags: Nonrestricted / Nonlegendary / Normal
+Draft Tags: Trick Room Setter / Ally Healing
+Points: 0
+- Trick Room
+- Simple Beam
+- Protect
+- Heal Pulse
+
+=== CONKELDURR ===
+
+Conkeldurr @ Flame Orb
+Level: 50
+Ability: Guts
+Brave Nature
+EVs: 252 HP / 252 Atk / 4 SpD
+Tags: Nonrestricted / Nonlegendary / Fighting
+Draft Tags: Trick Room Attacker / Bulky Attacker / Physical Attacker / Priority Attacker
+Points: 0
+- Drain Punch
+- Knock Off
+- Mach Punch
+- Detect
+
+=== SCOLIPEDE ===
+
+Scolipede @ Focus Sash
+Level: 50
+Ability: Speed Boost
+Adamant Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Bug / Poison
+Draft Tags: Tailwind Attacker / Setup Sweeper / Physical Attacker
+Points: 0
+- Protect
+- Leech Life
+- Poison Jab
+- Swords Dance
+
+=== KROOKODILE ===
+
+Krookodile @ Choice Scarf
+Level: 50
+Ability: Intimidate
+Adamant Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Ground / Dark
+Draft Tags: Tailwind Attacker / Bulky Attacker / Physical Attacker / Damage Control / Foe Only Spread
+Points: 0
+- Knock Off
+- Rock Slide
+- Earthquake
+- High Horsepower
+
+=== SCRAFTY ===
+
+Scrafty @ Assault Vest
+Level: 50
+Ability: Intimidate
+Adamant Nature
+EVs: 12 HP / 252 Atk / 244 Spe
+Tags: Nonrestricted / Nonlegendary / Dark / Fighting
+Draft Tags: Tailwind Attacker / Bulky Attacker / Physical Attacker / Fake Out / Damage Control
+Points: 0
+- Fake Out
+- Knock Off
+- Close Combat
+- Poison Jab
+
+=== COFAGRIGUS ===
+
+Cofagrigus @ Sitrus Berry
+Level: 50
+Ability: Mummy
+Relaxed Nature
+EVs: 252 HP / 4 Def / 252 SpD
+Tags: Nonrestricted / Nonlegendary / Ghost
+Draft Tags: Trick Room Setter / Trick Room Attacker / Stall Tool / Bulky Attacker / Physical Attacker / Special Attacker / Damage Control
+Points: 0
+- Trick Room
+- Shadow Ball
+- Will-O-Wisp
+- Body Press
+
+=== GARBODOR ===
+
+Garbodor @ Wide Lens
+Level: 50
+Ability: Weak Armor
+Adamant Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Poison
+Draft Tags: Tailwind Attacker / Bulky Attacker / Physical Attacker
+Points: 0
+- Gunk Shot
+- Stomping Tantrum
+- Rock Blast
+- Protect
+
+=== ZOROARK ===
+
+Zoroark @ Focus Sash
+Level: 50
+Ability: Illusion
+Timid Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Dark
+Draft Tags: Special Attacker / Fast Attacker
+Points: 0
+- Night Daze
+- Sludge Bomb
+- Flamethrower
+- Protect
+
+=== ZOROARK_HISUI ===
+
+Zoroark-Hisui @ Focus Sash
+Level: 50
+Ability: Illusion
+Timid Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Normal / Ghost
+Draft Tags: Special Attacker / Fast Attacker / Speed Control / Setup Denial / Foe Only Spread
+Points: 0
+- Icy Wind
+- Bitter Malice
+- Protect
+- Taunt
+
+=== REUNICLUS ===
+
+Reuniclus @ Life Orb
+Level: 50
+Ability: Magic Guard
+Quiet Nature
+EVs: 252 HP / 4 Def / 252 SpA
+Tags: Nonrestricted / Nonlegendary / Psychic
+Draft Tags: Psychic Terrain Payoff / Trick Room Setter / Trick Room Attacker / Bulky Attacker / Special Attacker / Psychic Spread
+Points: 0
+- Trick Room
+- Protect
+- Expanding Force
+- Focus Blast
+
+=== VANILLUXE ===
+
+Vanilluxe @ Never-Melt Ice
+Level: 50
+Ability: Snow Warning
+Modest Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Ice
+Draft Tags: Snow Setter / Snow Payoff / Tailwind Attacker / Screens Setter / Special Attacker / Damage Control / Foe Only Spread
+Points: 0
+- Blizzard
+- Freeze-Dry
+- Aurora Veil
+- Protect
+
+=== EMOLGA ===
+
+Emolga @ Focus Sash
+Level: 50
+Ability: Motor Drive
+Timid Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Electric / Flying
+Draft Tags: Tailwind Setter / Setup Denial
+Points: 0
+- Tailwind
+- Encore
+- Protect
+- Nuzzle
+
+=== EELEKTROSS ===
+
+Eelektross @ Sitrus Berry
+Level: 50
+Ability: Levitate
+Modest Nature
+EVs: 252 HP / 4 Def / 252 SpA
+Tags: Nonrestricted / Nonlegendary / Electric
+Draft Tags: Trick Room Attacker / Bulky Attacker / Special Attacker
+Points: 0
+- Protect
+- Flamethrower
+- Thunderbolt
+- Giga Drain
+
+=== CHANDELURE ===
+
+Chandelure @ Focus Sash
+Level: 50
+Ability: Flash Fire
+Modest Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Ghost / Fire
+Draft Tags: Trick Room Setter / Tailwind Attacker / Special Attacker / Foe Only Spread
+Points: 0
+- Shadow Ball
+- Heat Wave
+- Protect
+- Trick Room
+
+=== BEARTIC ===
+
+Beartic @ Life Orb
+Level: 50
+Ability: Slush Rush
+Adamant Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Ice
+Draft Tags: Snow Payoff / Tailwind Attacker / Bulky Attacker / Physical Attacker / Foe Only Spread
+Points: 0
+- Icicle Crash
+- Close Combat
+- Protect
+- Rock Slide
+
+=== CRYOGONAL ===
+
+Cryogonal @ Focus Sash
+Level: 50
+Ability: Levitate
+Timid Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Ice
+Draft Tags: Special Attacker / Fast Attacker / Speed Control / Foe Only Spread
+Points: 0
+- Freeze-Dry
+- Protect
+- Sheer Cold
+- Icy Wind
+
+=== STUNFISK ===
+
+Stunfisk @ Bright Powder
+Level: 50
+Ability: Static
+Modest Nature
+EVs: 252 HP / 4 Def / 252 SpA
+Tags: Nonrestricted / Nonlegendary / Ground / Electric
+Draft Tags: Trick Room Attacker / Bulky Attacker / Special Attacker
+Points: 0
+- Earth Power
+- Thunderbolt
+- Protect
+- Sludge Bomb
+
+=== STUNFISK_GALAR ===
+
+Stunfisk-Galar @ Binding Band
+Level: 50
+Ability: Mimicry
+Impish Nature
+EVs: 252 HP / 4 Def / 252 SpD
+Tags: Nonrestricted / Nonlegendary / Ground / Steel
+Draft Tags: Disruption
+Points: 0
+- Snap Trap
+- Protect
+- Yawn
+- Fissure
+
+=== GOLURK ===
+
+Golurk @ Focus Sash
+Level: 50
+Ability: Iron Fist
+Brave Nature
+EVs: 252 HP / 252 Atk / 4 Def
+Tags: Nonrestricted / Nonlegendary / Ground / Ghost
+Draft Tags: Trick Room Attacker / Bulky Attacker / Physical Attacker
+Points: 0
+- Poltergeist
+- Protect
+- Headlong Rush
+- Stone Edge
+
+=== HYDREIGON ===
+
+Hydreigon @ Choice Scarf
+Level: 50
+Ability: Levitate
+Modest Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Dark / Dragon
+Draft Tags: Tailwind Attacker / Bulky Attacker / Special Attacker / Damage Control / Foe Only Spread
+Points: 0
+- Dark Pulse
+- Earth Power
+- Draco Meteor
+- Snarl
+
+=== VOLCARONA ===
+
+Volcarona @ Leftovers
+Level: 50
+Ability: Flame Body
+Modest Nature
+EVs: 252 HP / 252 Def / 4 SpD
+Tags: Nonrestricted / Nonlegendary / Bug / Fire
+Draft Tags: Tailwind Attacker / Setup Sweeper / Special Attacker / Foe Only Spread
+Points: 0
+- Protect
+- Struggle Bug
+- Quiver Dance
+- Heat Wave
+
+=== COBALION ===
+
+Cobalion @ Grassy Seed
+Level: 50
+Ability: Justified
+Impish Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Steel / Fighting
+Draft Tags: Tailwind Attacker / Setup Sweeper / Bulky Attacker / Physical Attacker
+Points: 0
+- Protect
+- Body Press
+- Iron Defense
+- Iron Head
+
+=== VIRIZION ===
+
+Virizion @ Assault Vest
+Level: 50
+Ability: Justified
+Jolly Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Grass / Fighting
+Draft Tags: Bulky Attacker / Physical Attacker / Fast Attacker / Priority Attacker
+Points: 0
+- Sacred Sword
+- Stone Edge
+- Horn Leech
+- Upper Hand
+
+=== CHESNAUGHT ===
+
+Chesnaught @ Sitrus Berry
+Level: 50
+Ability: Bulletproof
+Brave Nature
+EVs: 252 HP / 252 Atk / 4 SpD
+Tags: Nonrestricted / Nonlegendary / Grass / Fighting
+Draft Tags: Trick Room Attacker / Bulky Attacker / Physical Attacker
+Points: 0
+- Spiky Shield
+- Wood Hammer
+- Drain Punch
+- Body Press
+
+=== DELPHOX_BASE ===
+
+Delphox @ Life Orb
+Level: 50
+Ability: Blaze
+Timid Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Fire / Psychic
+Draft Tags: Setup Sweeper / Special Attacker / Fast Attacker / Foe Only Spread
+Points: 0
+- Heat Wave
+- Protect
+- Psychic
+- Nasty Plot
+
+=== GRENINJA ===
+
+Greninja @ Focus Sash
+Level: 50
+Ability: Protean
+Timid Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Water / Dark
+Draft Tags: Special Attacker / Fast Attacker
+Points: 0
+- Protect
+- Dark Pulse
+- Water Shuriken
+- Ice Beam
+
+=== GRENINJA_BOND ===
+
+Greninja-Bond @ Focus Sash
+Level: 50
+Ability: Battle Bond
+Timid Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Water / Dark
+Draft Tags: Special Attacker / Fast Attacker
+Points: 0
+- Dark Pulse
+- Protect
+- Ice Beam
+- Water Shuriken
+
+=== DIGGERSBY ===
+
+Diggersby @ Choice Scarf
+Level: 50
+Ability: Huge Power
+Adamant Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Normal / Ground
+Draft Tags: Tailwind Attacker / Bulky Attacker / Physical Attacker / Foe Only Spread
+Points: 0
+- High Horsepower
+- Earthquake
+- Rock Slide
+- Ice Punch
+
+=== VIVILLON_FANCY ===
+
+Vivillon-Fancy @ Focus Sash
+Level: 50
+Ability: Compound Eyes
+Timid Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Bug / Flying
+Draft Tags: Rain Payoff / Special Attacker / Fast Attacker / Redirection
+Points: 0
+- Sleep Powder
+- Hurricane
+- Protect
+- Rage Powder
+
+=== PYROAR ===
+
+Pyroar @ Charcoal
+Level: 50
+Ability: Unnerve
+Timid Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Fire / Normal
+Draft Tags: Special Attacker / Fast Attacker / Foe Only Spread
+Points: 0
+- Heat Wave
+- Protect
+- Overheat
+- Scorching Sands
+
+=== FLOETTE_ETERNAL_BASE ===
+
+Floette-Eternal @ Choice Scarf
+Level: 50
+Ability: Flower Veil
+Modest Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Fairy
+Draft Tags: Tailwind Attacker / Special Attacker / Foe Only Spread
+Points: 0
+- Dazzling Gleam
+- Moonblast
+- Draining Kiss
+- Light of Ruin
+
+=== FLORGES ===
+
+Florges @ Leftovers
+Level: 50
+Ability: Flower Veil
+Modest Nature
+EVs: 252 HP / 252 SpA / 4 SpD
+Tags: Nonrestricted / Nonlegendary / Fairy
+Draft Tags: Special Attacker / Ally Healing / Foe Only Spread
+Points: 0
+- Moonblast
+- Pollen Puff
+- Protect
+- Dazzling Gleam
+
+=== GOGOAT ===
+
+Gogoat @ Assault Vest
+Level: 50
+Ability: Grass Pelt
+Adamant Nature
+EVs: 20 HP / 252 Atk / 76 Def / 156 Spe
+Tags: Nonrestricted / Nonlegendary / Grass
+Draft Tags: Tailwind Attacker / Bulky Attacker / Physical Attacker / Foe Only Spread
+Points: 0
+- Horn Leech
+- High Horsepower
+- Rock Slide
+- Earthquake
+
+=== PANGORO ===
+
+Pangoro @ Life Orb
+Level: 50
+Ability: Scrappy
+Adamant Nature
+EVs: 252 HP / 252 Atk / 4 Def
+Tags: Nonrestricted / Nonlegendary / Fighting / Dark
+Draft Tags: Trick Room Attacker / Bulky Attacker / Physical Attacker
+Points: 0
+- Knock Off
+- Darkest Lariat
+- Detect
+- Storm Throw
+
+=== FURFROU ===
+
+Furfrou @ Choice Specs
+Level: 50
+Ability: Fur Coat
+Modest Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Normal
+Draft Tags: Tailwind Attacker / Special Attacker / Pivot / Damage Control / Foe Only Spread
+Points: 0
+- Hyper Voice
+- Snarl
+- Grass Knot
+- U-turn
+
+=== MEOWSTIC_M ===
+
+Meowstic (M) @ Focus Sash
+Level: 50
+Ability: Prankster
+Bold Nature
+EVs: 252 HP / 196 Def / 60 SpD
+Tags: Nonrestricted / Nonlegendary / Psychic
+Draft Tags: Psychic Terrain Payoff / Tailwind Attacker / Screens Setter / Special Attacker / Fake Out / Damage Control / Psychic Spread
+Points: 0
+- Fake Out
+- Light Screen
+- Psychic
+- Expanding Force
+
+=== MEOWSTIC_F ===
+
+Meowstic (F) @ Focus Sash
+Level: 50
+Ability: Competitive
+Timid Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Psychic
+Draft Tags: Psychic Terrain Payoff / Special Attacker / Fast Attacker / Fake Out / Psychic Spread
+Points: 0
+- Protect
+- Expanding Force
+- Thunderbolt
+- Fake Out
+
+=== AEGISLASH ===
+
+Aegislash @ Weakness Policy
+Level: 50
+Ability: Stance Change
+Adamant Nature
+EVs: 252 HP / 252 Atk / 4 SpD
+Tags: Nonrestricted / Nonlegendary / Steel / Ghost
+Draft Tags: Trick Room Attacker / Bulky Attacker / Physical Attacker / Priority Attacker
+Points: 0
+- King's Shield
+- Iron Head
+- Shadow Sneak
+- Poltergeist
+
+=== AROMATISSE ===
+
+Aromatisse @ Sitrus Berry
+Level: 50
+Ability: Aroma Veil
+Relaxed Nature
+EVs: 252 HP / 252 SpA / 4 SpD
+Tags: Nonrestricted / Nonlegendary / Fairy
+Draft Tags: Trick Room Setter / Trick Room Attacker / Special Attacker / Ally Healing
+Points: 0
+- Trick Room
+- Moonblast
+- Heal Pulse
+- Protect
+
+=== SLURPUFF ===
+
+Slurpuff @ Psychic Seed
+Level: 50
+Ability: Unburden
+Modest Nature
+EVs: 132 HP / 100 Def / 196 SpD / 76 Spe
+Tags: Nonrestricted / Nonlegendary / Fairy
+Draft Tags: Tailwind Attacker / Setup Sweeper / Special Attacker / Foe Only Spread
+Points: 0
+- Draining Kiss
+- Cotton Guard
+- Calm Mind
+- Dazzling Gleam
+
+=== MALAMAR ===
+
+Malamar @ Sitrus Berry
+Level: 50
+Ability: Contrary
+Adamant Nature
+EVs: 252 HP / 4 Def / 252 SpD
+Tags: Nonrestricted / Nonlegendary / Dark / Psychic
+Draft Tags: Bulky Attacker / Physical Attacker
+Points: 0
+- Superpower
+- Knock Off
+- Protect
+- Topsy-Turvy
+
+=== BARBARACLE ===
+
+Barbaracle @ Focus Sash
+Level: 50
+Ability: Tough Claws
+Adamant Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Rock / Water
+Draft Tags: Tailwind Attacker / Setup Sweeper / Physical Attacker / Foe Only Spread
+Points: 0
+- Rock Slide
+- Protect
+- Shell Smash
+- Close Combat
+
+=== DRAGALGE ===
+
+Dragalge @ Life Orb
+Level: 50
+Ability: Adaptability
+Quiet Nature
+EVs: 252 HP / 4 Def / 252 SpA
+Tags: Nonrestricted / Nonlegendary / Poison / Dragon
+Draft Tags: Trick Room Attacker / Special Attacker
+Points: 0
+- Sludge Bomb
+- Protect
+- Draco Meteor
+- Dragon Pulse
+
+=== CLAWITZER ===
+
+Clawitzer @ Life Orb
+Level: 50
+Ability: Mega Launcher
+Quiet Nature
+EVs: 252 HP / 4 Def / 252 SpA
+Tags: Nonrestricted / Nonlegendary / Water
+Draft Tags: Trick Room Attacker / Special Attacker
+Points: 0
+- Aura Sphere
+- Water Pulse
+- Dark Pulse
+- Protect
+
+=== HELIOLISK ===
+
+Heliolisk @ Choice Scarf
+Level: 50
+Ability: Dry Skin
+Timid Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Electric / Normal
+Draft Tags: Rain Payoff / Special Attacker / Fast Attacker / Speed Control / Pivot / Foe Only Spread
+Points: 0
+- Thunderbolt
+- Hyper Voice
+- Volt Switch
+- Electroweb
+
+=== TYRANTRUM ===
+
+Tyrantrum @ Choice Scarf
+Level: 50
+Ability: Strong Jaw
+Jolly Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Rock / Dragon
+Draft Tags: Tailwind Attacker / Physical Attacker / Foe Only Spread
+Points: 0
+- Head Smash
+- Psychic Fangs
+- Ice Fang
+- Rock Slide
+
+=== AURORUS ===
+
+Aurorus @ Life Orb
+Level: 50
+Ability: Snow Warning
+Modest Nature
+EVs: 252 HP / 4 Def / 252 SpA
+Tags: Nonrestricted / Nonlegendary / Rock / Ice
+Draft Tags: Snow Setter / Snow Payoff / Trick Room Attacker / Bulky Attacker / Special Attacker / Foe Only Spread
+Points: 0
+- Blizzard
+- Protect
+- Earth Power
+- Freeze-Dry
+
+=== HAWLUCHA ===
+
+Hawlucha @ Electric Seed
+Level: 50
+Ability: Unburden
+Jolly Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Fighting / Flying
+Draft Tags: Physical Attacker / Fast Attacker
+Points: 0
+- Entrainment
+- Close Combat
+- Detect
+- Protect
+
+=== DEDENNE ===
+
+Dedenne @ Sitrus Berry
+Level: 50
+Ability: Plus
+Modest Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Electric / Fairy
+Draft Tags: Tailwind Attacker / Special Attacker / Foe Only Spread
+Points: 0
+- Dazzling Gleam
+- Protect
+- Thunderbolt
+- Entrainment
+
+=== GOODRA ===
+
+Goodra @ Assault Vest
+Level: 50
+Ability: Gooey
+Modest Nature
+EVs: 252 HP / 4 Def / 252 SpA
+Tags: Nonrestricted / Nonlegendary / Dragon
+Draft Tags: Tailwind Attacker / Bulky Attacker / Special Attacker
+Points: 0
+- Sludge Bomb
+- Dragon Pulse
+- Thunderbolt
+- Flamethrower
+
+=== GOODRA_HISUI ===
+
+Goodra-Hisui @ Leftovers
+Level: 50
+Ability: Shell Armor
+Modest Nature
+EVs: 252 HP / 252 Def / 4 SpD
+Tags: Nonrestricted / Nonlegendary / Steel / Dragon
+Draft Tags: Trick Room Attacker / Bulky Attacker / Physical Attacker / Special Attacker
+Points: 0
+- Flash Cannon
+- Body Press
+- Shelter
+- Flamethrower
+
+=== KLEFKI ===
+
+Klefki @ Light Clay
+Level: 50
+Ability: Prankster
+Calm Nature
+EVs: 252 HP / 4 Def / 252 SpD
+Tags: Nonrestricted / Nonlegendary / Steel / Fairy
+Draft Tags: Rain Setter / Screens Setter / Special Attacker / Damage Control / Foe Only Spread
+Points: 0
+- Light Screen
+- Reflect
+- Dazzling Gleam
+- Rain Dance
+
+=== TREVENANT ===
+
+Trevenant @ Sitrus Berry
+Level: 50
+Ability: Harvest
+Brave Nature
+EVs: 252 HP / 252 Atk / 4 Def
+Tags: Nonrestricted / Nonlegendary / Ghost / Grass
+Draft Tags: Sun Payoff / Trick Room Setter / Trick Room Attacker / Bulky Attacker / Physical Attacker
+Points: 0
+- Horn Leech
+- Trick Room
+- Protect
+- Poltergeist
+
+=== GOURGEIST ===
+
+Gourgeist @ Choice Scarf
+Level: 50
+Ability: Frisk
+Adamant Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Ghost / Grass
+Draft Tags: Tailwind Attacker / Physical Attacker / Spread Attacker
+Points: 0
+- Explosion
+- Poltergeist
+- Power Whip
+- Trick
+
+=== GOURGEIST_SMALL ===
+
+Gourgeist-Small @ Focus Sash
+Level: 50
+Ability: Frisk
+Jolly Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Ghost / Grass
+Draft Tags: Tailwind Attacker / Stall Tool / Physical Attacker / Damage Control / Spread Attacker
+Points: 0
+- Explosion
+- Poltergeist
+- Will-O-Wisp
+- Leech Seed
+
+=== GOURGEIST_LARGE ===
+
+Gourgeist-Large @ Choice Scarf
+Level: 50
+Ability: Frisk
+Jolly Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Ghost / Grass
+Draft Tags: Tailwind Attacker / Physical Attacker / Priority Attacker / Spread Attacker
+Points: 0
+- Explosion
+- Poltergeist
+- Power Whip
+- Shadow Sneak
+
+=== GOURGEIST_SUPER ===
+
+Gourgeist-Super @ Focus Sash
+Level: 50
+Ability: Frisk
+Adamant Nature
+EVs: 252 HP / 252 Atk / 4 SpD
+Tags: Nonrestricted / Nonlegendary / Ghost / Grass
+Draft Tags: Trick Room Setter / Trick Room Attacker / Bulky Attacker / Physical Attacker / Spread Attacker
+Points: 0
+- Explosion
+- Poltergeist
+- Trick Room
+- Power Whip
+
+=== AVALUGG ===
+
+Avalugg @ Leftovers
+Level: 50
+Ability: Sturdy
+Relaxed Nature
+EVs: 4 HP / 252 Atk / 252 Def
+Tags: Nonrestricted / Nonlegendary / Ice
+Draft Tags: Trick Room Attacker / Physical Attacker / Wide Guard
+Points: 0
+- Body Press
+- Wide Guard
+- Ice Spinner
+- Mirror Coat
+
+=== AVALUGG_HISUI ===
+
+Avalugg-Hisui @ Weakness Policy
+Level: 50
+Ability: Sturdy
+Brave Nature
+EVs: 4 HP / 252 Atk / 252 Def
+Tags: Nonrestricted / Nonlegendary / Ice / Rock
+Draft Tags: Trick Room Attacker / Physical Attacker / Wide Guard / Foe Only Spread
+Points: 0
+- Rock Slide
+- Wide Guard
+- Mountain Gale
+- Mirror Coat
+
+=== NOIVERN ===
+
+Noivern @ Focus Sash
+Level: 50
+Ability: Infiltrator
+Timid Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Flying / Dragon
+Draft Tags: Tailwind Setter / Bulky Attacker / Special Attacker / Fast Attacker
+Points: 0
+- Tailwind
+- Draco Meteor
+- Air Slash
+- Protect
+
+=== DECIDUEYE ===
+
+Decidueye @ Focus Sash
+Level: 50
+Ability: Long Reach
+Adamant Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Grass / Ghost
+Draft Tags: Tailwind Setter / Tailwind Attacker / Physical Attacker
+Points: 0
+- Spirit Shackle
+- Leaf Blade
+- Protect
+- Tailwind
+
+=== DECIDUEYE_HISUI ===
+
+Decidueye-Hisui @ Scope Lens
+Level: 50
+Ability: Scrappy
+Adamant Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Grass / Fighting
+Draft Tags: Tailwind Attacker / Bulky Attacker / Physical Attacker / Priority Attacker
+Points: 0
+- Triple Arrows
+- Leaf Blade
+- Protect
+- Sucker Punch
+
+=== TOUCANNON ===
+
+Toucannon @ Life Orb
+Level: 50
+Ability: Skill Link
+Adamant Nature
+EVs: 252 Atk / 4 Def / 252 SpD
+Tags: Nonrestricted / Nonlegendary / Normal / Flying
+Draft Tags: Trick Room Attacker / Physical Attacker
+Points: 0
+- Rock Blast
+- Bullet Seed
+- Beak Blast
+- Protect
+
+=== CRABOMINABLE ===
+
+Crabominable @ Assault Vest
+Level: 50
+Ability: Hyper Cutter
+Brave Nature
+EVs: 252 HP / 252 Atk / 4 SpD
+Tags: Nonrestricted / Nonlegendary / Fighting / Ice
+Draft Tags: Trick Room Attacker / Bulky Attacker / Physical Attacker / Priority Attacker
+Points: 0
+- Drain Punch
+- Ice Hammer
+- Mach Punch
+- Thunder Punch
+
+=== LYCANROC ===
+
+Lycanroc @ Focus Sash
+Level: 50
+Ability: Sand Rush
+Jolly Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Rock
+Draft Tags: Sand Payoff / Physical Attacker / Fast Attacker / Foe Only Spread
+Points: 0
+- Rock Slide
+- Close Combat
+- Psychic Fangs
+- Protect
+
+=== LYCANROC_MIDNIGHT ===
+
+Lycanroc-Midnight @ Choice Band
+Level: 50
+Ability: No Guard
+Adamant Nature
+EVs: 252 HP / 252 Atk / 4 SpD
+Tags: Nonrestricted / Nonlegendary / Rock
+Draft Tags: Tailwind Attacker / Bulky Attacker / Physical Attacker / Foe Only Spread
+Points: 0
+- Rock Slide
+- Close Combat
+- Stone Edge
+- Iron Tail
+
+=== LYCANROC_DUSK ===
+
+Lycanroc-Dusk @ Focus Sash
+Level: 50
+Ability: Tough Claws
+Adamant Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Rock
+Draft Tags: Tailwind Attacker / Physical Attacker / Priority Attacker / Foe Only Spread
+Points: 0
+- Accelerock
+- Close Combat
+- Protect
+- Rock Slide
+
+=== TOXAPEX ===
+
+Toxapex @ Leftovers
+Level: 50
+Ability: Regenerator
+Bold Nature
+EVs: 252 HP / 140 Def / 116 SpD
+Tags: Nonrestricted / Nonlegendary / Poison / Water
+Draft Tags: Stall Tool / Wide Guard
+Points: 0
+- Infestation
+- Toxic
+- Baneful Bunker
+- Wide Guard
+
+=== MUDSDALE ===
+
+Mudsdale @ Life Orb
+Level: 50
+Ability: Inner Focus
+Brave Nature
+EVs: 252 HP / 252 Atk / 4 SpD
+Tags: Nonrestricted / Nonlegendary / Ground
+Draft Tags: Trick Room Attacker / Bulky Attacker / Physical Attacker / Foe Only Spread
+Points: 0
+- High Horsepower
+- Heavy Slam
+- Rock Slide
+- Protect
+
+=== ARAQUANID ===
+
+Araquanid @ Mystic Water
+Level: 50
+Ability: Water Bubble
+Brave Nature
+EVs: 252 HP / 252 Atk / 4 Def
+Tags: Nonrestricted / Nonlegendary / Water / Bug
+Draft Tags: Trick Room Attacker / Bulky Attacker / Physical Attacker / Wide Guard
+Points: 0
+- Liquidation
+- Protect
+- Wide Guard
+- Leech Life
+
+=== SALAZZLE ===
+
+Salazzle @ Focus Sash
+Level: 50
+Ability: Corrosion
+Timid Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Poison / Fire
+Draft Tags: Special Attacker / Fast Attacker / Fake Out / Foe Only Spread
+Points: 0
+- Fake Out
+- Sludge Bomb
+- Heat Wave
+- Protect
+
+=== TSAREENA ===
+
+Tsareena @ Choice Scarf
+Level: 50
+Ability: Queenly Majesty
+Adamant Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Grass
+Draft Tags: Tailwind Attacker / Bulky Attacker / Physical Attacker
+Points: 0
+- Triple Axel
+- Power Whip
+- Zen Headbutt
+- Low Sweep
+
+=== ORANGURU ===
+
+Oranguru @ Sitrus Berry
+Level: 50
+Ability: Inner Focus
+Relaxed Nature
+EVs: 252 HP / 252 Def / 4 SpD
+Tags: Nonrestricted / Nonlegendary / Normal / Psychic
+Draft Tags: Trick Room Setter / Trick Room Attacker / Special Attacker
+Points: 0
+- Instruct
+- Trick Room
+- Protect
+- Psychic
+
+=== PASSIMIAN ===
+
+Passimian @ Assault Vest
+Level: 50
+Ability: Defiant
+Adamant Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Fighting
+Draft Tags: Tailwind Attacker / Bulky Attacker / Physical Attacker / Foe Only Spread
+Points: 0
+- Drain Punch
+- Knock Off
+- Close Combat
+- Rock Slide
+
+=== GOLISOPOD_BASE ===
+
+Golisopod @ Life Orb
+Level: 50
+Ability: Emergency Exit
+Adamant Nature
+EVs: 252 HP / 252 Atk / 4 SpD
+Tags: Nonrestricted / Nonlegendary / Bug / Water
+Draft Tags: Trick Room Attacker / Bulky Attacker / Physical Attacker / Priority Attacker
+Points: 0
+- Leech Life
+- Iron Head
+- Sucker Punch
+- Protect
+
+=== MIMIKYU ===
+
+Mimikyu @ Life Orb
+Level: 50
+Ability: Disguise
+Adamant Nature
+EVs: 252 HP / 252 Atk / 4 Def
+Tags: Nonrestricted / Nonlegendary / Ghost / Fairy
+Draft Tags: Trick Room Setter / Tailwind Attacker / Physical Attacker / Priority Attacker
+Points: 0
+- Play Rough
+- Trick Room
+- Shadow Sneak
+- Shadow Claw
+
+=== DRAMPA ===
+
+Drampa @ Life Orb
+Level: 50
+Ability: Cloud Nine
+Quiet Nature
+EVs: 252 HP / 4 Def / 252 SpA
+Tags: Nonrestricted / Nonlegendary / Normal / Dragon
+Draft Tags: Trick Room Attacker / Bulky Attacker / Special Attacker / Foe Only Spread
+Points: 0
+- Earth Power
+- Protect
+- Hyper Voice
+- Dragon Pulse
+
+=== KOMMO_O ===
+
+Kommo-o @ Leftovers
+Level: 50
+Ability: Soundproof
+Modest Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Dragon / Fighting
+Draft Tags: Tailwind Attacker / Bulky Attacker / Special Attacker / Foe Only Spread
+Points: 0
+- Aura Sphere
+- Protect
+- Clanging Scales
+- Clangorous Soul
+
+=== CINDERACE ===
+
+Cinderace @ Life Orb
+Level: 50
+Ability: Libero
+Jolly Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Fire
+Draft Tags: Physical Attacker / Fast Attacker / Priority Attacker / Pivot
+Points: 0
+- Pyro Ball
+- Sucker Punch
+- High Jump Kick
+- U-turn
+
+=== INTELEON ===
+
+Inteleon @ Scope Lens
+Level: 50
+Ability: Sniper
+Timid Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Water
+Draft Tags: Special Attacker / Fast Attacker
+Points: 0
+- Snipe Shot
+- Protect
+- Ice Beam
+- Focus Energy
+
+=== CORVIKNIGHT ===
+
+Corviknight @ Leftovers
+Level: 50
+Ability: Mirror Armor
+Impish Nature
+EVs: 252 HP / 252 Def / 4 SpD
+Tags: Nonrestricted / Nonlegendary / Flying / Steel
+Draft Tags: Trick Room Attacker / Tailwind Setter / Setup Sweeper / Physical Attacker
+Points: 0
+- Brave Bird
+- Tailwind
+- Roost
+- Bulk Up
+
+=== THIEVUL ===
+
+Thievul @ Psychic Seed
+Level: 50
+Ability: Unburden
+Timid Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Dark
+Draft Tags: Tailwind Attacker / Special Attacker / Pivot / Damage Control / Foe Only Spread
+Points: 0
+- Snarl
+- Dark Pulse
+- Protect
+- Parting Shot
+
+=== FLAPPLE ===
+
+Flapple @ Focus Sash
+Level: 50
+Ability: Hustle
+Adamant Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Grass / Dragon
+Draft Tags: Tailwind Attacker / Physical Attacker / Priority Attacker
+Points: 0
+- Grav Apple
+- Dragon Rush
+- Protect
+- Sucker Punch
+
+=== APPLETUN ===
+
+Appletun @ Leftovers
+Level: 50
+Ability: Thick Fat
+Modest Nature
+EVs: 252 HP / 252 SpA / 4 SpD
+Tags: Nonrestricted / Nonlegendary / Grass / Dragon
+Draft Tags: Trick Room Attacker / Stall Tool / Bulky Attacker / Special Attacker
+Points: 0
+- Apple Acid
+- Draco Meteor
+- Recover
+- Dragon Pulse
+
+=== SANDACONDA ===
+
+Sandaconda @ Bright Powder
+Level: 50
+Ability: Sand Spit
+Careful Nature
+EVs: 4 HP / 252 Atk / 252 SpD
+Tags: Nonrestricted / Nonlegendary / Ground
+Draft Tags: Physical Attacker / Foe Only Spread
+Points: 0
+- High Horsepower
+- Coil
+- Rock Slide
+- Earthquake
+
+=== TOXTRICITY ===
+
+Toxtricity @ Life Orb
+Level: 50
+Ability: Punk Rock
+Modest Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Electric / Poison
+Draft Tags: Tailwind Attacker / Special Attacker / Foe Only Spread
+Points: 0
+- Overdrive
+- Sludge Bomb
+- Boomburst
+- Protect
+
+=== TOXTRICITY_LOW_KEY ===
+
+Toxtricity-Low-Key @ Choice Specs
+Level: 50
+Ability: Punk Rock
+Modest Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Electric / Poison
+Draft Tags: Tailwind Attacker / Special Attacker / Damage Control / Foe Only Spread
+Points: 0
+- Overdrive
+- Sludge Bomb
+- Boomburst
+- Snarl
+
+=== GRAPPLOCT ===
+
+Grapploct @ Black Belt
+Level: 50
+Ability: Technician
+Brave Nature
+EVs: 252 HP / 252 Atk / 4 SpD
+Tags: Nonrestricted / Nonlegendary / Fighting
+Draft Tags: Trick Room Attacker / Bulky Attacker / Physical Attacker / Priority Attacker
+Points: 0
+- Storm Throw
+- Mach Punch
+- Detect
+- Topsy-Turvy
+
+=== POLTEAGEIST ===
+
+Polteageist @ White Herb
+Level: 50
+Ability: Weak Armor
+Bold Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Ghost
+Draft Tags: Setup Sweeper / Special Attacker / Fast Attacker
+Points: 0
+- Shadow Ball
+- Shell Smash
+- Baton Pass
+- Stored Power
+
+=== HATTERENE ===
+
+Hatterene @ Life Orb
+Level: 50
+Ability: Magic Bounce
+Quiet Nature
+EVs: 252 HP / 4 Def / 252 SpA
+Tags: Nonrestricted / Nonlegendary / Psychic / Fairy
+Draft Tags: Psychic Terrain Payoff / Trick Room Setter / Trick Room Attacker / Special Attacker / Foe Only Spread / Psychic Spread
+Points: 0
+- Dazzling Gleam
+- Trick Room
+- Expanding Force
+- Protect
+
+=== PERRSERKER ===
+
+Perrserker @ Focus Sash
+Level: 50
+Ability: Steely Spirit
+Brave Nature
+EVs: 252 HP / 252 Atk / 4 SpD
+Tags: Nonrestricted / Nonlegendary / Steel
+Draft Tags: Trick Room Attacker / Physical Attacker / Fake Out
+Points: 0
+- Fake Out
+- Iron Head
+- Close Combat
+- Protect
+
+=== SIRFETCHD ===
+
+Sirfetch'd @ Leek
+Level: 50
+Ability: Scrappy
+Adamant Nature
+EVs: 252 HP / 252 Atk / 4 SpD
+Tags: Nonrestricted / Nonlegendary / Fighting
+Draft Tags: Trick Room Attacker / Physical Attacker
+Points: 0
+- Meteor Assault
+- Leaf Blade
+- Close Combat
+- Detect
+
+=== MR_RIME ===
+
+SPECIES_MR_RIME @ Focus Sash
+Level: 50
+Ability: Screen Cleaner
+Modest Nature
+EVs: 252 HP / 252 Def / 4 SpD
+Tags: Nonrestricted / Nonlegendary / Ice / Psychic
+Draft Tags: Trick Room Setter / Trick Room Attacker / Special Attacker / Fake Out
+Points: 0
+- Freeze-Dry
+- Trick Room
+- Fake Out
+- Protect
+
+=== RUNERIGUS ===
+
+Runerigus @ Sitrus Berry
+Level: 50
+Ability: Wandering Spirit
+Relaxed Nature
+EVs: 252 HP / 252 Def / 4 SpD
+Tags: Nonrestricted / Nonlegendary / Ground / Ghost
+Draft Tags: Trick Room Setter / Trick Room Attacker / Stall Tool / Bulky Attacker / Physical Attacker / Damage Control / Spread Attacker
+Points: 0
+- Trick Room
+- Poltergeist
+- Earthquake
+- Will-O-Wisp
+
+=== ALCREMIE ===
+
+Alcremie @ Sitrus Berry
+Level: 50
+Ability: Aroma Veil
+Bold Nature
+EVs: 252 HP / 252 Def / 4 SpD
+Tags: Nonrestricted / Nonlegendary / Fairy
+Draft Tags: Trick Room Attacker / Special Attacker / Foe Only Spread
+Points: 0
+- Decorate
+- Dazzling Gleam
+- Protect
+- Helping Hand
+
+=== FALINKS ===
+
+Falinks @ Choice Band
+Level: 50
+Ability: Defiant
+Adamant Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Fighting
+Draft Tags: Tailwind Attacker / Physical Attacker / Priority Attacker / Foe Only Spread
+Points: 0
+- Close Combat
+- Rock Slide
+- Upper Hand
+- Throat Chop
+
+=== PINCURCHIN ===
+
+Pincurchin @ Life Orb
+Level: 50
+Ability: Electric Surge
+Quiet Nature
+EVs: 252 HP / 252 SpA / 4 SpD
+Tags: Nonrestricted / Nonlegendary / Electric
+Draft Tags: Electric Terrain Setter / Electric Terrain Payoff / Trick Room Attacker / Special Attacker / Priority Attacker
+Points: 0
+- Rising Voltage
+- Protect
+- Scald
+- Sucker Punch
+
+=== INDEEDEE_M ===
+
+Indeedee (M) @ Choice Scarf
+Level: 50
+Ability: Psychic Surge
+Timid Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Psychic / Normal
+Draft Tags: Psychic Terrain Setter / Psychic Terrain Payoff / Tailwind Attacker / Special Attacker / Foe Only Spread / Psychic Spread
+Points: 0
+- Expanding Force
+- Mystical Fire
+- Dazzling Gleam
+- Hyper Voice
+
+=== MORPEKO ===
+
+Morpeko @ Focus Sash
+Level: 50
+Ability: Hunger Switch
+Jolly Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Electric / Dark
+Draft Tags: Physical Attacker / Fast Attacker / Fake Out
+Points: 0
+- Aura Wheel
+- Fake Out
+- Protect
+- Endeavor
+
+=== DRAGAPULT ===
+
+Dragapult @ Life Orb
+Level: 50
+Ability: Clear Body
+Modest Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Dragon / Ghost
+Draft Tags: Screens Setter / Stall Tool / Bulky Attacker / Special Attacker / Fast Attacker / Damage Control
+Points: 0
+- Shadow Ball
+- Draco Meteor
+- Will-O-Wisp
+- Light Screen
+
+=== WYRDEER ===
+
+Wyrdeer @ Sitrus Berry
+Level: 50
+Ability: Intimidate
+Sassy Nature
+EVs: 252 HP / 4 Def / 252 SpD
+Tags: Nonrestricted / Nonlegendary / Normal / Psychic
+Draft Tags: Trick Room Setter / Trick Room Attacker / Physical Attacker / Damage Control
+Points: 0
+- Trick Room
+- Skill Swap
+- Psyshield Bash
+- Protect
+
+=== KLEAVOR ===
+
+Kleavor @ Choice Scarf
+Level: 50
+Ability: Sharpness
+Adamant Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Bug / Rock
+Draft Tags: Tailwind Attacker / Physical Attacker
+Points: 0
+- Stone Axe
+- X-Scissor
+- Night Slash
+- Close Combat
+
+=== BASCULEGION_F ===
+
+Basculegion (F) @ Focus Sash
+Level: 50
+Ability: Swift Swim
+Modest Nature
+EVs: 4 Def / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Water / Ghost
+Draft Tags: Rain Payoff / Tailwind Attacker / Bulky Attacker / Special Attacker / Foe Only Spread
+Points: 0
+- Muddy Water
+- Shadow Ball
+- Ice Beam
+- Protect
+
+=== OVERQWIL ===
+
+Overqwil @ Leftovers
+Level: 50
+Ability: Intimidate
+Adamant Nature
+EVs: 252 HP / 4 Def / 252 SpD
+Tags: Nonrestricted / Nonlegendary / Dark / Poison
+Draft Tags: Physical Attacker / Damage Control
+Points: 0
+- Throat Chop
+- Minimize
+- Protect
+- Stockpile
+
+=== MEOWSCARADA ===
+
+Meowscarada @ Choice Band
+Level: 50
+Ability: Protean
+Jolly Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Grass / Dark
+Draft Tags: Physical Attacker / Fast Attacker / Pivot
+Points: 0
+- Flower Trick
+- Knock Off
+- U-turn
+- Play Rough
+
+=== SKELEDIRGE ===
+
+Skeledirge @ Leftovers
+Level: 50
+Ability: Unaware
+Modest Nature
+EVs: 252 HP / 252 SpA / 4 SpD
+Tags: Nonrestricted / Nonlegendary / Fire / Ghost
+Draft Tags: Trick Room Attacker / Stall Tool / Bulky Attacker / Special Attacker
+Points: 0
+- Shadow Ball
+- Torch Song
+- Protect
+- Slack Off
+
+=== QUAQUAVAL ===
+
+Quaquaval @ Focus Sash
+Level: 50
+Ability: Moxie
+Adamant Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Water / Fighting
+Draft Tags: Tailwind Attacker / Bulky Attacker / Physical Attacker
+Points: 0
+- Aqua Step
+- Close Combat
+- Ice Spinner
+- Triple Axel
+
+=== PAWMOT ===
+
+Pawmot @ Assault Vest
+Level: 50
+Ability: Iron Fist
+Jolly Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Electric / Fighting
+Draft Tags: Physical Attacker / Fast Attacker / Fake Out
+Points: 0
+- Double Shock
+- Close Combat
+- Fake Out
+- Ice Punch
+
+=== MAUSHOLD_FOUR ===
+
+Maushold-Four @ Wide Lens
+Level: 50
+Ability: Friend Guard
+Jolly Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Normal
+Draft Tags: Redirection
+Points: 0
+- Follow Me
+- Protect
+- Population Bomb
+- Super Fang
+
+=== ARBOLIVA ===
+
+Arboliva @ Assault Vest
+Level: 50
+Ability: Seed Sower
+Quiet Nature
+EVs: 252 HP / 4 Def / 252 SpA
+Tags: Nonrestricted / Nonlegendary / Grass / Normal
+Draft Tags: Trick Room Attacker / Bulky Attacker / Special Attacker / Ally Healing / Foe Only Spread
+Points: 0
+- Earth Power
+- Giga Drain
+- Pollen Puff
+- Hyper Voice
+
+=== SQUAWKABILLY_GREEN ===
+
+Squawkabilly-Green @ Choice Scarf
+Level: 50
+Ability: Intimidate
+Jolly Nature
+EVs: 252 HP / 4 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Normal / Flying
+Draft Tags: Tailwind Attacker / Physical Attacker / Pivot / Damage Control
+Points: 0
+- Brave Bird
+- Final Gambit
+- Foul Play
+- U-turn
+
+=== SQUAWKABILLY_YELLOW ===
+
+Squawkabilly-Yellow @ Choice Scarf
+Level: 50
+Ability: Intimidate
+Jolly Nature
+EVs: 252 HP / 4 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Normal / Flying
+Draft Tags: Tailwind Attacker / Physical Attacker / Pivot / Damage Control
+Points: 0
+- Brave Bird
+- Final Gambit
+- U-turn
+- Foul Play
+
+=== GARGANACL ===
+
+Garganacl @ Leftovers
+Level: 50
+Ability: Purifying Salt
+Careful Nature
+EVs: 252 HP / 252 Atk / 4 SpD
+Tags: Nonrestricted / Nonlegendary / Rock
+Draft Tags: Trick Room Attacker / Stall Tool / Physical Attacker / Wide Guard
+Points: 0
+- Salt Cure
+- Wide Guard
+- Recover
+- Protect
+
+=== CERULEDGE ===
+
+Ceruledge @ Grassy Seed
+Level: 50
+Ability: Flash Fire
+Adamant Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Fire / Ghost
+Draft Tags: Tailwind Attacker / Setup Sweeper / Physical Attacker / Priority Attacker
+Points: 0
+- Bitter Blade
+- Shadow Sneak
+- Protect
+- Swords Dance
+
+=== BELLIBOLT ===
+
+Bellibolt @ Leftovers
+Level: 50
+Ability: Electromorphosis
+Modest Nature
+EVs: 252 HP / 252 SpA / 4 SpD
+Tags: Nonrestricted / Nonlegendary / Electric
+Draft Tags: Trick Room Attacker / Bulky Attacker / Special Attacker / Spread Attacker
+Points: 0
+- Parabolic Charge
+- Soak
+- Protect
+- Thunderbolt
+
+=== MABOSSTIFF ===
+
+Mabosstiff @ Focus Sash
+Level: 50
+Ability: Guard Dog
+Adamant Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Dark
+Draft Tags: Tailwind Attacker / Physical Attacker
+Points: 0
+- Jaw Lock
+- Protect
+- Psychic Fangs
+- Play Rough
+
+=== GRAFAIAI ===
+
+Grafaiai @ Focus Sash
+Level: 50
+Ability: Prankster
+Jolly Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Poison / Normal
+Draft Tags: Stall Tool / Pivot / Setup Denial / Damage Control
+Points: 0
+- Parting Shot
+- Encore
+- Doodle
+- Toxic
+
+=== SCOVILLAIN ===
+
+Scovillain @ Leftovers
+Level: 50
+Ability: Moody
+Calm Nature
+EVs: 252 HP / 148 Def / 108 SpD
+Tags: Nonrestricted / Nonlegendary / Grass / Fire
+Draft Tags: Stall Tool / Special Attacker / Redirection
+Points: 0
+- Rage Powder
+- Protect
+- Leech Seed
+- Overheat
+
+=== ESPATHRA ===
+
+Espathra @ Grassy Seed
+Level: 50
+Ability: Speed Boost
+Timid Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Psychic
+Draft Tags: Setup Sweeper / Special Attacker / Fast Attacker
+Points: 0
+- Protect
+- Baton Pass
+- Lumina Crash
+- Calm Mind
+
+=== TINKATON ===
+
+Tinkaton @ Metal Coat
+Level: 50
+Ability: Mold Breaker
+Adamant Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Fairy / Steel
+Draft Tags: Physical Attacker / Fast Attacker / Fake Out / Setup Denial
+Points: 0
+- Gigaton Hammer
+- Fake Out
+- Encore
+- Protect
+
+=== PALAFIN ===
+
+Palafin @ Choice Scarf
+Level: 50
+Ability: Zero to Hero
+Adamant Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Water
+Draft Tags: Tailwind Attacker / Bulky Attacker / Physical Attacker / Priority Attacker / Pivot
+Points: 0
+- Jet Punch
+- Wave Crash
+- Flip Turn
+- Close Combat
+
+=== ORTHWORM ===
+
+Orthworm @ Sitrus Berry
+Level: 50
+Ability: Earth Eater
+Impish Nature
+EVs: 252 HP / 4 Def / 252 SpD
+Tags: Nonrestricted / Nonlegendary / Steel
+Draft Tags: Trick Room Attacker / Physical Attacker
+Points: 0
+- Body Press
+- Protect
+- Heavy Slam
+- Shed Tail
+
+=== GLIMMORA_BASE ===
+
+Glimmora @ Life Orb
+Level: 50
+Ability: Toxic Debris
+Modest Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Rock / Poison
+Draft Tags: Tailwind Attacker / Bulky Attacker / Special Attacker
+Points: 0
+- Sludge Bomb
+- Power Gem
+- Earth Power
+- Spiky Shield
+
+=== HOUNDSTONE ===
+
+Houndstone @ Choice Band
+Level: 50
+Ability: Sand Rush
+Adamant Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Ghost
+Draft Tags: Sand Payoff / Tailwind Attacker / Bulky Attacker / Physical Attacker / Priority Attacker
+Points: 0
+- Last Respects
+- Poltergeist
+- Shadow Sneak
+- Trick
+
+=== FLAMIGO ===
+
+Flamigo @ Focus Sash
+Level: 50
+Ability: Scrappy
+Jolly Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Flying / Fighting
+Draft Tags: Tailwind Attacker / Physical Attacker / Wide Guard
+Points: 0
+- Close Combat
+- Wide Guard
+- Detect
+- Dual Wingbeat
+
+=== TATSUGIRI_CURLY ===
+
+Tatsugiri-Curly @ Focus Sash
+Level: 50
+Ability: Commander
+Timid Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Dragon / Water
+Draft Tags: Tailwind Attacker / Special Attacker / Speed Control / Foe Only Spread / Commander User
+Points: 0
+- Protect
+- Muddy Water
+- Draco Meteor
+- Icy Wind
+
+=== TATSUGIRI_DROOPY ===
+
+Tatsugiri-Droopy @ Choice Scarf
+Level: 50
+Ability: Commander
+Timid Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Dragon / Water
+Draft Tags: Tailwind Attacker / Special Attacker / Speed Control / Foe Only Spread / Commander User
+Points: 0
+- Muddy Water
+- Draco Meteor
+- Icy Wind
+- Dragon Pulse
+
+=== TATSUGIRI_STRETCHY ===
+
+Tatsugiri-Stretchy @ Toxic Orb
+Level: 50
+Ability: Commander
+Timid Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Dragon / Water
+Draft Tags: Tailwind Attacker / Special Attacker / Speed Control / Foe Only Spread / Commander User
+Points: 0
+- Protect
+- Muddy Water
+- Draco Meteor
+- Icy Wind
+
+=== BAXCALIBUR ===
+
+Baxcalibur @ Life Orb
+Level: 50
+Ability: Thermal Exchange
+Adamant Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Dragon / Ice
+Draft Tags: Tailwind Attacker / Bulky Attacker / Physical Attacker / Priority Attacker
+Points: 0
+- Ice Shard
+- Glaive Rush
+- High Horsepower
+- Protect
+
+=== HYDRAPPLE ===
+
+Hydrapple @ Assault Vest
+Level: 50
+Ability: Regenerator
+Quiet Nature
+EVs: 252 HP / 252 SpA / 4 SpD
+Tags: Nonrestricted / Nonlegendary / Grass / Dragon
+Draft Tags: Trick Room Attacker / Bulky Attacker / Special Attacker / Ally Healing
+Points: 0
+- Giga Drain
+- Pollen Puff
+- Dragon Pulse
+- Infestation
+
+=== ABOMASNOW_MEGA ===
+
+Abomasnow @ Abomasite
+Level: 50
+Ability: Snow Warning
+Quiet Nature
+EVs: 252 HP / 4 Def / 252 SpA
+Tags: Nonrestricted / Nonlegendary / Grass / Ice
+Draft Tags: Snow Setter / Snow Payoff / Trick Room Attacker / Bulky Attacker / Special Attacker / Foe Only Spread
+Points: 0
+- Blizzard
+- Protect
+- Earth Power
+- Energy Ball
+
+=== ABSOL_MEGA ===
+
+Absol @ Absolite
+Level: 50
+Ability: Justified
+Jolly Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Dark
+Draft Tags: Physical Attacker / Fast Attacker
+Points: 0
+- Night Slash
+- Shadow Claw
+- Close Combat
+- Detect
+
+=== ABSOL_MEGA_Z ===
+
+Absol @ Absolite Z
+Level: 50
+Ability: Justified
+Jolly Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Dark
+Draft Tags: Physical Attacker / Fast Attacker
+Points: 0
+- Night Slash
+- Close Combat
+- Protect
+- Psycho Cut
+
+=== AERODACTYL_MEGA ===
+
+Aerodactyl @ Aerodactylite
+Level: 50
+Ability: Unnerve
+Jolly Nature
+EVs: 220 HP / 20 Atk / 12 Def / 4 SpD / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Rock / Flying
+Draft Tags: Tailwind Setter / Bulky Attacker / Physical Attacker / Fast Attacker / Foe Only Spread
+Points: 0
+- Tailwind
+- Rock Slide
+- Dual Wingbeat
+- Protect
+
+=== AGGRON_MEGA ===
+
+Aggron @ Aggronite
+Level: 50
+Ability: Sturdy
+Careful Nature
+EVs: 252 HP / 4 Def / 252 SpD
+Tags: Nonrestricted / Nonlegendary / Steel / Rock
+Draft Tags: Trick Room Attacker / Setup Sweeper / Physical Attacker
+Points: 0
+- Body Press
+- Heavy Slam
+- Iron Defense
+- Protect
+
+=== ALAKAZAM_MEGA ===
+
+Alakazam @ Alakazite
+Level: 50
+Ability: Inner Focus
+Timid Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Psychic
+Draft Tags: Psychic Terrain Payoff / Special Attacker / Fast Attacker / Foe Only Spread / Psychic Spread
+Points: 0
+- Expanding Force
+- Dazzling Gleam
+- Protect
+- Shadow Ball
+
+=== ALTARIA_MEGA ===
+
+Altaria @ Altarianite
+Level: 50
+Ability: Cloud Nine
+Modest Nature
+EVs: 252 HP / 4 SpD / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Dragon / Flying
+Draft Tags: Tailwind Setter / Tailwind Attacker / Bulky Attacker / Special Attacker / Foe Only Spread
+Points: 0
+- Protect
+- Hyper Voice
+- Tailwind
+- Draco Meteor
+
+=== AMPHAROS_MEGA ===
+
+Ampharos @ Ampharosite
+Level: 50
+Ability: Static
+Quiet Nature
+EVs: 252 HP / 4 Def / 252 SpA
+Tags: Nonrestricted / Nonlegendary / Electric
+Draft Tags: Trick Room Attacker / Bulky Attacker / Special Attacker
+Points: 0
+- Thunderbolt
+- Dragon Pulse
+- Protect
+- Cotton Guard
+
+=== AUDINO_MEGA ===
+
+Audino @ Audinite
+Level: 50
+Ability: Regenerator
+Relaxed Nature
+EVs: 252 HP / 252 Def / 4 SpD
+Tags: Nonrestricted / Nonlegendary / Normal
+Draft Tags: Trick Room Setter / Disruption / Ally Healing
+Points: 0
+- Protect
+- Life Dew
+- Trick Room
+- Yawn
+
+=== BANETTE_MEGA ===
+
+Banette @ Banettite
+Level: 50
+Ability: Cursed Body
+Adamant Nature
+EVs: 252 HP / 236 Def / 20 SpD
+Tags: Nonrestricted / Nonlegendary / Ghost
+Draft Tags: Stall Tool / Physical Attacker / Damage Control
+Points: 0
+- Poltergeist
+- Swagger
+- Will-O-Wisp
+- Destiny Bond
+
+=== BARBARACLE_MEGA ===
+
+Barbaracle @ Barbaracite
+Level: 50
+Ability: Tough Claws
+Adamant Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Rock / Water
+Draft Tags: Tailwind Attacker / Setup Sweeper / Bulky Attacker / Physical Attacker / Foe Only Spread
+Points: 0
+- Close Combat
+- Protect
+- Rock Slide
+- Shell Smash
+
+=== BAXCALIBUR_MEGA ===
+
+Baxcalibur @ Baxcalibrite
+Level: 50
+Ability: Thermal Exchange
+Adamant Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Dragon / Ice
+Draft Tags: Tailwind Attacker / Bulky Attacker / Physical Attacker / Priority Attacker
+Points: 0
+- Protect
+- Glaive Rush
+- Ice Shard
+- High Horsepower
+
+=== BEEDRILL_MEGA ===
+
+Beedrill @ Beedrillite
+Level: 50
+Ability: Sniper
+Jolly Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Bug / Poison
+Draft Tags: Physical Attacker / Fast Attacker / Pivot
+Points: 0
+- Poison Jab
+- Protect
+- U-turn
+- Drill Run
+
+=== BLASTOISE_MEGA ===
+
+Blastoise @ Blastoisinite
+Level: 50
+Ability: Rain Dish
+Modest Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Water
+Draft Tags: Tailwind Attacker / Setup Sweeper / Bulky Attacker / Special Attacker / Fake Out / Foe Only Spread
+Points: 0
+- Water Spout
+- Dark Pulse
+- Shell Smash
+- Fake Out
+
+=== BLAZIKEN_MEGA ===
+
+Blaziken @ Blazikenite
+Level: 50
+Ability: Speed Boost
+Adamant Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Fire / Fighting
+Draft Tags: Tailwind Attacker / Bulky Attacker / Physical Attacker / Foe Only Spread
+Points: 0
+- Close Combat
+- Flare Blitz
+- Rock Slide
+- Detect
+
+=== CHANDELURE_MEGA ===
+
+Chandelure @ Chandelurite
+Level: 50
+Ability: Flash Fire
+Modest Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Ghost / Fire
+Draft Tags: Trick Room Setter / Tailwind Attacker / Bulky Attacker / Special Attacker / Foe Only Spread
+Points: 0
+- Shadow Ball
+- Heat Wave
+- Protect
+- Trick Room
+
+=== CHARIZARD_MEGA_X ===
+
+Charizard @ Charizardite X
+Level: 50
+Ability: Blaze
+Adamant Nature
+EVs: 108 HP / 164 Atk / 4 Def / 4 SpD / 228 Spe
+Tags: Nonrestricted / Nonlegendary / Fire / Flying
+Draft Tags: Tailwind Attacker / Setup Sweeper / Bulky Attacker / Physical Attacker
+Points: 0
+- Protect
+- Dragon Claw
+- Flare Blitz
+- Dragon Dance
+
+=== CHESNAUGHT_MEGA ===
+
+Chesnaught @ Chesnaughtite
+Level: 50
+Ability: Bulletproof
+Brave Nature
+EVs: 252 HP / 252 Atk / 4 SpD
+Tags: Nonrestricted / Nonlegendary / Grass / Fighting
+Draft Tags: Trick Room Attacker / Setup Sweeper / Bulky Attacker / Physical Attacker
+Points: 0
+- Spiky Shield
+- Body Press
+- Iron Defense
+- Wood Hammer
+
+=== CHIMECHO_MEGA ===
+
+Chimecho @ Chimechite
+Level: 50
+Ability: Levitate
+Quiet Nature
+EVs: 252 HP / 4 Def / 252 SpA
+Tags: Nonrestricted / Nonlegendary / Psychic
+Draft Tags: Trick Room Setter / Trick Room Attacker / Bulky Attacker / Special Attacker
+Points: 0
+- Flash Cannon
+- Psychic
+- Trick Room
+- Protect
+
+=== CLEFABLE_MEGA ===
+
+Clefable @ Clefablite
+Level: 50
+Ability: Unaware
+Bold Nature
+EVs: 252 HP / 252 Def / 4 SpD
+Tags: Nonrestricted / Nonlegendary / Fairy
+Draft Tags: Trick Room Attacker / Special Attacker / Redirection
+Points: 0
+- Moonblast
+- Follow Me
+- Protect
+- Helping Hand
+
+=== CRABOMINABLE_MEGA ===
+
+Crabominable @ Crabominite
+Level: 50
+Ability: Hyper Cutter
+Brave Nature
+EVs: 252 HP / 252 Atk / 4 SpD
+Tags: Nonrestricted / Nonlegendary / Fighting / Ice
+Draft Tags: Trick Room Attacker / Bulky Attacker / Physical Attacker / Priority Attacker
+Points: 0
+- Ice Hammer
+- Drain Punch
+- Mach Punch
+- Protect
+
+=== DRAGALGE_MEGA ===
+
+Dragalge @ Dragalgite
+Level: 50
+Ability: Adaptability
+Quiet Nature
+EVs: 252 HP / 4 Def / 252 SpA
+Tags: Nonrestricted / Nonlegendary / Poison / Dragon
+Draft Tags: Trick Room Attacker / Bulky Attacker / Special Attacker
+Points: 0
+- Protect
+- Sludge Bomb
+- Draco Meteor
+- Dragon Pulse
+
+=== DRAMPA_MEGA ===
+
+Drampa @ Drampanite
+Level: 50
+Ability: Cloud Nine
+Quiet Nature
+EVs: 252 HP / 4 Def / 252 SpA
+Tags: Nonrestricted / Nonlegendary / Normal / Dragon
+Draft Tags: Trick Room Attacker / Bulky Attacker / Special Attacker
+Points: 0
+- Dragon Pulse
+- Earth Power
+- Flamethrower
+- Protect
+
+=== EELEKTROSS_MEGA ===
+
+Eelektross @ Eelektrossite
+Level: 50
+Ability: Levitate
+Modest Nature
+EVs: 252 HP / 4 Def / 252 SpA
+Tags: Nonrestricted / Nonlegendary / Electric
+Draft Tags: Tailwind Attacker / Bulky Attacker / Special Attacker / Spread Attacker
+Points: 0
+- Protect
+- Flamethrower
+- Thunderbolt
+- Discharge
+
+=== EMBOAR_MEGA ===
+
+Emboar @ Emboarite
+Level: 50
+Ability: Reckless
+Adamant Nature
+EVs: 252 HP / 252 Atk / 4 Def
+Tags: Nonrestricted / Nonlegendary / Fire / Fighting
+Draft Tags: Bulky Attacker / Physical Attacker
+Points: 0
+- Protect
+- Flare Blitz
+- Close Combat
+- Drain Punch
+
+=== EXCADRILL_MEGA ===
+
+Excadrill @ Excadrite
+Level: 50
+Ability: Mold Breaker
+Jolly Nature
+EVs: 252 HP / 4 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Ground / Steel
+Draft Tags: Bulky Attacker / Physical Attacker / Fast Attacker / Foe Only Spread
+Points: 0
+- Protect
+- Iron Head
+- High Horsepower
+- Rock Slide
+
+=== FALINKS_MEGA ===
+
+Falinks @ Falinksite
+Level: 50
+Ability: Defiant
+Adamant Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Fighting
+Draft Tags: Tailwind Attacker / Physical Attacker / Priority Attacker
+Points: 0
+- Protect
+- Brick Break
+- No Retreat
+- First Impression
+
+=== FERALIGATR_MEGA ===
+
+Feraligatr @ Feraligite
+Level: 50
+Ability: Sheer Force
+Adamant Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Water
+Draft Tags: Tailwind Attacker / Setup Sweeper / Bulky Attacker / Physical Attacker
+Points: 0
+- Liquidation
+- Protect
+- Double-Edge
+- Dragon Dance
+
+=== GALLADE_MEGA ===
+
+Gallade @ Galladite
+Level: 50
+Ability: Sharpness
+Adamant Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Psychic / Fighting
+Draft Tags: Trick Room Setter / Tailwind Attacker / Bulky Attacker / Physical Attacker / Priority Attacker / Disruption
+Points: 0
+- Sacred Sword
+- Trick Room
+- Feint
+- Upper Hand
+
+=== GARCHOMP_MEGA ===
+
+Garchomp @ Garchompite
+Level: 50
+Ability: Rough Skin
+Adamant Nature
+EVs: 60 HP / 156 Atk / 172 SpD / 116 Spe
+Tags: Nonrestricted / Nonlegendary / Dragon / Ground
+Draft Tags: Sand Payoff / Tailwind Attacker / Bulky Attacker / Physical Attacker / Foe Only Spread
+Points: 0
+- Protect
+- Stomping Tantrum
+- Rock Slide
+- Scale Shot
+
+=== GARCHOMP_MEGA_Z ===
+
+Garchomp @ Garchompite Z
+Level: 50
+Ability: Rough Skin
+Modest Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Dragon / Ground
+Draft Tags: Bulky Attacker / Special Attacker / Fast Attacker
+Points: 0
+- Protect
+- Earth Power
+- Power Gem
+- Draco Meteor
+
+=== GLALIE_MEGA ===
+
+Glalie @ Glalitite
+Level: 50
+Ability: Inner Focus
+Adamant Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Ice
+Draft Tags: Tailwind Attacker / Bulky Attacker / Physical Attacker / Priority Attacker / Spread Attacker
+Points: 0
+- Ice Shard
+- Protect
+- Body Slam
+- Earthquake
+
+=== GOLURK_MEGA ===
+
+Golurk @ Golurkite
+Level: 50
+Ability: Iron Fist
+Brave Nature
+EVs: 252 HP / 252 Atk / 4 Def
+Tags: Nonrestricted / Nonlegendary / Ground / Ghost
+Draft Tags: Trick Room Attacker / Bulky Attacker / Physical Attacker
+Points: 0
+- Headlong Rush
+- Poltergeist
+- Protect
+- Drain Punch
+
+=== GRENINJA_MEGA ===
+
+Greninja @ Greninjite
+Level: 50
+Ability: Protean
+Timid Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Water / Dark
+Draft Tags: Special Attacker / Fast Attacker
+Points: 0
+- Dark Pulse
+- Protect
+- Ice Beam
+- Hydro Pump
+
+=== GYARADOS_MEGA ===
+
+Gyarados @ Gyaradosite
+Level: 50
+Ability: Intimidate
+Adamant Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Water / Flying
+Draft Tags: Tailwind Attacker / Setup Sweeper / Bulky Attacker / Physical Attacker / Damage Control
+Points: 0
+- Protect
+- Waterfall
+- Dragon Dance
+- Crunch
+
+=== HAWLUCHA_MEGA ===
+
+Hawlucha @ Hawluchanite
+Level: 50
+Ability: Mold Breaker
+Jolly Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Fighting / Flying
+Draft Tags: Bulky Attacker / Physical Attacker / Fast Attacker
+Points: 0
+- Entrainment
+- Protect
+- Close Combat
+- Stone Edge
+
+=== HEATRAN_MEGA ===
+
+Heatran @ Heatranite
+Level: 50
+Ability: Flash Fire
+Modest Nature
+EVs: 252 HP / 252 SpA / 4 Spe
+Tags: Nonrestricted / Fire / Steel
+Draft Tags: Trick Room Attacker / Bulky Attacker / Special Attacker / Foe Only Spread
+Points: 0
+- Protect
+- Earth Power
+- Heat Wave
+- Flash Cannon
+
+=== HERACROSS_MEGA ===
+
+Heracross @ Heracronite
+Level: 50
+Ability: Moxie
+Adamant Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Bug / Fighting
+Draft Tags: Physical Attacker / Fast Attacker
+Points: 0
+- Close Combat
+- Pin Missile
+- Rock Blast
+- Bullet Seed
+
+=== HOUNDOOM_MEGA ===
+
+Houndoom @ Houndoominite
+Level: 50
+Ability: Flash Fire
+Timid Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Dark / Fire
+Draft Tags: Sun Payoff / Bulky Attacker / Special Attacker / Fast Attacker / Foe Only Spread
+Points: 0
+- Dark Pulse
+- Heat Wave
+- Protect
+- Scorching Sands
+
+=== KANGASKHAN_MEGA ===
+
+Kangaskhan @ Kangaskhanite
+Level: 50
+Ability: Scrappy
+Adamant Nature
+EVs: 244 HP / 252 Atk / 4 Def / 4 SpD
+Tags: Nonrestricted / Nonlegendary / Normal
+Draft Tags: Tailwind Attacker / Bulky Attacker / Physical Attacker / Fake Out
+Points: 0
+- Fake Out
+- Double-Edge
+- Low Kick
+- Ice Punch
+
+=== LATIOS_MEGA ===
+
+Latios @ Latiosite
+Level: 50
+Ability: Levitate
+Timid Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Dragon / Psychic
+Draft Tags: Tailwind Setter / Bulky Attacker / Special Attacker / Fast Attacker
+Points: 0
+- Luster Purge
+- Protect
+- Draco Meteor
+- Tailwind
+
+=== LOPUNNY_MEGA ===
+
+Lopunny @ Lopunnite
+Level: 50
+Ability: Limber
+Jolly Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Normal
+Draft Tags: Physical Attacker / Fast Attacker / Fake Out
+Points: 0
+- Fake Out
+- Close Combat
+- Triple Axel
+- Protect
+
+=== LUCARIO_MEGA ===
+
+Lucario @ Lucarionite
+Level: 50
+Ability: Inner Focus
+Jolly Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Fighting / Steel
+Draft Tags: Physical Attacker / Fast Attacker
+Points: 0
+- Close Combat
+- Meteor Mash
+- Detect
+- Aura Sphere
+
+=== LUCARIO_MEGA_Z ===
+
+Lucario @ Lucarionite Z
+Level: 50
+Ability: Inner Focus
+Modest Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Fighting / Steel
+Draft Tags: Special Attacker / Fast Attacker
+Points: 0
+- Aura Sphere
+- Flash Cannon
+- Detect
+- Dark Pulse
+
+=== MALAMAR_MEGA ===
+
+Malamar @ Malamarite
+Level: 50
+Ability: Contrary
+Adamant Nature
+EVs: 252 HP / 4 Def / 252 SpD
+Tags: Nonrestricted / Nonlegendary / Dark / Psychic
+Draft Tags: Physical Attacker
+Points: 0
+- Superpower
+- Protect
+- Acupressure
+- Stored Power
+
+=== MANECTRIC_MEGA ===
+
+Manectric @ Manectite
+Level: 50
+Ability: Lightning Rod
+Timid Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Electric
+Draft Tags: Special Attacker / Fast Attacker / Pivot / Damage Control
+Points: 0
+- Protect
+- Volt Switch
+- Overheat
+- Thunderbolt
+
+=== MAWILE_MEGA ===
+
+Mawile @ Mawilite
+Level: 50
+Ability: Intimidate
+Brave Nature
+EVs: 252 HP / 252 Atk / 4 SpD
+Tags: Nonrestricted / Nonlegendary / Steel / Fairy
+Draft Tags: Trick Room Attacker / Physical Attacker / Priority Attacker / Damage Control
+Points: 0
+- Play Rough
+- Protect
+- Sucker Punch
+- Iron Head
+
+=== MEDICHAM_MEGA ===
+
+Medicham @ Medichamite
+Level: 50
+Ability: Pure Power
+Jolly Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Fighting / Psychic
+Draft Tags: Physical Attacker / Fast Attacker / Fake Out
+Points: 0
+- Fake Out
+- Zen Headbutt
+- Close Combat
+- Protect
+
+=== MEGANIUM_MEGA ===
+
+Meganium @ Meganiumite
+Level: 50
+Ability: Overgrow
+Modest Nature
+EVs: 252 HP / 252 SpA / 4 Spe
+Tags: Nonrestricted / Nonlegendary / Grass
+Draft Tags: Weather Ball User / Tailwind Attacker / Bulky Attacker / Special Attacker / Foe Only Spread
+Points: 0
+- Protect
+- Solar Beam
+- Weather Ball
+- Dazzling Gleam
+
+=== MEOWSTIC_M_MEGA ===
+
+Meowstic (M) @ Meowsticite
+Level: 50
+Ability: Prankster
+Bold Nature
+EVs: 252 HP / 196 Def / 60 SpD
+Tags: Nonrestricted / Nonlegendary / Psychic
+Draft Tags: Psychic Terrain Payoff / Tailwind Attacker / Screens Setter / Special Attacker / Fake Out / Damage Control / Psychic Spread
+Points: 0
+- Fake Out
+- Light Screen
+- Psychic
+- Expanding Force
+
+=== MEOWSTIC_F_MEGA ===
+
+Meowstic (F) @ Meowsticite
+Level: 50
+Ability: Competitive
+Timid Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Psychic
+Draft Tags: Psychic Terrain Payoff / Special Attacker / Fast Attacker / Fake Out / Psychic Spread
+Points: 0
+- Protect
+- Expanding Force
+- Thunderbolt
+- Fake Out
+
+=== PIDGEOT_MEGA ===
+
+Pidgeot @ Pidgeotite
+Level: 50
+Ability: Keen Eye
+Timid Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Normal / Flying
+Draft Tags: Rain Payoff / Tailwind Setter / Bulky Attacker / Special Attacker / Fast Attacker / Foe Only Spread
+Points: 0
+- Heat Wave
+- Hurricane
+- Protect
+- Tailwind
+
+=== PINSIR_MEGA ===
+
+Pinsir @ Pinsirite
+Level: 50
+Ability: Hyper Cutter
+Jolly Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Bug
+Draft Tags: Physical Attacker / Fast Attacker / Disruption
+Points: 0
+- Storm Throw
+- Body Slam
+- Feint
+- Protect
+
+=== PYROAR_MEGA ===
+
+Pyroar @ Pyroarite
+Level: 50
+Ability: Unnerve
+Timid Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Fire / Normal
+Draft Tags: Bulky Attacker / Special Attacker / Fast Attacker / Foe Only Spread
+Points: 0
+- Protect
+- Heat Wave
+- Overheat
+- Scorching Sands
+
+=== RAICHU_MEGA_X ===
+
+Raichu @ Raichunite X
+Level: 50
+Ability: Lightning Rod
+Jolly Nature
+EVs: 236 HP / 20 Def / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Electric
+Draft Tags: Electric Terrain Setter / Physical Attacker / Fast Attacker / Pivot / Fake Out / Disruption
+Points: 0
+- Fake Out
+- Volt Tackle
+- Volt Switch
+- Feint
+
+=== SABLEYE_MEGA ===
+
+Sableye @ Sablenite
+Level: 50
+Ability: Prankster
+Sassy Nature
+EVs: 252 HP / 60 Def / 196 SpD
+Tags: Nonrestricted / Nonlegendary / Dark / Ghost
+Draft Tags: Trick Room Attacker / Stall Tool / Physical Attacker / Fake Out / Setup Denial / Damage Control
+Points: 0
+- Foul Play
+- Will-O-Wisp
+- Fake Out
+- Encore
+
+=== SCEPTILE_MEGA ===
+
+Sceptile @ Sceptilite
+Level: 50
+Ability: Overgrow
+Timid Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Grass
+Draft Tags: Special Attacker / Fast Attacker
+Points: 0
+- Earth Power
+- Dragon Pulse
+- Detect
+- Energy Ball
+
+=== SCIZOR_MEGA ===
+
+Scizor @ Scizorite
+Level: 50
+Ability: Technician
+Adamant Nature
+EVs: 252 HP / 252 Atk / 4 SpD
+Tags: Nonrestricted / Nonlegendary / Bug / Steel
+Draft Tags: Setup Sweeper / Bulky Attacker / Physical Attacker / Priority Attacker
+Points: 0
+- Bullet Punch
+- Bug Bite
+- Protect
+- Swords Dance
+
+=== SCOLIPEDE_MEGA ===
+
+Scolipede @ Scolipite
+Level: 50
+Ability: Speed Boost
+Adamant Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Bug / Poison
+Draft Tags: Tailwind Attacker / Setup Sweeper / Physical Attacker
+Points: 0
+- Leech Life
+- Protect
+- Swords Dance
+- Poison Jab
+
+=== SCOVILLAIN_MEGA ===
+
+Scovillain @ Scovillainite
+Level: 50
+Ability: Moody
+Calm Nature
+EVs: 252 HP / 148 Def / 108 SpD
+Tags: Nonrestricted / Nonlegendary / Grass / Fire
+Draft Tags: Stall Tool / Special Attacker / Redirection
+Points: 0
+- Rage Powder
+- Protect
+- Overheat
+- Leech Seed
+
+=== SCRAFTY_MEGA ===
+
+Scrafty @ Scraftinite
+Level: 50
+Ability: Intimidate
+Brave Nature
+EVs: 252 HP / 252 Atk / 4 SpD
+Tags: Nonrestricted / Nonlegendary / Dark / Fighting
+Draft Tags: Trick Room Attacker / Bulky Attacker / Physical Attacker / Fake Out / Damage Control
+Points: 0
+- Fake Out
+- Knock Off
+- Close Combat
+- Detect
+
+=== SHARPEDO_MEGA ===
+
+Sharpedo @ Sharpedonite
+Level: 50
+Ability: Speed Boost
+Adamant Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Water / Dark
+Draft Tags: Tailwind Attacker / Physical Attacker / Speed Control / Foe Only Spread
+Points: 0
+- Crunch
+- Psychic Fangs
+- Protect
+- Icy Wind
+
+=== SKARMORY_MEGA ===
+
+Skarmory @ Skarmorite
+Level: 50
+Ability: Weak Armor
+Jolly Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Steel / Flying
+Draft Tags: Bulky Attacker / Physical Attacker / Fast Attacker
+Points: 0
+- Iron Head
+- Brave Bird
+- Protect
+- Drill Run
+
+=== SLOWBRO_MEGA ===
+
+Slowbro @ Slowbronite
+Level: 50
+Ability: Oblivious
+Quiet Nature
+EVs: 252 HP / 4 Def / 252 SpD
+Tags: Nonrestricted / Nonlegendary / Water / Psychic
+Draft Tags: Psychic Terrain Payoff / Trick Room Attacker / Setup Sweeper / Bulky Attacker / Special Attacker / Foe Only Spread / Psychic Spread
+Points: 0
+- Calm Mind
+- Protect
+- Muddy Water
+- Expanding Force
+
+=== STARMIE_MEGA ===
+
+Starmie @ Starminite
+Level: 50
+Ability: Natural Cure
+Jolly Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Water / Psychic
+Draft Tags: Bulky Attacker / Physical Attacker / Fast Attacker
+Points: 0
+- Liquidation
+- Protect
+- Skill Swap
+- Psycho Cut
+
+=== STEELIX_MEGA ===
+
+Steelix @ Steelixite
+Level: 50
+Ability: Sturdy
+Brave Nature
+EVs: 252 HP / 252 Atk / 4 SpD
+Tags: Nonrestricted / Nonlegendary / Steel / Ground
+Draft Tags: Sand Payoff / Trick Room Attacker / Physical Attacker / Wide Guard
+Points: 0
+- Heavy Slam
+- High Horsepower
+- Wide Guard
+- Protect
+
+=== SWAMPERT_MEGA ===
+
+Swampert @ Swampertite
+Level: 50
+Ability: Torrent
+Adamant Nature
+EVs: 4 HP / 252 Atk / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Water / Ground
+Draft Tags: Rain Payoff / Tailwind Attacker / Bulky Attacker / Physical Attacker
+Points: 0
+- Protect
+- Wave Crash
+- Ice Punch
+- High Horsepower
+
+=== TATSUGIRI_DROOPY_MEGA ===
+
+Tatsugiri-Droopy @ Tatsugirinite
+Level: 50
+Ability: Commander
+Timid Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Dragon / Water
+Draft Tags: Tailwind Attacker / Special Attacker / Speed Control / Foe Only Spread / Commander User
+Points: 0
+- Protect
+- Muddy Water
+- Draco Meteor
+- Icy Wind
+
+=== TATSUGIRI_STRETCHY_MEGA ===
+
+Tatsugiri-Stretchy @ Tatsugirinite
+Level: 50
+Ability: Commander
+Timid Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Dragon / Water
+Draft Tags: Tailwind Attacker / Special Attacker / Speed Control / Foe Only Spread / Commander User
+Points: 0
+- Protect
+- Draco Meteor
+- Muddy Water
+- Icy Wind
+
+=== VENUSAUR_MEGA ===
+
+Venusaur @ Venusaurite
+Level: 50
+Ability: Chlorophyll
+Modest Nature
+EVs: 4 HP / 252 SpA / 252 Spe
+Tags: Nonrestricted / Nonlegendary / Grass / Poison
+Draft Tags: Tailwind Attacker / Bulky Attacker / Special Attacker
+Points: 0
+- Sludge Bomb
+- Giga Drain
+- Protect
+- Earth Power
+
+=== VICTREEBEL_MEGA ===
+
+Victreebel @ Victreebelite
+Level: 50
+Ability: Chlorophyll
+Modest Nature
+EVs: 252 HP / 252 SpA / 4 Spe
+Tags: Nonrestricted / Nonlegendary / Grass / Poison
+Draft Tags: Trick Room Attacker / Stall Tool / Bulky Attacker / Special Attacker
+Points: 0
+- Strength Sap
+- Sludge Bomb
+- Giga Drain
+- Protect

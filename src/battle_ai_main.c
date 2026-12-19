@@ -261,7 +261,7 @@ u64 GetAiFlags(u16 trainerId, enum BattlerId battler)
         return 0;
     }
 #if TESTING
-    if (gTestRunnerEnabled)
+    if (gTestRunnerEnabled && !HasAnyBattleFlags(BATTLE_TYPE_DRAFT_HOUSE))
         flags = gBattleTestRunnerState->data.fixture.AI_scripts[battler];
     else
 #endif

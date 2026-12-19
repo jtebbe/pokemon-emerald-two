@@ -3654,6 +3654,8 @@ static bool32 TryMoveDamageUpdate(struct BattleCalcValues *cv)
             {
                 gBattleStruct->moveDamage[cv->battlerDef] = gBattleMons[cv->battlerDef].hp;
                 gBattleMons[cv->battlerDef].hp = 0;
+                if (hpBefore)
+                    RecordBattleKnockout(cv->battlerDef, FALSE);
             }
 
             if (hpBefore && !gBattleMons[cv->battlerDef].hp && cv->abilities[cv->battlerAtk] == ABILITY_SKY_SOVEREIGN)

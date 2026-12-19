@@ -7947,73 +7947,76 @@ static void SpriteCB_CursorShadow(struct Sprite *sprite)
     sprite->y = sStorage->cursorSprite->y + 20;
 }
 
+static const struct OamData sOamData_Cursor =
+{
+    .shape = SPRITE_SHAPE(32x32),
+    .size = SPRITE_SIZE(32x32),
+    .priority = 1,
+};
+static const union AnimCmd sAnim_Cursor_Bouncing[] =
+{
+    ANIMCMD_FRAME(0, 30),
+    ANIMCMD_FRAME(16, 30),
+    ANIMCMD_JUMP(0)
+};
+static const union AnimCmd sAnim_Cursor_Still[] =
+{
+    ANIMCMD_FRAME(0, 5),
+    ANIMCMD_END
+};
+static const union AnimCmd sAnim_Cursor_Open[] =
+{
+    ANIMCMD_FRAME(32, 5),
+    ANIMCMD_END
+};
+static const union AnimCmd sAnim_Cursor_Fist[] =
+{
+    ANIMCMD_FRAME(48, 5),
+    ANIMCMD_END
+};
+
+static const union AnimCmd *const sAnims_Cursor[] =
+{
+    [CURSOR_ANIM_BOUNCE] = sAnim_Cursor_Bouncing,
+    [CURSOR_ANIM_STILL]  = sAnim_Cursor_Still,
+    [CURSOR_ANIM_OPEN]   = sAnim_Cursor_Open,
+    [CURSOR_ANIM_FIST]   = sAnim_Cursor_Fist
+};
+
+const struct SpriteTemplate gStorageHandCursorSpriteTemplate =
+{
+    .tileTag = GFXTAG_CURSOR,
+    .paletteTag = PALTAG_MISC_2,
+    .oam = &sOamData_Cursor,
+    .anims = sAnims_Cursor,
+};
+
+void LoadStorageHandCursorGfx(void)
+{
+    static const struct SpriteSheet sHandCursorSheet =
+    {
+        sHandCursor_Gfx, sizeof(sHandCursor_Gfx), GFXTAG_CURSOR
+    };
+
+    LoadSpriteSheet(&sHandCursorSheet);
+    LoadWaveformSpritePalette();
+}
+
 static void CreateCursorSprites(void)
 {
     u16 x, y;
     u8 spriteId;
     u8 priority, subpriority;
-    struct SpriteSheet spriteSheets[] =
+    static const struct SpriteSheet sCursorShadowSheet =
     {
-        {sHandCursor_Gfx, 0x800, GFXTAG_CURSOR},
-        {sHandCursorShadow_Gfx, 0x80, GFXTAG_CURSOR_SHADOW},
-        {}
+        sHandCursorShadow_Gfx, sizeof(sHandCursorShadow_Gfx), GFXTAG_CURSOR_SHADOW
     };
 
-    struct SpritePalette spritePalettes[] =
-    {
-        {sHandCursor_Pal, PALTAG_MISC_1},
-        {}
-    };
-
-    static const struct OamData sOamData_Cursor =
-    {
-        .shape = SPRITE_SHAPE(32x32),
-        .size = SPRITE_SIZE(32x32),
-        .priority = 1,
-    };
     static const struct OamData sOamData_CursorShadow =
     {
         .shape = SPRITE_SHAPE(16x16),
         .size = SPRITE_SIZE(16x16),
         .priority = 1,
-    };
-
-    static const union AnimCmd sAnim_Cursor_Bouncing[] =
-    {
-        ANIMCMD_FRAME(0, 30),
-        ANIMCMD_FRAME(16, 30),
-        ANIMCMD_JUMP(0)
-    };
-    static const union AnimCmd sAnim_Cursor_Still[] =
-    {
-        ANIMCMD_FRAME(0, 5),
-        ANIMCMD_END
-    };
-    static const union AnimCmd sAnim_Cursor_Open[] =
-    {
-        ANIMCMD_FRAME(32, 5),
-        ANIMCMD_END
-    };
-    static const union AnimCmd sAnim_Cursor_Fist[] =
-    {
-        ANIMCMD_FRAME(48, 5),
-        ANIMCMD_END
-    };
-
-    static const union AnimCmd *const sAnims_Cursor[] =
-    {
-        [CURSOR_ANIM_BOUNCE] = sAnim_Cursor_Bouncing,
-        [CURSOR_ANIM_STILL]  = sAnim_Cursor_Still,
-        [CURSOR_ANIM_OPEN]   = sAnim_Cursor_Open,
-        [CURSOR_ANIM_FIST]   = sAnim_Cursor_Fist
-    };
-
-    static const struct SpriteTemplate sSpriteTemplate_Cursor =
-    {
-        .tileTag = GFXTAG_CURSOR,
-        .paletteTag = PALTAG_MISC_2,
-        .oam = &sOamData_Cursor,
-        .anims = sAnims_Cursor,
     };
 
     static const struct SpriteTemplate sSpriteTemplate_CursorShadow =
@@ -8024,13 +8027,14 @@ static void CreateCursorSprites(void)
         .callback = SpriteCB_CursorShadow,
     };
 
-    LoadSpriteSheets(spriteSheets);
-    LoadSpritePalettes(spritePalettes);
+    LoadStorageHandCursorGfx();
+    LoadSpriteSheet(&sCursorShadowSheet);
+    LoadSpritePaletteWithTag(sHandCursor_Pal, PALTAG_MISC_1);
     sStorage->cursorPalNums[0] = IndexOfSpritePaletteTag(PALTAG_MISC_2); // White hand, normal
     sStorage->cursorPalNums[1] = IndexOfSpritePaletteTag(PALTAG_MISC_1); // Yellow hand, when auto-action is on
 
     GetCursorCoordsByPos(sCursorArea, sCursorPosition, &x, &y);
-    spriteId = CreateSpriteUnchecked(&sSpriteTemplate_Cursor, x, y, 6);
+    spriteId = CreateSpriteUnchecked(&gStorageHandCursorSpriteTemplate, x, y, 6);
     if (spriteId != MAX_SPRITES)
     {
         sStorage->cursorSprite = &gSprites[spriteId];

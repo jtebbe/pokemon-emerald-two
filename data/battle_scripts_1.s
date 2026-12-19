@@ -1134,7 +1134,7 @@ BattleScript_FaintAttackerForExplosion::
 
 BattleScript_MaxHp50Recoil::
 	healthbarupdate BS_ATTACKER
-	datahpupdate BS_ATTACKER, ASSURANCE_DOUBLE
+	datahpupdate BS_ATTACKER, ASSURANCE_DOUBLE_MOVE_HP_COST
 	tryfaintmon BS_ATTACKER
 	return
 
@@ -1745,6 +1745,7 @@ BattleScript_EndTurnEvents::
 	end
 
 BattleScript_LocalTrainerBattleWon::
+	jumpifbattletype BATTLE_TYPE_DRAFT_HOUSE, BattleScript_DraftHouseWinner
 	jumpifbattletype BATTLE_TYPE_TWO_OPPONENTS, BattleScript_LocalTwoTrainersDefeated
 	printstring STRINGID_PLAYERDEFEATEDTRAINER1
 	goto BattleScript_LocalBattleWonLoseTexts
@@ -1827,6 +1828,11 @@ BattleScript_LocalBattleLostDoTrainer2WinText::
 	waitstate
 	printstring STRINGID_TRAINER2WINTEXT
 BattleScript_LocalBattleLostEnd_::
+	end
+
+BattleScript_DraftHouseWinner::
+	printstring STRINGID_DRAFTHOUSEWINNER
+	waitmessage B_WAIT_TIME_LONG
 	end
 
 BattleScript_LinkBattleWonOrLost::
@@ -5338,6 +5344,7 @@ BattleScript_QuestionForfeitBattle::
 	endselectionscript
 
 BattleScript_ForfeitBattleGaveMoney::
+	jumpifbattletype BATTLE_TYPE_DRAFT_HOUSE, BattleScript_DraftHouseWinner
 	getmoneyreward
 .if B_WHITEOUT_MONEY >= GEN_4
 	printstring STRINGID_PLAYERWHITEOUT2_TRAINER

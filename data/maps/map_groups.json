@@ -10,5 +10,7 @@
   ],
   "gMapGroup_Indoor": [],
   "gMapGroup_Dungeon": [],
-  "gMapGroup_Special": []
+  "gMapGroup_Special": [
+    "DraftHouseRoom"
+  ]
 }

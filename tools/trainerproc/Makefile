@@ -1,4 +1,4 @@
-.PHONY: all clean
+.PHONY: all clean check
 
 CFLAGS := -Wall -O2
 
@@ -13,7 +13,10 @@ endif
 all: trainerproc$(EXE)
 	@:
 
-trainerproc$(EXE): $(SRCS)
+check: trainerproc$(EXE)
+	python3 test_frontiermons.py
+
+trainerproc$(EXE): $(SRCS) ../../src/data/frontiermons_data.h ../../src/data/frontiertrainers_data.h
 	$(CC) $(CFLAGS) $(SRCS) -o $@ $(LDFLAGS)
 
 clean:

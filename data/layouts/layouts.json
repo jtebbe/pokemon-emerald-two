@@ -11,6 +11,16 @@
       "border_filepath": "data/layouts/Outdoor/border.bin",
       "blockdata_filepath": "data/layouts/Outdoor/map.bin",
       "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_DRAFT_HOUSE_ROOM",
+      "name": "DraftHouseRoom_Layout",
+      "width": 17,
+      "height": 9,
+      "primary_tileset": "gTileset_Building",
+      "secondary_tileset": "gTileset_UnionRoom",
+      "border_filepath": "data/layouts/DraftHouseRoom/border.bin",
+      "blockdata_filepath": "data/layouts/DraftHouseRoom/map.bin"
     }
   ]
 }
