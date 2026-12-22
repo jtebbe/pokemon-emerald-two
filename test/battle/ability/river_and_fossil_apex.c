@@ -296,7 +296,7 @@ SINGLE_BATTLE_TEST("Highly Adaptive's offensive Protean can activate every turn"
     GIVEN { PLAYER(SPECIES_KECLEON) { Item(ITEM_APEX_METEORITE); } OPPONENT(SPECIES_WOBBUFFET) { HP(4000); MaxHP(4000); } }
     WHEN { TURN { MOVE(player, MOVE_WATER_GUN); } TURN { MOVE(player, MOVE_EMBER); } }
     SCENE { ABILITY_POPUP(player, ABILITY_HIGHLY_ADAPTIVE); ABILITY_POPUP(player, ABILITY_HIGHLY_ADAPTIVE); }
-    THEN { EXPECT_EQ(player->types[0], TYPE_FIRE); EXPECT_EQ(player->types[1], TYPE_FIRE); EXPECT(!player->volatiles.usedProteanLibero); }
+    THEN { EXPECT_EQ(player->types[0], TYPE_FIRE); EXPECT_EQ(player->types[1], TYPE_FIRE); }
 }
 
 SINGLE_BATTLE_TEST("Highly Adaptive does not activate defensively through Protect or on misses")

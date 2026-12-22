@@ -79,11 +79,11 @@ SINGLE_BATTLE_TEST("Normalize still makes Freeze-Dry do super effective damage t
     } SCENE {
         MESSAGE("It's super effective!");
     } FINALLY {
-        EXPECT_MUL_EQ(results[0].damage, Q_4_12(1.8), results[1].damage); // STAB + Ate
+        EXPECT_MUL_EQ(results[0].damage, Q_4_12(2.25), results[1].damage); // STAB + Ate
     }
 }
 
-SINGLE_BATTLE_TEST("Normalize doesn't boost power of unaffected moves by 20% (< Gen7)", s16 damage)
+SINGLE_BATTLE_TEST("Normalize doesn't boost power of unaffected moves by 50% (< Gen7)", s16 damage)
 {
     enum Ability ability;
     PARAMETRIZE { ability = ABILITY_CUTE_CHARM; }
@@ -102,7 +102,7 @@ SINGLE_BATTLE_TEST("Normalize doesn't boost power of unaffected moves by 20% (< 
     }
 }
 
-SINGLE_BATTLE_TEST("Normalize boosts power of unaffected moves by 20% (Gen7+)", s16 damage)
+SINGLE_BATTLE_TEST("Normalize boosts power of unaffected moves by 50% (Gen7+)", s16 damage)
 {
     enum Ability ability;
     PARAMETRIZE { ability = ABILITY_CUTE_CHARM; }
@@ -117,11 +117,11 @@ SINGLE_BATTLE_TEST("Normalize boosts power of unaffected moves by 20% (Gen7+)", 
     } SCENE {
         HP_BAR(opponent, captureDamage: &results[i].damage);
     } FINALLY {
-        EXPECT_MUL_EQ(results[0].damage, UQ_4_12(1.2), results[1].damage); // Ate
+        EXPECT_MUL_EQ(results[0].damage, UQ_4_12(1.5), results[1].damage); // Ate
     }
 }
 
-SINGLE_BATTLE_TEST("Normalize doesn't boost power of affected moves by 20% (< Gen7)", s16 damage)
+SINGLE_BATTLE_TEST("Normalize doesn't boost power of affected moves by 50% (< Gen7)", s16 damage)
 {
     enum Ability ability;
     PARAMETRIZE { ability = ABILITY_CUTE_CHARM; }
@@ -140,7 +140,7 @@ SINGLE_BATTLE_TEST("Normalize doesn't boost power of affected moves by 20% (< Ge
     }
 }
 
-SINGLE_BATTLE_TEST("Normalize boosts power of affected moves by 20% (Gen7+)", s16 damage)
+SINGLE_BATTLE_TEST("Normalize boosts power of affected moves by 50% (Gen7+)", s16 damage)
 {
     enum Ability ability;
     PARAMETRIZE { ability = ABILITY_CUTE_CHARM; }
@@ -155,7 +155,7 @@ SINGLE_BATTLE_TEST("Normalize boosts power of affected moves by 20% (Gen7+)", s1
     } SCENE {
         HP_BAR(opponent, captureDamage: &results[i].damage);
     } FINALLY {
-        EXPECT_MUL_EQ(results[0].damage, Q_4_12(1.8), results[1].damage); // STAB + ate
+        EXPECT_MUL_EQ(results[0].damage, Q_4_12(2.25), results[1].damage); // STAB + ate
     }
 }
 

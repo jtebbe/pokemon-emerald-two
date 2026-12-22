@@ -181,7 +181,7 @@ SINGLE_BATTLE_TEST("Gnashing Teeth's Defense drops respect stat and secondary-ef
         HP_BAR(opponent);
         HP_BAR(opponent);
     } THEN {
-        EXPECT_EQ(opponent->statStages[STAT_DEF], DEFAULT_STAT_STAGE);
+        EXPECT_EQ(opponent->statStages[STAT_DEF], DEFAULT_STAT_STAGE - (ability == ABILITY_BIG_PECKS ? 2 : 0));
     }
 }
 

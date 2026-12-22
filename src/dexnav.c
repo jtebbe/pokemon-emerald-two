@@ -440,7 +440,7 @@ static void AddSearchWindow(u8 width)
     PutWindowTilemap(sDexNavSearchDataPtr->windowId);
     CopyWindowToVram(sDexNavSearchDataPtr->windowId, 3);
 
-    DrawStdFrameWithCustomTileAndPalette(sDexNavSearchDataPtr->windowId, TRUE, 0x214, 14);
+    DrawStdFrameWithCustomTileAndPalette(sDexNavSearchDataPtr->windowId, TRUE, 0x21A, 14);
 }
 
 #define WINDOW_COL_0        (SPECIES_ICON_X + 4)
@@ -485,7 +485,8 @@ static void AddSearchWindowText(enum Species species, u8 proximity, u8 searchLev
         if (searchLevel > 2)
         {
             // ability name
-            StringCopy(gStringVar1, gAbilitiesInfo[GetAbilityBySpecies(species, sDexNavSearchDataPtr->abilityNum)].name);
+            enum Ability ability = GetAbilityBySpeciesAndItem(species, sDexNavSearchDataPtr->abilityNum, sDexNavSearchDataPtr->heldItem);
+            StringCopy(gStringVar1, gAbilitiesInfo[ability].name);
             AddTextPrinterParameterized3(windowId, FONT_SMALL, WINDOW_COL_1 + 16, 12, sSearchFontColor, TEXT_SKIP_DRAW, gStringVar1);
 
             // item name

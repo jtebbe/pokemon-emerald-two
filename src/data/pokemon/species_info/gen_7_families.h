@@ -337,6 +337,7 @@ const struct SpeciesInfo gSpeciesInfoGen7[] =
         .teachableLearnset = sLittenTeachableLearnset,
         .eggMoveLearnset = sLittenEggMoveLearnset,
         .evolutions = EVOLUTION({EVO_LEVEL, 17, SPECIES_TORRACAT}),
+        .formSpeciesIdTable = sLittenFormSpeciesIdTable,
     },
 
     [SPECIES_TORRACAT] =
@@ -402,6 +403,7 @@ const struct SpeciesInfo gSpeciesInfoGen7[] =
         .levelUpLearnset = sTorracatLevelUpLearnset,
         .teachableLearnset = sTorracatTeachableLearnset,
         .evolutions = EVOLUTION({EVO_LEVEL, 34, SPECIES_INCINEROAR}),
+        .formSpeciesIdTable = sTorracatFormSpeciesIdTable,
     },
 
     [SPECIES_INCINEROAR] =
@@ -466,6 +468,208 @@ const struct SpeciesInfo gSpeciesInfoGen7[] =
         )
         .levelUpLearnset = sIncineroarLevelUpLearnset,
         .teachableLearnset = sIncineroarTeachableLearnset,
+        .formSpeciesIdTable = sIncineroarFormSpeciesIdTable,
+    },
+
+    [SPECIES_LITTEN_CALICADEAN] =
+    {
+        .baseHP        = 45,
+        .baseAttack    = 65,
+        .baseDefense   = 40,
+        .baseSpeed     = 70,
+        .baseSpAttack  = 60,
+        .baseSpDefense = 40,
+        .types = MON_TYPES(TYPE_FIRE),
+        .catchRate = 45,
+        .expYield = 64,
+        .evYield_Speed = 1,
+        .genderRatio = PERCENT_FEMALE(12.5),
+        .eggCycles = 15,
+        .growthRate = GROWTH_MEDIUM_SLOW,
+        .eggGroups = MON_EGG_GROUPS(EGG_GROUP_FIELD),
+        .abilities = { ABILITY_BLAZE, ABILITY_NONE, ABILITY_INTIMIDATE },
+        .bodyColor = BODY_COLOR_RED,
+        .speciesName = _("Litten"),
+        .cryId = CRY_LITTEN,
+        .natDexNum = NATIONAL_DEX_LITTEN,
+        .categoryName = _("Fire Cat"),
+        .height = 4,
+        .weight = 43,
+        .description = COMPOUND_STRING(
+            "While grooming itself, it builds up fur\n"
+            "inside its stomach. It sets the fur alight\n"
+            "and spews fiery attacks, which change\n"
+            "based on how it coughs."),
+        .pokemonScale = 491,
+        .pokemonOffset = 12,
+        .trainerScale = 256,
+        .trainerOffset = 0,
+        .frontPic = gMonFrontPic_Litten,
+        .frontPicSize = MON_COORDS_SIZE(48, 40),
+        .frontPicYOffset = 12,
+        .frontAnimFrames = ANIM_FRAMES(
+            ANIMCMD_FRAME(1, 30),
+            ANIMCMD_FRAME(0, 1),
+		),
+        .frontAnimId = ANIM_V_JUMPS_H_JUMPS,
+        .backPic = gMonBackPic_Litten,
+        .backPicSize = MON_COORDS_SIZE(64, 48),
+        .backPicYOffset = 11,
+        //.backAnimId = BACK_ANIM_NONE,
+        .palette = gMonPalette_Litten,
+        .shinyPalette = gMonShinyPalette_Litten,
+        .iconSprite = gMonIcon_Litten,
+        .iconPalIndex = 0,
+        SHADOW(1, 1, SHADOW_SIZE_S)
+        FOOTPRINT(Litten)
+        OVERWORLD(
+            sPicTable_Litten,
+            SIZE_32x32,
+            SHADOW_SIZE_M,
+            TRACKS_FOOT,
+            sAnimTable_Following,
+            gOverworldPalette_Litten,
+            gShinyOverworldPalette_Litten
+        )
+        .levelUpLearnset = sLittenLevelUpLearnset,
+        .teachableLearnset = sLittenTeachableLearnset,
+        .eggMoveLearnset = sLittenEggMoveLearnset,
+        .evolutions = EVOLUTION({EVO_LEVEL, 17, SPECIES_TORRACAT_CALICADEAN}),
+        .isCalicadeanForm = TRUE,
+        .formSpeciesIdTable = sLittenFormSpeciesIdTable,
+    },
+
+    [SPECIES_TORRACAT_CALICADEAN] =
+    {
+        .baseHP        = 65,
+        .baseAttack    = 85,
+        .baseDefense   = 50,
+        .baseSpeed     = 90,
+        .baseSpAttack  = 80,
+        .baseSpDefense = 50,
+        .types = MON_TYPES(TYPE_FIRE),
+        .catchRate = 45,
+        .expYield = 147,
+        .evYield_Speed = 2,
+        .genderRatio = PERCENT_FEMALE(12.5),
+        .eggCycles = 15,
+        .growthRate = GROWTH_MEDIUM_SLOW,
+        .eggGroups = MON_EGG_GROUPS(EGG_GROUP_FIELD),
+        .abilities = { ABILITY_BLAZE, ABILITY_NONE, ABILITY_INTIMIDATE },
+        .bodyColor = BODY_COLOR_RED,
+        .speciesName = _("Torracat"),
+        .cryId = CRY_TORRACAT,
+        .natDexNum = NATIONAL_DEX_TORRACAT,
+        .categoryName = _("Fire Cat"),
+        .height = 7,
+        .weight = 250,
+        .description = COMPOUND_STRING(
+            "At its throat, it bears a bell of fire. The\n"
+            "bell rings brightly whenever this Pokémon\n"
+            "spits fire. With a single punch, it can bend\n"
+            "an iron bar right over."),
+        .pokemonScale = 365,
+        .pokemonOffset = 12,
+        .trainerScale = 256,
+        .trainerOffset = 0,
+        .frontPic = gMonFrontPic_Torracat,
+        .frontPicSize = MON_COORDS_SIZE(56, 64),
+        .frontPicYOffset = 2,
+        .frontAnimFrames = ANIM_FRAMES(
+            ANIMCMD_FRAME(1, 30),
+            ANIMCMD_FRAME(0, 1),
+		),
+        .frontAnimId = ANIM_V_STRETCH,
+        .backPic = gMonBackPic_Torracat,
+        .backPicSize = MON_COORDS_SIZE(64, 56),
+        .backPicYOffset = 7,
+        //.backAnimId = BACK_ANIM_NONE,
+        .palette = gMonPalette_Torracat,
+        .shinyPalette = gMonShinyPalette_Torracat,
+        .iconSprite = gMonIcon_Torracat,
+        .iconPalIndex = 0,
+        SHADOW(5, 7, SHADOW_SIZE_M)
+        FOOTPRINT(Torracat)
+        OVERWORLD(
+            sPicTable_Torracat,
+            SIZE_32x32,
+            SHADOW_SIZE_M,
+            TRACKS_FOOT,
+            sAnimTable_Following,
+            gOverworldPalette_Torracat,
+            gShinyOverworldPalette_Torracat
+        )
+        .levelUpLearnset = sTorracatLevelUpLearnset,
+        .teachableLearnset = sTorracatTeachableLearnset,
+        .evolutions = EVOLUTION({EVO_LEVEL, 34, SPECIES_INCINEROAR_CALICADEAN}),
+        .isCalicadeanForm = TRUE,
+        .formSpeciesIdTable = sTorracatFormSpeciesIdTable,
+    },
+
+    [SPECIES_INCINEROAR_CALICADEAN] =
+    {
+        .baseHP        = 95,
+        .baseAttack    = 115,
+        .baseDefense   = 90,
+        .baseSpeed     = 60,
+        .baseSpAttack  = 80,
+        .baseSpDefense = 90,
+        .types = MON_TYPES(TYPE_FIRE, TYPE_DARK),
+        .catchRate = 45,
+        .expYield = (P_UPDATED_EXP_YIELDS >= GEN_8) ? 265 : 239,
+        .evYield_Attack = 3,
+        .genderRatio = PERCENT_FEMALE(12.5),
+        .eggCycles = 15,
+        .growthRate = GROWTH_MEDIUM_SLOW,
+        .eggGroups = MON_EGG_GROUPS(EGG_GROUP_FIELD),
+        .abilities = { ABILITY_BLAZE, ABILITY_NONE, ABILITY_INTIMIDATE },
+        .bodyColor = BODY_COLOR_RED,
+        .speciesName = _("Incineroar"),
+        .cryId = CRY_INCINEROAR,
+        .natDexNum = NATIONAL_DEX_INCINEROAR,
+        .categoryName = _("Heel"),
+        .height = 18,
+        .weight = 830,
+        .description = COMPOUND_STRING(
+            "This Pokémon has a violent, selfish\n"
+            "disposition. If it's not in the mood to\n"
+            "listen, it will ignore its Trainer's orders\n"
+            "with complete nonchalance."),
+        .pokemonScale = 267,
+        .pokemonOffset = 2,
+        .trainerScale = 286,
+        .trainerOffset = 1,
+        .frontPic = gMonFrontPic_Incineroar,
+        .frontPicSize = MON_COORDS_SIZE(64, 64),
+        .frontPicYOffset = 0,
+        .frontAnimFrames = ANIM_FRAMES(
+            ANIMCMD_FRAME(1, 30),
+            ANIMCMD_FRAME(0, 1),
+		),
+        .frontAnimId = ANIM_V_STRETCH,
+        .backPic = gMonBackPic_Incineroar,
+        .backPicSize = MON_COORDS_SIZE(64, 56),
+        .backPicYOffset = 4,
+        //.backAnimId = BACK_ANIM_NONE,
+        .palette = gMonPalette_Incineroar,
+        .shinyPalette = gMonShinyPalette_Incineroar,
+        .iconSprite = gMonIcon_Incineroar,
+        .iconPalIndex = 0,
+        SHADOW(4, 14, SHADOW_SIZE_L)
+        FOOTPRINT(Incineroar)
+        OVERWORLD(
+            sPicTable_Incineroar,
+            SIZE_32x32,
+            SHADOW_SIZE_M,
+            TRACKS_FOOT,
+            sAnimTable_Following,
+            gOverworldPalette_Incineroar,
+            gShinyOverworldPalette_Incineroar
+        )
+        .levelUpLearnset = sIncineroarLevelUpLearnset,
+        .teachableLearnset = sIncineroarTeachableLearnset,
+        .isCalicadeanForm = TRUE,
+        .formSpeciesIdTable = sIncineroarFormSpeciesIdTable,
     },
 #endif //P_FAMILY_LITTEN
 

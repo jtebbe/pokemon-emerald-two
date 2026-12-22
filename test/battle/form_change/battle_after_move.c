@@ -111,19 +111,17 @@ SINGLE_BATTLE_TEST("Relic Song loses the form-changing effect with Sheer Force")
     }
 }
 
-SINGLE_BATTLE_TEST("Relic Song transforms Meloetta after Magician was activated")
+SINGLE_BATTLE_TEST("Relic Song transforms Meloetta after the target Stamina activates")
 {
     GIVEN {
         PLAYER(SPECIES_MELOETTA_ARIA);
-        OPPONENT(SPECIES_DELPHOX) { Ability(ABILITY_MAGICIAN); Item(ITEM_POTION); }
+        OPPONENT(SPECIES_DELPHOX) { Ability(ABILITY_STAMINA); }
     } WHEN {
-        TURN { MOVE(opponent, MOVE_SKILL_SWAP); MOVE(player, MOVE_RELIC_SONG); }
+        TURN { MOVE(player, MOVE_RELIC_SONG); }
     } SCENE {
-        ANIMATION(ANIM_TYPE_MOVE, MOVE_SKILL_SWAP, opponent);
         ANIMATION(ANIM_TYPE_MOVE, MOVE_RELIC_SONG, player);
         HP_BAR(opponent);
-        ABILITY_POPUP(player, ABILITY_MAGICIAN);
-        MESSAGE("Meloetta stole the opposing Delphox's Potion!");
+        ABILITY_POPUP(opponent, ABILITY_STAMINA);
         MESSAGE("Meloetta transformed!");
     } THEN {
         EXPECT_EQ(player->species, SPECIES_MELOETTA_PIROUETTE);

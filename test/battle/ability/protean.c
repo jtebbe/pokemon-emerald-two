@@ -40,7 +40,7 @@ SINGLE_BATTLE_TEST("Protean/Libero changes the type of the user to the move used
     }
 }
 
-SINGLE_BATTLE_TEST("Protean/Libero changes the type of the user only once per switch in (Gen9+)")
+SINGLE_BATTLE_TEST("Protean/Libero changes the type of the user on each move (Gen9+)")
 {
     enum Ability ability; enum Species species;
     PARAMETRIZE { ability = ABILITY_PROTEAN; species = SPECIES_KECLEON; }
@@ -63,11 +63,11 @@ SINGLE_BATTLE_TEST("Protean/Libero changes the type of the user only once per sw
         else
             MESSAGE("The opposing Raboot transformed into the Water type!");
         ANIMATION(ANIM_TYPE_MOVE, MOVE_WATER_GUN, opponent);
-        NONE_OF {
-            ABILITY_POPUP(opponent, ability);
+        ABILITY_POPUP(opponent, ability);
+        if (species == SPECIES_KECLEON)
             MESSAGE("The opposing Kecleon transformed into the Normal type!");
+        else
             MESSAGE("The opposing Raboot transformed into the Normal type!");
-        }
         ANIMATION(ANIM_TYPE_MOVE, MOVE_SCRATCH, opponent);
         ABILITY_POPUP(opponent, ability);
         if (species == SPECIES_KECLEON)

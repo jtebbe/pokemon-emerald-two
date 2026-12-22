@@ -3,18 +3,18 @@
 #include "battle_ai_main.h"
 #include "battle_ai_util.h"
 
-AI_SINGLE_BATTLE_TEST("Reverberations AI includes the echo when comparing move damage")
+AI_SINGLE_BATTLE_TEST("Echoing Voice AI includes the echo when comparing move damage")
 {
     GIVEN {
         AI_FLAGS(AI_FLAG_CHECK_BAD_MOVE | AI_FLAG_CHECK_VIABILITY | AI_FLAG_PREFER_HIGHEST_DAMAGE_MOVE | AI_FLAG_OMNISCIENT);
         PLAYER(SPECIES_WOBBUFFET) { HP(3000); MaxHP(3000); }
-        OPPONENT(SPECIES_WOBBUFFET) { Ability(ABILITY_REVERBERATIONS); Moves(MOVE_HYPER_VOICE, MOVE_SURF); }
+        OPPONENT(SPECIES_WOBBUFFET) { Ability(ABILITY_ECHOING_VOICE); Moves(MOVE_HYPER_VOICE, MOVE_SURF); }
     } WHEN {
         TURN { SCORE_GT(opponent, MOVE_HYPER_VOICE, MOVE_SURF); EXPECT_MOVE(opponent, MOVE_HYPER_VOICE); }
     }
 }
 
-AI_SINGLE_BATTLE_TEST("Reverberations AI damage ranges include both hits and Torch Song's intervening boost")
+AI_SINGLE_BATTLE_TEST("Echoing Voice AI damage ranges include both hits and Torch Song's intervening boost")
 {
     enum Move move;
     PARAMETRIZE { move = MOVE_HYPER_VOICE; }
@@ -24,7 +24,7 @@ AI_SINGLE_BATTLE_TEST("Reverberations AI damage ranges include both hits and Tor
     GIVEN {
         AI_FLAGS(AI_FLAG_CHECK_BAD_MOVE | AI_FLAG_CHECK_VIABILITY | AI_FLAG_OMNISCIENT);
         PLAYER(SPECIES_WOBBUFFET) { HP(3000); MaxHP(3000); }
-        OPPONENT(SPECIES_EXPLOUD) { Ability(ABILITY_REVERBERATIONS); Moves(move); }
+        OPPONENT(SPECIES_EXPLOUD) { Ability(ABILITY_ECHOING_VOICE); Moves(move); }
     } WHEN {
         TURN { EXPECT_MOVE(opponent, move); }
     } SCENE {
@@ -43,12 +43,12 @@ AI_SINGLE_BATTLE_TEST("Reverberations AI damage ranges include both hits and Tor
     }
 }
 
-AI_SINGLE_BATTLE_TEST("Reverberations AI recognizes that Focus Sash cannot endure an echo")
+AI_SINGLE_BATTLE_TEST("Echoing Voice AI recognizes that Focus Sash cannot endure an echo")
 {
     GIVEN {
         AI_FLAGS(AI_FLAG_CHECK_BAD_MOVE | AI_FLAG_CHECK_VIABILITY | AI_FLAG_OMNISCIENT);
         PLAYER(SPECIES_WOBBUFFET) { HP(3000); MaxHP(3000); Item(ITEM_FOCUS_SASH); }
-        OPPONENT(SPECIES_WOBBUFFET) { Ability(ABILITY_REVERBERATIONS); Moves(MOVE_HYPER_VOICE); }
+        OPPONENT(SPECIES_WOBBUFFET) { Ability(ABILITY_ECHOING_VOICE); Moves(MOVE_HYPER_VOICE); }
     } WHEN {
         TURN { EXPECT_MOVE(opponent, MOVE_HYPER_VOICE); }
     } THEN {

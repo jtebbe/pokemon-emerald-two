@@ -139,6 +139,7 @@ const struct SpeciesInfo gSpeciesInfoGen5[] =
         .teachableLearnset = sSnivyTeachableLearnset,
         .eggMoveLearnset = sSnivyEggMoveLearnset,
         .evolutions = EVOLUTION({EVO_LEVEL, 17, SPECIES_SERVINE}),
+        .formSpeciesIdTable = sSnivyFormSpeciesIdTable,
     },
 
     [SPECIES_SERVINE] =
@@ -209,6 +210,7 @@ const struct SpeciesInfo gSpeciesInfoGen5[] =
         .levelUpLearnset = sServineLevelUpLearnset,
         .teachableLearnset = sServineTeachableLearnset,
         .evolutions = EVOLUTION({EVO_LEVEL, 36, SPECIES_SERPERIOR}),
+        .formSpeciesIdTable = sServineFormSpeciesIdTable,
     },
 
     [SPECIES_SERPERIOR] =
@@ -276,6 +278,217 @@ const struct SpeciesInfo gSpeciesInfoGen5[] =
         )
         .levelUpLearnset = sSerperiorLevelUpLearnset,
         .teachableLearnset = sSerperiorTeachableLearnset,
+        .formSpeciesIdTable = sSerperiorFormSpeciesIdTable,
+    },
+
+    [SPECIES_SNIVY_CALICADEAN] =
+    {
+        .baseHP        = 45,
+        .baseAttack    = 45,
+        .baseDefense   = 55,
+        .baseSpeed     = 63,
+        .baseSpAttack  = 45,
+        .baseSpDefense = 55,
+        .types = MON_TYPES(TYPE_GRASS),
+        .catchRate = 45,
+        .expYield = 62,
+        .evYield_Speed = 1,
+        .genderRatio = PERCENT_FEMALE(12.5),
+        .eggCycles = 20,
+        .growthRate = GROWTH_MEDIUM_SLOW,
+        .eggGroups = MON_EGG_GROUPS(EGG_GROUP_FIELD, EGG_GROUP_GRASS),
+        .abilities = { ABILITY_OVERGROW, ABILITY_NONE, ABILITY_CONTRARY },
+        .bodyColor = BODY_COLOR_GREEN,
+        .speciesName = _("Snivy"),
+        .cryId = CRY_SNIVY,
+        .natDexNum = NATIONAL_DEX_SNIVY,
+        .categoryName = _("Grass Snake"),
+        .height = 6,
+        .weight = 81,
+        .description = COMPOUND_STRING(
+            "It is very intelligent and calm.\n"
+            "Being exposed to lots of sunlight makes\n"
+            "its movements swifter. When they are\n"
+            "not feeling well, their tails droop."),
+        .pokemonScale = 422,
+        .pokemonOffset = 15,
+        .trainerScale = 256,
+        .trainerOffset = 0,
+        .frontPic = gMonFrontPic_Snivy,
+        .frontPicSize = MON_COORDS_SIZE(48, 40),
+        .frontPicYOffset = 12,
+        .frontAnimFrames = ANIM_FRAMES(
+            ANIMCMD_FRAME(0, 1),
+            ANIMCMD_FRAME(1, 36),
+            ANIMCMD_FRAME(0, 10),
+        ),
+        .frontAnimId = ANIM_V_STRETCH,
+        .backPic = gMonBackPic_Snivy,
+        .backPicSize = MON_COORDS_SIZE(56, 48),
+        .backPicYOffset = 11,
+        .backAnimId = BACK_ANIM_H_SLIDE,
+        .palette = gMonPalette_Snivy,
+        .shinyPalette = gMonShinyPalette_Snivy,
+        .iconSprite = gMonIcon_Snivy,
+        .iconPalIndex = 1,
+        SHADOW(-1, 1, SHADOW_SIZE_S)
+        FOOTPRINT(Snivy)
+        OVERWORLD(
+            sPicTable_Snivy,
+            SIZE_32x32,
+            SHADOW_SIZE_M,
+            TRACKS_FOOT,
+            sAnimTable_Following,
+            gOverworldPalette_Snivy,
+            gShinyOverworldPalette_Snivy
+        )
+        .levelUpLearnset = sSnivyLevelUpLearnset,
+        .teachableLearnset = sSnivyTeachableLearnset,
+        .eggMoveLearnset = sSnivyEggMoveLearnset,
+        .evolutions = EVOLUTION({EVO_LEVEL, 17, SPECIES_SERVINE_CALICADEAN}),
+        .isCalicadeanForm = TRUE,
+        .formSpeciesIdTable = sSnivyFormSpeciesIdTable,
+    },
+
+    [SPECIES_SERVINE_CALICADEAN] =
+    {
+        .baseHP        = 60,
+        .baseAttack    = 60,
+        .baseDefense   = 75,
+        .baseSpeed     = 83,
+        .baseSpAttack  = 60,
+        .baseSpDefense = 75,
+        .types = MON_TYPES(TYPE_GRASS),
+        .catchRate = 45,
+        .expYield = 145,
+        .evYield_Speed = 2,
+        .genderRatio = PERCENT_FEMALE(12.5),
+        .eggCycles = 20,
+        .growthRate = GROWTH_MEDIUM_SLOW,
+        .eggGroups = MON_EGG_GROUPS(EGG_GROUP_FIELD, EGG_GROUP_GRASS),
+        .abilities = { ABILITY_OVERGROW, ABILITY_NONE, ABILITY_CONTRARY },
+        .bodyColor = BODY_COLOR_GREEN,
+        .speciesName = _("Servine"),
+        .cryId = CRY_SERVINE,
+        .natDexNum = NATIONAL_DEX_SERVINE,
+        .categoryName = _("Grass Snake"),
+        .height = 8,
+        .weight = 160,
+        .description = COMPOUND_STRING(
+            "When it gets dirty, its leaves can't be\n"
+            "used in photosynthesis, so it always keeps\n"
+            "clean. They avoid attacks by sinking into\n"
+            "the shadows of thick foliage."),
+        .pokemonScale = 366,
+        .pokemonOffset = 9,
+        .trainerScale = 257,
+        .trainerOffset = 0,
+        .frontPic = gMonFrontPic_Servine,
+        .frontPicSize = MON_COORDS_SIZE(48, 56),
+        .frontPicYOffset = 7,
+        .frontAnimFrames = ANIM_FRAMES(
+            ANIMCMD_FRAME(0, 15),
+            ANIMCMD_FRAME(1, 15),
+            ANIMCMD_FRAME(0, 15),
+            ANIMCMD_FRAME(1, 15),
+            ANIMCMD_FRAME(0, 15),
+            ANIMCMD_FRAME(1, 15),
+            ANIMCMD_FRAME(0, 50),
+        ),
+        .frontAnimId = ANIM_V_STRETCH,
+        .backPic = gMonBackPic_Servine,
+        .backPicSize = MON_COORDS_SIZE(48, 64),
+        .backPicYOffset = 5,
+        .backAnimId = BACK_ANIM_TRIANGLE_DOWN,
+        .palette = gMonPalette_Servine,
+        .shinyPalette = gMonShinyPalette_Servine,
+        .iconSprite = gMonIcon_Servine,
+        .iconPalIndex = 1,
+        SHADOW(-2, 7, SHADOW_SIZE_S)
+        FOOTPRINT(Servine)
+        OVERWORLD(
+            sPicTable_Servine,
+            SIZE_32x32,
+            SHADOW_SIZE_M,
+            TRACKS_FOOT,
+            sAnimTable_Following,
+            gOverworldPalette_Servine,
+            gShinyOverworldPalette_Servine
+        )
+        .levelUpLearnset = sServineLevelUpLearnset,
+        .teachableLearnset = sServineTeachableLearnset,
+        .evolutions = EVOLUTION({EVO_LEVEL, 36, SPECIES_SERPERIOR_CALICADEAN}),
+        .isCalicadeanForm = TRUE,
+        .formSpeciesIdTable = sServineFormSpeciesIdTable,
+    },
+
+    [SPECIES_SERPERIOR_CALICADEAN] =
+    {
+        .baseHP        = 75,
+        .baseAttack    = 75,
+        .baseDefense   = 95,
+        .baseSpeed     = 113,
+        .baseSpAttack  = 75,
+        .baseSpDefense = 95,
+        .types = MON_TYPES(TYPE_GRASS),
+        .catchRate = 45,
+        .expYield = (P_UPDATED_EXP_YIELDS >= GEN_8) ? 264 : 238,
+        .evYield_Speed = 3,
+        .genderRatio = PERCENT_FEMALE(12.5),
+        .eggCycles = 20,
+        .growthRate = GROWTH_MEDIUM_SLOW,
+        .eggGroups = MON_EGG_GROUPS(EGG_GROUP_FIELD, EGG_GROUP_GRASS),
+        .abilities = { ABILITY_OVERGROW, ABILITY_NONE, ABILITY_CONTRARY },
+        .bodyColor = BODY_COLOR_GREEN,
+        .speciesName = _("Serperior"),
+        .cryId = CRY_SERPERIOR,
+        .natDexNum = NATIONAL_DEX_SERPERIOR,
+        .categoryName = _("Regal"),
+        .height = 33,
+        .weight = 630,
+        .description = COMPOUND_STRING(
+            "They raise their heads to intimidate foes,\n"
+            "but only give it their all when fighting\n"
+            "powerful opponents who are not fazed\n"
+            "by the glare from its noble eyes."),
+        .pokemonScale = 256,
+        .pokemonOffset = 0,
+        .trainerScale = 405,
+        .trainerOffset = 8,
+        .frontPic = gMonFrontPic_Serperior,
+        .frontPicSize = MON_COORDS_SIZE(64, 56),
+        .frontPicYOffset = 4,
+        .frontAnimFrames = ANIM_FRAMES(
+            ANIMCMD_FRAME(0, 10),
+            ANIMCMD_FRAME(1, 10),
+            ANIMCMD_FRAME(0, 10),
+            ANIMCMD_FRAME(1, 10),
+            ANIMCMD_FRAME(0, 10),
+        ),
+        .frontAnimId = ANIM_CIRCULAR_STRETCH_TWICE,
+        .backPic = gMonBackPic_Serperior,
+        .backPicSize = MON_COORDS_SIZE(64, 64),
+        .backPicYOffset = 1,
+        .backAnimId = BACK_ANIM_V_STRETCH,
+        .palette = gMonPalette_Serperior,
+        .shinyPalette = gMonShinyPalette_Serperior,
+        .iconSprite = gMonIcon_Serperior,
+        .iconPalIndex = 1,
+        SHADOW(2, 8, SHADOW_SIZE_XL_BATTLE_ONLY)
+        FOOTPRINT(Serperior)
+        OVERWORLD(
+            sPicTable_Serperior,
+            SIZE_32x32,
+            SHADOW_SIZE_M,
+            TRACKS_FOOT,
+            sAnimTable_Following,
+            gOverworldPalette_Serperior,
+            gShinyOverworldPalette_Serperior
+        )
+        .levelUpLearnset = sSerperiorLevelUpLearnset,
+        .teachableLearnset = sSerperiorTeachableLearnset,
+        .isCalicadeanForm = TRUE,
+        .formSpeciesIdTable = sSerperiorFormSpeciesIdTable,
     },
 #endif //P_FAMILY_SNIVY
 

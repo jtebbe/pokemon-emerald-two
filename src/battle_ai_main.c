@@ -252,20 +252,30 @@ static bool32 IsSmartBattle(void)
     return BattleTypeHasAi() || IsWildMonSmart();
 }
 
+bool32 ShouldUseBattleAI(enum BattlerId battler)
+{
+    return BattlerHasAi(battler)
+        && (BattleTypeHasAi() || IsWildMonSmart()
+         || (!HasAnyBattleFlags(BATTLE_TYPE_LINK) && IsBattlerAlive(battler) && GetUsableGimmick(battler) == GIMMICK_TERA));
+}
+
 u64 GetAiFlags(u16 trainerId, enum BattlerId battler)
 {
-    u64 flags = 0;
+    u64 flags;
 
     if (!IsSmartBattle())
     {
-        return 0;
+        if (IsSpecialTrainer(TRAINER_BATTLE_PARAM.opponentA) || HasAnyBattleFlags(BATTLE_TYPE_LINK))
+            return 0;
+
+        // Give ordinary wild Pokémon a move score for the turn they choose to Tera.
+        flags = AI_FLAG_TRY_TO_FAINT;
     }
 #if TESTING
-    if (gTestRunnerEnabled && !HasAnyBattleFlags(BATTLE_TYPE_DRAFT_HOUSE))
+    else if (gTestRunnerEnabled && !HasAnyBattleFlags(BATTLE_TYPE_DRAFT_HOUSE))
         flags = gBattleTestRunnerState->data.fixture.AI_scripts[battler];
-    else
 #endif
-    if (trainerId == 0xFFFF)
+    else if (trainerId == 0xFFFF)
     {
         flags = GetWildAiFlags();
     }
@@ -300,7 +310,7 @@ u64 GetAiFlags(u16 trainerId, enum BattlerId battler)
     if (sDynamicAiFunc != NULL)
         flags |= AI_FLAG_DYNAMIC_FUNC;
 
-    return flags;
+    return flags | AI_FLAG_SMART_TERA;
 }
 
 void BattleAI_SetupFlags(void)
@@ -312,8 +322,8 @@ void BattleAI_SetupFlags(void)
 
     if (DEBUG_OVERWORLD_MENU && gIsDebugBattle)
     {
-        gAiThinkingStruct->aiFlags[B_BATTLER_1] = gDebugAIFlags;
-        gAiThinkingStruct->aiFlags[B_BATTLER_3] = gDebugAIFlags;
+        gAiThinkingStruct->aiFlags[B_BATTLER_1] = gDebugAIFlags | AI_FLAG_SMART_TERA;
+        gAiThinkingStruct->aiFlags[B_BATTLER_3] = gDebugAIFlags | AI_FLAG_SMART_TERA;
         return;
     }
 
@@ -625,6 +635,7 @@ enum MoveSlot BattleAI_ChooseMoveIndex(enum BattlerId battler)
     struct ChosenAction chosen = ChooseMoveOrAction(battler);
     gAiBattleData->chosenTarget[battler] = chosen.target;
 
+    ReconsiderDoublesTera(battler, chosen.target, chosen.moveIndex);
     if (GetUsableGimmick(battler) != GIMMICK_NONE)
         ReconsiderGimmick(battler, chosen.target, gBattleMons[battler].moves[chosen.moveIndex]);
 
@@ -950,10 +961,14 @@ void CalcBattlerAiMovesData(struct AiLogicData *aiData, enum BattlerId battlerAt
 
     struct AiCalcValues aiCalc = {
         .gimmickAtk = GetUsableGimmick(battlerAtk),
-        .gimmickDef = GIMMICK_NONE,
+        .gimmickDef = (aiData->doublesTeraBattlers & (1u << battlerDef)) ? GIMMICK_TERA : GIMMICK_NONE,
         .weather = weather,
         .terrain = terrain,
     };
+    // An unspent Tera is an option for one partner, not a damage boost for both.
+    if (aiCalc.gimmickAtk == GIMMICK_TERA && !(aiData->doublesTeraBattlers & (1u << battlerAtk))
+     && (UsesSmartDoublesTera(battlerAtk) || UsesSmartDoublesTera(battlerDef)))
+        aiCalc.gimmickAtk = GIMMICK_NONE;
 
     for (u32 moveIndex = 0; moveIndex < MAX_MON_MOVES; moveIndex++)
     {
@@ -1036,7 +1051,19 @@ void SetAiLogicDataForTurn(struct AiLogicData *aiData)
     }
 
     if (!IsSmartBattle())
-        return;
+    {
+        bool32 needsForecast = FALSE;
+        for (enum BattlerId battler = 0; battler < gBattlersCount; battler++)
+        {
+            if (ShouldUseBattleAI(battler))
+            {
+                needsForecast = TRUE;
+                break;
+            }
+        }
+        if (!needsForecast)
+            return;
+    }
 
     gAiLogicData->aiCalcInProgress = TRUE;
     AIDebugTimerStart();
@@ -6918,6 +6945,8 @@ static s32 AI_CalcAdditionalEffectScore(enum BattlerId battlerAtk, enum BattlerI
                     if (stage == 0)
                         continue;
 
+                    enum Stat loweredStat = move == MOVE_FIRE_LASH && stat == STAT_DEF
+                        && IsBattleMoveSpecial(move) ? STAT_SPDEF : stat;
                     enum Ability abilityDef = move == MOVE_CORRODE
                         ? AI_GetMoldBreakerSanitizedAbility(battlerAtk, aiData->abilities[battlerAtk], aiData->abilities[battlerDef], aiData->holdEffects[battlerDef], move)
                         : aiData->abilities[battlerDef];
@@ -6934,7 +6963,7 @@ static s32 AI_CalcAdditionalEffectScore(enum BattlerId battlerAtk, enum BattlerI
                     if (move == MOVE_CORRODE && !CanLowerStat(battlerAtk, battlerDef, aiData, stat))
                         continue;
 
-                    ADJUST_SCORE(IncreaseStatDownScore(battlerAtk, battlerDef, stat));
+                    ADJUST_SCORE(IncreaseStatDownScore(battlerAtk, battlerDef, loweredStat));
                 }
                 break;
             case MOVE_EFFECT_FLINCH:
@@ -7343,6 +7372,7 @@ static s32 AI_CheckViability(enum BattlerId battlerAtk, enum BattlerId battlerDe
 
     if (aiData->abilities[battlerAtk] == ABILITY_HIGH_VOLTAGE
      || HasApexMoveStatus(aiData->abilities[battlerAtk])
+     || aiData->abilities[battlerAtk] == ABILITY_BLAZING_TRICKSTER
      || aiData->abilities[battlerAtk] == ABILITY_RAPID_RUNNER
      || aiData->abilities[battlerAtk] == ABILITY_PHOTOSYNTHETIC
      || aiData->abilities[battlerAtk] == ABILITY_FROSTED_FUR
@@ -7362,6 +7392,9 @@ static s32 AI_CheckViability(enum BattlerId battlerAtk, enum BattlerId battlerDe
             ADJUST_SCORE(DECENT_EFFECT);
 
         enum MoveEffect apexStatus = GetApexMoveStatus(ability, moveType);
+        if (ability == ABILITY_BLAZING_TRICKSTER
+         && (IsBattleMoveStatus(move) || AI_GetMovePriorityWithAbilities(battlerAtk, ability, move, battlerDef, aiData->abilities) > 0))
+            apexStatus = MOVE_EFFECT_BURN;
         if (apexStatus != MOVE_EFFECT_NONE && !IsSubstituteProtected(battlerAtk, battlerDef, ability, move)
          && (IsBattleMoveStatus(move)
             ? IsHypnotistTarget(battlerAtk, battlerDef, move)

@@ -431,7 +431,7 @@ AI_SINGLE_BATTLE_TEST("Constant Molt AI counts ability-generated hits at full qu
     enum Ability ability;
     PARAMETRIZE { ability = ABILITY_PARENTAL_BOND; }
     PARAMETRIZE { ability = ABILITY_GREAT_MINDS; }
-    PARAMETRIZE { ability = ABILITY_REVERBERATIONS; }
+    PARAMETRIZE { ability = ABILITY_ECHOING_VOICE; }
     GIVEN {
         AI_FLAGS(AI_FLAG_CHECK_BAD_MOVE | AI_FLAG_CHECK_VIABILITY | AI_FLAG_OMNISCIENT);
         PLAYER(SPECIES_NINCADA) { Item(ITEM_APEX_METEORITE); HP(2000); MaxHP(2000); }
@@ -439,7 +439,7 @@ AI_SINGLE_BATTLE_TEST("Constant Molt AI counts ability-generated hits at full qu
     } WHEN { TURN {} }
     THEN {
         uq4_12_t effectiveness;
-        struct SimulatedDamage forecast = AI_CalcDamageSaveBattlers(ability == ABILITY_REVERBERATIONS ? MOVE_SNARL : MOVE_POUND, B_BATTLER_1, B_BATTLER_0, &effectiveness, GIMMICK_NONE, GIMMICK_NONE);
+        struct SimulatedDamage forecast = AI_CalcDamageSaveBattlers(ability == ABILITY_ECHOING_VOICE ? MOVE_SNARL : MOVE_POUND, B_BATTLER_1, B_BATTLER_0, &effectiveness, GIMMICK_NONE, GIMMICK_NONE);
         EXPECT_EQ(forecast.minimum, ability == ABILITY_GREAT_MINDS ? 2500 : 1000);
         EXPECT_EQ(forecast.maximum, forecast.minimum);
     }

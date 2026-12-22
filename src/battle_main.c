@@ -2426,11 +2426,15 @@ static void ClearSetDataOnLeave(enum BattlerId battlerLeavingField)
     gSpecialStatuses[battlerLeavingField].queuedSwitch = NO_QUEUED_SWITCH;
     gSpecialStatuses[battlerLeavingField].shellBellEmergencyExit = FALSE;
     gBattleStruct->battlerState[battlerLeavingField].isFirstTurn = 2;
+    gBattleStruct->battlerState[battlerLeavingField].rivalrySource = 0;
+    memset(gBattleStruct->battlerState[battlerLeavingField].rivalryBoosts, 0,
+           sizeof(gBattleStruct->battlerState[battlerLeavingField].rivalryBoosts));
     gBattleStruct->battlerState[battlerLeavingField].shellBurstUsed = FALSE;
     gBattleStruct->battlerState[battlerLeavingField].shellBurstBlockedMove = FALSE;
     gBattleStruct->battlerState[battlerLeavingField].stompingTantrumTimer = 0;
     gBattleStruct->battlerState[battlerLeavingField].canPickupItem = FALSE;
     gBattleStruct->battlerState[battlerLeavingField].wasAboveHalfHp = gBattleMons[battlerLeavingField].hp > gBattleMons[battlerLeavingField].maxHP / 2;
+    gBattleStruct->battlerState[battlerLeavingField].wasAboveQuarterHp = gBattleMons[battlerLeavingField].hp > gBattleMons[battlerLeavingField].maxHP / 4;
     gBattleStruct->choicedMove[battlerLeavingField] = MOVE_NONE;
 
     gBattleStruct->cosmicEnigmaTurns[battlerLeavingField] = 0;
@@ -3348,8 +3352,7 @@ static void HandleTurnActionSelectionState(void)
         case STATE_COMPUTE_AI_ACTION: // Compute AI decisions before action selection.
             ;
             gBattleCommunication[battler] = STATE_BEFORE_ACTION_CHOSEN;
-            bool32 isAiBattler = (gBattleTypeFlags & BATTLE_TYPE_HAS_AI || IsWildMonSmart()) && (BattlerHasAi(battler));
-            if (isAiBattler)
+            if (ShouldUseBattleAI(battler))
             {
                 ComputeAiBattlerDecisions(battler); // Do AI score computations here so we can use them in AI_TrySwitchOrUseItem
             }
@@ -3888,7 +3891,8 @@ u32 GetBattlerTotalSpeedStat(enum BattlerId battler, enum Ability ability, enum 
     // other abilities
     if (ability == ABILITY_QUICK_FEET && gBattleMons[battler].status1 & STATUS1_ANY)
         speed = (speed * 150) / 100;
-    else if ((ability == ABILITY_SURGE_SURFER || ability == ABILITY_AMPED_UP) && gFieldTimers.terrain == B_TERRAIN_ELECTRIC)
+    else if ((ability == ABILITY_SURGE_SURFER && gFieldTimers.terrain != B_TERRAIN_NONE)
+          || (ability == ABILITY_AMPED_UP && gFieldTimers.terrain == B_TERRAIN_ELECTRIC))
         speed *= 2;
     else if (ability == ABILITY_SLOW_START && gBattleMons[battler].volatiles.slowStartTimer != 0)
         speed /= 2;
@@ -4496,6 +4500,7 @@ static void TurnValuesCleanUp(bool32 endTurn)
 
             gBattleStruct->battlerState[i].canPickupItem = FALSE;
             gBattleStruct->battlerState[i].wasAboveHalfHp = FALSE;
+            gBattleStruct->battlerState[i].wasAboveQuarterHp = FALSE;
         }
 
         if (gBattleMons[i].volatiles.substituteHP == 0)
@@ -4506,7 +4511,7 @@ static void TurnValuesCleanUp(bool32 endTurn)
 
         gSpecialStatuses[i].parentalBondState = PARENTAL_BOND_OFF;
         gSpecialStatuses[i].multiHitTargets = 0;
-        gSpecialStatuses[i].reverberationsEcho = FALSE;
+        gSpecialStatuses[i].soundEchoActive = FALSE;
         gProtectStructs[i].lashOutAffected = FALSE;
         gBattleMons[i].volatiles.endured = FALSE;
     }

@@ -110,11 +110,11 @@ SINGLE_BATTLE_TEST("Air Balloon prevents the user from being healed by Grassy Te
     }
 }
 
-SINGLE_BATTLE_TEST("Air Balloon pops before it can be stolen with Magician")
+SINGLE_BATTLE_TEST("Air Balloon pops before it can be stolen with Pickpocket")
 {
     GIVEN {
         PLAYER(SPECIES_WOBBUFFET) { Item(ITEM_AIR_BALLOON); }
-        OPPONENT(SPECIES_DELPHOX) { Ability(ABILITY_MAGICIAN); }
+        OPPONENT(SPECIES_DELPHOX) { Ability(ABILITY_PICKPOCKET); }
     } WHEN {
         TURN { MOVE(opponent, MOVE_SCRATCH); }
     } SCENE {
@@ -122,7 +122,7 @@ SINGLE_BATTLE_TEST("Air Balloon pops before it can be stolen with Magician")
         MESSAGE("Wobbuffet floats in the air with its Air Balloon!");
         ANIMATION(ANIM_TYPE_MOVE, MOVE_SCRATCH, opponent);
         MESSAGE("Wobbuffet's Air Balloon popped!");
-        NOT ABILITY_POPUP(opponent, ABILITY_MAGICIAN);
+        NOT ABILITY_POPUP(opponent, ABILITY_PICKPOCKET);
     }
 }
 

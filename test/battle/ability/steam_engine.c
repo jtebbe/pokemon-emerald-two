@@ -1,7 +1,7 @@
 #include "global.h"
 #include "test/battle.h"
 
-SINGLE_BATTLE_TEST("Steam Engine raises speed when hit by a Fire or Water move")
+SINGLE_BATTLE_TEST("Steam Engine absorbs Fire and Water moves to maximize Speed")
 {
     enum Move move;
 
@@ -14,7 +14,7 @@ SINGLE_BATTLE_TEST("Steam Engine raises speed when hit by a Fire or Water move")
     } WHEN {
         TURN { MOVE(opponent, move); }
     } SCENE {
-        ANIMATION(ANIM_TYPE_MOVE, move, opponent);
+        NOT HP_BAR(player);
         ABILITY_POPUP(player, ABILITY_STEAM_ENGINE);
         MESSAGE("Coalossal's Speed rose drastically!");
     } THEN {

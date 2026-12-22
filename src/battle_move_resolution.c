@@ -182,16 +182,13 @@ static enum CancelerResult CancelerAsleepOrFrozen(struct BattleCalcValues *cv)
         }
         else
         {
-            u32 toSub;
+            u32 sleepTurns = gBattleMons[cv->battlerAtk].status1 & STATUS1_SLEEP;
             if (IsAbilityAndRecord(cv->battlerAtk, cv->abilities[cv->battlerAtk], ABILITY_EARLY_BIRD))
-                toSub = 2;
+                sleepTurns = sleepTurns > 2;
             else
-                toSub = 1;
-
-            if ((gBattleMons[cv->battlerAtk].status1 & STATUS1_SLEEP) < toSub)
-                gBattleMons[cv->battlerAtk].status1 &= ~STATUS1_SLEEP;
-            else
-                gBattleMons[cv->battlerAtk].status1 -= toSub;
+                sleepTurns--;
+            gBattleMons[cv->battlerAtk].status1 &= ~STATUS1_SLEEP;
+            gBattleMons[cv->battlerAtk].status1 |= sleepTurns;
 
             if (gBattleMons[cv->battlerAtk].status1 & STATUS1_SLEEP)
             {
@@ -310,7 +307,7 @@ static enum CancelerResult CancelerFlinch(struct BattleCalcValues *cv)
         CancelMultiTurnMoves(cv->battlerAtk);
         if (cv->abilities[cv->battlerAtk] == ABILITY_STEADFAST)
         {
-            SetStatChange(cv->battlerAtk, STAT_SPEED, 1);
+            SetStatChange(cv->battlerAtk, STAT_SPEED, 2);
             gBattlerAbility = cv->battlerAtk;
             gBattlescriptCurrInstr = BattleScript_MoveUsedFlinchedAndSteadfast;
         }
@@ -1079,7 +1076,7 @@ static enum CancelerResult CancelerSetTargets(struct BattleCalcValues *cv)
     SetTargetMoveFailureFlags(cv->battlerAtk, moveTarget);
 
     // An echo only affects targets that the first application reached.
-    if (gSpecialStatuses[cv->battlerAtk].reverberationsEcho)
+    if (gSpecialStatuses[cv->battlerAtk].soundEchoActive)
     {
         for (enum BattlerId battler = 0; battler < gBattlersCount; battler++)
         {
@@ -1116,7 +1113,7 @@ static enum CancelerResult CancelerSetTargets(struct BattleCalcValues *cv)
 
 static enum CancelerResult CancelerPPDeduction(struct BattleCalcValues *cv)
 {
-    if (gSpecialStatuses[cv->battlerAtk].reverberationsEcho
+    if (gSpecialStatuses[cv->battlerAtk].soundEchoActive
      || gBattleMons[cv->battlerAtk].volatiles.multipleTurns
      || IsBattlerUsingAbilityMove(cv->battlerAtk)
      || gBattleStruct->bouncedMoveIsUsed
@@ -1883,9 +1880,6 @@ static enum CancelerResult CancelerProtean(struct BattleCalcValues *cv)
     enum Type moveType = GetBattleMoveType(cv->move);
     if (ProteanTryChangeType(cv->battlerAtk, cv->abilities[cv->battlerAtk], cv->move, moveType))
     {
-        if (GetConfig(B_PROTEAN_LIBERO) >= GEN_9 && cv->abilities[cv->battlerAtk] != ABILITY_LEGACY_LEXICON
-         && cv->abilities[cv->battlerAtk] != ABILITY_HIGHLY_ADAPTIVE)
-            gBattleMons[cv->battlerAtk].volatiles.usedProteanLibero = TRUE;
         PREPARE_TYPE_BUFFER(gBattleTextBuff1, moveType);
         gBattlerAbility = cv->battlerAtk;
         PrepareStringBattleWithWait(STRINGID_EMPTYSTRING3, cv->battlerAtk);
@@ -2669,8 +2663,8 @@ static enum CancelerResult CancelerMultihitMoves(struct BattleCalcValues *cv)
             < GetBattlerTotalSpeedStat(cv->battlerDef, cv->abilities[cv->battlerDef], cv->holdEffects[cv->battlerDef]);
 
     if (IsBattlerUnaffectedByMove(gBattlerTarget)
-     && !((greatMinds || psysync || martialMaster || afterimage || (HasReverberationsAbility(cv->abilities[cv->battlerAtk])
-       && IsMoveReverberationsAffected(cv->battlerAtk, cv->move)))
+     && !((greatMinds || psysync || martialMaster || afterimage || (HasSoundEchoAbility(cv->abilities[cv->battlerAtk])
+       && IsMoveSoundEchoAffected(cv->battlerAtk, cv->move)))
        && IsAnyTargetAffected()))
     {
         gMultiHitCounter = 0;
@@ -2753,11 +2747,11 @@ static enum CancelerResult CancelerMultihitMoves(struct BattleCalcValues *cv)
             RecordAbilityBattle(cv->battlerAtk, ABILITY_PSYSYNC);
     }
     else if (IsMoveParentalBondAffected(cv) || martialMaster || afterimage
-          || (HasReverberationsAbility(cv->abilities[cv->battlerAtk])
+          || (HasSoundEchoAbility(cv->abilities[cv->battlerAtk])
            && !cv->isStatusMove
-           && IsMoveReverberationsAffected(cv->battlerAtk, cv->move)))
+           && IsMoveSoundEchoAffected(cv->battlerAtk, cv->move)))
     {
-        if (HasReverberationsAbility(cv->abilities[cv->battlerAtk]) || martialMaster || afterimage)
+        if (HasSoundEchoAbility(cv->abilities[cv->battlerAtk]) || martialMaster || afterimage)
         {
             SetMultiHitTargets(cv->battlerAtk);
             RecordAbilityBattle(cv->battlerAtk, cv->abilities[cv->battlerAtk]);
@@ -2806,7 +2800,7 @@ static enum CancelerResult CancelerSubstitute(struct BattleCalcValues *cv)
 
 static bool32 ShouldSkipAccuracyCalcPastFirstHit(enum BattlerId battlerAtk, enum Ability abilityAtk, enum HoldEffect holdEffectAtk, u32 moveEffect)
 {
-    if (gSpecialStatuses[battlerAtk].reverberationsEcho)
+    if (gSpecialStatuses[battlerAtk].soundEchoActive)
         return TRUE;
     if (gSpecialStatuses[battlerAtk].parentalBondState == PARENTAL_BOND_2ND_HIT)
         return TRUE;
@@ -4783,7 +4777,7 @@ static enum MoveEndResult MoveEndAbsorb(struct BattleCalcValues *cv)
 
                 if (cv->abilities[battlerDef] == ABILITY_LIQUID_OOZE)
                 {
-                    SetPassiveDamageAmount(cv->battlerAtk, healAmount);
+                    SetPassiveDamageAmount(cv->battlerAtk, GetBattlerMaxHP(cv->battlerAtk) / 3);
                     gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_ABSORB_OOZE;
                     gBattlerAbility = gBattleScripting.battler = battlerDef;
                     BattleScriptCall(BattleScript_EffectAbsorbLiquidOoze);
@@ -4874,7 +4868,11 @@ static enum MoveEndResult MoveEndApexTargetEffects(struct BattleCalcValues *cv)
     }
     if (ability == ABILITY_TOXIC_GLUTTON && cv->moveEffect == EFFECT_SPIT_UP)
         apexStatus = MOVE_EFFECT_TOXIC;
-    bool32 statusMoveBurn = ability == ABILITY_BLACKENED_WINGS && cv->isStatusMove && !gBattleStruct->statusMoveFailed;
+    bool32 blazingTrickster = ability == ABILITY_BLAZING_TRICKSTER && IsBattlerAlive(cv->battlerAtk);
+    bool32 statusMoveBurn = (ability == ABILITY_BLACKENED_WINGS || blazingTrickster)
+        && cv->isStatusMove && !gBattleStruct->statusMoveFailed;
+    if (blazingTrickster)
+        apexStatus = MOVE_EFFECT_BURN;
     if (cv->isStatusMove && !statusMoveBurn)
         apexStatus = MOVE_EFFECT_NONE;
     bool32 queuedDrops = FALSE;
@@ -4987,6 +4985,9 @@ static enum MoveEndResult MoveEndApexTargetEffects(struct BattleCalcValues *cv)
                 {
                     continue;
                 }
+                if (blazingTrickster && !cv->isStatusMove
+                 && GetBattleMovePriorityForTarget(cv->battlerAtk, ability, cv->move, target) <= 0)
+                    continue;
                 if (!CanSetNonVolatileStatus(cv->battlerAtk, target, ability, cv->abilities[target], apexStatus, CHECK_TRIGGER))
                     continue;
                 gBattleScripting.moveEffect = apexStatus;
@@ -5224,6 +5225,34 @@ static enum MoveEndResult MoveEndScrapBrawler(struct BattleCalcValues *cv)
     return MOVEEND_RESULT_CONTINUE;
 }
 
+static bool32 TryIcyEmperor(struct BattleCalcValues *cv, enum BattlerId damagedBattler)
+{
+    if (!IsDoubleBattle() || cv->isStatusMove || IsBattlerAlly(cv->battlerAtk, damagedBattler))
+        return FALSE;
+
+    enum BattlerId emperor = GetPartnerBattler(damagedBattler);
+    if (!IsBattlerPresent(emperor) || cv->abilities[emperor] != ABILITY_ICY_EMPEROR
+     || gBattleStruct->battlerState[emperor].commandingDondozo)
+        return FALSE;
+
+    const enum Stat stats[] = {STAT_ATK, STAT_SPEED, STAT_SPATK};
+    bool32 queued = FALSE;
+    for (u32 i = 0; i < ARRAY_COUNT(stats); i++)
+    {
+        if (!CompareStat(emperor, stats[i], MAX_STAT_STAGE, CMP_LESS_THAN, ABILITY_ICY_EMPEROR))
+            continue;
+        SetStatChange(emperor, stats[i], 1);
+        queued = TRUE;
+    }
+    if (!queued)
+        return FALSE;
+
+    gEffectBattler = gBattleScripting.battler = gBattlerAbility = emperor;
+    gLastUsedAbility = ABILITY_ICY_EMPEROR;
+    BattleScriptCall(BattleScript_AbilityStatChange);
+    return TRUE;
+}
+
 static enum MoveEndResult MoveEndDamagedEffectsBlock(struct BattleCalcValues *cv)
 {
     enum MoveEndResult result = MOVEEND_RESULT_CONTINUE;
@@ -5306,6 +5335,11 @@ static enum MoveEndResult MoveEndDamagedEffectsBlock(struct BattleCalcValues *cv
             case DAMAGED_EFFECTS_BLOCK_TARGET_ABILITY:
                 if (AbilityBattleEffects(ABILITYEFFECT_MOVE_END, battlerDef, abilityDef, 0, TRUE)
                  || TryClearIllusion(battlerDef, abilityDef))
+                    result = MOVEEND_RESULT_RUN_SCRIPT;
+                gBattleStruct->eventState.moveEndBlock++;
+                break;
+            case DAMAGED_EFFECTS_BLOCK_ICY_EMPEROR:
+                if (TryIcyEmperor(cv, battlerDef))
                     result = MOVEEND_RESULT_RUN_SCRIPT;
                 gBattleStruct->eventState.moveEndBlock++;
                 break;
@@ -5726,12 +5760,12 @@ static enum MoveEndResult MoveEndGemGremlin(struct BattleCalcValues *cv)
     return MOVEEND_RESULT_CONTINUE;
 }
 
-static enum MoveEndResult MoveEndReverberations(struct BattleCalcValues *cv)
+static enum MoveEndResult MoveEndSoundEcho(struct BattleCalcValues *cv)
 {
     if (cv->isStatusMove
-     && HasReverberationsAbility(cv->abilities[cv->battlerAtk])
-     && IsMoveReverberationsAffected(cv->battlerAtk, cv->move)
-     && !gSpecialStatuses[cv->battlerAtk].reverberationsEcho
+     && HasSoundEchoAbility(cv->abilities[cv->battlerAtk])
+     && IsMoveSoundEchoAffected(cv->battlerAtk, cv->move)
+     && !gSpecialStatuses[cv->battlerAtk].soundEchoActive
      && !gBattleStruct->unableToUseMove
      && !gBattleStruct->bouncedMoveIsUsed
      && IsBattlerAlive(cv->battlerAtk)
@@ -5742,7 +5776,7 @@ static enum MoveEndResult MoveEndReverberations(struct BattleCalcValues *cv)
             if (IsBattlerAlive(battler) && !IsBattlerMoveResultSet(battler, MOVE_RESULT_INVALID_TARGET))
                 gSpecialStatuses[cv->battlerAtk].multiHitTargets |= 1u << battler;
         }
-        gSpecialStatuses[cv->battlerAtk].reverberationsEcho = TRUE;
+        gSpecialStatuses[cv->battlerAtk].soundEchoActive = TRUE;
         RecordAbilityBattle(cv->battlerAtk, cv->abilities[cv->battlerAtk]);
 
         // Re-enter effect resolution, not action selection: no second PP cost,
@@ -6865,105 +6899,6 @@ static enum MoveEndResult MoveEndMoveSwitchUser(struct BattleCalcValues *cv)
     return result;
 }
 
-static enum MoveEndResult MoveEndPickpocket(struct BattleCalcValues *cv)
-{
-    enum MoveEndResult result = MOVEEND_RESULT_CONTINUE;
-    enum Item itemToSteal;
-    enum Ability abilityAtk;
-    enum HoldEffect holdEffectAtk;
-    u32 originalAttackerPartyId = gBattleStruct->battlerState[cv->battlerAtk].originalBattlerPartyId;
-    bool32 originalAttackerOnField = originalAttackerPartyId == PARTY_SIZE;
-
-    if (gSpecialStatuses[cv->battlerAtk].attackerInParty)
-    {
-        gBattleScripting.moveendState++;
-        return result;
-    }
-
-    if (originalAttackerOnField)
-    {
-        if (IsBattlerAlive(cv->battlerAtk) && !GetBattlerPartyState(cv->battlerAtk)->isKnockedOff) // Gen3 edge case where the knocked of item was not removed
-        {
-            itemToSteal = gBattleMons[cv->battlerAtk].item;
-            holdEffectAtk = cv->holdEffects[cv->battlerAtk];
-            abilityAtk = cv->abilities[cv->battlerAtk];
-        }
-        else
-        {
-            itemToSteal = ITEM_NONE;
-            holdEffectAtk = HOLD_EFFECT_NONE;
-            abilityAtk = ABILITY_NONE;
-        }
-    }
-    else
-    {
-        itemToSteal = GetMonData(&gParties[GetBattlerTrainer(cv->battlerAtk)][originalAttackerPartyId], MON_DATA_HELD_ITEM);
-        holdEffectAtk = HOLD_EFFECT_NONE;
-        abilityAtk = ABILITY_NONE;
-    }
-
-    if (itemToSteal != ITEM_NONE) // valid item to steal
-    {
-        enum BattlerId battlers[MAX_BATTLERS_COUNT] = {0, 1, 2, 3};
-        SortBattlersBySpeed(battlers, FALSE); // Pickpocket activates for fastest mon without item
-        for (u32 i = 0; i < gBattlersCount; i++)
-        {
-            enum BattlerId battlerDef = battlers[i];
-            if (battlerDef != cv->battlerAtk
-              && !gBattleStruct->battlerState[battlerDef].notOnField
-              && !IsBattlerUnaffectedByMove(battlerDef)
-              && cv->abilities[battlerDef] == ABILITY_PICKPOCKET
-              && IsMoveMakingContact(cv->battlerAtk, battlerDef, abilityAtk, holdEffectAtk, gCurrentMove)
-              && IsBattlerTurnDamaged(battlerDef, EXCLUDING_SUBSTITUTES)
-              && gBattleMons[battlerDef].item == ITEM_NONE
-              && CanStealItem(battlerDef, cv->battlerAtk, itemToSteal))
-            {
-                gBattlerTarget = gBattlerAbility = battlerDef;
-                gEffectBattler = cv->battlerAtk;
-                // Battle scripting is super brittle so we shall do the item exchange now (if possible)
-                if (abilityAtk != ABILITY_STICKY_HOLD)
-                {
-                    if (originalAttackerOnField)
-                    {
-                        StealTargetItem(battlerDef, cv->battlerAtk, ITEM_NONE, FALSE);  // Target takes attacker's item
-                    }
-                    else
-                    {
-                        struct LostItem *lostItem = GetLostItemState(GetBattlerTrainer(cv->battlerAtk), originalAttackerPartyId);
-                        StealTargetItem(battlerDef, cv->battlerAtk, itemToSteal, FALSE); // Don't change cv->battlerAtk's item
-                        PREPARE_MON_NICK_WITH_PREFIX_LOWER_BUFFER(gBattleTextBuff2, cv->battlerAtk, originalAttackerPartyId);
-
-                        if (B_TRAINERS_KNOCK_OFF_ITEMS == TRUE
-                         && gBattleTypeFlags & BATTLE_TYPE_TRAINER
-                         && IsOnPlayerSide(cv->battlerAtk)
-                         && itemToSteal == lostItem->originalItem)
-                            lostItem->stolen = TRUE;
-                        itemToSteal = ITEM_NONE;
-                        BtlController_EmitSetMonData(
-                            cv->battlerAtk,
-                            B_COMM_TO_CONTROLLER,
-                            REQUEST_HELDITEM_BATTLE,
-                            1u << originalAttackerPartyId,
-                            sizeof(itemToSteal),
-                            &itemToSteal);
-                        MarkBattlerForControllerExec(cv->battlerAtk);
-                    }
-                    BattleScriptCall(BattleScript_Pickpocket);
-                }
-                else
-                {
-                    BattleScriptCall(BattleScript_PickpocketPrevented);
-                }
-                result = MOVEEND_RESULT_RUN_SCRIPT;
-                break; // Pickpocket activates on fastest mon, so exit loop.
-            }
-        }
-    }
-
-    gBattleScripting.moveendState++;
-    return result;
-}
-
 static enum MoveEndResult MoveEndItemsEffectsAll(struct BattleCalcValues *cv)
 {
     while (gBattleStruct->eventState.moveEndBattler < gBattlersCount)
@@ -7280,7 +7215,7 @@ static enum MoveEndResult MoveEndClearBits(struct BattleCalcValues *cv)
     gSpecialStatuses[cv->battlerAtk].multiHitTargets = 0;
     gSpecialStatuses[cv->battlerAtk].greatMindsActive = FALSE;
     gSpecialStatuses[cv->battlerAtk].psysyncActive = FALSE;
-    gSpecialStatuses[cv->battlerAtk].reverberationsEcho = FALSE;
+    gSpecialStatuses[cv->battlerAtk].soundEchoActive = FALSE;
 
     enum Move originallyUsedMove = GetOriginallyUsedMove(gChosenMove);
     enum Type moveType = GetBattleMoveType(cv->move);
@@ -7490,7 +7425,7 @@ static enum MoveEndResult (*const sMoveEndHandlers[])(struct BattleCalcValues *c
     [MOVEEND_BOUNCED_MOVE] = MoveEndBouncedMove,
     [MOVEEND_GEM_GREMLIN] = MoveEndGemGremlin,
     [MOVEEND_MULTIHIT_MOVE_BLOCK] = MoveEndMultihitMoveBlock,
-    [MOVEEND_REVERBERATIONS] = MoveEndReverberations,
+    [MOVEEND_SOUND_ECHO] = MoveEndSoundEcho,
     [MOVEEND_DEFROST] = MoveEndDefrost,
     [MOVEEND_FIRST_MOVE_BLOCK] = MoveEndFirstMoveBlock,
     [MOVEEND_SHEER_FORCE] = MoveEndSheerForce,
@@ -7512,7 +7447,6 @@ static enum MoveEndResult (*const sMoveEndHandlers[])(struct BattleCalcValues *c
     [MOVEEND_LIFE_ORB_SHELL_BELL] = MoveEndLifeOrbShellBell,
     [MOVEEND_EMERGENCY_EXIT] = MoveEndEmergencyExit,
     [MOVEEND_MOVE_SWITCH_USER] = MoveEndMoveSwitchUser,
-    [MOVEEND_PICKPOCKET] = MoveEndPickpocket,
     [MOVEEND_ITEMS_EFFECTS_ALL] = MoveEndItemsEffectsAll,
     [MOVEEND_OPPORTUNIST] = MoveEndOpportunist,
     [MOVEEND_NATURAL_GIFT_ITEM_REMOVAL] = MoveEndNaturalGiftItemRemoval,
@@ -7696,7 +7630,7 @@ static enum MoveResult StatChangeCanAnyChange(struct BattleCalcValues *cv)
 
 static enum MoveResult StatChangeAccuracy(struct BattleCalcValues *cv)
 {
-    if (gSpecialStatuses[cv->battlerAtk].reverberationsEcho)
+    if (gSpecialStatuses[cv->battlerAtk].soundEchoActive)
         return MOVE_RESULT_CONTINUE;
     for (enum BattlerId battler = 0; battler < gBattlersCount; battler++)
     {

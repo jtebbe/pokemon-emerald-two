@@ -31,7 +31,13 @@ SINGLE_BATTLE_TEST("Lash Out damage is boosted if the user's stats are dropped t
         OPPONENT(SPECIES_GOLEM) { Gender(MON_FEMALE); Speed(2); Moves(move, MOVE_CELEBRATE); }
     } WHEN {
         TURN { MOVE(player, MOVE_LASH_OUT); MOVE(opponent, MOVE_CELEBRATE); }
-        TURN { MOVE(player, MOVE_LASH_OUT); MOVE(opponent, move); }
+        TURN {
+            MOVE(player, MOVE_LASH_OUT);
+            if (move == MOVE_FIRE_LASH)
+                MOVE(opponent, move, WITH_RNG(RNG_SECONDARY_EFFECT_2, FALSE));
+            else
+                MOVE(opponent, move);
+        }
     } SCENE {
         ANIMATION(ANIM_TYPE_MOVE, MOVE_CELEBRATE, opponent);
         ANIMATION(ANIM_TYPE_MOVE, MOVE_LASH_OUT, player);

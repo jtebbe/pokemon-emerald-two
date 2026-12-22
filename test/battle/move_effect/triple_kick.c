@@ -13,6 +13,7 @@ SINGLE_BATTLE_TEST("Triple Kick damage is increased by its base damage for each 
     s16 thirdHit;
 
     GIVEN {
+        EXPECT_EQ(GetMovePower(MOVE_TRIPLE_KICK), 20);
         PLAYER(SPECIES_WOBBUFFET);
         OPPONENT(SPECIES_WOBBUFFET);
     } WHEN {

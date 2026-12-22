@@ -254,7 +254,7 @@ SINGLE_BATTLE_TEST("Strength Sap will drain users HP if target has Liquid Ooze")
     PARAMETRIZE { atkStat = 490; } // Checks that attacker can faint with no problems.
 
     GIVEN {
-        PLAYER(SPECIES_WOBBUFFET) { MaxHP(490); HP(490); }
+        PLAYER(SPECIES_WOBBUFFET) { MaxHP(490); HP(atkStat == 490 ? 160 : 490); }
         PLAYER(SPECIES_WOBBUFFET);
         OPPONENT(SPECIES_TENTACOOL) { Attack(atkStat); Ability(ABILITY_LIQUID_OOZE); }
     } WHEN {
@@ -272,7 +272,7 @@ SINGLE_BATTLE_TEST("Strength Sap will drain users HP if target has Liquid Ooze")
             SEND_IN_MESSAGE("Wobbuffet");
         }
     } THEN {
-        EXPECT_EQ(lostHp, atkStat);
+        EXPECT_EQ(lostHp, atkStat == 490 ? 160 : 490 / 3);
     }
 }
 

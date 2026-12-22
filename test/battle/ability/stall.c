@@ -114,3 +114,20 @@ SINGLE_BATTLE_TEST("Stall user can move before faster battlers when Quick Claw a
         ANIMATION(ANIM_TYPE_MOVE, MOVE_CELEBRATE, opponent);
     }
 }
+
+SINGLE_BATTLE_TEST("Stall doubles attack damage", s16 damage)
+{
+    enum Ability ability;
+    PARAMETRIZE { ability = ABILITY_KEEN_EYE; }
+    PARAMETRIZE { ability = ABILITY_STALL; }
+    GIVEN {
+        PLAYER(SPECIES_SABLEYE) { Ability(ability); }
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(player, MOVE_SCRATCH); }
+    } SCENE {
+        HP_BAR(opponent, captureDamage: &results[i].damage);
+    } FINALLY {
+        EXPECT_MUL_EQ(results[0].damage, Q_4_12(2.0), results[1].damage);
+    }
+}

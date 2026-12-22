@@ -1,7 +1,7 @@
 #include "global.h"
 #include "test/battle.h"
 
-SINGLE_BATTLE_TEST("Grass Pelt raises defense when in Grassy Terrain.")
+SINGLE_BATTLE_TEST("Grass Pelt doubles Defense when in Grassy Terrain.")
 {
     s16 damage[2];
 
@@ -18,6 +18,6 @@ SINGLE_BATTLE_TEST("Grass Pelt raises defense when in Grassy Terrain.")
         ANIMATION(ANIM_TYPE_MOVE, MOVE_SCRATCH, opponent);
         HP_BAR(player, captureDamage: &damage[1]);
     } THEN {
-        EXPECT_MUL_EQ(damage[1], UQ_4_12(1.5), damage[0]);
+        EXPECT_MUL_EQ(damage[1], UQ_4_12(2.0), damage[0]);
     }
 }

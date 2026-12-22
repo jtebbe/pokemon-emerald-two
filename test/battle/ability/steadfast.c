@@ -1,7 +1,7 @@
 #include "global.h"
 #include "test/battle.h"
 
-SINGLE_BATTLE_TEST("Steadfast boosts Speed when the user attempts to move but is flinched")
+SINGLE_BATTLE_TEST("Steadfast boosts Speed by two stages when the user attempts to move but is flinched")
 {
     GIVEN {
         ASSUME(MoveHasAdditionalEffectWithChance(MOVE_FAKE_OUT, MOVE_EFFECT_FLINCH, 100));
@@ -12,9 +12,9 @@ SINGLE_BATTLE_TEST("Steadfast boosts Speed when the user attempts to move but is
     } SCENE {
         ABILITY_POPUP(player, ABILITY_STEADFAST);
         NOT ANIMATION(ANIM_TYPE_MOVE, MOVE_CELEBRATE, player);
-        MESSAGE("Lucario's Speed rose!");
+        MESSAGE("Lucario's Speed rose sharply!");
     } THEN {
-        EXPECT_EQ(player->statStages[STAT_SPEED], DEFAULT_STAT_STAGE + 1);
+        EXPECT_EQ(player->statStages[STAT_SPEED], DEFAULT_STAT_STAGE + 2);
     }
 }
 

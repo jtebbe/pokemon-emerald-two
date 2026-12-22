@@ -227,7 +227,7 @@ SINGLE_BATTLE_TEST("Red Card does not activate if stolen by a move")
     }
 }
 
-SINGLE_BATTLE_TEST("Red Card does not activate if stolen by Magician")
+SINGLE_BATTLE_TEST("Red Card does not activate if stolen by Pickpocket")
 {
     enum Item item;
     bool32 activate;
@@ -236,7 +236,7 @@ SINGLE_BATTLE_TEST("Red Card does not activate if stolen by Magician")
 
     GIVEN {
         PLAYER(SPECIES_WOBBUFFET) { Item(ITEM_RED_CARD); }
-        OPPONENT(SPECIES_FENNEKIN) { Ability(ABILITY_MAGICIAN); Item(item); }
+        OPPONENT(SPECIES_FENNEKIN) { Ability(ABILITY_PICKPOCKET); Item(item); }
         OPPONENT(SPECIES_WYNAUT);
     } WHEN {
         TURN { MOVE(opponent, MOVE_SCRATCH); }
@@ -557,7 +557,7 @@ SINGLE_BATTLE_TEST("Red Card doesn't prevent Emergency Exit activation when trig
     GIVEN {
         PLAYER(SPECIES_WOBBUFFET);
         PLAYER(SPECIES_WYNAUT);
-        OPPONENT(SPECIES_GOLISOPOD) { Item(ITEM_RED_CARD); Ability(ABILITY_EMERGENCY_EXIT); MaxHP(263); HP(262); }
+        OPPONENT(SPECIES_GOLISOPOD) { Item(ITEM_RED_CARD); Ability(ABILITY_EMERGENCY_EXIT); MaxHP(263); HP(130); }
         OPPONENT(SPECIES_WOBBUFFET);
     } WHEN {
         TURN { MOVE(player, MOVE_SUPER_FANG); MOVE(opponent, MOVE_CELEBRATE); SEND_OUT(opponent, 1); }

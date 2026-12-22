@@ -3790,6 +3790,30 @@ BattleScript_SucculentTrapActivates::
     restoreattacker
     return
 
+BattleScript_HoneyGather::
+	call BattleScript_AbilityPopUp
+	trystatchanges BS_ABILITY_BATTLER, STAT_CHANGE_NO_FLAGS
+	return
+
+BattleScript_MagicShow::
+	call BattleScript_AbilityPopUp
+	playanimation BS_ABILITY_BATTLER, B_ANIM_MAGIC_ROOM
+	waitanimation
+	printstring STRINGID_BIZARREARENACREATED
+	waitmessage B_WAIT_TIME_LONG
+	return
+
+BattleScript_CuriousMedicine::
+	call BattleScript_AbilityPopUp
+	printfromtable gSwitchInAbilityStringIds
+	waitmessage B_WAIT_TIME_LONG
+	jumpifstatus BS_EFFECT_BATTLER, STATUS1_ANY, BattleScript_EntryCure
+	return
+
+BattleScript_CuriousMedicineCure::
+	call BattleScript_AbilityPopUp
+	goto BattleScript_EntryCure
+
 BattleScript_SupersweetSyrupActivates::
 	call BattleScript_AbilityPopUp
 	printstring STRINGID_SUPERSWEETAROMAWAFTS
@@ -5074,23 +5098,6 @@ BattleScript_RemoveTerrain::
 	waitmessage B_WAIT_TIME_LONG
 	return
 
-BattleScript_Pickpocket::
-	call BattleScript_AbilityPopUp
-	swapattackerwithtarget
-	copybyte gEffectBattler, gBattlerTarget
-	call BattleScript_ItemSteal
-	swapattackerwithtarget
-	activateitemeffects
-	return
-
-BattleScript_PickpocketPrevented::
-	call BattleScript_AbilityPopUp
-	pause B_WAIT_TIME_SHORT
-	copybyte gBattlerAbility, gBattlerAttacker
-	call BattleScript_AbilityPopUp
-	printstring STRINGID_ITEMCANNOTBEREMOVED
-	waitmessage B_WAIT_TIME_LONG
-	return
 
 BattleScript_StickyBarbTransfer::
 	playanimation BS_TARGET, B_ANIM_ITEM_STEAL
@@ -5208,7 +5215,7 @@ BattleScript_NeutralizingGasExitsLoopIncrement:
     copybyte gEffectBattler, sSAVED_BATTLER_2
     return
 
-BattleScript_MagicianActivates::
+BattleScript_Pickpocket::
 	call BattleScript_AbilityPopUp
 	call BattleScript_ItemSteal
 	return

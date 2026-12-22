@@ -55,7 +55,7 @@ AI_SINGLE_BATTLE_TEST("Sickening Stench AI predicts poison-dependent drops prote
         s32 change = ability == ABILITY_CONTRARY ? stages : -stages * (ability == ABILITY_SIMPLE ? 2 : 1);
         bool32 blocked = ability == ABILITY_OBLIVIOUS || ability == ABILITY_TOTAL_ZEN || ability == ABILITY_CLEAR_BODY || ability == ABILITY_MIRROR_ARMOR
             || item == ITEM_CLEAR_AMULET || item == ITEM_WHITE_HERB;
-        EXPECT_EQ(sStenchTargetStages[1][STAT_DEF], DEFAULT_STAT_STAGE + (blocked || ability == ABILITY_BIG_PECKS ? 0 : change));
+        EXPECT_EQ(sStenchTargetStages[1][STAT_DEF], DEFAULT_STAT_STAGE + (blocked ? 0 : change));
         EXPECT_EQ(sStenchTargetStages[1][STAT_SPDEF], DEFAULT_STAT_STAGE + (blocked ? 0 : change));
         EXPECT_EQ(sStenchTargetStages[1][STAT_ATK], DEFAULT_STAT_STAGE + (ability == ABILITY_DEFIANT ? 4 : 0));
         EXPECT_EQ(sStenchTargetStages[1][STAT_SPATK], DEFAULT_STAT_STAGE + (ability == ABILITY_COMPETITIVE ? 4 : 0));

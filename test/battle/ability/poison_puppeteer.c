@@ -87,7 +87,6 @@ SINGLE_BATTLE_TEST("Poison Puppeteer does not trigger when poison came from Pois
         HP_BAR(opponent);
         ABILITY_POPUP(opponent, ABILITY_POISON_POINT);
         ANIMATION(ANIM_TYPE_STATUS, B_ANIM_STATUS_PSN, player);
-        STATUS_ICON(player, poison: TRUE);
         NONE_OF {
             ABILITY_POPUP(player, ABILITY_POISON_PUPPETEER);
             ANIMATION(ANIM_TYPE_STATUS, B_ANIM_STATUS_CONFUSION, opponent);
@@ -95,7 +94,7 @@ SINGLE_BATTLE_TEST("Poison Puppeteer does not trigger when poison came from Pois
     } THEN {
         EXPECT_EQ(player->types[0], TYPE_WATER);
         EXPECT_EQ(player->types[1], TYPE_WATER);
-        EXPECT(player->status1 & STATUS1_POISON);
+        EXPECT(player->status1 & STATUS1_PSN_ANY);
         EXPECT(opponent->volatiles.confusionTimer == 0);
     }
 }

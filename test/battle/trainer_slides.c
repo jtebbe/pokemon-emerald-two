@@ -306,10 +306,10 @@ AI_SINGLE_BATTLE_TEST("Trainer Slide: Singles: Attacker Tera")
     GIVEN {
         FLAG_SET(TESTING_FLAG_TRAINER_SLIDES);
         VAR_SET(TESTING_VAR_TRAINER_SLIDES, TRAINER_SLIDE_SELF_TERA);
-        PLAYER(SPECIES_WOBBUFFET);
-        OPPONENT(SPECIES_WOBBUFFET) { Moves(MOVE_CELEBRATE); }
+        PLAYER(SPECIES_WOBBUFFET) { HP(55); Defense(152); }
+        OPPONENT(SPECIES_WOBBUFFET) { Level(100); Attack(102); Moves(MOVE_SEED_BOMB); TeraType(TYPE_GRASS); }
     } WHEN {
-            TURN { EXPECT_MOVE(opponent, MOVE_CELEBRATE, gimmick: GIMMICK_TERA); }
+        TURN { EXPECT_MOVE(opponent, MOVE_SEED_BOMB, gimmick: GIMMICK_TERA); }
     } SCENE {
         MESSAGE("Trainer A: This message plays before the battler activates the Tera gimmick.{PAUSE_UNTIL_PRESS}");
         ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_TERA_CHARGE, opponent);
@@ -758,12 +758,12 @@ AI_DOUBLE_BATTLE_TEST("Trainer Slide: Doubles: Attacker Tera")
     GIVEN {
         FLAG_SET(TESTING_FLAG_TRAINER_SLIDES);
         VAR_SET(TESTING_VAR_TRAINER_SLIDES, TRAINER_SLIDE_SELF_TERA);
-        PLAYER(SPECIES_WOBBUFFET);
-        PLAYER(SPECIES_WOBBUFFET);
-        OPPONENT(SPECIES_WOBBUFFET) { Moves(MOVE_CELEBRATE); }
+        PLAYER(SPECIES_WOBBUFFET) { HP(55); Defense(152); }
+        PLAYER(SPECIES_WOBBUFFET) { HP(55); Defense(152); }
+        OPPONENT(SPECIES_WOBBUFFET) { Level(100); Attack(102); Moves(MOVE_SEED_BOMB); TeraType(TYPE_GRASS); }
         OPPONENT(SPECIES_WOBBUFFET) { Moves(MOVE_CELEBRATE); }
     } WHEN {
-            TURN { EXPECT_MOVE(opponentLeft, MOVE_CELEBRATE, gimmick: GIMMICK_TERA); }
+        TURN { EXPECT_MOVE(opponentLeft, MOVE_SEED_BOMB, gimmick: GIMMICK_TERA); }
     } SCENE {
         MESSAGE("Trainer A: This message plays before the battler activates the Tera gimmick.{PAUSE_UNTIL_PRESS}");
         NONE_OF {
@@ -1345,16 +1345,16 @@ AI_MULTI_BATTLE_TEST("Trainer Slide: Multi: Attacker Tera")
     GIVEN {
         FLAG_SET(TESTING_FLAG_TRAINER_SLIDES);
         VAR_SET(TESTING_VAR_TRAINER_SLIDES, TRAINER_SLIDE_SELF_TERA);
-        PLAYER(SPECIES_WOBBUFFET) { Speed(4); }
-        PARTNER(SPECIES_WOBBUFFET) { Speed(2); }
-        OPPONENT_A(SPECIES_WOBBUFFET) { Speed(3); Moves(MOVE_CELEBRATE); }
-        OPPONENT_B(SPECIES_WOBBUFFET) { Speed(1); Moves(MOVE_CELEBRATE); }
+        PLAYER(SPECIES_WOBBUFFET) { HP(55); Defense(152); Speed(4); }
+        PARTNER(SPECIES_WOBBUFFET) { HP(55); Defense(152); Speed(2); }
+        OPPONENT_A(SPECIES_WOBBUFFET) { Level(100); Attack(102); Speed(3); Moves(MOVE_SEED_BOMB); TeraType(TYPE_GRASS); }
+        OPPONENT_B(SPECIES_WOBBUFFET) { Level(100); Attack(102); Speed(1); Moves(MOVE_SEED_BOMB); TeraType(TYPE_GRASS); }
     } WHEN {
-            TURN {
-                EXPECT_MOVE(opponentLeft, MOVE_CELEBRATE, gimmick: GIMMICK_TERA);
-                MOVE(playerRight, MOVE_CELEBRATE, gimmick: GIMMICK_TERA);
-                EXPECT_MOVE(opponentRight, MOVE_CELEBRATE, gimmick: GIMMICK_TERA);
-            }
+        TURN {
+            EXPECT_MOVE(opponentLeft, MOVE_SEED_BOMB, gimmick: GIMMICK_TERA);
+            MOVE(playerRight, MOVE_CELEBRATE, gimmick: GIMMICK_TERA);
+            EXPECT_MOVE(opponentRight, MOVE_SEED_BOMB, gimmick: GIMMICK_TERA);
+        }
     } SCENE {
         MESSAGE("Trainer A: This message plays before the battler activates the Tera gimmick.{PAUSE_UNTIL_PRESS}");
         ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_TERA_CHARGE, opponentLeft);
@@ -1426,17 +1426,17 @@ AI_MULTI_BATTLE_TEST("Trainer Slide: Multi: Opponent Tera")
     GIVEN {
         FLAG_SET(TESTING_FLAG_TRAINER_SLIDES);
         VAR_SET(TESTING_VAR_TRAINER_SLIDES, TRAINER_SLIDE_OPPONENT_TERA);
-        PLAYER(SPECIES_WOBBUFFET) { Speed(4); }
-        PARTNER(SPECIES_WOBBUFFET) { Speed(2); }
-        OPPONENT_A(SPECIES_WOBBUFFET) { Speed(3); Moves(MOVE_CELEBRATE); }
-        OPPONENT_B(SPECIES_WOBBUFFET) { Speed(1); Moves(MOVE_CELEBRATE); }
+        PLAYER(SPECIES_WOBBUFFET) { HP(55); Defense(152); Speed(4); }
+        PARTNER(SPECIES_WOBBUFFET) { HP(55); Defense(152); Speed(2); }
+        OPPONENT_A(SPECIES_WOBBUFFET) { Level(100); Attack(102); Speed(3); Moves(MOVE_SEED_BOMB); TeraType(TYPE_GRASS); }
+        OPPONENT_B(SPECIES_WOBBUFFET) { Level(100); Attack(102); Speed(1); Moves(MOVE_SEED_BOMB); TeraType(TYPE_GRASS); }
     } WHEN {
-            TURN {
-                MOVE(playerLeft, MOVE_CELEBRATE, gimmick: GIMMICK_TERA);
-                EXPECT_MOVE(opponentLeft, MOVE_CELEBRATE, gimmick: GIMMICK_TERA);
-                MOVE(playerRight, MOVE_CELEBRATE, gimmick: GIMMICK_TERA);
-                EXPECT_MOVE(opponentRight, MOVE_CELEBRATE, gimmick: GIMMICK_TERA);
-            }
+        TURN {
+            MOVE(playerLeft, MOVE_CELEBRATE, gimmick: GIMMICK_TERA);
+            EXPECT_MOVE(opponentLeft, MOVE_SEED_BOMB, gimmick: GIMMICK_TERA);
+            MOVE(playerRight, MOVE_CELEBRATE, gimmick: GIMMICK_TERA);
+            EXPECT_MOVE(opponentRight, MOVE_SEED_BOMB, gimmick: GIMMICK_TERA);
+        }
     } SCENE {
         MESSAGE("Trainer A: This message plays before the opponent activates the Tera gimmick.{PAUSE_UNTIL_PRESS}");
         MESSAGE("Trainer B: This message plays before the opponent activates the Tera gimmick.{PAUSE_UNTIL_PRESS}");

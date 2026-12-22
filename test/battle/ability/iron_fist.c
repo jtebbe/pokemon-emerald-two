@@ -1,7 +1,7 @@
 #include "global.h"
 #include "test/battle.h"
 
-SINGLE_BATTLE_TEST("Iron Fist increases the power of punching moves by 20%", s16 damage)
+SINGLE_BATTLE_TEST("Iron Fist increases the power of punching moves by 30%", s16 damage)
 {
     enum Move move;
     enum Ability ability;
@@ -21,7 +21,7 @@ SINGLE_BATTLE_TEST("Iron Fist increases the power of punching moves by 20%", s16
     } SCENE {
         HP_BAR(opponent, captureDamage: &results[i].damage);
     } FINALLY {
-        EXPECT_MUL_EQ(results[1].damage, Q_4_12(1.2), results[0].damage); // Iron Fist affects punching moves
+        EXPECT_MUL_EQ(results[1].damage, Q_4_12(1.3), results[0].damage); // Iron Fist affects punching moves
         EXPECT_EQ(results[2].damage, results[3].damage); // Iron Fist does not affect non-punching moves
     }
 }

@@ -89,14 +89,20 @@ DOUBLE_BATTLE_TEST("Turn order is determined randomly if priority and Speed tie 
     GIVEN {
         ASSUME(GetMoveEffect(MOVE_ENDEAVOR) == EFFECT_ENDEAVOR);
         ASSUME(GetMoveEffect(MOVE_LIFE_DEW) == EFFECT_LIFE_DEW);
-        ASSUME(GetMoveEffect(MOVE_CRUSH_GRIP) == EFFECT_POWER_BASED_ON_TARGET_HP);
+        ASSUME(GetMoveEffect(MOVE_WRING_OUT) == EFFECT_POWER_BASED_ON_TARGET_HP);
+        ASSUME(GetMovePower(MOVE_WRING_OUT) == 120);
         ASSUME(GetMoveEffect(MOVE_SUPER_FANG) == EFFECT_FIXED_PERCENT_DAMAGE);
-        PLAYER(SPECIES_WOBBUFFET) { MaxHP(480); HP(360); Defense(100); Speed(1); }
+        PLAYER(SPECIES_WOBBUFFET) { MaxHP(480); HP(360); SpDefense(100); Speed(1); }
         PLAYER(SPECIES_WYNAUT) { Speed(1); }
-        OPPONENT(SPECIES_WOBBUFFET) { Attack(100); Speed(1); }
+        OPPONENT(SPECIES_WOBBUFFET) { SpAttack(100); Speed(1); }
         OPPONENT(SPECIES_WYNAUT) { Speed(1); }
     } WHEN {
-        TURN { MOVE(playerLeft, MOVE_ENDEAVOR, target: opponentLeft); MOVE(playerRight, MOVE_LIFE_DEW); MOVE(opponentLeft, MOVE_CRUSH_GRIP, target: playerLeft, WITH_RNG(RNG_DAMAGE_MODIFIER, 0)); MOVE(opponentRight, MOVE_SUPER_FANG, target: playerLeft); }
+        TURN {
+            MOVE(playerLeft, MOVE_ENDEAVOR, target: opponentLeft);
+            MOVE(playerRight, MOVE_LIFE_DEW);
+            MOVE(opponentLeft, MOVE_WRING_OUT, target: playerLeft, WITH_RNG(RNG_DAMAGE_MODIFIER, 0));
+            MOVE(opponentRight, MOVE_SUPER_FANG, target: playerLeft);
+        }
     } THEN {
         //  This tests for unique combinatins of HP values depending on which order the moves are executed in
         //  The unique outcomes arise from the specific attacks and HP, Def, and Atk values chosen

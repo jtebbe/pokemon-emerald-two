@@ -21,7 +21,7 @@ void StripLineBreaks(u8 *src)
     }
 }
 
-u32 CountLineBreaks(u8 *src)
+u32 CountLineBreaks(const u8 *src)
 {
     u32 currIndex = 0;
     u32 numNewLines = 0;

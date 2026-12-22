@@ -15,6 +15,7 @@ enum Region
     REGION_GALAR,
     REGION_HISUI,
     REGION_PALDEA,
+    REGION_CALICADEA,
     REGIONS_COUNT,
 };
 

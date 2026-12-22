@@ -230,7 +230,7 @@ static void HandleSetEffectAbsorb(struct BattleCalcValues *cv, struct SetEffect 
         if (cv->abilities[cv->battlerDef] == ABILITY_LIQUID_OOZE
          && (GetMoveEffect(cv->move) != EFFECT_DREAM_EATER || GetConfig(B_DREAM_EATER_LIQUID_OOZE) >= GEN_5))
         {
-            SetPassiveDamageAmount(cv->battlerAtk, healAmount);
+            SetPassiveDamageAmount(cv->battlerAtk, GetBattlerMaxHP(cv->battlerAtk) / 3);
             gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_ABSORB_OOZE;
             BattleScriptPush(se->script);
             gBattlescriptCurrInstr = BattleScript_EffectAbsorbLiquidOoze;
@@ -354,6 +354,8 @@ static void HandleSetEffectStatChange(struct BattleCalcValues *cv, struct SetEff
         if (se->additionalEffect->moveEffect == MOVE_EFFECT_STAT_MINUS)
             stage = -1 * stage;
 
+        if (cv->move == MOVE_FIRE_LASH && stat == STAT_DEF && IsBattleMoveSpecial(cv->move))
+            stat = STAT_SPDEF;
         SetStatChange(se->effectBattler, stat, stage);
     }
 
@@ -401,8 +403,12 @@ static void HandleSetEffectRecharge(struct BattleCalcValues *cv, struct SetEffec
         gBattlescriptCurrInstr = se->script;
         return;
     }
-    if (GetConfig(B_SKIP_RECHARGE) == GEN_1 && !IsBattlerAlive(gBattlerTarget))  // Skip recharge if gen 1 and foe is KO'd
+    if ((cv->move == MOVE_ROCK_WRECKER || GetConfig(B_SKIP_RECHARGE) == GEN_1)
+     && !IsBattlerAlive(gBattlerTarget))
+    {
+        gBattlescriptCurrInstr = se->script;
         return;
+    }
 
     gBattleMons[se->effectBattler].volatiles.rechargeTimer = 2;
     gLockedMoves[se->effectBattler] = cv->move;
@@ -1097,10 +1103,7 @@ static void HandleSetEffectEerieSpell(struct BattleCalcValues *cv, struct SetEff
 
     if (i != MAX_MON_MOVES && gBattleMons[se->effectBattler].pp[i] != 0)
     {
-        u32 ppToDeduct = 3;
-
-        if (gBattleMons[se->effectBattler].pp[i] < ppToDeduct)
-            ppToDeduct = gBattleMons[se->effectBattler].pp[i];
+        u32 ppToDeduct = min(gBattleMons[se->effectBattler].pp[i], 6);
 
         PREPARE_MOVE_BUFFER(gBattleTextBuff1, moveToReduce)
         ConvertIntToDecimalStringN(gBattleTextBuff2, ppToDeduct, STR_CONV_MODE_LEFT_ALIGN, 1);

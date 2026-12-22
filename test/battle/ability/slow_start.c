@@ -1,7 +1,7 @@
 #include "global.h"
 #include "test/battle.h"
 
-SINGLE_BATTLE_TEST("Slow Start halves physical damage during the first five turns", s16 damage)
+SINGLE_BATTLE_TEST("Slow Start halves physical damage during the first two turns", s16 damage)
 {
     enum Ability ability;
     PARAMETRIZE { ability = ABILITY_OVERCOAT; }
@@ -40,7 +40,7 @@ SINGLE_BATTLE_TEST("Slow Start does not reduce special damage", s16 damage)
     }
 }
 
-SINGLE_BATTLE_TEST("Slow Start lasts five turns and resets after switching out", s16 damageBefore, s16 damageAfter)
+SINGLE_BATTLE_TEST("Slow Start lasts two turns and resets after switching out", s16 damageBefore, s16 damageAfter)
 {
     bool32 switchOut;
     PARAMETRIZE { switchOut = FALSE; }
@@ -52,9 +52,6 @@ SINGLE_BATTLE_TEST("Slow Start lasts five turns and resets after switching out",
         OPPONENT(SPECIES_WOBBUFFET);
     } WHEN {
         TURN { MOVE(player, MOVE_SCRATCH); }
-        TURN {}
-        TURN {}
-        TURN {}
         TURN {}
         if (switchOut) {
             TURN { SWITCH(player, 1); }

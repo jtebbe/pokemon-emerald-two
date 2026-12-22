@@ -1211,7 +1211,7 @@ static bool32 ShouldSwitchIfWonderGuard(struct SwitchAiContext *switchContext)
 static bool32 FindMonThatAbsorbsOpponentsMove(struct SwitchAiContext *switchContext)
 {
     u8 numAbsorbingAbilities = 0;
-    enum Ability absorbingTypeAbilities[10]; // Max needed for type + move property absorbers
+    enum Ability absorbingTypeAbilities[13]; // Max needed for type + move property absorbers
     enum Ability partyMonAbility;
 
     enum Type incomingType  = GetDynamicMoveType(
@@ -1247,6 +1247,7 @@ static bool32 FindMonThatAbsorbsOpponentsMove(struct SwitchAiContext *switchCont
         absorbingTypeAbilities[numAbsorbingAbilities++] = ABILITY_FLASH_FIRE;
         absorbingTypeAbilities[numAbsorbingAbilities++] = ABILITY_CLAWS_ABLAZE;
         absorbingTypeAbilities[numAbsorbingAbilities++] = ABILITY_WELL_BAKED_BODY;
+        absorbingTypeAbilities[numAbsorbingAbilities++] = ABILITY_STEAM_ENGINE;
     }
     if (incomingType == TYPE_WATER)
     {
@@ -1256,6 +1257,8 @@ static bool32 FindMonThatAbsorbsOpponentsMove(struct SwitchAiContext *switchCont
         absorbingTypeAbilities[numAbsorbingAbilities++] = ABILITY_ACTUALLY_A_TREE;
         absorbingTypeAbilities[numAbsorbingAbilities++] = ABILITY_DRY_SKIN;
         absorbingTypeAbilities[numAbsorbingAbilities++] = ABILITY_INNER_FURNACE;
+        absorbingTypeAbilities[numAbsorbingAbilities++] = ABILITY_WATER_COMPACTION;
+        absorbingTypeAbilities[numAbsorbingAbilities++] = ABILITY_STEAM_ENGINE;
         if (GetConfig(B_REDIRECT_ABILITY_IMMUNITY) >= GEN_5)
             absorbingTypeAbilities[numAbsorbingAbilities++] = ABILITY_STORM_DRAIN;
     }
@@ -1638,6 +1641,7 @@ static bool32 CanIntimidateLowerOpponentAtk(enum BattlerId battler, enum Battler
         case ABILITY_SPEEDY_SENTRY:
         case ABILITY_HYPERENERGETIC:
         case ABILITY_SCRAPPY:
+        case ABILITY_BLAZING_TRICKSTER:
         case ABILITY_DOUBLE_TEAMING:
         case ABILITY_OWN_TEMPO:
         case ABILITY_TOTAL_ZEN:
@@ -2477,9 +2481,9 @@ static s32 GetSwitchinWeatherImpact(enum BattlerId battler)
             if (weatherImpact == 0)
                 weatherImpact = -1;
         }
-        else if (ability == ABILITY_RAIN_DISH)
+        else if (ability == ABILITY_RAIN_DISH || ability == ABILITY_HYDRATION)
         {
-            weatherImpact = -(maxHP / 16);
+            weatherImpact = -(maxHP / (ability == ABILITY_RAIN_DISH ? 8 : 16));
             if (weatherImpact == 0)
                 weatherImpact = -1;
         }
@@ -2489,7 +2493,7 @@ static s32 GetSwitchinWeatherImpact(enum BattlerId battler)
     if (((weather & B_WEATHER_ICY_ANY) && ability == ABILITY_ICE_BODY)
      || ((weather & B_WEATHER_SNOW) && ability == ABILITY_FROSTED_FUR))
     {
-        weatherImpact = -(maxHP / 16);
+        weatherImpact = -(maxHP / (ability == ABILITY_ICE_BODY ? 8 : 16));
         if (weatherImpact == 0)
             weatherImpact = -1;
     }
@@ -3992,8 +3996,7 @@ static void SetBattlerStatStagesForSwitchin(enum BattlerId battler, enum Battler
          && !HasClearBodyAbility(aiAbility) && aiAbility != ABILITY_WHITE_SMOKE && aiAbility != ABILITY_FULL_METAL_BODY
          && aiHoldEffect != HOLD_EFFECT_CLEAR_AMULET)
         {
-            if (aiAbility != ABILITY_BIG_PECKS)
-                gBattleMons[battler].statStages[STAT_DEF] = min(MAX_STAT_STAGE, max(MIN_STAT_STAGE, gBattleMons[battler].statStages[STAT_DEF] + change));
+            gBattleMons[battler].statStages[STAT_DEF] = min(MAX_STAT_STAGE, max(MIN_STAT_STAGE, gBattleMons[battler].statStages[STAT_DEF] + change));
             gBattleMons[battler].statStages[STAT_SPDEF] = min(MAX_STAT_STAGE, max(MIN_STAT_STAGE, gBattleMons[battler].statStages[STAT_SPDEF] + change));
         }
     }

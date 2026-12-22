@@ -68,7 +68,7 @@ SINGLE_BATTLE_TEST("Octolock reduction is prevented by Clear Body, White Smoke a
     }
 }
 
-SINGLE_BATTLE_TEST("Octolock Defense reduction is prevented by Big Pecks")
+SINGLE_BATTLE_TEST("Octolock Defense reduction still applies to a Big Pecks holder")
 {
     GIVEN {
         PLAYER(SPECIES_WOBBUFFET);
@@ -78,11 +78,9 @@ SINGLE_BATTLE_TEST("Octolock Defense reduction is prevented by Big Pecks")
     } SCENE {
         ANIMATION(ANIM_TYPE_MOVE, MOVE_OCTOLOCK, player);
         MESSAGE("The opposing Pidgey can no longer escape because of Octolock!");
-        NOT MESSAGE("The opposing Pidgey's Defense fell!");
-        ABILITY_POPUP(opponent, ABILITY_BIG_PECKS);
-        MESSAGE("The opposing Pidgey's Defense was not lowered!");
-        ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_STATS_CHANGE, opponent);
-        MESSAGE("The opposing Pidgey's Sp. Def fell!");
+    } THEN {
+        EXPECT_EQ(opponent->statStages[STAT_DEF], DEFAULT_STAT_STAGE - 1);
+        EXPECT_EQ(opponent->statStages[STAT_SPDEF], DEFAULT_STAT_STAGE - 1);
     }
 }
 

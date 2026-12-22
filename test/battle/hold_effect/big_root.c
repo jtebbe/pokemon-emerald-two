@@ -57,7 +57,7 @@ SINGLE_BATTLE_TEST("Big Root increases the damage restored from Leech Seed, Ingr
     }
 }
 
-SINGLE_BATTLE_TEST("Big Root increases damage from absorbing Liquid Ooze", s16 damage)
+SINGLE_BATTLE_TEST("Big Root does not increase the damage from Liquid Ooze", s16 damage)
 {
     enum Item item;
 
@@ -73,6 +73,6 @@ SINGLE_BATTLE_TEST("Big Root increases damage from absorbing Liquid Ooze", s16 d
         ANIMATION(ANIM_TYPE_MOVE, MOVE_ABSORB, player);
         HP_BAR(player, captureDamage: &results[i].damage);
     } FINALLY {
-        EXPECT_MUL_EQ(results[0].damage, Q_4_12(1.3), results[1].damage);
+        EXPECT_EQ(results[0].damage, results[1].damage);
     }
 }

@@ -316,20 +316,20 @@ SINGLE_BATTLE_TEST("A Pokémon that steals a Shell Bell with Thief or Covet reco
     }
 }
 
-SINGLE_BATTLE_TEST("A Pokémon that steals a Shell Bell with Magician recovers HP for that move")
+SINGLE_BATTLE_TEST("A Pokémon that steals a Shell Bell with Pickpocket recovers HP for that move")
 {
     s16 damage;
     s16 recovery;
 
     GIVEN {
-        PLAYER(SPECIES_DELPHOX) { HP(1); Ability(ABILITY_MAGICIAN); }
+        PLAYER(SPECIES_DELPHOX) { HP(1); Ability(ABILITY_PICKPOCKET); }
         OPPONENT(SPECIES_WOBBUFFET) { Item(ITEM_SHELL_BELL); }
     } WHEN {
         TURN { MOVE(player, MOVE_SCRATCH); }
     } SCENE {
         ANIMATION(ANIM_TYPE_MOVE, MOVE_SCRATCH, player);
         HP_BAR(opponent, captureDamage: &damage);
-        ABILITY_POPUP(player, ABILITY_MAGICIAN);
+        ABILITY_POPUP(player, ABILITY_PICKPOCKET);
         MESSAGE("Delphox stole the opposing Wobbuffet's Shell Bell!");
         ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_HELD_ITEM_EFFECT, player);
         HP_BAR(player, captureDamage: &recovery);

@@ -154,7 +154,7 @@ enum __attribute__((packed)) MoveSlot
 #define MAIL_WORDS_COUNT 9
 #define MOVE_NAME_LENGTH 16
 #define TYPE_NAME_LENGTH 8
-#define ABILITY_NAME_LENGTH 16
+#define ABILITY_NAME_LENGTH 17
 #define TRAINER_NAME_LENGTH 10
 #define CODE_NAME_LENGTH 11
 

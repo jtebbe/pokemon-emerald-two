@@ -364,7 +364,7 @@ enum MoveTarget GetMindlessRampageMoveTarget(enum Move move, enum MoveTarget tar
 u32 GetBattlerMoveStrikeCount(enum BattlerId battler, enum Move move);
 bool32 IsMoveAfterimageSlashAffected(enum BattlerId battler, enum Ability ability, enum Move move);
 bool32 IsMoveGnashingTeethAffected(enum BattlerId battler, enum Move move);
-bool32 IsMoveReverberationsAffected(enum BattlerId battler, enum Move move);
+bool32 IsMoveSoundEchoAffected(enum BattlerId battler, enum Move move);
 bool32 IsMoveGreatMindsAffected(enum BattlerId battler, enum Move move);
 #define GREAT_MINDS_HITS 5
 bool32 CanTargetBattler(enum BattlerId battlerAtk, enum BattlerId battlerDef, enum Move move);
@@ -575,7 +575,7 @@ static inline bool32 HasWonderGuardAbility(enum Ability ability)
     return (gAbilityCoreTraits[ability] & ABILITY_CORE_WONDER_GUARD) != 0;
 }
 
-static inline bool32 HasReverberationsAbility(enum Ability ability)
+static inline bool32 HasSoundEchoAbility(enum Ability ability)
 {
     return (gAbilityCoreTraits[ability] & ABILITY_CORE_SOUND_ECHO) != 0;
 }
@@ -665,7 +665,8 @@ static inline bool32 IsBelowDecapitatorThreshold(u32 hp, u32 maxHP)
 
 static inline bool32 HasScrappyAbility(enum Ability ability)
 {
-    return ability == ABILITY_SCRAPPY || ability == ABILITY_DOUBLE_TEAMING || ability == ABILITY_BEAR_NECESSITIES || ability == ABILITY_HYPERENERGETIC;
+    return ability == ABILITY_SCRAPPY || ability == ABILITY_DOUBLE_TEAMING || ability == ABILITY_BEAR_NECESSITIES
+        || ability == ABILITY_HYPERENERGETIC || ability == ABILITY_BLAZING_TRICKSTER;
 }
 
 static inline bool32 HasFlowerVeilAbility(enum Ability ability)

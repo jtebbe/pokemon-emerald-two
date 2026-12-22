@@ -1,6 +1,7 @@
 #include "global.h"
 #include "draft_house.h"
 #include "battle.h"
+#include "battle_ai_main.h"
 #include "battle_main.h"
 #include "battle_message.h"
 #include "battle_setup.h"
@@ -16,6 +17,7 @@
 #include "field_effect.h"
 #include "fieldmap.h"
 #include "gpu_regs.h"
+#include "graphics.h"
 #include "heal_location.h"
 #include "item.h"
 #include "m4a.h"
@@ -24,10 +26,13 @@
 #include "menu.h"
 #include "overworld.h"
 #include "palette.h"
+#include "party_menu.h"
 #include "pokemon.h"
 #include "pokemon_icon.h"
 #include "pokemon_storage_system.h"
 #include "pokemon_summary_screen.h"
+#include "swsh_storage_system.h"
+#include "swsh_summary_screen.h"
 #include "random.h"
 #include "script.h"
 #include "sound.h"
@@ -54,6 +59,8 @@ static const u32 sExpectedDraftBoardTiles[] = INCGFX_U32("graphics/frontier/draf
 static const u8 sExpectedDraftOrderIcon[] = INCGFX_U8("graphics/frontier/draft_house/trainericon.png", ".4bpp");
 static const u16 sExpectedDraftOrderPalette[] = INCGFX_U16("graphics/frontier/draft_house/trainericon.png", ".gbapal");
 static ALIGNED(8) EWRAM_DATA u8 sDraftHouseTestStack[8192] = {0};
+
+#define DRAFT_HOUSE_CURSOR_TEMPLATE (SWSH_STORAGE_SYSTEM ? &gSwShStorageCursorSpriteTemplate : &gStorageHandCursorSpriteTemplate)
 
 static void DraftHouseFrame(u16 keys)
 {
@@ -96,7 +103,7 @@ static void ExpectDraftHousePage(u32 page)
     for (u32 i = 0; i < MAX_SPRITES; i++)
     {
         if (!gSprites[i].inUse || gSprites[i].invisible || gSprites[i].x == 224
-            || gSprites[i].template == &gStorageHandCursorSpriteTemplate)
+            || gSprites[i].template == DRAFT_HOUSE_CURSOR_TEMPLATE)
             continue;
 
         struct Sprite *sprite = &gSprites[i];
@@ -152,7 +159,7 @@ static void ExpectDraftHouseCursorAt(s16 iconX, s16 iconY)
     for (u32 i = 0; i < MAX_SPRITES; i++)
     {
         const struct Sprite *sprite = &gSprites[i];
-        if (!sprite->inUse || sprite->template != &gStorageHandCursorSpriteTemplate)
+        if (!sprite->inUse || sprite->template != DRAFT_HOUSE_CURSOR_TEMPLATE)
             continue;
 
         EXPECT(!sprite->invisible);
@@ -302,7 +309,7 @@ static void ExpectDraftHouseRoster(const enum Species *species, u32 count)
     for (u32 i = 0; i < MAX_SPRITES; i++)
     {
         const struct Sprite *sprite = &gSprites[i];
-        if (!sprite->inUse || sprite->invisible || sprite->x != 224 || sprite->template == &gStorageHandCursorSpriteTemplate)
+        if (!sprite->inUse || sprite->invisible || sprite->x != 224 || sprite->template == DRAFT_HOUSE_CURSOR_TEMPLATE)
             continue;
 
         EXPECT_LT(row, count);
@@ -403,13 +410,74 @@ static void CloseDraftHouseTestSummary(MainCallback board, u32 window, u32 expec
 static void CheckDraftHouseSummary(void)
 {
     MainCallback board = OpenDraftHouseTestSummary(2);
+#if SWSH_SUMMARY_SCREEN
+    const u32 indicatorRow = 32;
+    const u32 firstIcon = 2;
+    const u16 normalTiles[] = {25, 29, 33};
+    u16 *header = GetBgTilemapBuffer(2);
+    const volatile u16 *displayed = (const volatile u16 *)BG_SCREEN_ADDR(GetBgAttribute(2, BG_ATTR_MAPBASEINDEX));
+    for (u32 page = PSS_PAGE_INFO; page < PSS_PAGE_COUNT; page++)
+    {
+        for (u32 icon = 0; icon < ARRAY_COUNT(normalTiles); icon++)
+        {
+            u16 tile = normalTiles[icon];
+            if (page == icon)
+                tile -= 24;
+            EXPECT_EQ(displayed[indicatorRow + firstIcon + icon * 2], tile);
+        }
+        // The read-only summary displays only its three usable pages.
+        EXPECT_EQ(displayed[indicatorRow + 1], displayed[indicatorRow]);
+        EXPECT_EQ(displayed[indicatorRow + 8], displayed[indicatorRow]);
+        EXPECT_EQ(displayed[2 * indicatorRow + 8], displayed[2 * indicatorRow]);
+        if (page < PSS_PAGE_BATTLE_MOVES)
+        {
+            header[indicatorRow + 8] = 45;
+            header[2 * indicatorRow + 8] = 47;
+            DraftHouseFrame(DPAD_RIGHT);
+            for (u32 frame = 0; frame < 48; frame++)
+                DraftHouseFrame(0);
+        }
+    }
+#else
+    const u32 firstDot = 11;
+    const u32 tilesPerRow = 32;
+    const u32 unusedDot = firstDot + 2 * PSS_PAGE_COUNT;
+    u16 *header = GetBgTilemapBuffer(3);
+    const volatile u16 *displayed = (const volatile u16 *)BG_SCREEN_ADDR(GetBgAttribute(3, BG_ATTR_MAPBASEINDEX));
+
+    EXPECT_EQ(displayed[firstDot], 0x4041);
+    EXPECT_EQ(displayed[firstDot + 2], 0x4043);
+    EXPECT_EQ(displayed[firstDot + 4], 0x4048);
+    EXPECT_EQ(displayed[unusedDot], 0x404A);
+
+    for (u32 page = PSS_PAGE_SKILLS; page < PSS_PAGE_COUNT; page++)
+    {
+        // Simulate the old rightmost dot and verify that scrolling clears both rows of tiles.
+        header[unusedDot] = 0x4048;
+        header[unusedDot + 1] = 0x4049;
+        header[tilesPerRow + unusedDot] = 0x4058;
+        header[tilesPerRow + unusedDot + 1] = 0x4059;
+        DraftHouseFrame(DPAD_RIGHT);
+        for (u32 frame = 0; frame < 12; frame++)
+            DraftHouseFrame(0);
+
+        EXPECT_EQ(displayed[firstDot + 2 * page], page == PSS_PAGE_SKILLS ? 0x4041 : 0x404B);
+        for (u32 column = unusedDot; column < DISPLAY_WIDTH / TILE_WIDTH; column++)
+        {
+            EXPECT_EQ(displayed[column], 0x404A);
+            EXPECT_EQ(displayed[tilesPerRow + column], 0x405A);
+        }
+    }
+#endif
+
     DraftHouseFrame(DPAD_UP);
     DraftHouseFrame(DPAD_DOWN);
     CloseDraftHouseTestSummary(board, 2, 0);
 }
 
 // The synchronous test runner leaves less IWRAM stack room than the game loop.
-// Give the summary screen's graphics decompression its own stack during this check.
+// The draft and summary callbacks need room for graphics decompression without
+// overwriting the IWRAM window buffers. Switch before allocating test locals.
 static NAKED void RunDraftHouseTestWithStack(void (*test)(void), void *stackTop)
 {
     asm("push {r4, lr}\n"
@@ -426,6 +494,95 @@ static NAKED void RunDraftHouseTestWithStack(void (*test)(void), void *stackTop)
         ".pool");
 }
 
+#if SWSH_PARTY_MENU && SWSH_SUMMARY_SCREEN
+static void ExpectSwShAbilityThirdLine(void)
+{
+    for (u32 i = 0; i < WINDOWS_MAX; i++)
+    {
+        const struct Window *window = &gWindows[i];
+        if (window->tileData == NULL || window->window.bg != 0
+            || window->window.tilemapLeft != 1 || window->window.tilemapTop != 11)
+            continue;
+
+        EXPECT_EQ(window->window.height, 7);
+        u32 rowBytes = window->window.width * TILE_SIZE_4BPP;
+        const u8 *lastRow = window->tileData + (window->window.height - 1) * rowBytes;
+        for (u32 col = 0; col < rowBytes; col++)
+        {
+            if ((lastRow[col] & 0xF) == 4 || (lastRow[col] >> 4) == 4)
+                return;
+        }
+        break;
+    }
+    EXPECT(FALSE);
+}
+
+static void CheckSwShAbilityDisplays(void)
+{
+    MainCallback previous = gMain.callback2;
+    IntrCallback vblank = gMain.vblankCallback;
+    IntrCallback hblank = gMain.hblankCallback;
+    const enum Ability abilities[] = {ABILITY_STATIC, ABILITY_PEAK_VOLTAGE, ABILITY_NONE, ABILITY_MINDLESS_RAMPAGE};
+    enum Item meteorite = ITEM_APEX_METEORITE;
+    u8 abilitySlot = 0;
+
+    ZeroPlayerPartyMons();
+    CreateMon(&gParties[B_TRAINER_PLAYER][0], SPECIES_PIKACHU, 50, 0, OTID_STRUCT_PRESET(0));
+    gParties[B_TRAINER_PLAYER][1] = gParties[B_TRAINER_PLAYER][0];
+    CreateMon(&gParties[B_TRAINER_PLAYER][2], SPECIES_REGIGIGAS, 50, 0, OTID_STRUCT_PRESET(0));
+    CreateMon(&gParties[B_TRAINER_PLAYER][3], SPECIES_GYARADOS, 50, 0, OTID_STRUCT_PRESET(0));
+    for (u32 i = 0; i < ARRAY_COUNT(abilities); i++)
+        SetMonData(&gParties[B_TRAINER_PLAYER][i], MON_DATA_ABILITY_NUM, &abilitySlot);
+    SetMonData(&gParties[B_TRAINER_PLAYER][1], MON_DATA_HELD_ITEM, &meteorite);
+    SetMonData(&gParties[B_TRAINER_PLAYER][2], MON_DATA_HELD_ITEM, &meteorite);
+    SetMonData(&gParties[B_TRAINER_PLAYER][3], MON_DATA_HELD_ITEM, &meteorite);
+    gPartiesCount[B_TRAINER_PLAYER] = ARRAY_COUNT(abilities);
+
+    memcpy(gBattlePartyCurrentOrder, (const u8[]){0x01, 0x23, 0x45}, sizeof(gBattlePartyCurrentOrder));
+    OpenPartyMenuInBattle(PARTY_ACTION_CHOOSE_MON);
+    gPartyMenu.exitCallback = previous;
+    for (u32 i = 0; i < ARRAY_COUNT(abilities); i++)
+    {
+        gLastUsedAbility = ABILITY_ILLUSION;
+        DraftHouseFrame(i == 0 ? 0 : DPAD_DOWN);
+        for (u32 frame = 0; frame < 72; frame++)
+            DraftHouseFrame(0);
+        EXPECT_EQ(gLastUsedAbility, abilities[i]);
+    }
+    for (u32 frame = 0; gMain.callback2 != previous; frame++)
+    {
+        EXPECT_LT(frame, 96);
+        DraftHouseFrame(frame == 0 ? B_BUTTON : 0);
+    }
+
+    ShowPokemonSummaryScreen(SUMMARY_MODE_LOCK_MOVES, gParties[B_TRAINER_PLAYER], 0, ARRAY_COUNT(abilities) - 1, previous);
+    DraftHouseFrame(0);
+    FinishDraftHouseFade();
+    for (u32 i = 0; i < ARRAY_COUNT(abilities); i++)
+    {
+        gLastUsedAbility = ABILITY_ILLUSION;
+        DraftHouseFrame(i == 0 ? DPAD_RIGHT : DPAD_DOWN);
+        for (u32 frame = 0; frame < 72; frame++)
+            DraftHouseFrame(0);
+        EXPECT_EQ(gLastUsedAbility, abilities[i]);
+    }
+    ExpectSwShAbilityThirdLine();
+    for (u32 frame = 0; gMain.callback2 != previous; frame++)
+    {
+        EXPECT_LT(frame, 96);
+        DraftHouseFrame(frame == 0 ? B_BUTTON : 0);
+    }
+    SetVBlankCallback(vblank);
+    SetHBlankCallback(hblank);
+}
+
+TEST("SwSh party and summary screens resolve the ability from the held Meteorite")
+{
+    ASSUME(GetSpeciesApexAbility(SPECIES_REGIGIGAS) == ABILITY_NONE);
+    RunDraftHouseTestWithStack(CheckSwShAbilityDisplays, sDraftHouseTestStack + sizeof(sDraftHouseTestStack));
+}
+#endif
+
 static u32 GetDraftHouseTestPage(void)
 {
     return (gWindows[0].tileData[7 * 4 + 3] >> 4) & 0xF;
@@ -434,7 +591,7 @@ static u32 GetDraftHouseTestPage(void)
 static const struct Sprite *GetDraftHouseTestCursor(void)
 {
     for (u32 i = 0; i < MAX_SPRITES; i++)
-        if (gSprites[i].inUse && gSprites[i].template == &gStorageHandCursorSpriteTemplate)
+        if (gSprites[i].inUse && gSprites[i].template == DRAFT_HOUSE_CURSOR_TEMPLATE)
             return &gSprites[i];
 
     EXPECT(FALSE);
@@ -475,7 +632,7 @@ static void ExpectDraftHouseRosterCursorAt(u32 row)
     for (u32 i = 0; i < MAX_SPRITES; i++)
     {
         const struct Sprite *sprite = &gSprites[i];
-        if (!sprite->inUse || sprite->invisible || sprite->x != 224 || sprite->template == &gStorageHandCursorSpriteTemplate)
+        if (!sprite->inUse || sprite->invisible || sprite->x != 224 || sprite->template == DRAFT_HOUSE_CURSOR_TEMPLATE)
             continue;
         if (row-- == 0)
         {
@@ -767,7 +924,12 @@ static void CheckDraftHouseSnake(void)
     ExpectDraftHouseRoster(rosters[0], rosterCounts[0]);
     EXPECT_EQ(gMPlayInfo_SE2.songHeader, gSongTable[MUS_OBTAIN_BADGE].header);
     EXPECT_EQ(gWindows[5].window.tilemapTop, 15);
-    EXPECT_EQ(gWindows[5].window.paletteNum, gWindows[2].window.paletteNum);
+    u8 palette = gWindows[5].window.paletteNum;
+    EXPECT_NE(palette, gWindows[2].window.paletteNum);
+    EXPECT_EQ(memcmp(&gPlttBufferUnfaded[BG_PLTT_ID(palette)], GetOverworldTextboxPalettePtr(), PLTT_SIZE_4BPP), 0);
+    const u8 *dialogTiles = (const u8 *)BG_CHAR_ADDR(GetBgAttribute(2, BG_ATTR_CHARBASEINDEX))
+        + GetBgAttribute(2, BG_ATTR_BASETILE) * TILE_SIZE_4BPP;
+    EXPECT_EQ(memcmp(dialogTiles, gMessageBox_Gfx, MESSAGE_BOX_TILE_COUNT * TILE_SIZE_4BPP), 0);
     u32 completionColors[4] = {0};
     for (u32 i = 0; i < gWindows[5].window.width * gWindows[5].window.height * TILE_SIZE_4BPP; i++)
     {
@@ -874,6 +1036,27 @@ static void CheckDraftHouseBracket(void)
         EXPECT_EQ(TRAINER_BATTLE_PARAM.opponentA, TRAINER_DRAFT_HOUSE);
         EXPECT_EQ(CalculatePartyCount(B_TRAINER_PLAYER), 6);
         EXPECT_EQ(CalculatePartyCount(B_TRAINER_OPPONENT_A), 6);
+        for (u32 trainer = B_TRAINER_PLAYER; trainer <= B_TRAINER_OPPONENT_A; trainer++)
+        {
+            for (u32 slot = 0; slot < PARTY_SIZE; slot++)
+            {
+                struct Pokemon *mon = &gParties[trainer][slot];
+                enum Species species = GetMonData(mon, MON_DATA_SPECIES);
+                enum Item item = GetMonData(mon, MON_DATA_HELD_ITEM);
+                enum Type expectedTera = TYPE_NONE;
+                for (u32 id = 0; id < FRONTIER_MON_COUNT; id++)
+                {
+                    const struct TrainerMon *set = &gFrontierMons[id];
+                    if (set->species == species && set->heldItem == item)
+                    {
+                        expectedTera = set->teraType ?: TYPE_MYSTERY;
+                        break;
+                    }
+                }
+                EXPECT_NE(expectedTera, TYPE_NONE);
+                EXPECT_EQ(GetMonData(mon, MON_DATA_TERA_TYPE), expectedTera);
+            }
+        }
         opponents[game] = GetDraftHouseOpponent();
 
         if (game > 0 && opponents[game] == opponents[game - 1])
@@ -893,6 +1076,35 @@ static void CheckDraftHouseBracket(void)
         for (u32 frame = 0; frame < 48; frame++)
             DraftHouseRoomFrame(0);
         EXPECT_EQ(GetSpriteTileStartByTag(BXPY_SPRITETAG_HP) != TAG_NONE, BXPY_SHOW_HP_BARS);
+        if (game == 0 && BXPY_OPEN_TEAM_SHEET)
+        {
+            MainCallback preview = gMain.callback2;
+            DraftHouseRoomFrame(DPAD_RIGHT);
+            DraftHouseRoomFrame(A_BUTTON);
+            for (u32 frame = 0; gMain.callback2 == preview; frame++)
+            {
+                EXPECT_LT(frame, 120);
+                DraftHouseRoomFrame(0);
+            }
+            for (u32 frame = 0; frame < 48; frame++)
+                DraftHouseRoomFrame(0);
+#if SWSH_SUMMARY_SCREEN
+            // The Montblanc summary places its page icons on BG2.
+            const volatile u16 *summary = (const volatile u16 *)BG_SCREEN_ADDR(GetBgAttribute(2, BG_ATTR_MAPBASEINDEX));
+            EXPECT_EQ(summary[32 + 2], 1);
+#endif
+            DraftHouseRoomFrame(DPAD_DOWN);
+            for (u32 frame = 0; gMain.callback2 != BXPY_SetupCallback; frame++)
+            {
+                EXPECT_LT(frame, 160);
+                DraftHouseRoomFrame(frame % 2 ? 0 : B_BUTTON);
+            }
+            EXPECT_EQ(VarGet(VAR_BXPY_MON_INDEX), 1);
+            for (u32 frame = 0; frame < 48; frame++)
+                DraftHouseRoomFrame(0);
+            DraftHouseRoomFrame(DPAD_LEFT);
+            DraftHouseRoomFrame(DPAD_UP);
+        }
         for (u32 mon = 0; mon < 4; mon++)
         {
             DraftHouseRoomFrame(A_BUTTON);
@@ -910,6 +1122,7 @@ static void CheckDraftHouseBracket(void)
         EXPECT_EQ(CalculatePartyCount(B_TRAINER_OPPONENT_A), 4);
         EXPECT(gBattleTypeFlags & BATTLE_TYPE_DOUBLE_TESTING);
         EXPECT(gBattleTypeFlags & BATTLE_TYPE_DRAFT_HOUSE);
+        EXPECT(GetAiFlags(TRAINER_DRAFT_HOUSE, B_BATTLER_1) & AI_FLAG_SMART_TERA);
         if (game == 0)
             CheckDraftHouseBattlePresentation(opponents[game]);
 
@@ -1084,6 +1297,9 @@ static void CheckDraftHousePool(void)
 {
     const u32 rankedSetCount = 48;
     EXPECT_GT(FRONTIER_MON_COUNT, rankedSetCount);
+    EXPECT_EQ((enum Type)gFrontierMons[FRONTIER_MON_TYPHLOSION].teraType, TYPE_FIRE);
+    EXPECT_EQ((enum Type)gFrontierMons[FRONTIER_MON_TYPHLOSION_HISUI].teraType, TYPE_FIRE);
+    EXPECT_EQ((enum Type)gFrontierMons[FRONTIER_MON_DONDOZO].teraType, TYPE_DRAGON);
     for (u32 id = 0; id < FRONTIER_MON_COUNT; id++)
     {
         const struct TrainerMon *mon = &gFrontierMons[id];
@@ -1093,7 +1309,12 @@ static void CheckDraftHousePool(void)
         EXPECT_NE(mon->tags, 0);
         EXPECT(gFrontierMonDraftTags[id].add != 0);
         EXPECT(mon->ev != NULL);
-        if (GetItemHoldEffect(mon->heldItem) == HOLD_EFFECT_MEGA_STONE)
+        enum HoldEffect effect = GetItemHoldEffect(mon->heldItem);
+        if (effect == HOLD_EFFECT_MEGA_STONE || effect == HOLD_EFFECT_APEX_METEORITE)
+            EXPECT_EQ((enum Type)mon->teraType, TYPE_NONE);
+        else
+            EXPECT_NE((enum Type)mon->teraType, TYPE_NONE);
+        if (effect == HOLD_EFFECT_MEGA_STONE)
         {
             struct FormChangeContext ctx =
             {

@@ -28,6 +28,21 @@ TEST("Species and forms default to no Apex ability unless explicitly assigned")
             expected = ABILITY_LEGACY_LEXICON;
         switch (species)
         {
+        case SPECIES_TURTWIG:
+        case SPECIES_GROTLE:
+        case SPECIES_TORTERRA:
+            expected = ABILITY_GENTLE_GIANT;
+            break;
+        case SPECIES_CHIMCHAR:
+        case SPECIES_MONFERNO:
+        case SPECIES_INFERNAPE:
+            expected = ABILITY_BLAZING_TRICKSTER;
+            break;
+        case SPECIES_PIPLUP:
+        case SPECIES_PRINPLUP:
+        case SPECIES_EMPOLEON:
+            expected = ABILITY_ICY_EMPEROR;
+            break;
         case SPECIES_SNOVER:
         case SPECIES_ABOMASNOW:
         case SPECIES_ABOMASNOW_MEGA:

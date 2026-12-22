@@ -71,6 +71,7 @@ static bool32 HandleEndTurnVarious(struct BattleCalcValues *cv, enum BattlerId b
             gBattleMons[i].volatiles.laserFocusTimer--;
 
         gBattleStruct->battlerState[i].wasAboveHalfHp = gBattleMons[i].hp > gBattleMons[i].maxHP / 2;
+        gBattleStruct->battlerState[i].wasAboveQuarterHp = gBattleMons[i].hp > gBattleMons[i].maxHP / 4;
     }
 
     if (gBattleStruct->incrementEchoedVoice)
@@ -121,7 +122,17 @@ static bool32 HandleEndTurnWeatherDamage(struct BattleCalcValues *cv, enum Battl
     case BATTLE_WEATHER_RAIN:
     case BATTLE_WEATHER_RAIN_PRIMAL:
     case BATTLE_WEATHER_RAIN_DOWNPOUR:
-        if (ability == ABILITY_DRY_SKIN || ability == ABILITY_RAIN_DISH || ability == ABILITY_AQUA_ARTISTE)
+        if (ability == ABILITY_HYDRATION
+         && !IsBattlerAtMaxHp(battler) && !gBattleMons[battler].volatiles.healBlockTimer
+         && IsBattlerWeatherAffected(cv->holdEffects[battler], GetWeather(), B_WEATHER_RAIN))
+        {
+            gBattlerAttacker = gBattlerAbility = battler;
+            gLastUsedAbility = ability;
+            SetHealAmount(battler, GetBattlerMaxHP(battler) / 16);
+            BattleScriptCall(BattleScript_AbilityHpHeal);
+            effect = TRUE;
+        }
+        else if (ability == ABILITY_DRY_SKIN || ability == ABILITY_RAIN_DISH || ability == ABILITY_AQUA_ARTISTE)
         {
             if (AbilityBattleEffects(ABILITYEFFECT_ENDTURN, battler, ability, MOVE_NONE, TRUE))
                 effect = TRUE;
@@ -677,7 +688,7 @@ static bool32 HandleEndTurnLeechSeed(struct BattleCalcValues *cv, enum BattlerId
         if (cv->abilities[drainedBattler] == ABILITY_LIQUID_OOZE)
         {
             SetPassiveDamageAmount(drainedBattler, drainAmount);
-            SetPassiveDamageAmount(receiverBattler, healAmount);
+            SetPassiveDamageAmount(receiverBattler, GetBattlerMaxHP(receiverBattler) / 3);
             gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_LEECH_SEED_OOZE;
             BattleScriptCall(BattleScript_LeechSeedTurnDrainLiquidOoze);
         }
@@ -1921,6 +1932,7 @@ bool32 DoEndTurnEffects(void)
                 bool32 effect = HandleEndTurnEmergencyExit(battler, cv.abilities[battler]);
 
                 gBattleStruct->battlerState[battler].wasAboveHalfHp = gBattleMons[battler].hp > gBattleMons[battler].maxHP / 2;
+                gBattleStruct->battlerState[battler].wasAboveQuarterHp = gBattleMons[battler].hp > gBattleMons[battler].maxHP / 4;
 
                 if (effect)
                     return TRUE;

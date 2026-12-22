@@ -109,7 +109,7 @@ DOUBLE_BATTLE_TEST("Guardian's Growl respects allied Flower Veil protection")
         OPPONENT(SPECIES_BULBASAUR);
         OPPONENT(SPECIES_FLABEBE) { Ability(ABILITY_FLOWER_VEIL); }
     } WHEN { TURN {} }
-    THEN { EXPECT_EQ(opponentLeft->statStages[STAT_ATK], DEFAULT_STAT_STAGE); EXPECT_EQ(opponentLeft->statStages[STAT_SPATK], DEFAULT_STAT_STAGE); EXPECT_EQ(opponentRight->statStages[STAT_ATK], DEFAULT_STAT_STAGE - 1); EXPECT_EQ(opponentRight->statStages[STAT_SPATK], DEFAULT_STAT_STAGE - 1); }
+    THEN { EXPECT_EQ(opponentLeft->statStages[STAT_ATK], DEFAULT_STAT_STAGE); EXPECT_EQ(opponentLeft->statStages[STAT_SPATK], DEFAULT_STAT_STAGE); EXPECT_EQ(opponentRight->statStages[STAT_ATK], DEFAULT_STAT_STAGE); EXPECT_EQ(opponentRight->statStages[STAT_SPATK], DEFAULT_STAT_STAGE); }
 }
 
 DOUBLE_BATTLE_TEST("Guardian's Growl activates each opponent's Adrenaline Orb once")

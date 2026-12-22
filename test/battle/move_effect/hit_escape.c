@@ -68,7 +68,7 @@ SINGLE_BATTLE_TEST("Hit Escape: U-turn does not switch the user out if Wimp Out 
         WITH_CONFIG(B_QUEUED_SWITCH_TIMINGS, GEN_9);
         PLAYER(SPECIES_WOBBUFFET);
         PLAYER(SPECIES_WYNAUT);
-        OPPONENT(SPECIES_WIMPOD) { MaxHP(200); HP(101); Ability(ABILITY_WIMP_OUT); }
+        OPPONENT(SPECIES_WIMPOD) { MaxHP(200); HP(54); Ability(ABILITY_WIMP_OUT); }
         OPPONENT(SPECIES_WOBBUFFET);
     } WHEN {
         TURN { MOVE(player, MOVE_U_TURN); SEND_OUT(opponent, 1); }
@@ -86,7 +86,7 @@ SINGLE_BATTLE_TEST("Hit Escape: U-turn switches the user out even if Wimp Out ac
         WITH_CONFIG(B_QUEUED_SWITCH_TIMINGS, GEN_CHAMPIONS);
         PLAYER(SPECIES_WOBBUFFET);
         PLAYER(SPECIES_WYNAUT);
-        OPPONENT(SPECIES_WIMPOD) { MaxHP(200); HP(101); Ability(ABILITY_WIMP_OUT); }
+        OPPONENT(SPECIES_WIMPOD) { MaxHP(200); HP(54); Ability(ABILITY_WIMP_OUT); }
         OPPONENT(SPECIES_WOBBUFFET);
     } WHEN {
         TURN { MOVE(player, MOVE_U_TURN); SEND_OUT(opponent, 1); SEND_OUT(player, 1); }
@@ -104,7 +104,7 @@ SINGLE_BATTLE_TEST("Hit Escape: U-turn switches the user out if Wimp Out fails t
     GIVEN {
         PLAYER(SPECIES_WOBBUFFET);
         PLAYER(SPECIES_WYNAUT);
-        OPPONENT(SPECIES_WIMPOD) { MaxHP(200); HP(101); Ability(ABILITY_WIMP_OUT); }
+        OPPONENT(SPECIES_WIMPOD) { MaxHP(200); HP(54); Ability(ABILITY_WIMP_OUT); }
     } WHEN {
         TURN { MOVE(player, MOVE_U_TURN); SEND_OUT(player, 1); }
     } SCENE {
@@ -228,18 +228,18 @@ SINGLE_BATTLE_TEST("Hit Escape: U-turn will fail to switch if the user faints")
     }
 }
 
-SINGLE_BATTLE_TEST("Hit Escape: U-Turn switches user out and target activates Pickpocket before replacement enters")
+SINGLE_BATTLE_TEST("Hit Escape: U-Turn user activates Pickpocket before switching out before replacement enters")
 {
     GIVEN {
-        PLAYER(SPECIES_WOBBUFFET) { Item(ITEM_POTION); }
+        PLAYER(SPECIES_WOBBUFFET) { Ability(ABILITY_PICKPOCKET); }
         PLAYER(SPECIES_EKANS) { Ability(ABILITY_INTIMIDATE); }
-        OPPONENT(SPECIES_TINKATON) { Ability(ABILITY_PICKPOCKET); }
+        OPPONENT(SPECIES_TINKATON) { Item(ITEM_POTION); }
     } WHEN {
         TURN { MOVE(player, MOVE_U_TURN); SEND_OUT(player, 1); }
     } SCENE {
         ANIMATION(ANIM_TYPE_MOVE, MOVE_U_TURN, player);
         HP_BAR(opponent);
-        ABILITY_POPUP(opponent, ABILITY_PICKPOCKET);
+        ABILITY_POPUP(player, ABILITY_PICKPOCKET);
         ABILITY_POPUP(player, ABILITY_INTIMIDATE);
     }
 }

@@ -4,7 +4,7 @@
 SINGLE_BATTLE_TEST("Gorilla Tactics boosts physical damage by 50%", s16 damage)
 {
     enum Ability ability;
-    PARAMETRIZE { ability = ABILITY_ZEN_MODE; }
+    PARAMETRIZE { ability = ABILITY_INNER_FOCUS; }
     PARAMETRIZE { ability = ABILITY_GORILLA_TACTICS; }
 
     GIVEN {
@@ -24,7 +24,7 @@ SINGLE_BATTLE_TEST("Gorilla Tactics stacks with Choice Band to reach 2.25x Attac
 {
     enum Ability ability;
     enum Item item;
-    PARAMETRIZE { ability = ABILITY_ZEN_MODE;         item = ITEM_NONE; }
+    PARAMETRIZE { ability = ABILITY_INNER_FOCUS;         item = ITEM_NONE; }
     PARAMETRIZE { ability = ABILITY_GORILLA_TACTICS;  item = ITEM_NONE; }
     PARAMETRIZE { ability = ABILITY_GORILLA_TACTICS;  item = ITEM_CHOICE_BAND; }
 

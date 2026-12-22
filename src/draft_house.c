@@ -10,6 +10,7 @@
 #include "event_data.h"
 #include "field_screen_effect.h"
 #include "gpu_regs.h"
+#include "international_string_util.h"
 #include "main.h"
 #include "malloc.h"
 #include "menu.h"
@@ -26,6 +27,7 @@
 #include "sound.h"
 #include "sprite.h"
 #include "string_util.h"
+#include "swsh_storage_system.h"
 #include "task.h"
 #include "text.h"
 #include "text_window.h"
@@ -366,8 +368,16 @@ static void CB2_InitDraftHouse(void)
     CreateDraftHouseRoster();
     RefreshDraftHouseRoster();
     CreateDraftHouseIcons();
-    LoadStorageHandCursorGfx();
-    sDraftHouse->cursorSpriteId = CreateSprite(&gStorageHandCursorSpriteTemplate, 0, 0, 0);
+    if (SWSH_STORAGE_SYSTEM)
+    {
+        LoadSwShStorageCursorGfx();
+        sDraftHouse->cursorSpriteId = CreateSprite(&gSwShStorageCursorSpriteTemplate, 0, 0, 0);
+    }
+    else
+    {
+        LoadStorageHandCursorGfx();
+        sDraftHouse->cursorSpriteId = CreateSprite(&gStorageHandCursorSpriteTemplate, 0, 0, 0);
+    }
     gSprites[sDraftHouse->cursorSpriteId].oam.priority = 0;
     UpdateDraftHouseCursorPosition();
     BuildOamBuffer();
@@ -580,8 +590,11 @@ static void StartDraftHouseCompletion(void)
 {
     u8 window = DRAFT_HOUSE_WINDOW_COMPLETE;
     static const u8 text[] = _("The draft is complete!");
-    DrawStdFrameWithCustomTileAndPalette(window, FALSE, DRAFT_HOUSE_OVERLAY_TILE_START, DRAFT_HOUSE_MENU_FRAME_PALETTE);
-    AddTextPrinterParameterized(window, FONT_NORMAL, text, 8, 1, TEXT_SKIP_DRAW, NULL);
+    // The draft has finished, so the dialogue can reuse the action menu's tiles.
+    LoadMessageBoxGfx(window, 0, BG_PLTT_ID(DRAFT_HOUSE_MENU_FRAME_PALETTE));
+    DrawDialogFrameWithCustomTileAndPalette(window, FALSE, DRAFT_HOUSE_OVERLAY_TILE_START, DRAFT_HOUSE_MENU_FRAME_PALETTE);
+    u8 x = GetStringCenterAlignXOffset(FONT_NORMAL, text, DRAFT_HOUSE_COMPLETE_WIDTH * 8);
+    AddTextPrinterParameterized(window, FONT_NORMAL, text, x, 9, TEXT_SKIP_DRAW, NULL);
     CopyWindowToVram(window, COPYWIN_FULL);
 
     for (u32 i = 0; i < DRAFT_HOUSE_MONS_PER_PAGE; i++)

@@ -386,8 +386,10 @@ static void OpponentHandleChooseAction(enum BattlerId battler)
 
 static void OpponentHandleChooseMove(enum BattlerId battler)
 {
+    bool32 wildTeraChosen = (gAiLogicData->battlerMovesScored & (1u << battler))
+        && (gAiBattleData->aiUsingGimmick & (1u << battler)) && GetUsableGimmick(battler) == GIMMICK_TERA;
     if (HasAnyBattleFlags(BATTLE_TYPE_TRAINER | BATTLE_TYPE_FIRST_BATTLE | BATTLE_TYPE_SAFARI | BATTLE_TYPE_ROAMER)
-     || IsWildMonSmart())
+     || IsWildMonSmart() || wildTeraChosen)
     {
         {
             if (gAiBattleData->actionFlee)

@@ -148,8 +148,8 @@ static void Task_ChooseBoxMon(u8 taskId)
     if (!gPaletteFade.active)
     {
         CleanupOverworldWindowsAndTilemaps();
-        ChooseMonFromStorage();
         DestroyTask(taskId);
+        ChooseMonFromStorage();
     }
 }
 

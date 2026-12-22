@@ -33,7 +33,7 @@ SINGLE_BATTLE_TEST("Surger Surfer doesn't double speed if Neutralizing Gas is on
     }
 }
 
-SINGLE_BATTLE_TEST("Surger Sufer doesn't double speed in terrains other than Electric Terrain.")
+SINGLE_BATTLE_TEST("Surge Surfer doubles Speed in every other terrain")
 {
     enum Move move;
     PARAMETRIZE { move = MOVE_MISTY_TERRAIN; }
@@ -48,7 +48,7 @@ SINGLE_BATTLE_TEST("Surger Sufer doesn't double speed in terrains other than Ele
     } SCENE {
         ANIMATION(ANIM_TYPE_MOVE, MOVE_CELEBRATE, opponent);
         ANIMATION(ANIM_TYPE_MOVE, move, player);
-        ANIMATION(ANIM_TYPE_MOVE, MOVE_CELEBRATE, opponent);
         ANIMATION(ANIM_TYPE_MOVE, MOVE_CELEBRATE, player);
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_CELEBRATE, opponent);
     }
 }

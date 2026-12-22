@@ -116,3 +116,20 @@ SINGLE_BATTLE_TEST("Ball Fetch doesn't trigger in Trainer Battles")
         EXPECT_EQ(player->item, ITEM_NONE);
     }
 }
+
+SINGLE_BATTLE_TEST("Ball Fetch boosts damage when Poké Balls differ", s16 damage)
+{
+    enum PokeBall ball;
+    PARAMETRIZE { ball = BALL_POKE; }
+    PARAMETRIZE { ball = BALL_GREAT; }
+    GIVEN {
+        PLAYER(SPECIES_YAMPER) { Ability(ABILITY_BALL_FETCH); Ball(BALL_POKE); }
+        OPPONENT(SPECIES_WOBBUFFET) { Ball(ball); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_SCRATCH); }
+    } SCENE {
+        HP_BAR(opponent, captureDamage: &results[i].damage);
+    } FINALLY {
+        EXPECT_MUL_EQ(results[0].damage, Q_4_12(1.25), results[1].damage);
+    }
+}

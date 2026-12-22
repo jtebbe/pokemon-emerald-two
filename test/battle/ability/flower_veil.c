@@ -33,13 +33,13 @@ DOUBLE_BATTLE_TEST("Flower Veil prevents status on allied Grass-types - right ta
     } WHEN {
         TURN { MOVE(playerLeft, move, target: opponentRight); }
     } SCENE {
-        if (move == MOVE_POISON_GAS && B_UPDATED_MOVE_DATA >= 5) { // spread move in gen5+
-            ANIMATION(ANIM_TYPE_MOVE, move, playerLeft);
-        } else {
-            NOT ANIMATION(ANIM_TYPE_MOVE, move, playerLeft);
-        }
+        NOT ANIMATION(ANIM_TYPE_MOVE, move, playerLeft);
         ABILITY_POPUP(opponentLeft, ABILITY_FLOWER_VEIL);
-        MESSAGE("The opposing Chikorita surrounded itself with a veil of petals!");
+        if (move != MOVE_POISON_GAS)
+            MESSAGE("The opposing Chikorita surrounded itself with a veil of petals!");
+    } THEN {
+        EXPECT_EQ(opponentLeft->status1, 0);
+        EXPECT_EQ(opponentRight->status1, 0);
     }
 }
 
@@ -61,13 +61,13 @@ DOUBLE_BATTLE_TEST("Flower Veil prevents status on allied Grass-types - left tar
     } WHEN {
         TURN { MOVE(playerLeft, move, target: opponentLeft); }
     } SCENE {
-        if (move == MOVE_POISON_GAS && B_UPDATED_MOVE_DATA >= 5) { // spread move in gen5+
-            ANIMATION(ANIM_TYPE_MOVE, move, playerLeft);
-        } else {
-            NOT ANIMATION(ANIM_TYPE_MOVE, move, playerLeft);
-        }
+        NOT ANIMATION(ANIM_TYPE_MOVE, move, playerLeft);
         ABILITY_POPUP(opponentRight, ABILITY_FLOWER_VEIL);
-        MESSAGE("The opposing Chikorita surrounded itself with a veil of petals!");
+        if (move != MOVE_POISON_GAS)
+            MESSAGE("The opposing Chikorita surrounded itself with a veil of petals!");
+    } THEN {
+        EXPECT_EQ(opponentLeft->status1, 0);
+        EXPECT_EQ(opponentRight->status1, 0);
     }
 }
 
@@ -175,5 +175,19 @@ DOUBLE_BATTLE_TEST("Flower Veil has no effect on Flame Orb or Toxic Orb")
             ANIMATION(ANIM_TYPE_STATUS, B_ANIM_STATUS_PSN, playerLeft);
             STATUS_ICON(playerLeft, badPoison: TRUE);
         }
+    }
+}
+
+SINGLE_BATTLE_TEST("Flower Veil protects its holder even when it is not a Grass type")
+{
+    GIVEN {
+        PLAYER(SPECIES_FLORGES) { Ability(ABILITY_FLOWER_VEIL); }
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(opponent, MOVE_TOXIC, WITH_RNG(RNG_ACCURACY, TRUE)); }
+        TURN { MOVE(opponent, MOVE_LEER); }
+    } THEN {
+        EXPECT_EQ(player->status1, 0);
+        EXPECT_EQ(player->statStages[STAT_DEF], DEFAULT_STAT_STAGE);
     }
 }

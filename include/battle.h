@@ -135,7 +135,7 @@ struct SpecialStatus
     u8 resultMessagePrinted:1;
     u8 critMessagePrinted:1;
     u8 protectMessagePrinted:1;
-    u8 reverberationsEcho:1;
+    u8 soundEchoActive:1;
     u8 multiHitTargets:4;
     u8 afterimageCritTargets:4;
     u8 reverberationFullEcho:1;
@@ -269,6 +269,10 @@ struct AiLogicData
     enum PartySlot mostSuitableMonId[MAX_BATTLERS_COUNT]; // Stores result of GetMostSuitableMonToSwitchInto, which decides which generic mon the AI would switch into if they decide to switch. This can be overruled by specific mons found in ShouldSwitch; the final resulting mon is stored in AI_monToSwitchIntoId.
     enum Move predictedMove[MAX_BATTLERS_COUNT];
     u8 resistBerryAffected[MAX_BATTLERS_COUNT][MAX_BATTLERS_COUNT][MAX_MON_MOVES]; // Tracks whether currently calc'd move is affected by a resist berry into given target
+    u16 doublesTeraKoChoices[MAX_BATTLERS_COUNT]; // Target and move pairs that justify an offensive Tera.
+    u8 doublesTeraPlannedTrainers;
+    u8 doublesTeraBattlers;
+    u8 doublesTeraDefensiveBattlers;
 
     // Flags
     u32 ejectButtonSwitch:1; // Tracks whether current switch out was from Eject Button
@@ -461,7 +465,10 @@ struct BattlerState
     u32 stompingTantrumTimer:2;
     u32 canPickupItem:1;
     u32 ateBoost:1;
-    u32 wasAboveHalfHp:1; // For Berserk, Emergency Exit, Wimp Out and Anger Shell.
+    u32 wasAboveHalfHp:1; // Berserk and Anger Shell
+    u32 wasAboveQuarterHp:1; // Emergency Exit and Wimp Out
+    u8 rivalrySource; // ID plus one, or zero when no boost is queued
+    s8 rivalryBoosts[NUM_BATTLE_STATS - 1];
     u16 gulpUpResolveTurn;
     u32 gulpUpActive:1;
     u32 gulpUpPending:1;
@@ -501,7 +508,7 @@ struct PartyState
     u32 belchActive:1;
     u32 battleBondBoost:1;
     u32 transformZeroToHero:1;
-    u32 supersweetSyrup:1;
+    u32 honeyGather:1;
     u32 timesGotHit:8;
     enum Species changedSpecies:11; // For forms when multiple mons can change into the same Pokémon.
     u32 sentOut:1;

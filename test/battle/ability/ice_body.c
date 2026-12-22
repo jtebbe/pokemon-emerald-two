@@ -23,7 +23,7 @@ SINGLE_BATTLE_TEST("Ice Body prevents damage from hail")
     }
 }
 
-SINGLE_BATTLE_TEST("Ice Body recovers 1/16th of Max HP in hail.")
+SINGLE_BATTLE_TEST("Ice Body recovers 1/8 of Max HP in hail.")
 {
     enum Move move;
     PARAMETRIZE { move = MOVE_HAIL; }
@@ -35,7 +35,7 @@ SINGLE_BATTLE_TEST("Ice Body recovers 1/16th of Max HP in hail.")
         TURN { MOVE(opponent, move); }
     } SCENE {
         ABILITY_POPUP(player, ABILITY_ICE_BODY);
-        HP_BAR(player, damage: -(100 / 16));
+        HP_BAR(player, damage: -(100 / 8));
         MESSAGE("Glalie's Ice Body healed it a little bit!");
     }
 }

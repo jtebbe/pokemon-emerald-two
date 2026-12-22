@@ -7381,7 +7381,14 @@ gBattleAnimMove_NobleRoar::
 	createvisualtask AnimTask_ScaleMonAndRestore, 5, -5, -5, 10, ANIM_ATTACKER, 1
 	call RoarEffect
 	delay 10
-	createvisualtask AnimTask_ShakeMon2, 2, ANIM_TARGET, 1, 0, 9, 1
+	call NobleRoarImpact
+	createvisualtask AnimTask_TryCustomSpreadPartner, 2
+	waitforvisualfinish
+	jumpargeq ARG_RET_ID, FALSE, NobleRoarCleanup
+	call NobleRoarImpact
+	createvisualtask AnimTask_SetAnimTargetToBattlerTarget, 2
+	waitforvisualfinish
+NobleRoarCleanup:
 	delay 10
 	simple_palette_blend selector=F_PAL_BG, delay=1, initial_blend_y=8, target_blend_y=0, color=RGB(4, 0, 0)
 	waitforvisualfinish
@@ -7390,6 +7397,10 @@ gBattleAnimMove_NobleRoar::
 	waitforvisualfinish
 	delay 20
 	end
+NobleRoarImpact:
+	createvisualtask AnimTask_ShakeMon2, 2, ANIM_TARGET, 1, 0, 9, 1
+	waitforvisualfinish
+	return
 
 gBattleAnimMove_IonDeluge::
 	loopsewithpan SE_M_THUNDERBOLT2, SOUND_PAN_ATTACKER, 10, 12
@@ -9793,6 +9804,20 @@ gBattleAnimMove_ToxicThread::
 	delay 0
 	createvisualtask AnimTask_BlendBattleAnimPal, 10, F_PAL_BG, 1, 0, 9, RGB_BLACK
 	waitforvisualfinish
+	call ToxicThreadHit
+	createvisualtask AnimTask_TryCustomSpreadPartner, 2
+	waitforvisualfinish
+	jumpargeq ARG_RET_ID, FALSE, ToxicThreadCleanup
+	call ToxicThreadHit
+	createvisualtask AnimTask_SetAnimTargetToBattlerTarget, 2
+	waitforvisualfinish
+ToxicThreadCleanup:
+	clearmonbg ANIM_DEF_PARTNER
+	delay 1
+	waitforvisualfinish
+	createvisualtask AnimTask_BlendBattleAnimPal, 10, F_PAL_BG, 1, 9, 0, RGB_BLACK
+	end
+ToxicThreadHit:
 	loopsewithpan SE_M_STRING_SHOT, SOUND_PAN_ATTACKER, 9, 6
 	call SpiderWebThread
 	call SpiderWebThread
@@ -9820,11 +9845,7 @@ gBattleAnimMove_ToxicThread::
 	delay 4
 	createsprite gToxicThreadString, ANIM_TARGET, 2, 0, 22
 	waitforvisualfinish
-	clearmonbg ANIM_DEF_PARTNER
-	delay 1
-	waitforvisualfinish
-	createvisualtask AnimTask_BlendBattleAnimPal, 10, F_PAL_BG, 1, 9, 0, RGB_BLACK
-	end
+	return
 
 gBattleAnimMove_LaserFocus::
 	monbg ANIM_ATTACKER
@@ -13115,6 +13136,17 @@ gBattleAnimMove_StrangeSteam::
 	createvisualtask AnimTask_BlendParticle, 5, ANIM_TAG_FINGER, 0, 10, 10, RGB(24, 28, 17)  @Green
 	monbg ANIM_DEF_PARTNER
 	splitbgprio ANIM_TARGET
+	call StrangeSteamHit
+	createvisualtask AnimTask_TryCustomSpreadPartner, 2
+	waitforvisualfinish
+	jumpargeq ARG_RET_ID, FALSE, StrangeSteamCleanup
+	call StrangeSteamHit
+	createvisualtask AnimTask_SetAnimTargetToBattlerTarget, 2
+	waitforvisualfinish
+StrangeSteamCleanup:
+	clearmonbg ANIM_DEF_PARTNER
+	end
+StrangeSteamHit:
 	loopsewithpan SE_M_FLAME_WHEEL, SOUND_PAN_ATTACKER, 4, 10
 	call StrangeSteamCloud
 	call StrangeSteamCloud
@@ -13129,8 +13161,7 @@ gBattleAnimMove_StrangeSteam::
 	call StrangeSteamCloud
 	call StrangeSteamCloud
 	waitforvisualfinish
-	clearmonbg ANIM_DEF_PARTNER
-	end
+	return
 StrangeSteamCloud:
 	createsprite gStrangeSteamPinkCloudTemplate, ANIM_TARGET, 2, 15, 15, 20, 0, 0
 	createsprite gStrangeSteamGreenCloudTemplate, ANIM_TARGET, 2, 15, 15, 20, 10, 5
@@ -24633,6 +24664,20 @@ gBattleAnimMove_Aeroblast::
 	call SetSkyBg
 	splitbgprio ANIM_TARGET
 	setalpha 12, 8
+	call AeroblastHit
+	createvisualtask AnimTask_TryCustomSpreadPartner, 2
+	waitforvisualfinish
+	jumpargeq ARG_RET_ID, FALSE, AeroblastCleanup
+	call AeroblastHit
+	createvisualtask AnimTask_SetAnimTargetToBattlerTarget, 2
+	waitforvisualfinish
+AeroblastCleanup:
+	clearmonbg ANIM_DEF_PARTNER
+	blendoff
+	delay 0
+	call UnsetBackground
+	end
+AeroblastHit:
 	call AeroblastBeam
 	createvisualtask AnimTask_ShakeMon, 5, ANIM_TARGET, 5, 0, 50, 1
 	call AeroblastBeam
@@ -24643,11 +24688,7 @@ gBattleAnimMove_Aeroblast::
 	create_basic_hitsplat_sprite ANIM_ATTACKER, 2, x=0, y=0, relative_to=ANIM_TARGET, animation=0
 	playsewithpan SE_M_RAZOR_WIND, SOUND_PAN_TARGET
 	waitforvisualfinish
-	clearmonbg ANIM_DEF_PARTNER
-	blendoff
-	delay 0
-	call UnsetBackground
-	end
+	return
 AeroblastBeam:
 	playsewithpan SE_M_JUMP_KICK, SOUND_PAN_ATTACKER
 	createsprite gAirWaveCrescentSpriteTemplate, ANIM_ATTACKER, 2, 14, -12, 0, -12, 15, 0, 0

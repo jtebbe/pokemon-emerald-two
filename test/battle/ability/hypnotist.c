@@ -72,7 +72,7 @@ SINGLE_BATTLE_TEST("Hypnotist respects normal stat-drop protection and Contrary"
     } WHEN {
         TURN { MOVE(player, MOVE_CONFUSE_RAY); }
     } THEN {
-        EXPECT_EQ(opponent->statStages[STAT_DEF], DEFAULT_STAT_STAGE + (ability == ABILITY_CONTRARY));
+        EXPECT_EQ(opponent->statStages[STAT_DEF], DEFAULT_STAT_STAGE + (ability == ABILITY_CONTRARY ? 1 : ability == ABILITY_BIG_PECKS ? -1 : 0));
         EXPECT_EQ(opponent->statStages[STAT_SPDEF], DEFAULT_STAT_STAGE + (ability == ABILITY_CONTRARY ? 1 : ability == ABILITY_BIG_PECKS ? -1 : 0));
     }
 }

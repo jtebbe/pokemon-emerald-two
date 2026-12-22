@@ -7,6 +7,7 @@ Mega Dragonite uses Modest for its special set, following its form-specific Pika
 Points count down from 48 for the highest-usage entry to 1 for the lowest.
 Tags use the names in frontiermons_data.h, separated by /.
 Draft Tags also use / separators. Prefix a draft tag with ! to suppress that role.
+Tera types are assigned per set. Sets holding a Mega Stone cannot Terastallize.
 */
 
 === RILLABOOM ===
@@ -14,6 +15,7 @@ Draft Tags also use / separators. Prefix a draft tag with ! to suppress that rol
 Rillaboom @ Assault Vest
 Level: 50
 Ability: Grassy Surge
+Tera Type: Fire
 Adamant Nature
 EVs: 252 HP / 252 Atk / 4 Spe
 Tags: Nonrestricted / Nonlegendary / Grass
@@ -29,6 +31,7 @@ Points: 48
 Sneasler @ White Herb
 Level: 50
 Ability: Unburden
+Tera Type: Fighting
 Adamant Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Fighting / Poison
@@ -44,6 +47,7 @@ Points: 47
 Heatran @ Shuca Berry
 Level: 50
 Ability: Flash Fire
+Tera Type: Grass
 Modest Nature
 EVs: 252 HP / 252 SpA / 4 Spe
 Tags: Nonrestricted / Fire / Steel
@@ -59,6 +63,7 @@ Points: 46
 Basculegion (M) @ Choice Scarf
 Level: 50
 Ability: Adaptability
+Tera Type: Water
 Adamant Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Water / Ghost
@@ -74,6 +79,7 @@ Points: 45
 Incineroar @ Sitrus Berry
 Level: 50
 Ability: Intimidate
+Tera Type: Water
 Careful Nature
 EVs: 252 HP / 100 Def / 156 SpD
 Tags: Nonrestricted / Nonlegendary / Fire / Dark
@@ -89,6 +95,7 @@ Points: 44
 Regidrago @ Life Orb
 Level: 50
 Ability: Dragon's Maw
+Tera Type: Dragon
 Timid Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Dragon
@@ -104,6 +111,7 @@ Points: 43
 Whimsicott @ Focus Sash
 Level: 50
 Ability: Prankster
+Tera Type: Ghost
 Timid Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Grass / Fairy
@@ -119,6 +127,7 @@ Points: 42
 Garchomp @ Life Orb
 Level: 50
 Ability: Rough Skin
+Tera Type: Ground
 Jolly Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Dragon / Ground
@@ -149,6 +158,7 @@ Points: 40
 Regieleki @ Focus Sash
 Level: 50
 Ability: Transistor
+Tera Type: Electric
 Timid Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Electric
@@ -179,6 +189,7 @@ Points: 38
 Primarina @ Leftovers
 Level: 50
 Ability: Liquid Voice
+Tera Type: Water
 Modest Nature
 EVs: 164 HP / 188 Def / 32 SpA / 124 Spe
 Tags: Nonrestricted / Nonlegendary / Water / Fairy
@@ -194,6 +205,7 @@ Points: 37
 Kingambit @ Life Orb
 Level: 50
 Ability: Defiant
+Tera Type: Dark
 Adamant Nature
 EVs: 252 HP / 252 Atk / 4 SpD
 Tags: Nonrestricted / Nonlegendary / Dark / Steel
@@ -239,6 +251,7 @@ Points: 34
 Gholdengo @ Life Orb
 Level: 50
 Ability: Good as Gold
+Tera Type: Steel
 Modest Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Steel / Ghost
@@ -269,6 +282,7 @@ Points: 32
 Farigiraf @ Sitrus Berry
 Level: 50
 Ability: Armor Tail
+Tera Type: Fairy
 Bold Nature
 EVs: 228 HP / 100 Def / 180 SpD
 Tags: Nonrestricted / Nonlegendary / Normal / Psychic
@@ -284,6 +298,7 @@ Points: 31
 Archaludon @ Assault Vest
 Level: 50
 Ability: Stamina
+Tera Type: Fairy
 Modest Nature
 EVs: 252 HP / 252 SpD / 4 Spe
 Tags: Nonrestricted / Nonlegendary / Steel / Dragon
@@ -314,6 +329,7 @@ Points: 29
 Indeedee (F) @ Rocky Helmet
 Level: 50
 Ability: Psychic Surge
+Tera Type: Fairy
 Relaxed Nature
 EVs: 252 HP / 252 Def / 4 SpD
 Tags: Nonrestricted / Nonlegendary / Psychic / Normal
@@ -329,6 +345,7 @@ Points: 28
 Pelipper @ Sitrus Berry
 Level: 50
 Ability: Drizzle
+Tera Type: Ground
 Modest Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Water / Flying
@@ -344,6 +361,7 @@ Points: 27
 Ninetales-Alola @ Light Clay
 Level: 50
 Ability: Snow Warning
+Tera Type: Ice
 Timid Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Ice / Fairy
@@ -374,6 +392,7 @@ Points: 25
 Dondozo @ Leftovers
 Level: 50
 Ability: Unaware
+Tera Type: Dragon
 Adamant Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Water
@@ -389,6 +408,7 @@ Points: 24
 Grimmsnarl @ Light Clay
 Level: 50
 Ability: Prankster
+Tera Type: Steel
 Careful Nature
 EVs: 252 HP / 148 Def / 108 SpD
 Tags: Nonrestricted / Nonlegendary / Dark / Fairy
@@ -419,6 +439,7 @@ Points: 22
 Sylveon @ Fairy Feather
 Level: 50
 Ability: Pixilate
+Tera Type: Fairy
 Modest Nature
 EVs: 252 HP / 4 Def / 252 SpA
 Tags: Nonrestricted / Nonlegendary / Fairy
@@ -449,6 +470,7 @@ Points: 20
 Sinistcha @ Rocky Helmet
 Level: 50
 Ability: Hospitality
+Tera Type: Fairy
 Bold Nature
 EVs: 252 HP / 100 Def / 156 SpD
 Tags: Nonrestricted / Nonlegendary / Grass / Ghost
@@ -494,6 +516,7 @@ Points: 17
 Latios @ Life Orb
 Level: 50
 Ability: Levitate
+Tera Type: Dragon
 Timid Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Dragon / Psychic
@@ -509,6 +532,7 @@ Points: 16
 Milotic @ Sitrus Berry
 Level: 50
 Ability: Competitive
+Tera Type: Steel
 Calm Nature
 EVs: 252 HP / 132 Def / 60 SpA / 36 SpD / 28 Spe
 Tags: Nonrestricted / Nonlegendary / Water
@@ -569,6 +593,7 @@ Points: 12
 Armarouge @ Focus Sash
 Level: 50
 Ability: Flash Fire
+Tera Type: Grass
 Modest Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Fire / Psychic
@@ -599,6 +624,7 @@ Points: 10
 Terrakion @ Life Orb
 Level: 50
 Ability: Justified
+Tera Type: Rock
 Jolly Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Rock / Fighting
@@ -614,6 +640,7 @@ Points: 9
 Zangoose @ Toxic Orb
 Level: 50
 Ability: Toxic Boost
+Tera Type: Normal
 Adamant Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Normal
@@ -629,6 +656,7 @@ Points: 8
 Talonflame @ Sharp Beak
 Level: 50
 Ability: Gale Wings
+Tera Type: Flying
 Jolly Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Fire / Flying
@@ -644,6 +672,7 @@ Points: 7
 Excadrill @ Focus Sash
 Level: 50
 Ability: Sand Rush
+Tera Type: Steel
 Adamant Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Ground / Steel
@@ -659,6 +688,7 @@ Points: 6
 Annihilape @ Sitrus Berry
 Level: 50
 Ability: Defiant
+Tera Type: Fairy
 Adamant Nature
 EVs: 228 HP / 4 Atk / 236 SpD / 40 Spe
 Tags: Nonrestricted / Nonlegendary / Fighting / Ghost
@@ -689,6 +719,7 @@ Points: 4
 Venusaur @ Focus Sash
 Level: 50
 Ability: Chlorophyll
+Tera Type: Fairy
 Modest Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Grass / Poison
@@ -719,6 +750,7 @@ Points: 2
 Arcanine-Hisui @ Focus Sash
 Level: 50
 Ability: Rock Head
+Tera Type: Fairy
 Jolly Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Fire / Rock
@@ -746,6 +778,7 @@ The first 48 sets retain their draft points. Added sets start at zero.
 Charizard @ Choice Specs
 Level: 50
 Ability: Blaze
+Tera Type: Fire
 Modest Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Fire / Flying
@@ -761,6 +794,7 @@ Points: 0
 Blastoise @ White Herb
 Level: 50
 Ability: Rain Dish
+Tera Type: Water
 Modest Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Water
@@ -776,6 +810,7 @@ Points: 0
 Beedrill @ Choice Band
 Level: 50
 Ability: Sniper
+Tera Type: Bug
 Jolly Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Bug / Poison
@@ -791,6 +826,7 @@ Points: 0
 Pidgeot @ Sharp Beak
 Level: 50
 Ability: Keen Eye
+Tera Type: Flying
 Timid Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Normal / Flying
@@ -806,6 +842,7 @@ Points: 0
 Arbok @ Choice Scarf
 Level: 50
 Ability: Intimidate
+Tera Type: Poison
 Adamant Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Poison
@@ -821,6 +858,7 @@ Points: 0
 Pikachu @ Light Ball
 Level: 50
 Ability: Lightning Rod
+Tera Type: Electric
 Jolly Nature
 EVs: 4 HP / 244 Atk / 4 Def / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Electric
@@ -836,6 +874,7 @@ Points: 0
 Raichu @ Focus Sash
 Level: 50
 Ability: Lightning Rod
+Tera Type: Ghost
 Timid Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Electric
@@ -851,6 +890,7 @@ Points: 0
 Raichu-Alola @ Focus Sash
 Level: 50
 Ability: Surge Surfer
+Tera Type: Electric
 Modest Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Electric / Psychic
@@ -866,6 +906,7 @@ Points: 0
 Clefable @ Rocky Helmet
 Level: 50
 Ability: Unaware
+Tera Type: Fairy
 Bold Nature
 EVs: 252 HP / 252 Def / 4 SpD
 Tags: Nonrestricted / Nonlegendary / Fairy
@@ -881,6 +922,7 @@ Points: 0
 Ninetales @ Charcoal
 Level: 50
 Ability: Drought
+Tera Type: Fire
 Timid Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Fire
@@ -896,6 +938,7 @@ Points: 0
 Wigglytuff @ Sitrus Berry
 Level: 50
 Ability: Competitive
+Tera Type: Water
 Modest Nature
 EVs: 252 HP / 4 Def / 252 SpA
 Tags: Nonrestricted / Nonlegendary / Normal / Fairy
@@ -911,6 +954,7 @@ Points: 0
 Vileplume @ Focus Sash
 Level: 50
 Ability: Chlorophyll
+Tera Type: Grass
 Timid Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Grass / Poison
@@ -926,6 +970,7 @@ Points: 0
 Persian @ Focus Sash
 Level: 50
 Ability: Technician
+Tera Type: Ghost
 Jolly Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Normal
@@ -941,6 +986,7 @@ Points: 0
 Persian-Alola @ Sitrus Berry
 Level: 50
 Ability: Fur Coat
+Tera Type: Dark
 Timid Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Dark
@@ -956,6 +1002,7 @@ Points: 0
 Arcanine @ Assault Vest
 Level: 50
 Ability: Intimidate
+Tera Type: Fire
 Adamant Nature
 EVs: 252 HP / 252 Atk / 4 Spe
 Tags: Nonrestricted / Nonlegendary / Fire
@@ -971,6 +1018,7 @@ Points: 0
 Alakazam @ Focus Sash
 Level: 50
 Ability: Inner Focus
+Tera Type: Psychic
 Timid Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Psychic
@@ -986,6 +1034,7 @@ Points: 0
 Machamp @ Flame Orb
 Level: 50
 Ability: Guts
+Tera Type: Fighting
 Adamant Nature
 EVs: 252 HP / 252 Atk / 4 Def
 Tags: Nonrestricted / Nonlegendary / Fighting
@@ -1001,6 +1050,7 @@ Points: 0
 Victreebel @ Miracle Seed
 Level: 50
 Ability: Chlorophyll
+Tera Type: Grass
 Modest Nature
 EVs: 252 HP / 252 SpA / 4 Spe
 Tags: Nonrestricted / Nonlegendary / Grass / Poison
@@ -1016,6 +1066,7 @@ Points: 0
 Slowbro @ Leftovers
 Level: 50
 Ability: Oblivious
+Tera Type: Fairy
 Quiet Nature
 EVs: 252 HP / 4 Def / 252 SpD
 Tags: Nonrestricted / Nonlegendary / Water / Psychic
@@ -1031,6 +1082,7 @@ Points: 0
 Slowbro-Galar @ Quick Claw
 Level: 50
 Ability: Quick Draw
+Tera Type: Psychic
 Quiet Nature
 EVs: 252 HP / 252 SpA / 4 SpD
 Tags: Nonrestricted / Nonlegendary / Poison / Psychic
@@ -1046,6 +1098,7 @@ Points: 0
 Farfetch'd @ Leek
 Level: 50
 Ability: Defiant
+Tera Type: Flying
 Brave Nature
 EVs: 252 HP / 252 Atk / 4 Def
 Tags: Nonrestricted / Nonlegendary / Normal / Flying
@@ -1061,6 +1114,7 @@ Points: 0
 Gengar @ Focus Sash
 Level: 50
 Ability: Cursed Body
+Tera Type: Ghost
 Timid Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Ghost / Poison
@@ -1076,6 +1130,7 @@ Points: 0
 Kangaskhan @ Silk Scarf
 Level: 50
 Ability: Scrappy
+Tera Type: Normal
 Adamant Nature
 EVs: 244 HP / 252 Atk / 4 Def / 4 SpD
 Tags: Nonrestricted / Nonlegendary / Normal
@@ -1091,6 +1146,7 @@ Points: 0
 Starmie @ Choice Scarf
 Level: 50
 Ability: Natural Cure
+Tera Type: Water
 Jolly Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Water / Psychic
@@ -1106,6 +1162,7 @@ Points: 0
 SPECIES_MR_MIME @ Focus Sash
 Level: 50
 Ability: Filter
+Tera Type: Ghost
 Bold Nature
 EVs: 252 HP / 252 Def / 4 SpD
 Tags: Nonrestricted / Nonlegendary / Psychic / Fairy
@@ -1121,6 +1178,7 @@ Points: 0
 Pinsir @ Psychic Seed
 Level: 50
 Ability: Hyper Cutter
+Tera Type: Bug
 Jolly Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Bug
@@ -1136,6 +1194,7 @@ Points: 0
 Tauros @ Life Orb
 Level: 50
 Ability: Sheer Force
+Tera Type: Fairy
 Jolly Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Normal
@@ -1151,6 +1210,7 @@ Points: 0
 Tauros-Paldea-Combat @ Sitrus Berry
 Level: 50
 Ability: Intimidate
+Tera Type: Fighting
 Adamant Nature
 EVs: 28 HP / 252 Atk / 228 Spe
 Tags: Nonrestricted / Nonlegendary / Fighting
@@ -1166,6 +1226,7 @@ Points: 0
 Tauros-Paldea-Blaze @ Life Orb
 Level: 50
 Ability: Intimidate
+Tera Type: Fire
 Adamant Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Fighting / Fire
@@ -1181,6 +1242,7 @@ Points: 0
 Tauros-Paldea-Aqua @ Life Orb
 Level: 50
 Ability: Intimidate
+Tera Type: Water
 Adamant Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Fighting / Water
@@ -1196,6 +1258,7 @@ Points: 0
 Gyarados @ Leftovers
 Level: 50
 Ability: Intimidate
+Tera Type: Flying
 Adamant Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Water / Flying
@@ -1211,6 +1274,7 @@ Points: 0
 Ditto @ Choice Scarf
 Level: 50
 Ability: Imposter
+Tera Type: Ghost
 Timid Nature
 EVs: 244 HP / 4 Def / 4 SpD / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Normal
@@ -1223,6 +1287,7 @@ Points: 0
 Vaporeon @ Mystic Water
 Level: 50
 Ability: Water Absorb
+Tera Type: Water
 Bold Nature
 EVs: 252 HP / 252 Def / 4 SpD
 Tags: Nonrestricted / Nonlegendary / Water
@@ -1238,6 +1303,7 @@ Points: 0
 Jolteon @ Flame Orb
 Level: 50
 Ability: Quick Feet
+Tera Type: Electric
 Timid Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Electric
@@ -1253,6 +1319,7 @@ Points: 0
 Flareon @ Life Orb
 Level: 50
 Ability: Flash Fire
+Tera Type: Fire
 Brave Nature
 EVs: 252 HP / 252 Atk / 4 Def
 Tags: Nonrestricted / Nonlegendary / Fire
@@ -1268,6 +1335,7 @@ Points: 0
 Aerodactyl @ Focus Sash
 Level: 50
 Ability: Unnerve
+Tera Type: Rock
 Jolly Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Rock / Flying
@@ -1283,6 +1351,7 @@ Points: 0
 Snorlax @ Leftovers
 Level: 50
 Ability: Thick Fat
+Tera Type: Water
 Relaxed Nature
 EVs: 252 HP / 252 Def / 4 SpD
 Tags: Nonrestricted / Nonlegendary / Normal
@@ -1298,6 +1367,7 @@ Points: 0
 Dragonite @ Life Orb
 Level: 50
 Ability: Inner Focus
+Tera Type: Flying
 Adamant Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Dragon / Flying
@@ -1313,6 +1383,7 @@ Points: 0
 Meganium @ Leftovers
 Level: 50
 Ability: Leaf Guard
+Tera Type: Grass
 Modest Nature
 EVs: 252 HP / 252 SpA / 4 Spe
 Tags: Nonrestricted / Nonlegendary / Grass
@@ -1328,6 +1399,7 @@ Points: 0
 Typhlosion @ Charcoal
 Level: 50
 Ability: Flash Fire
+Tera Type: Fire
 Modest Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Fire
@@ -1343,6 +1415,7 @@ Points: 0
 Typhlosion-Hisui @ Choice Specs
 Level: 50
 Ability: Blaze
+Tera Type: Fire
 Modest Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Fire / Ghost
@@ -1358,6 +1431,7 @@ Points: 0
 Feraligatr @ Life Orb
 Level: 50
 Ability: Sheer Force
+Tera Type: Water
 Adamant Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Water
@@ -1373,6 +1447,7 @@ Points: 0
 Ariados @ Focus Sash
 Level: 50
 Ability: Insomnia
+Tera Type: Ghost
 Impish Nature
 EVs: 252 HP / 156 Def / 100 SpD
 Tags: Nonrestricted / Nonlegendary / Bug / Poison
@@ -1388,6 +1463,7 @@ Points: 0
 Ampharos @ Magnet
 Level: 50
 Ability: Static
+Tera Type: Electric
 Quiet Nature
 EVs: 252 HP / 4 Def / 252 SpA
 Tags: Nonrestricted / Nonlegendary / Electric
@@ -1403,6 +1479,7 @@ Points: 0
 Azumarill @ Mystic Water
 Level: 50
 Ability: Huge Power
+Tera Type: Water
 Adamant Nature
 EVs: 252 HP / 252 Atk / 4 SpD
 Tags: Nonrestricted / Nonlegendary / Water / Fairy
@@ -1418,6 +1495,7 @@ Points: 0
 Politoed @ Mystic Water
 Level: 50
 Ability: Drizzle
+Tera Type: Water
 Modest Nature
 EVs: 252 HP / 4 Def / 252 SpA
 Tags: Nonrestricted / Nonlegendary / Water
@@ -1433,6 +1511,7 @@ Points: 0
 Espeon @ Focus Sash
 Level: 50
 Ability: Magic Bounce
+Tera Type: Psychic
 Timid Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Psychic
@@ -1448,6 +1527,7 @@ Points: 0
 Umbreon @ Leftovers
 Level: 50
 Ability: Inner Focus
+Tera Type: Fairy
 Bold Nature
 EVs: 252 HP / 252 Def / 4 SpD
 Tags: Nonrestricted / Nonlegendary / Dark
@@ -1463,6 +1543,7 @@ Points: 0
 Slowking @ Leftovers
 Level: 50
 Ability: Regenerator
+Tera Type: Water
 Quiet Nature
 EVs: 252 HP / 252 Def / 4 SpD
 Tags: Nonrestricted / Nonlegendary / Water / Psychic
@@ -1478,6 +1559,7 @@ Points: 0
 Slowking-Galar @ Leftovers
 Level: 50
 Ability: Regenerator
+Tera Type: Fairy
 Relaxed Nature
 EVs: 252 HP / 252 Def / 4 SpD
 Tags: Nonrestricted / Nonlegendary / Poison / Psychic
@@ -1493,6 +1575,7 @@ Points: 0
 Forretress @ Leftovers
 Level: 50
 Ability: Sturdy
+Tera Type: Steel
 Relaxed Nature
 EVs: 252 HP / 252 Def / 4 SpD
 Tags: Nonrestricted / Nonlegendary / Bug / Steel
@@ -1508,6 +1591,7 @@ Points: 0
 Steelix @ Quick Claw
 Level: 50
 Ability: Sturdy
+Tera Type: Water
 Brave Nature
 EVs: 252 HP / 252 Atk / 4 SpD
 Tags: Nonrestricted / Nonlegendary / Steel / Ground
@@ -1523,6 +1607,7 @@ Points: 0
 Qwilfish @ Life Orb
 Level: 50
 Ability: Intimidate
+Tera Type: Water
 Jolly Nature
 EVs: 252 Atk / 4 SpD / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Water / Poison
@@ -1538,6 +1623,7 @@ Points: 0
 Scizor @ Life Orb
 Level: 50
 Ability: Technician
+Tera Type: Steel
 Adamant Nature
 EVs: 252 HP / 252 Atk / 4 SpD
 Tags: Nonrestricted / Nonlegendary / Bug / Steel
@@ -1553,6 +1639,7 @@ Points: 0
 Heracross @ Flame Orb
 Level: 50
 Ability: Guts
+Tera Type: Fighting
 Adamant Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Bug / Fighting
@@ -1568,6 +1655,7 @@ Points: 0
 Skarmory @ Rocky Helmet
 Level: 50
 Ability: Sturdy
+Tera Type: Water
 Jolly Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Steel / Flying
@@ -1583,6 +1671,7 @@ Points: 0
 Houndoom @ Focus Sash
 Level: 50
 Ability: Flash Fire
+Tera Type: Fire
 Timid Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Dark / Fire
@@ -1598,6 +1687,7 @@ Points: 0
 Tyranitar @ Assault Vest
 Level: 50
 Ability: Sand Stream
+Tera Type: Rock
 Adamant Nature
 EVs: 140 HP / 116 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Rock / Dark
@@ -1613,6 +1703,7 @@ Points: 0
 Sceptile @ Focus Sash
 Level: 50
 Ability: Overgrow
+Tera Type: Grass
 Timid Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Grass
@@ -1628,6 +1719,7 @@ Points: 0
 Blaziken @ Focus Sash
 Level: 50
 Ability: Speed Boost
+Tera Type: Fighting
 Adamant Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Fire / Fighting
@@ -1643,6 +1735,7 @@ Points: 0
 Swampert @ Sitrus Berry
 Level: 50
 Ability: Torrent
+Tera Type: Ground
 Adamant Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Water / Ground
@@ -1658,6 +1751,7 @@ Points: 0
 Gardevoir @ Choice Scarf
 Level: 50
 Ability: Trace
+Tera Type: Fairy
 Modest Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Psychic / Fairy
@@ -1673,6 +1767,7 @@ Points: 0
 Sableye @ Focus Sash
 Level: 50
 Ability: Prankster
+Tera Type: Dark
 Careful Nature
 EVs: 252 HP / 60 Def / 196 SpD
 Tags: Nonrestricted / Nonlegendary / Dark / Ghost
@@ -1688,6 +1783,7 @@ Points: 0
 Mawile @ Life Orb
 Level: 50
 Ability: Intimidate
+Tera Type: Water
 Brave Nature
 EVs: 252 HP / 252 Atk / 4 SpD
 Tags: Nonrestricted / Nonlegendary / Steel / Fairy
@@ -1703,6 +1799,7 @@ Points: 0
 Aggron @ Leftovers
 Level: 50
 Ability: Sturdy
+Tera Type: Steel
 Careful Nature
 EVs: 252 HP / 4 Def / 252 SpD
 Tags: Nonrestricted / Nonlegendary / Steel / Rock
@@ -1718,6 +1815,7 @@ Points: 0
 Medicham @ Focus Sash
 Level: 50
 Ability: Pure Power
+Tera Type: Fighting
 Jolly Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Fighting / Psychic
@@ -1733,6 +1831,7 @@ Points: 0
 Manectric @ Focus Sash
 Level: 50
 Ability: Lightning Rod
+Tera Type: Electric
 Timid Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Electric
@@ -1748,6 +1847,7 @@ Points: 0
 Swalot @ Leftovers
 Level: 50
 Ability: Liquid Ooze
+Tera Type: Fairy
 Modest Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Poison
@@ -1763,6 +1863,7 @@ Points: 0
 Sharpedo @ Focus Sash
 Level: 50
 Ability: Speed Boost
+Tera Type: Water
 Adamant Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Water / Dark
@@ -1778,6 +1879,7 @@ Points: 0
 Camerupt @ Life Orb
 Level: 50
 Ability: Solid Rock
+Tera Type: Fire
 Quiet Nature
 EVs: 252 HP / 4 Def / 252 SpA
 Tags: Nonrestricted / Nonlegendary / Fire / Ground
@@ -1793,6 +1895,7 @@ Points: 0
 Torkoal @ Charcoal
 Level: 50
 Ability: Drought
+Tera Type: Fire
 Quiet Nature
 EVs: 252 HP / 252 SpA / 4 SpD
 Tags: Nonrestricted / Nonlegendary / Fire
@@ -1808,6 +1911,7 @@ Points: 0
 Grumpig @ Assault Vest
 Level: 50
 Ability: Thick Fat
+Tera Type: Fairy
 Modest Nature
 EVs: 100 HP / 252 SpA / 156 SpD
 Tags: Nonrestricted / Nonlegendary / Psychic
@@ -1823,6 +1927,7 @@ Points: 0
 Flygon @ Life Orb
 Level: 50
 Ability: Levitate
+Tera Type: Dragon
 Modest Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Ground / Dragon
@@ -1838,6 +1943,7 @@ Points: 0
 Altaria @ Haban Berry
 Level: 50
 Ability: Cloud Nine
+Tera Type: Fairy
 Modest Nature
 EVs: 252 HP / 4 SpD / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Dragon / Flying
@@ -1853,6 +1959,7 @@ Points: 0
 Seviper @ Choice Scarf
 Level: 50
 Ability: Infiltrator
+Tera Type: Poison
 Adamant Nature
 EVs: 252 HP / 252 Atk / 4 Def
 Tags: Nonrestricted / Nonlegendary / Poison
@@ -1868,6 +1975,7 @@ Points: 0
 Castform @ Choice Scarf
 Level: 50
 Ability: Forecast
+Tera Type: Normal
 Modest Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Normal
@@ -1883,6 +1991,7 @@ Points: 0
 Kecleon @ Assault Vest
 Level: 50
 Ability: Protean
+Tera Type: Normal
 Brave Nature
 EVs: 252 HP / 252 Atk / 4 Def
 Tags: Nonrestricted / Nonlegendary / Normal
@@ -1898,6 +2007,7 @@ Points: 0
 Banette @ Focus Sash
 Level: 50
 Ability: Frisk
+Tera Type: Ghost
 Adamant Nature
 EVs: 252 HP / 236 Def / 20 SpD
 Tags: Nonrestricted / Nonlegendary / Ghost
@@ -1913,6 +2023,7 @@ Points: 0
 Chimecho @ Sitrus Berry
 Level: 50
 Ability: Levitate
+Tera Type: Steel
 Quiet Nature
 EVs: 252 HP / 4 Def / 252 SpA
 Tags: Nonrestricted / Nonlegendary / Psychic
@@ -1928,6 +2039,7 @@ Points: 0
 Absol @ Scope Lens
 Level: 50
 Ability: Super Luck
+Tera Type: Dark
 Jolly Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Dark
@@ -1943,6 +2055,7 @@ Points: 0
 Glalie @ Choice Scarf
 Level: 50
 Ability: Inner Focus
+Tera Type: Normal
 Adamant Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Ice
@@ -1958,6 +2071,7 @@ Points: 0
 Salamence @ Life Orb
 Level: 50
 Ability: Intimidate
+Tera Type: Fairy
 Timid Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Dragon / Flying
@@ -1973,6 +2087,7 @@ Points: 0
 Metagross @ Assault Vest
 Level: 50
 Ability: Clear Body
+Tera Type: Steel
 Adamant Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Steel / Psychic
@@ -1988,6 +2103,7 @@ Points: 0
 Regirock @ Grassy Seed
 Level: 50
 Ability: Clear Body
+Tera Type: Fighting
 Impish Nature
 EVs: 196 HP / 236 Def / 68 SpD / 4 Spe
 Tags: Nonrestricted / Rock
@@ -2003,6 +2119,7 @@ Points: 0
 Regice @ Weakness Policy
 Level: 50
 Ability: Ice Body
+Tera Type: Ice
 Modest Nature
 EVs: 252 HP / 252 SpA / 4 Spe
 Tags: Nonrestricted / Ice
@@ -2018,6 +2135,7 @@ Points: 0
 Registeel @ Leftovers
 Level: 50
 Ability: Clear Body
+Tera Type: Steel
 Impish Nature
 EVs: 252 HP / 252 Def / 4 SpD
 Tags: Nonrestricted / Steel
@@ -2033,6 +2151,7 @@ Points: 0
 Latias @ Haban Berry
 Level: 50
 Ability: Levitate
+Tera Type: Dragon
 Timid Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Dragon / Psychic
@@ -2048,6 +2167,7 @@ Points: 0
 Torterra @ White Herb
 Level: 50
 Ability: Shell Armor
+Tera Type: Ground
 Adamant Nature
 EVs: 252 HP / 252 Atk / 4 SpD
 Tags: Nonrestricted / Nonlegendary / Grass / Ground
@@ -2063,6 +2183,7 @@ Points: 0
 Infernape @ Focus Sash
 Level: 50
 Ability: Blaze
+Tera Type: Fire
 Jolly Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Fire / Fighting
@@ -2078,6 +2199,7 @@ Points: 0
 Empoleon @ Assault Vest
 Level: 50
 Ability: Competitive
+Tera Type: Water
 Modest Nature
 EVs: 252 HP / 4 Def / 252 SpA
 Tags: Nonrestricted / Nonlegendary / Water / Steel
@@ -2093,6 +2215,7 @@ Points: 0
 Staraptor @ Choice Scarf
 Level: 50
 Ability: Intimidate
+Tera Type: Flying
 Jolly Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Normal / Flying
@@ -2108,6 +2231,7 @@ Points: 0
 Luxray @ Flame Orb
 Level: 50
 Ability: Guts
+Tera Type: Electric
 Adamant Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Electric
@@ -2123,6 +2247,7 @@ Points: 0
 Roserade @ Focus Sash
 Level: 50
 Ability: Poison Point
+Tera Type: Grass
 Modest Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Grass / Poison
@@ -2138,6 +2263,7 @@ Points: 0
 Rampardos @ Life Orb
 Level: 50
 Ability: Sheer Force
+Tera Type: Rock
 Brave Nature
 EVs: 252 HP / 252 Atk / 4 Def
 Tags: Nonrestricted / Nonlegendary / Rock
@@ -2153,6 +2279,7 @@ Points: 0
 Bastiodon @ Leftovers
 Level: 50
 Ability: Sturdy
+Tera Type: Ghost
 Relaxed Nature
 EVs: 252 HP / 252 Def / 4 SpD
 Tags: Nonrestricted / Nonlegendary / Rock / Steel
@@ -2168,6 +2295,7 @@ Points: 0
 Lopunny @ Assault Vest
 Level: 50
 Ability: Limber
+Tera Type: Ghost
 Jolly Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Normal
@@ -2183,6 +2311,7 @@ Points: 0
 Spiritomb @ Roseli Berry
 Level: 50
 Ability: Infiltrator
+Tera Type: Ghost
 Sassy Nature
 EVs: 252 HP / 172 Def / 84 SpD
 Tags: Nonrestricted / Nonlegendary / Ghost / Dark
@@ -2198,6 +2327,7 @@ Points: 0
 Lucario @ Focus Sash
 Level: 50
 Ability: Inner Focus
+Tera Type: Steel
 Modest Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Fighting / Steel
@@ -2213,6 +2343,7 @@ Points: 0
 Hippowdon @ Leftovers
 Level: 50
 Ability: Sand Stream
+Tera Type: Water
 Careful Nature
 EVs: 252 HP / 4 Def / 252 SpD
 Tags: Nonrestricted / Nonlegendary / Ground
@@ -2228,6 +2359,7 @@ Points: 0
 Toxicroak @ Focus Sash
 Level: 50
 Ability: Dry Skin
+Tera Type: Poison
 Adamant Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Poison / Fighting
@@ -2243,6 +2375,7 @@ Points: 0
 Abomasnow @ Focus Sash
 Level: 50
 Ability: Snow Warning
+Tera Type: Ice
 Quiet Nature
 EVs: 252 HP / 4 Def / 252 SpA
 Tags: Nonrestricted / Nonlegendary / Grass / Ice
@@ -2258,6 +2391,7 @@ Points: 0
 Weavile @ Focus Sash
 Level: 50
 Ability: Pickpocket
+Tera Type: Ice
 Jolly Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Dark / Ice
@@ -2273,6 +2407,7 @@ Points: 0
 Rhyperior @ Life Orb
 Level: 50
 Ability: Solid Rock
+Tera Type: Water
 Brave Nature
 EVs: 252 HP / 252 Atk / 4 SpD
 Tags: Nonrestricted / Nonlegendary / Ground / Rock
@@ -2288,6 +2423,7 @@ Points: 0
 Leafeon @ Life Orb
 Level: 50
 Ability: Chlorophyll
+Tera Type: Fire
 Adamant Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Grass
@@ -2303,6 +2439,7 @@ Points: 0
 Glaceon @ Choice Specs
 Level: 50
 Ability: Snow Cloak
+Tera Type: Ice
 Modest Nature
 EVs: 252 HP / 252 SpA / 4 Spe
 Tags: Nonrestricted / Nonlegendary / Ice
@@ -2318,6 +2455,7 @@ Points: 0
 Gliscor @ Toxic Orb
 Level: 50
 Ability: Poison Heal
+Tera Type: Water
 Adamant Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Ground / Flying
@@ -2333,6 +2471,7 @@ Points: 0
 Mamoswine @ Focus Sash
 Level: 50
 Ability: Oblivious
+Tera Type: Ice
 Adamant Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Ice / Ground
@@ -2348,6 +2487,7 @@ Points: 0
 Porygon-Z @ Choice Specs
 Level: 50
 Ability: Download
+Tera Type: Normal
 Modest Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Normal
@@ -2363,6 +2503,7 @@ Points: 0
 Gallade @ Life Orb
 Level: 50
 Ability: Sharpness
+Tera Type: Psychic
 Adamant Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Psychic / Fighting
@@ -2378,6 +2519,7 @@ Points: 0
 Froslass @ Focus Sash
 Level: 50
 Ability: Cursed Body
+Tera Type: Ghost
 Timid Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Ice / Ghost
@@ -2393,6 +2535,7 @@ Points: 0
 Rotom @ Choice Scarf
 Level: 50
 Ability: Levitate
+Tera Type: Electric
 Modest Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Electric / Ghost
@@ -2408,6 +2551,7 @@ Points: 0
 Rotom-Heat @ Choice Scarf
 Level: 50
 Ability: Levitate
+Tera Type: Steel
 Timid Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Electric / Fire
@@ -2423,6 +2567,7 @@ Points: 0
 Rotom-Wash @ Sitrus Berry
 Level: 50
 Ability: Levitate
+Tera Type: Water
 Modest Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Electric / Water
@@ -2438,6 +2583,7 @@ Points: 0
 Rotom-Frost @ Choice Scarf
 Level: 50
 Ability: Levitate
+Tera Type: Electric
 Modest Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Electric / Ice
@@ -2453,6 +2599,7 @@ Points: 0
 Rotom-Fan @ Choice Scarf
 Level: 50
 Ability: Levitate
+Tera Type: Electric
 Modest Nature
 EVs: 252 SpA / 4 SpD / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Electric / Flying
@@ -2468,6 +2615,7 @@ Points: 0
 Rotom-Mow @ Choice Scarf
 Level: 50
 Ability: Levitate
+Tera Type: Steel
 Modest Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Electric / Grass
@@ -2483,6 +2631,7 @@ Points: 0
 Regigigas @ Chople Berry
 Level: 50
 Ability: Slow Start
+Tera Type: Ghost
 Adamant Nature
 EVs: 252 HP / 252 Atk / 4 Spe
 Tags: Nonrestricted / Normal
@@ -2498,6 +2647,7 @@ Points: 0
 Serperior @ Wide Lens
 Level: 50
 Ability: Contrary
+Tera Type: Grass
 Timid Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Grass
@@ -2513,6 +2663,7 @@ Points: 0
 Emboar @ Assault Vest
 Level: 50
 Ability: Reckless
+Tera Type: Fire
 Adamant Nature
 EVs: 252 HP / 252 Atk / 4 Def
 Tags: Nonrestricted / Nonlegendary / Fire / Fighting
@@ -2528,6 +2679,7 @@ Points: 0
 Samurott @ Choice Scarf
 Level: 50
 Ability: Torrent
+Tera Type: Water
 Timid Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Water
@@ -2543,6 +2695,7 @@ Points: 0
 Samurott-Hisui @ Life Orb
 Level: 50
 Ability: Sharpness
+Tera Type: Dark
 Adamant Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Water / Dark
@@ -2558,6 +2711,7 @@ Points: 0
 Watchog @ Focus Sash
 Level: 50
 Ability: Analytic
+Tera Type: Normal
 Brave Nature
 EVs: 252 HP / 252 Atk / 4 Def
 Tags: Nonrestricted / Nonlegendary / Normal
@@ -2573,6 +2727,7 @@ Points: 0
 Liepard @ Focus Sash
 Level: 50
 Ability: Prankster
+Tera Type: Ghost
 Jolly Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Dark
@@ -2588,6 +2743,7 @@ Points: 0
 Simisage @ Focus Sash
 Level: 50
 Ability: Overgrow
+Tera Type: Grass
 Jolly Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Grass
@@ -2603,6 +2759,7 @@ Points: 0
 Simisear @ Charcoal
 Level: 50
 Ability: Blaze
+Tera Type: Fire
 Timid Nature
 EVs: 4 Def / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Fire
@@ -2618,6 +2775,7 @@ Points: 0
 Simipour @ Focus Sash
 Level: 50
 Ability: Torrent
+Tera Type: Water
 Timid Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Water
@@ -2633,6 +2791,7 @@ Points: 0
 Musharna @ Sitrus Berry
 Level: 50
 Ability: Telepathy
+Tera Type: Psychic
 Relaxed Nature
 EVs: 252 HP / 4 Def / 252 SpA
 Tags: Nonrestricted / Nonlegendary / Psychic
@@ -2648,6 +2807,7 @@ Points: 0
 Audino @ Mental Herb
 Level: 50
 Ability: Healer
+Tera Type: Ghost
 Relaxed Nature
 EVs: 252 HP / 252 Def / 4 SpD
 Tags: Nonrestricted / Nonlegendary / Normal
@@ -2663,6 +2823,7 @@ Points: 0
 Conkeldurr @ Flame Orb
 Level: 50
 Ability: Guts
+Tera Type: Fighting
 Brave Nature
 EVs: 252 HP / 252 Atk / 4 SpD
 Tags: Nonrestricted / Nonlegendary / Fighting
@@ -2678,6 +2839,7 @@ Points: 0
 Scolipede @ Focus Sash
 Level: 50
 Ability: Speed Boost
+Tera Type: Bug
 Adamant Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Bug / Poison
@@ -2693,6 +2855,7 @@ Points: 0
 Krookodile @ Choice Scarf
 Level: 50
 Ability: Intimidate
+Tera Type: Ground
 Adamant Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Ground / Dark
@@ -2708,6 +2871,7 @@ Points: 0
 Scrafty @ Assault Vest
 Level: 50
 Ability: Intimidate
+Tera Type: Fairy
 Adamant Nature
 EVs: 12 HP / 252 Atk / 244 Spe
 Tags: Nonrestricted / Nonlegendary / Dark / Fighting
@@ -2723,6 +2887,7 @@ Points: 0
 Cofagrigus @ Sitrus Berry
 Level: 50
 Ability: Mummy
+Tera Type: Ghost
 Relaxed Nature
 EVs: 252 HP / 4 Def / 252 SpD
 Tags: Nonrestricted / Nonlegendary / Ghost
@@ -2738,6 +2903,7 @@ Points: 0
 Garbodor @ Wide Lens
 Level: 50
 Ability: Weak Armor
+Tera Type: Poison
 Adamant Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Poison
@@ -2753,6 +2919,7 @@ Points: 0
 Zoroark @ Focus Sash
 Level: 50
 Ability: Illusion
+Tera Type: Dark
 Timid Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Dark
@@ -2768,6 +2935,7 @@ Points: 0
 Zoroark-Hisui @ Focus Sash
 Level: 50
 Ability: Illusion
+Tera Type: Ghost
 Timid Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Normal / Ghost
@@ -2783,6 +2951,7 @@ Points: 0
 Reuniclus @ Life Orb
 Level: 50
 Ability: Magic Guard
+Tera Type: Psychic
 Quiet Nature
 EVs: 252 HP / 4 Def / 252 SpA
 Tags: Nonrestricted / Nonlegendary / Psychic
@@ -2798,6 +2967,7 @@ Points: 0
 Vanilluxe @ Never-Melt Ice
 Level: 50
 Ability: Snow Warning
+Tera Type: Ice
 Modest Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Ice
@@ -2813,6 +2983,7 @@ Points: 0
 Emolga @ Focus Sash
 Level: 50
 Ability: Motor Drive
+Tera Type: Ghost
 Timid Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Electric / Flying
@@ -2828,6 +2999,7 @@ Points: 0
 Eelektross @ Sitrus Berry
 Level: 50
 Ability: Levitate
+Tera Type: Steel
 Modest Nature
 EVs: 252 HP / 4 Def / 252 SpA
 Tags: Nonrestricted / Nonlegendary / Electric
@@ -2843,6 +3015,7 @@ Points: 0
 Chandelure @ Focus Sash
 Level: 50
 Ability: Flash Fire
+Tera Type: Fire
 Modest Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Ghost / Fire
@@ -2858,6 +3031,7 @@ Points: 0
 Beartic @ Life Orb
 Level: 50
 Ability: Slush Rush
+Tera Type: Ice
 Adamant Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Ice
@@ -2873,6 +3047,7 @@ Points: 0
 Cryogonal @ Focus Sash
 Level: 50
 Ability: Levitate
+Tera Type: Ice
 Timid Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Ice
@@ -2888,6 +3063,7 @@ Points: 0
 Stunfisk @ Bright Powder
 Level: 50
 Ability: Static
+Tera Type: Electric
 Modest Nature
 EVs: 252 HP / 4 Def / 252 SpA
 Tags: Nonrestricted / Nonlegendary / Ground / Electric
@@ -2903,6 +3079,7 @@ Points: 0
 Stunfisk-Galar @ Binding Band
 Level: 50
 Ability: Mimicry
+Tera Type: Fairy
 Impish Nature
 EVs: 252 HP / 4 Def / 252 SpD
 Tags: Nonrestricted / Nonlegendary / Ground / Steel
@@ -2918,6 +3095,7 @@ Points: 0
 Golurk @ Focus Sash
 Level: 50
 Ability: Iron Fist
+Tera Type: Ground
 Brave Nature
 EVs: 252 HP / 252 Atk / 4 Def
 Tags: Nonrestricted / Nonlegendary / Ground / Ghost
@@ -2933,6 +3111,7 @@ Points: 0
 Hydreigon @ Choice Scarf
 Level: 50
 Ability: Levitate
+Tera Type: Steel
 Modest Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Dark / Dragon
@@ -2948,6 +3127,7 @@ Points: 0
 Volcarona @ Leftovers
 Level: 50
 Ability: Flame Body
+Tera Type: Fire
 Modest Nature
 EVs: 252 HP / 252 Def / 4 SpD
 Tags: Nonrestricted / Nonlegendary / Bug / Fire
@@ -2963,6 +3143,7 @@ Points: 0
 Cobalion @ Grassy Seed
 Level: 50
 Ability: Justified
+Tera Type: Steel
 Impish Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Steel / Fighting
@@ -2978,6 +3159,7 @@ Points: 0
 Virizion @ Assault Vest
 Level: 50
 Ability: Justified
+Tera Type: Fighting
 Jolly Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Grass / Fighting
@@ -2993,6 +3175,7 @@ Points: 0
 Chesnaught @ Sitrus Berry
 Level: 50
 Ability: Bulletproof
+Tera Type: Fighting
 Brave Nature
 EVs: 252 HP / 252 Atk / 4 SpD
 Tags: Nonrestricted / Nonlegendary / Grass / Fighting
@@ -3008,6 +3191,7 @@ Points: 0
 Delphox @ Life Orb
 Level: 50
 Ability: Blaze
+Tera Type: Fire
 Timid Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Fire / Psychic
@@ -3023,6 +3207,7 @@ Points: 0
 Greninja @ Focus Sash
 Level: 50
 Ability: Protean
+Tera Type: Fairy
 Timid Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Water / Dark
@@ -3038,6 +3223,7 @@ Points: 0
 Greninja-Bond @ Focus Sash
 Level: 50
 Ability: Battle Bond
+Tera Type: Water
 Timid Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Water / Dark
@@ -3053,6 +3239,7 @@ Points: 0
 Diggersby @ Choice Scarf
 Level: 50
 Ability: Huge Power
+Tera Type: Ground
 Adamant Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Normal / Ground
@@ -3068,6 +3255,7 @@ Points: 0
 Vivillon-Fancy @ Focus Sash
 Level: 50
 Ability: Compound Eyes
+Tera Type: Bug
 Timid Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Bug / Flying
@@ -3083,6 +3271,7 @@ Points: 0
 Pyroar @ Charcoal
 Level: 50
 Ability: Unnerve
+Tera Type: Fire
 Timid Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Fire / Normal
@@ -3098,6 +3287,7 @@ Points: 0
 Floette-Eternal @ Choice Scarf
 Level: 50
 Ability: Flower Veil
+Tera Type: Fairy
 Modest Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Fairy
@@ -3113,6 +3303,7 @@ Points: 0
 Florges @ Leftovers
 Level: 50
 Ability: Flower Veil
+Tera Type: Ghost
 Modest Nature
 EVs: 252 HP / 252 SpA / 4 SpD
 Tags: Nonrestricted / Nonlegendary / Fairy
@@ -3128,6 +3319,7 @@ Points: 0
 Gogoat @ Assault Vest
 Level: 50
 Ability: Grass Pelt
+Tera Type: Grass
 Adamant Nature
 EVs: 20 HP / 252 Atk / 76 Def / 156 Spe
 Tags: Nonrestricted / Nonlegendary / Grass
@@ -3143,6 +3335,7 @@ Points: 0
 Pangoro @ Life Orb
 Level: 50
 Ability: Scrappy
+Tera Type: Fighting
 Adamant Nature
 EVs: 252 HP / 252 Atk / 4 Def
 Tags: Nonrestricted / Nonlegendary / Fighting / Dark
@@ -3158,6 +3351,7 @@ Points: 0
 Furfrou @ Choice Specs
 Level: 50
 Ability: Fur Coat
+Tera Type: Normal
 Modest Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Normal
@@ -3173,6 +3367,7 @@ Points: 0
 Meowstic (M) @ Focus Sash
 Level: 50
 Ability: Prankster
+Tera Type: Fairy
 Bold Nature
 EVs: 252 HP / 196 Def / 60 SpD
 Tags: Nonrestricted / Nonlegendary / Psychic
@@ -3188,6 +3383,7 @@ Points: 0
 Meowstic (F) @ Focus Sash
 Level: 50
 Ability: Competitive
+Tera Type: Psychic
 Timid Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Psychic
@@ -3203,6 +3399,7 @@ Points: 0
 Aegislash @ Weakness Policy
 Level: 50
 Ability: Stance Change
+Tera Type: Steel
 Adamant Nature
 EVs: 252 HP / 252 Atk / 4 SpD
 Tags: Nonrestricted / Nonlegendary / Steel / Ghost
@@ -3218,6 +3415,7 @@ Points: 0
 Aromatisse @ Sitrus Berry
 Level: 50
 Ability: Aroma Veil
+Tera Type: Fairy
 Relaxed Nature
 EVs: 252 HP / 252 SpA / 4 SpD
 Tags: Nonrestricted / Nonlegendary / Fairy
@@ -3233,6 +3431,7 @@ Points: 0
 Slurpuff @ Psychic Seed
 Level: 50
 Ability: Unburden
+Tera Type: Fairy
 Modest Nature
 EVs: 132 HP / 100 Def / 196 SpD / 76 Spe
 Tags: Nonrestricted / Nonlegendary / Fairy
@@ -3248,6 +3447,7 @@ Points: 0
 Malamar @ Sitrus Berry
 Level: 50
 Ability: Contrary
+Tera Type: Fairy
 Adamant Nature
 EVs: 252 HP / 4 Def / 252 SpD
 Tags: Nonrestricted / Nonlegendary / Dark / Psychic
@@ -3263,6 +3463,7 @@ Points: 0
 Barbaracle @ Focus Sash
 Level: 50
 Ability: Tough Claws
+Tera Type: Rock
 Adamant Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Rock / Water
@@ -3278,6 +3479,7 @@ Points: 0
 Dragalge @ Life Orb
 Level: 50
 Ability: Adaptability
+Tera Type: Dragon
 Quiet Nature
 EVs: 252 HP / 4 Def / 252 SpA
 Tags: Nonrestricted / Nonlegendary / Poison / Dragon
@@ -3293,6 +3495,7 @@ Points: 0
 Clawitzer @ Life Orb
 Level: 50
 Ability: Mega Launcher
+Tera Type: Water
 Quiet Nature
 EVs: 252 HP / 4 Def / 252 SpA
 Tags: Nonrestricted / Nonlegendary / Water
@@ -3308,6 +3511,7 @@ Points: 0
 Heliolisk @ Choice Scarf
 Level: 50
 Ability: Dry Skin
+Tera Type: Fire
 Timid Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Electric / Normal
@@ -3323,6 +3527,7 @@ Points: 0
 Tyrantrum @ Choice Scarf
 Level: 50
 Ability: Strong Jaw
+Tera Type: Rock
 Jolly Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Rock / Dragon
@@ -3338,6 +3543,7 @@ Points: 0
 Aurorus @ Life Orb
 Level: 50
 Ability: Snow Warning
+Tera Type: Ice
 Modest Nature
 EVs: 252 HP / 4 Def / 252 SpA
 Tags: Nonrestricted / Nonlegendary / Rock / Ice
@@ -3353,6 +3559,7 @@ Points: 0
 Hawlucha @ Electric Seed
 Level: 50
 Ability: Unburden
+Tera Type: Fighting
 Jolly Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Fighting / Flying
@@ -3368,6 +3575,7 @@ Points: 0
 Dedenne @ Sitrus Berry
 Level: 50
 Ability: Plus
+Tera Type: Steel
 Modest Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Electric / Fairy
@@ -3383,6 +3591,7 @@ Points: 0
 Goodra @ Assault Vest
 Level: 50
 Ability: Gooey
+Tera Type: Fairy
 Modest Nature
 EVs: 252 HP / 4 Def / 252 SpA
 Tags: Nonrestricted / Nonlegendary / Dragon
@@ -3398,6 +3607,7 @@ Points: 0
 Goodra-Hisui @ Leftovers
 Level: 50
 Ability: Shell Armor
+Tera Type: Water
 Modest Nature
 EVs: 252 HP / 252 Def / 4 SpD
 Tags: Nonrestricted / Nonlegendary / Steel / Dragon
@@ -3413,6 +3623,7 @@ Points: 0
 Klefki @ Light Clay
 Level: 50
 Ability: Prankster
+Tera Type: Steel
 Calm Nature
 EVs: 252 HP / 4 Def / 252 SpD
 Tags: Nonrestricted / Nonlegendary / Steel / Fairy
@@ -3428,6 +3639,7 @@ Points: 0
 Trevenant @ Sitrus Berry
 Level: 50
 Ability: Harvest
+Tera Type: Ghost
 Brave Nature
 EVs: 252 HP / 252 Atk / 4 Def
 Tags: Nonrestricted / Nonlegendary / Ghost / Grass
@@ -3443,6 +3655,7 @@ Points: 0
 Gourgeist @ Choice Scarf
 Level: 50
 Ability: Frisk
+Tera Type: Ghost
 Adamant Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Ghost / Grass
@@ -3458,6 +3671,7 @@ Points: 0
 Gourgeist-Small @ Focus Sash
 Level: 50
 Ability: Frisk
+Tera Type: Ghost
 Jolly Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Ghost / Grass
@@ -3473,6 +3687,7 @@ Points: 0
 Gourgeist-Large @ Choice Scarf
 Level: 50
 Ability: Frisk
+Tera Type: Ghost
 Jolly Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Ghost / Grass
@@ -3488,6 +3703,7 @@ Points: 0
 Gourgeist-Super @ Focus Sash
 Level: 50
 Ability: Frisk
+Tera Type: Ghost
 Adamant Nature
 EVs: 252 HP / 252 Atk / 4 SpD
 Tags: Nonrestricted / Nonlegendary / Ghost / Grass
@@ -3503,6 +3719,7 @@ Points: 0
 Avalugg @ Leftovers
 Level: 50
 Ability: Sturdy
+Tera Type: Fairy
 Relaxed Nature
 EVs: 4 HP / 252 Atk / 252 Def
 Tags: Nonrestricted / Nonlegendary / Ice
@@ -3518,6 +3735,7 @@ Points: 0
 Avalugg-Hisui @ Weakness Policy
 Level: 50
 Ability: Sturdy
+Tera Type: Rock
 Brave Nature
 EVs: 4 HP / 252 Atk / 252 Def
 Tags: Nonrestricted / Nonlegendary / Ice / Rock
@@ -3533,6 +3751,7 @@ Points: 0
 Noivern @ Focus Sash
 Level: 50
 Ability: Infiltrator
+Tera Type: Flying
 Timid Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Flying / Dragon
@@ -3548,6 +3767,7 @@ Points: 0
 Decidueye @ Focus Sash
 Level: 50
 Ability: Long Reach
+Tera Type: Grass
 Adamant Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Grass / Ghost
@@ -3563,6 +3783,7 @@ Points: 0
 Decidueye-Hisui @ Scope Lens
 Level: 50
 Ability: Scrappy
+Tera Type: Fighting
 Adamant Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Grass / Fighting
@@ -3578,6 +3799,7 @@ Points: 0
 Toucannon @ Life Orb
 Level: 50
 Ability: Skill Link
+Tera Type: Flying
 Adamant Nature
 EVs: 252 Atk / 4 Def / 252 SpD
 Tags: Nonrestricted / Nonlegendary / Normal / Flying
@@ -3593,6 +3815,7 @@ Points: 0
 Crabominable @ Assault Vest
 Level: 50
 Ability: Hyper Cutter
+Tera Type: Fighting
 Brave Nature
 EVs: 252 HP / 252 Atk / 4 SpD
 Tags: Nonrestricted / Nonlegendary / Fighting / Ice
@@ -3608,6 +3831,7 @@ Points: 0
 Lycanroc @ Focus Sash
 Level: 50
 Ability: Sand Rush
+Tera Type: Rock
 Jolly Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Rock
@@ -3623,6 +3847,7 @@ Points: 0
 Lycanroc-Midnight @ Choice Band
 Level: 50
 Ability: No Guard
+Tera Type: Rock
 Adamant Nature
 EVs: 252 HP / 252 Atk / 4 SpD
 Tags: Nonrestricted / Nonlegendary / Rock
@@ -3638,6 +3863,7 @@ Points: 0
 Lycanroc-Dusk @ Focus Sash
 Level: 50
 Ability: Tough Claws
+Tera Type: Rock
 Adamant Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Rock
@@ -3653,6 +3879,7 @@ Points: 0
 Toxapex @ Leftovers
 Level: 50
 Ability: Regenerator
+Tera Type: Grass
 Bold Nature
 EVs: 252 HP / 140 Def / 116 SpD
 Tags: Nonrestricted / Nonlegendary / Poison / Water
@@ -3668,6 +3895,7 @@ Points: 0
 Mudsdale @ Life Orb
 Level: 50
 Ability: Inner Focus
+Tera Type: Water
 Brave Nature
 EVs: 252 HP / 252 Atk / 4 SpD
 Tags: Nonrestricted / Nonlegendary / Ground
@@ -3683,6 +3911,7 @@ Points: 0
 Araquanid @ Mystic Water
 Level: 50
 Ability: Water Bubble
+Tera Type: Water
 Brave Nature
 EVs: 252 HP / 252 Atk / 4 Def
 Tags: Nonrestricted / Nonlegendary / Water / Bug
@@ -3698,6 +3927,7 @@ Points: 0
 Salazzle @ Focus Sash
 Level: 50
 Ability: Corrosion
+Tera Type: Poison
 Timid Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Poison / Fire
@@ -3713,6 +3943,7 @@ Points: 0
 Tsareena @ Choice Scarf
 Level: 50
 Ability: Queenly Majesty
+Tera Type: Grass
 Adamant Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Grass
@@ -3728,6 +3959,7 @@ Points: 0
 Oranguru @ Sitrus Berry
 Level: 50
 Ability: Inner Focus
+Tera Type: Ghost
 Relaxed Nature
 EVs: 252 HP / 252 Def / 4 SpD
 Tags: Nonrestricted / Nonlegendary / Normal / Psychic
@@ -3743,6 +3975,7 @@ Points: 0
 Passimian @ Assault Vest
 Level: 50
 Ability: Defiant
+Tera Type: Fighting
 Adamant Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Fighting
@@ -3758,6 +3991,7 @@ Points: 0
 Golisopod @ Life Orb
 Level: 50
 Ability: Emergency Exit
+Tera Type: Bug
 Adamant Nature
 EVs: 252 HP / 252 Atk / 4 SpD
 Tags: Nonrestricted / Nonlegendary / Bug / Water
@@ -3773,6 +4007,7 @@ Points: 0
 Mimikyu @ Life Orb
 Level: 50
 Ability: Disguise
+Tera Type: Ghost
 Adamant Nature
 EVs: 252 HP / 252 Atk / 4 Def
 Tags: Nonrestricted / Nonlegendary / Ghost / Fairy
@@ -3788,6 +4023,7 @@ Points: 0
 Drampa @ Life Orb
 Level: 50
 Ability: Cloud Nine
+Tera Type: Normal
 Quiet Nature
 EVs: 252 HP / 4 Def / 252 SpA
 Tags: Nonrestricted / Nonlegendary / Normal / Dragon
@@ -3803,6 +4039,7 @@ Points: 0
 Kommo-o @ Leftovers
 Level: 50
 Ability: Soundproof
+Tera Type: Fighting
 Modest Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Dragon / Fighting
@@ -3818,6 +4055,7 @@ Points: 0
 Cinderace @ Life Orb
 Level: 50
 Ability: Libero
+Tera Type: Fire
 Jolly Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Fire
@@ -3833,6 +4071,7 @@ Points: 0
 Inteleon @ Scope Lens
 Level: 50
 Ability: Sniper
+Tera Type: Water
 Timid Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Water
@@ -3848,6 +4087,7 @@ Points: 0
 Corviknight @ Leftovers
 Level: 50
 Ability: Mirror Armor
+Tera Type: Steel
 Impish Nature
 EVs: 252 HP / 252 Def / 4 SpD
 Tags: Nonrestricted / Nonlegendary / Flying / Steel
@@ -3863,6 +4103,7 @@ Points: 0
 Thievul @ Psychic Seed
 Level: 50
 Ability: Unburden
+Tera Type: Dark
 Timid Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Dark
@@ -3878,6 +4119,7 @@ Points: 0
 Flapple @ Focus Sash
 Level: 50
 Ability: Hustle
+Tera Type: Grass
 Adamant Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Grass / Dragon
@@ -3893,6 +4135,7 @@ Points: 0
 Appletun @ Leftovers
 Level: 50
 Ability: Thick Fat
+Tera Type: Water
 Modest Nature
 EVs: 252 HP / 252 SpA / 4 SpD
 Tags: Nonrestricted / Nonlegendary / Grass / Dragon
@@ -3908,6 +4151,7 @@ Points: 0
 Sandaconda @ Bright Powder
 Level: 50
 Ability: Sand Spit
+Tera Type: Grass
 Careful Nature
 EVs: 4 HP / 252 Atk / 252 SpD
 Tags: Nonrestricted / Nonlegendary / Ground
@@ -3923,6 +4167,7 @@ Points: 0
 Toxtricity @ Life Orb
 Level: 50
 Ability: Punk Rock
+Tera Type: Normal
 Modest Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Electric / Poison
@@ -3938,6 +4183,7 @@ Points: 0
 Toxtricity-Low-Key @ Choice Specs
 Level: 50
 Ability: Punk Rock
+Tera Type: Normal
 Modest Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Electric / Poison
@@ -3953,6 +4199,7 @@ Points: 0
 Grapploct @ Black Belt
 Level: 50
 Ability: Technician
+Tera Type: Fighting
 Brave Nature
 EVs: 252 HP / 252 Atk / 4 SpD
 Tags: Nonrestricted / Nonlegendary / Fighting
@@ -3968,6 +4215,7 @@ Points: 0
 Polteageist @ White Herb
 Level: 50
 Ability: Weak Armor
+Tera Type: Ghost
 Bold Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Ghost
@@ -3983,6 +4231,7 @@ Points: 0
 Hatterene @ Life Orb
 Level: 50
 Ability: Magic Bounce
+Tera Type: Psychic
 Quiet Nature
 EVs: 252 HP / 4 Def / 252 SpA
 Tags: Nonrestricted / Nonlegendary / Psychic / Fairy
@@ -3998,6 +4247,7 @@ Points: 0
 Perrserker @ Focus Sash
 Level: 50
 Ability: Steely Spirit
+Tera Type: Fire
 Brave Nature
 EVs: 252 HP / 252 Atk / 4 SpD
 Tags: Nonrestricted / Nonlegendary / Steel
@@ -4013,6 +4263,7 @@ Points: 0
 Sirfetch'd @ Leek
 Level: 50
 Ability: Scrappy
+Tera Type: Fighting
 Adamant Nature
 EVs: 252 HP / 252 Atk / 4 SpD
 Tags: Nonrestricted / Nonlegendary / Fighting
@@ -4028,6 +4279,7 @@ Points: 0
 SPECIES_MR_RIME @ Focus Sash
 Level: 50
 Ability: Screen Cleaner
+Tera Type: Fairy
 Modest Nature
 EVs: 252 HP / 252 Def / 4 SpD
 Tags: Nonrestricted / Nonlegendary / Ice / Psychic
@@ -4043,6 +4295,7 @@ Points: 0
 Runerigus @ Sitrus Berry
 Level: 50
 Ability: Wandering Spirit
+Tera Type: Ground
 Relaxed Nature
 EVs: 252 HP / 252 Def / 4 SpD
 Tags: Nonrestricted / Nonlegendary / Ground / Ghost
@@ -4058,6 +4311,7 @@ Points: 0
 Alcremie @ Sitrus Berry
 Level: 50
 Ability: Aroma Veil
+Tera Type: Ghost
 Bold Nature
 EVs: 252 HP / 252 Def / 4 SpD
 Tags: Nonrestricted / Nonlegendary / Fairy
@@ -4073,6 +4327,7 @@ Points: 0
 Falinks @ Choice Band
 Level: 50
 Ability: Defiant
+Tera Type: Fighting
 Adamant Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Fighting
@@ -4088,6 +4343,7 @@ Points: 0
 Pincurchin @ Life Orb
 Level: 50
 Ability: Electric Surge
+Tera Type: Electric
 Quiet Nature
 EVs: 252 HP / 252 SpA / 4 SpD
 Tags: Nonrestricted / Nonlegendary / Electric
@@ -4103,6 +4359,7 @@ Points: 0
 Indeedee (M) @ Choice Scarf
 Level: 50
 Ability: Psychic Surge
+Tera Type: Psychic
 Timid Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Psychic / Normal
@@ -4118,6 +4375,7 @@ Points: 0
 Morpeko @ Focus Sash
 Level: 50
 Ability: Hunger Switch
+Tera Type: Electric
 Jolly Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Electric / Dark
@@ -4133,6 +4391,7 @@ Points: 0
 Dragapult @ Life Orb
 Level: 50
 Ability: Clear Body
+Tera Type: Fairy
 Modest Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Dragon / Ghost
@@ -4148,6 +4407,7 @@ Points: 0
 Wyrdeer @ Sitrus Berry
 Level: 50
 Ability: Intimidate
+Tera Type: Ghost
 Sassy Nature
 EVs: 252 HP / 4 Def / 252 SpD
 Tags: Nonrestricted / Nonlegendary / Normal / Psychic
@@ -4163,6 +4423,7 @@ Points: 0
 Kleavor @ Choice Scarf
 Level: 50
 Ability: Sharpness
+Tera Type: Rock
 Adamant Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Bug / Rock
@@ -4178,6 +4439,7 @@ Points: 0
 Basculegion (F) @ Focus Sash
 Level: 50
 Ability: Swift Swim
+Tera Type: Ghost
 Modest Nature
 EVs: 4 Def / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Water / Ghost
@@ -4193,6 +4455,7 @@ Points: 0
 Overqwil @ Leftovers
 Level: 50
 Ability: Intimidate
+Tera Type: Fairy
 Adamant Nature
 EVs: 252 HP / 4 Def / 252 SpD
 Tags: Nonrestricted / Nonlegendary / Dark / Poison
@@ -4208,6 +4471,7 @@ Points: 0
 Meowscarada @ Choice Band
 Level: 50
 Ability: Protean
+Tera Type: Dark
 Jolly Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Grass / Dark
@@ -4223,6 +4487,7 @@ Points: 0
 Skeledirge @ Leftovers
 Level: 50
 Ability: Unaware
+Tera Type: Grass
 Modest Nature
 EVs: 252 HP / 252 SpA / 4 SpD
 Tags: Nonrestricted / Nonlegendary / Fire / Ghost
@@ -4238,6 +4503,7 @@ Points: 0
 Quaquaval @ Focus Sash
 Level: 50
 Ability: Moxie
+Tera Type: Fighting
 Adamant Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Water / Fighting
@@ -4253,6 +4519,7 @@ Points: 0
 Pawmot @ Assault Vest
 Level: 50
 Ability: Iron Fist
+Tera Type: Fairy
 Jolly Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Electric / Fighting
@@ -4268,6 +4535,7 @@ Points: 0
 Maushold-Four @ Wide Lens
 Level: 50
 Ability: Friend Guard
+Tera Type: Normal
 Jolly Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Normal
@@ -4283,6 +4551,7 @@ Points: 0
 Arboliva @ Assault Vest
 Level: 50
 Ability: Seed Sower
+Tera Type: Fire
 Quiet Nature
 EVs: 252 HP / 4 Def / 252 SpA
 Tags: Nonrestricted / Nonlegendary / Grass / Normal
@@ -4298,6 +4567,7 @@ Points: 0
 Squawkabilly-Green @ Choice Scarf
 Level: 50
 Ability: Intimidate
+Tera Type: Flying
 Jolly Nature
 EVs: 252 HP / 4 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Normal / Flying
@@ -4313,6 +4583,7 @@ Points: 0
 Squawkabilly-Yellow @ Choice Scarf
 Level: 50
 Ability: Intimidate
+Tera Type: Flying
 Jolly Nature
 EVs: 252 HP / 4 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Normal / Flying
@@ -4328,6 +4599,7 @@ Points: 0
 Garganacl @ Leftovers
 Level: 50
 Ability: Purifying Salt
+Tera Type: Ghost
 Careful Nature
 EVs: 252 HP / 252 Atk / 4 SpD
 Tags: Nonrestricted / Nonlegendary / Rock
@@ -4343,6 +4615,7 @@ Points: 0
 Ceruledge @ Grassy Seed
 Level: 50
 Ability: Flash Fire
+Tera Type: Fire
 Adamant Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Fire / Ghost
@@ -4358,6 +4631,7 @@ Points: 0
 Bellibolt @ Leftovers
 Level: 50
 Ability: Electromorphosis
+Tera Type: Water
 Modest Nature
 EVs: 252 HP / 252 SpA / 4 SpD
 Tags: Nonrestricted / Nonlegendary / Electric
@@ -4373,6 +4647,7 @@ Points: 0
 Mabosstiff @ Focus Sash
 Level: 50
 Ability: Guard Dog
+Tera Type: Dark
 Adamant Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Dark
@@ -4388,6 +4663,7 @@ Points: 0
 Grafaiai @ Focus Sash
 Level: 50
 Ability: Prankster
+Tera Type: Water
 Jolly Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Poison / Normal
@@ -4403,6 +4679,7 @@ Points: 0
 Scovillain @ Leftovers
 Level: 50
 Ability: Moody
+Tera Type: Grass
 Calm Nature
 EVs: 252 HP / 148 Def / 108 SpD
 Tags: Nonrestricted / Nonlegendary / Grass / Fire
@@ -4418,6 +4695,7 @@ Points: 0
 Espathra @ Grassy Seed
 Level: 50
 Ability: Speed Boost
+Tera Type: Psychic
 Timid Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Psychic
@@ -4433,6 +4711,7 @@ Points: 0
 Tinkaton @ Metal Coat
 Level: 50
 Ability: Mold Breaker
+Tera Type: Steel
 Adamant Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Fairy / Steel
@@ -4448,6 +4727,7 @@ Points: 0
 Palafin @ Choice Scarf
 Level: 50
 Ability: Zero to Hero
+Tera Type: Water
 Adamant Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Water
@@ -4463,6 +4743,7 @@ Points: 0
 Orthworm @ Sitrus Berry
 Level: 50
 Ability: Earth Eater
+Tera Type: Ghost
 Impish Nature
 EVs: 252 HP / 4 Def / 252 SpD
 Tags: Nonrestricted / Nonlegendary / Steel
@@ -4478,6 +4759,7 @@ Points: 0
 Glimmora @ Life Orb
 Level: 50
 Ability: Toxic Debris
+Tera Type: Poison
 Modest Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Rock / Poison
@@ -4493,6 +4775,7 @@ Points: 0
 Houndstone @ Choice Band
 Level: 50
 Ability: Sand Rush
+Tera Type: Ghost
 Adamant Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Ghost
@@ -4508,6 +4791,7 @@ Points: 0
 Flamigo @ Focus Sash
 Level: 50
 Ability: Scrappy
+Tera Type: Fighting
 Jolly Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Flying / Fighting
@@ -4523,6 +4807,7 @@ Points: 0
 Tatsugiri-Curly @ Focus Sash
 Level: 50
 Ability: Commander
+Tera Type: Dragon
 Timid Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Dragon / Water
@@ -4538,6 +4823,7 @@ Points: 0
 Tatsugiri-Droopy @ Choice Scarf
 Level: 50
 Ability: Commander
+Tera Type: Dragon
 Timid Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Dragon / Water
@@ -4553,6 +4839,7 @@ Points: 0
 Tatsugiri-Stretchy @ Toxic Orb
 Level: 50
 Ability: Commander
+Tera Type: Dragon
 Timid Nature
 EVs: 4 HP / 252 SpA / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Dragon / Water
@@ -4568,6 +4855,7 @@ Points: 0
 Baxcalibur @ Life Orb
 Level: 50
 Ability: Thermal Exchange
+Tera Type: Water
 Adamant Nature
 EVs: 4 HP / 252 Atk / 252 Spe
 Tags: Nonrestricted / Nonlegendary / Dragon / Ice
@@ -4583,6 +4871,7 @@ Points: 0
 Hydrapple @ Assault Vest
 Level: 50
 Ability: Regenerator
+Tera Type: Grass
 Quiet Nature
 EVs: 252 HP / 252 SpA / 4 SpD
 Tags: Nonrestricted / Nonlegendary / Grass / Dragon

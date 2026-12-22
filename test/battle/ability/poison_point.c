@@ -12,44 +12,35 @@ SINGLE_BATTLE_TEST("Poison Point inflicts poison on contact")
         PLAYER(SPECIES_WOBBUFFET);
         OPPONENT(SPECIES_NIDORAN_M) { Ability(ABILITY_POISON_POINT); }
     } WHEN {
-        TURN { MOVE(player, move); }
+        TURN { MOVE(player, move, WITH_RNG(RNG_POISON_POINT, TRUE)); }
         TURN {}
     } SCENE {
         if (MoveMakesContact(move)) {
             ABILITY_POPUP(opponent, ABILITY_POISON_POINT);
             ANIMATION(ANIM_TYPE_STATUS, B_ANIM_STATUS_PSN, player);
-            MESSAGE("Wobbuffet was poisoned!");
-            STATUS_ICON(player, poison: TRUE);
         } else {
             NONE_OF {
                 ABILITY_POPUP(opponent, ABILITY_POISON_POINT);
                 ANIMATION(ANIM_TYPE_STATUS, B_ANIM_STATUS_PSN, player);
-                MESSAGE("Wobbuffet was poisoned!");
-                STATUS_ICON(player, poison: TRUE);
             }
         }
+    } THEN {
+        EXPECT_EQ(!!(player->status1 & STATUS1_PSN_ANY), MoveMakesContact(move));
     }
 }
 
-SINGLE_BATTLE_TEST("Poison Point triggers 1/3 times (Gen3) or 30% (Gen 4+) of the time")
+SINGLE_BATTLE_TEST("Poison Point triggers on half of contact hits")
 {
-    u32 config, passes, trials;
-    PARAMETRIZE { config = GEN_3; passes = 1; trials = 3; }  // 33.3%
-    PARAMETRIZE { config = GEN_4; passes = 3; trials = 10; } // 30%
-    PASSES_RANDOMLY(passes, trials, RNG_POISON_POINT);
+    PASSES_RANDOMLY(1, 2, RNG_POISON_POINT);
     GIVEN {
-        WITH_CONFIG(B_ABILITY_TRIGGER_CHANCE, config);
         ASSUME(MoveMakesContact(MOVE_SCRATCH));
         PLAYER(SPECIES_WOBBUFFET);
         OPPONENT(SPECIES_NIDORAN_M) { Ability(ABILITY_POISON_POINT); }
     } WHEN {
         TURN { MOVE(player, MOVE_SCRATCH); }
         TURN {}
-    } SCENE {
-        ABILITY_POPUP(opponent, ABILITY_POISON_POINT);
-        ANIMATION(ANIM_TYPE_STATUS, B_ANIM_STATUS_PSN, player);
-        MESSAGE("Wobbuffet was poisoned!");
-        STATUS_ICON(player, poison: TRUE);
+    } THEN {
+        EXPECT(player->status1 & STATUS1_PSN_ANY);
     }
 }
 
@@ -69,5 +60,18 @@ SINGLE_BATTLE_TEST("Poison Point will not poison Poison-Type targets with corros
             MESSAGE("Salandit was poisoned!");
             STATUS_ICON(player, poison: TRUE);
         }
+    }
+}
+
+SINGLE_BATTLE_TEST("Poison Point badly poisons on half its activations")
+{
+    PASSES_RANDOMLY(1, 2, RNG_POISON_POINT_TOXIC);
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_NIDORAN_M) { Ability(ABILITY_POISON_POINT); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_SCRATCH, WITH_RNG(RNG_POISON_POINT, TRUE)); }
+    } THEN {
+        EXPECT(player->status1 & STATUS1_TOXIC_POISON);
     }
 }

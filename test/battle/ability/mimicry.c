@@ -158,3 +158,17 @@ MULTI_BATTLE_TEST("Mimicry does not activate if there is no terrain active")
         EXPECT_EQ(opponentRight->types[2], TYPE_MYSTERY);
     }
 }
+
+SINGLE_BATTLE_TEST("Mimicry boosts evasion while terrain is active")
+{
+    PASSES_RANDOMLY(66, 100, RNG_ACCURACY);
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_STUNFISK_GALAR) { Ability(ABILITY_MIMICRY); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_PSYCHIC_TERRAIN); }
+        TURN { MOVE(player, MOVE_SCRATCH); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_SCRATCH, player);
+    }
+}

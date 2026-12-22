@@ -94,3 +94,24 @@ DOUBLE_BATTLE_TEST("Mycelium Might priority bracket will not change if the abili
         ANIMATION(ANIM_TYPE_MOVE, MOVE_CELEBRATE, playerRight);
     }
 }
+
+SINGLE_BATTLE_TEST("Mycelium Might powers up Grass and Ground moves by 25 percent", s16 damage)
+{
+    enum Ability ability;
+    enum Move move;
+    PARAMETRIZE { ability = ABILITY_EFFECT_SPORE; move = MOVE_ENERGY_BALL; }
+    PARAMETRIZE { ability = ABILITY_MYCELIUM_MIGHT; move = MOVE_ENERGY_BALL; }
+    PARAMETRIZE { ability = ABILITY_EFFECT_SPORE; move = MOVE_EARTH_POWER; }
+    PARAMETRIZE { ability = ABILITY_MYCELIUM_MIGHT; move = MOVE_EARTH_POWER; }
+    GIVEN {
+        PLAYER(SPECIES_TOEDSCRUEL) { Ability(ability); }
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(player, move); }
+    } SCENE {
+        HP_BAR(opponent, captureDamage: &results[i].damage);
+    } FINALLY {
+        EXPECT_MUL_EQ(results[0].damage, Q_4_12(1.25), results[1].damage);
+        EXPECT_MUL_EQ(results[2].damage, Q_4_12(1.25), results[3].damage);
+    }
+}

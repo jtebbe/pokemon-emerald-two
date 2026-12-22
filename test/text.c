@@ -5,12 +5,14 @@
 #include "battle_message.h"
 #include "battle_setup.h"
 #include "item.h"
+#include "line_break.h"
 #include "main_menu.h"
 #include "malloc.h"
 #include "map_name_popup.h"
 #include "overworld.h"
 #include "party_menu.h"
 #include "string_util.h"
+#include "swsh_utils.h"
 #include "text.h"
 #include "constants/abilities.h"
 #include "constants/battle.h"
@@ -432,14 +434,41 @@ TEST("Ability names fit on Ability Pop-Up")
 
 TEST("Ability descriptions fit on Pokemon Summary Screen")
 {
-    u32 i;
-    const u32 fontId = FONT_NARROWER, widthPx = 146;
     enum Ability ability = ABILITY_NONE;
-    for (i = 1; i < ABILITIES_COUNT; i++)
+    u8 wrapped[128];
+    const u8 *description;
+
+    for (u32 i = 0; i < ABILITIES_COUNT; i++)
     {
-        PARAMETRIZE_LABEL("%S", gAbilitiesInfo[i].description) { ability = i; }
+        PARAMETRIZE_LABEL("%S", gAbilitiesInfo[i].name) { ability = i; }
     }
-    EXPECT_LE(GetStringWidth(fontId, gAbilitiesInfo[ability].description, 0), widthPx);
+
+    description = gAbilitiesInfo[ability].description;
+    EXPECT_LT(StringLength(description), sizeof(wrapped));
+    EXPECT_LT(CountLineBreaks(description), 3);
+
+    FormatDescriptionByWidth(wrapped, sizeof(wrapped), 152, FONT_SMALL, description, 0);
+    EXPECT_LT(CountLineBreaks(wrapped), 3);
+    EXPECT_LE(GetStringWidth(FONT_SMALL, wrapped, 0), 152);
+
+    FormatDescriptionByWidth(wrapped, sizeof(wrapped), 144, FONT_SMALL_NARROWER, description, 0);
+    EXPECT_LT(CountLineBreaks(wrapped), 3);
+    EXPECT_LE(GetStringWidth(FONT_SMALL_NARROWER, wrapped, 0), 144);
+}
+
+TEST("Regular ability descriptions fit on the Pokedex stats page")
+{
+    enum Ability ability = ABILITY_NONE;
+    u8 wrapped[128];
+
+    for (u32 i = 0; i < ABILITY_ROOTBOUND; i++)
+    {
+        PARAMETRIZE_LABEL("%S", gAbilitiesInfo[i].name) { ability = i; }
+    }
+
+    FormatDescriptionByWidth(wrapped, sizeof(wrapped), 139, FONT_SMALL_NARROWER, gAbilitiesInfo[ability].description, 0);
+    EXPECT_LT(CountLineBreaks(wrapped), 2);
+    EXPECT_LE(GetStringWidth(FONT_SMALL_NARROWER, wrapped, 0), 139);
 }
 
 TEST("Type names fit on Battle Screen")
@@ -469,9 +498,9 @@ TEST("Type names fit on Pokedex Search Screen")
 
 TEST("Map names fit in popup")
 {
-    ASSUME(OW_POPUP_GENERATION == GEN_3);
+    ASSUME(OW_POPUP_GENERATION == GEN_3 || OW_POPUP_GENERATION == GEN_8);
     const u32 fontId = FONT_NARROWER;
-    u32 widthPx = 80;
+    u32 widthPx = OW_POPUP_GENERATION == GEN_8 ? MAP_POPUP_SWSH_TEXT_WIDTH : 80;
     s8 mapGroup = 0;
     s8 mapNum = 0;
     u8 mapName[MAP_POPUP_STRING_BUFFER_LENGTH - MAP_POPUP_PREFIX_BUFFER_LENGTH];

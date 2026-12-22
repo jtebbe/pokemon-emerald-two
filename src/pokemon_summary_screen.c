@@ -5,6 +5,7 @@
 #include "battle_anim.h"
 #include "battle_message.h"
 #include "bg.h"
+#include "swsh_summary_screen.h"
 #include "data.h"
 #include "daycare.h"
 #include "decompress.h"
@@ -14,6 +15,7 @@
 #include "graphics.h"
 #include "international_string_util.h"
 #include "item.h"
+#include "line_break.h"
 #include "link.h"
 #include "m4a.h"
 #include "malloc.h"
@@ -35,6 +37,7 @@
 #include "sprite.h"
 #include "string_util.h"
 #include "strings.h"
+#include "swsh_utils.h"
 #include "task.h"
 #include "text.h"
 #include "window.h"
@@ -573,7 +576,7 @@ static const struct WindowTemplate sPageInfoTemplate[] =
         .tilemapLeft = 11,
         .tilemapTop = 9,
         .width = 18,
-        .height = 4,
+        .height = 5,
         .paletteNum = 6,
         .baseBlock = 503,
     },
@@ -584,7 +587,7 @@ static const struct WindowTemplate sPageInfoTemplate[] =
         .width = 18,
         .height = 6,
         .paletteNum = 6,
-        .baseBlock = 575,
+        .baseBlock = 593,
     },
 };
 static const struct WindowTemplate sPageSkillsTemplate[] =
@@ -1104,6 +1107,12 @@ static void DestroyCategoryIcon(void)
 
 void ShowPokemonSummaryScreen(u8 mode, void *mons, u8 monIndex, u8 maxMonIndex, void (*callback)(void))
 {
+    if (SWSH_SUMMARY_SCREEN)
+    {
+        ShowPokemonSummaryScreen_SwSh(mode, mons, monIndex, maxMonIndex, callback);
+        return;
+    }
+
     sMonSummaryScreen = AllocZeroed(sizeof(*sMonSummaryScreen));
     sMonSummaryScreen->mode = mode;
     if (monIndex == PC_MON_CHOSEN)
@@ -1169,6 +1178,12 @@ void ShowPokemonSummaryScreen(u8 mode, void *mons, u8 monIndex, u8 maxMonIndex, 
 
 void ShowSelectMovePokemonSummaryScreen(struct Pokemon *mons, u8 monIndex, void (*callback)(void), u16 newMove)
 {
+    if (SWSH_SUMMARY_SCREEN)
+    {
+        ShowSelectMovePokemonSummaryScreen_SwSh(mons, monIndex, callback, newMove);
+        return;
+    }
+
     ShowPokemonSummaryScreen(SUMMARY_MODE_SELECT_MOVE, mons, monIndex, gPartiesCount[B_TRAINER_PLAYER] - 1, callback);
     sMonSummaryScreen->newMove = newMove;
 }
@@ -2556,11 +2571,18 @@ static void Task_HandleInputCantForgetHMsMoves(u8 taskId)
 
 u8 GetMoveSlotToReplace(void)
 {
+    if (SWSH_SUMMARY_SCREEN)
+        return GetMoveSlotToReplace_SwSh();
+
     return sMoveSlotToReplace;
 }
 
 static void DrawPagination(void) // Updates the pagination dots at the top of the summary screen
 {
+    const u8 firstColumn = 11;
+    const u8 indicatorWidth = PSS_PAGE_COUNT * 2;
+    const u8 blankColumn = firstColumn + indicatorWidth;
+    const u8 blankWidth = DISPLAY_WIDTH / TILE_WIDTH - blankColumn;
     u16 *tilemap = Alloc(8 * PSS_PAGE_COUNT);
     u8 i;
 
@@ -2621,7 +2643,10 @@ static void DrawPagination(void) // Updates the pagination dots at the top of th
             tilemap[j + 2 * PSS_PAGE_COUNT + 1] = 0x59;
         }
     }
-    CopyToBgTilemapBufferRect_ChangePalette(3, tilemap, 11, 0, PSS_PAGE_COUNT * 2, 2, 16);
+    CopyToBgTilemapBufferRect_ChangePalette(3, tilemap, firstColumn, 0, indicatorWidth, 2, 16);
+    // Redraw the empty end of the strip so older header tiles cannot show extra dots.
+    FillBgTilemapBufferRect(3, 0x4A, blankColumn, 0, blankWidth, 1, 4);
+    FillBgTilemapBufferRect(3, 0x5A, blankColumn, 1, blankWidth, 1, 4);
     ScheduleBgCopyTilemapToVram(3);
     Free(tilemap);
 }
@@ -3240,11 +3265,18 @@ static void PrintMonAbilityName(void)
 static void PrintMonAbilityDescription(void)
 {
     enum Ability ability = GetAbilityBySpeciesAndItem(sMonSummaryScreen->summary.species, sMonSummaryScreen->summary.abilityNum, sMonSummaryScreen->summary.item);
+    const u8 *description = BXPY_ShouldHideEnemyAbility(sMonSummaryScreen->mode) ? COMPOUND_STRING("???") : gAbilitiesInfo[ability].description;
+    u8 windowId = AddWindowFromTemplateList(sPageInfoTemplate, PSS_DATA_WINDOW_INFO_ABILITY);
+    u8 wrapped[128];
 
-    if (BXPY_ShouldHideEnemyAbility(sMonSummaryScreen->mode))
-        PrintTextOnWindowToFit(AddWindowFromTemplateList(sPageInfoTemplate, PSS_DATA_WINDOW_INFO_ABILITY), COMPOUND_STRING("???"), 0, 17, 0, 0);
-    else
-        PrintTextOnWindowToFit(AddWindowFromTemplateList(sPageInfoTemplate, PSS_DATA_WINDOW_INFO_ABILITY), gAbilitiesInfo[ability].description, 0, 17, 0, 0);
+    if (GetStringWidth(FONT_NORMAL, description, 0) <= WindowWidthPx(windowId) && CountLineBreaks(description) == 0)
+    {
+        PrintTextOnWindow(windowId, description, 0, 17, 0, 0);
+        return;
+    }
+
+    FormatDescriptionByWidth(wrapped, sizeof(wrapped), WindowWidthPx(windowId), FONT_SMALL_NARROWER, description, 0);
+    PrintTextOnWindowWithFont(windowId, wrapped, 0, 16, 0, 0, FONT_SMALL_NARROWER);
 }
 
 static void BufferMonTrainerMemo(void)
@@ -4180,6 +4212,12 @@ static void SpriteCB_Pokemon(struct Sprite *sprite)
 // Normally destroys itself but it can be interrupted before the animation starts
 void SummaryScreen_SetAnimDelayTaskId(u8 taskId)
 {
+    if (SWSH_SUMMARY_SCREEN)
+    {
+        SummaryScreen_SetAnimDelayTaskId_SwSh(taskId);
+        return;
+    }
+
     sAnimDelayTaskId = taskId;
 }
 

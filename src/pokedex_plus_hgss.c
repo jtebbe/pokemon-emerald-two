@@ -37,6 +37,7 @@
 #include "sprite.h"
 #include "string_util.h"
 #include "strings.h"
+#include "swsh_utils.h"
 #include "task.h"
 #include "text_window.h"
 #include "trainer_pokemon_sprites.h"
@@ -2843,6 +2844,22 @@ static void PrintStatsScreen_Left(u8 taskId)
     }
 }
 
+static void PrintStatsScreenAbilityDescription(enum Ability ability, u8 x, u8 y)
+{
+    const u8 *description = gAbilitiesInfo[ability].description;
+    u32 width = WindowWidthPx(WIN_STATS_ABILITIES) - x;
+    u8 wrapped[128];
+
+    if (GetStringWidth(FONT_SMALL, description, 0) <= width && CountLineBreaks(description) == 0)
+    {
+        PrintStatsScreenTextSmall(WIN_STATS_ABILITIES, description, x, y);
+        return;
+    }
+
+    FormatDescriptionByWidth(wrapped, sizeof(wrapped), width, FONT_SMALL_NARROWER, description, 0);
+    PrintStatsScreenTextSmallNarrower(WIN_STATS_ABILITIES, wrapped, x, y);
+}
+
 static void PrintStatsScreen_Abilities(u8 taskId)
 {
     u8 abilities_x = 5;
@@ -2857,20 +2874,29 @@ static void PrintStatsScreen_Abilities(u8 taskId)
     {
         ability0 = sPokedexView->sPokemonStats.ability0;
         PrintStatsScreenTextSmallWhite(WIN_STATS_ABILITIES, gAbilitiesInfo[ability0].name, abilities_x, abilities_y);
-        PrintStatsScreenTextSmall(WIN_STATS_ABILITIES, gAbilitiesInfo[ability0].description, abilities_x, abilities_y + 14);
+        PrintStatsScreenAbilityDescription(ability0, abilities_x, abilities_y + 14);
 
         ability1 = sPokedexView->sPokemonStats.ability1;
         if (ability1 != ABILITY_NONE && ability1 != ability0)
         {
             PrintStatsScreenTextSmallWhite(WIN_STATS_ABILITIES, gAbilitiesInfo[ability1].name, abilities_x, abilities_y + 30);
-            PrintStatsScreenTextSmall(WIN_STATS_ABILITIES, gAbilitiesInfo[ability1].description, abilities_x, abilities_y + 44);
+            PrintStatsScreenAbilityDescription(ability1, abilities_x, abilities_y + 44);
         }
     }
     else //Hidden abilities
     {
         abilityHidden = sPokedexView->sPokemonStats.abilityHidden;
         PrintStatsScreenTextSmallWhite(WIN_STATS_ABILITIES, gAbilitiesInfo[abilityHidden].name, abilities_x, abilities_y);
-        PrintStatsScreenTextSmall(WIN_STATS_ABILITIES, gAbilitiesInfo[abilityHidden].description, abilities_x, abilities_y + 14);
+        PrintStatsScreenAbilityDescription(abilityHidden, abilities_x, abilities_y + 14);
+
+        enum Ability apex = GetSpeciesApexAbility(sPokedexView->sPokemonStats.species);
+        if (apex != ABILITY_NONE)
+        {
+            u8 *name = StringCopy(gStringVar1, COMPOUND_STRING("Apex: "));
+            StringCopy(name, gAbilitiesInfo[apex].name);
+            PrintStatsScreenTextSmallWhite(WIN_STATS_ABILITIES, gStringVar1, abilities_x, abilities_y + 30);
+            PrintStatsScreenTextSmall(WIN_STATS_ABILITIES, COMPOUND_STRING("Requires Apex Meteorite."), abilities_x, abilities_y + 44);
+        }
     }
 }
 
@@ -3737,6 +3763,7 @@ static void PrintEvolutionTargetSpeciesAndMethod(u8 taskId, enum Species species
                     case REGION_GALAR: StringAppend(gStringVar4, COMPOUND_STRING("Galar")); break;
                     case REGION_HISUI: StringAppend(gStringVar4, COMPOUND_STRING("Hisui")); break;
                     case REGION_PALDEA: StringAppend(gStringVar4, COMPOUND_STRING("Paldea")); break;
+                    case REGION_CALICADEA: StringAppend(gStringVar4, COMPOUND_STRING("Calicadea")); break;
                     }
                     break;
                 }

@@ -210,10 +210,10 @@ static bool32 DoesAbilityBenefitFromTerrain(enum Ability ability, enum BattleTer
     switch (ability)
     {
     case ABILITY_MIMICRY:
+    case ABILITY_SURGE_SURFER:
         return terrain != B_TERRAIN_NONE;
     case ABILITY_HADRON_ENGINE:
     case ABILITY_QUARK_DRIVE:
-    case ABILITY_SURGE_SURFER:
     case ABILITY_AMPED_UP:
         return terrain == B_TERRAIN_ELECTRIC;
     case ABILITY_GRASS_PELT:

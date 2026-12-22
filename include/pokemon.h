@@ -338,7 +338,8 @@ struct SpeciesInfo {
     u32 excludeFromBingoPool:1; // Excluded from the special-Pokémon bingo pool.
     u32 isSkyBattleBanned:1;
     u32 isTelekinesisBanned:1;
-    u32 padding4:12;
+    u32 isCalicadeanForm:1;
+    u32 padding4:11;
     // Shadow settings
     s8 enemyShadowXOffset; // This determines the X-offset for an enemy Pokémon's shadow during battle; negative values point left, positive values point right.
     s8 enemyShadowYOffset; // This determines the Y-offset for an enemy Pokémon's shadow during battle; negative values point up, positive values point down.

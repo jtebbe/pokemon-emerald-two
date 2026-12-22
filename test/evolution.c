@@ -3,6 +3,44 @@
 #include "pokemon.h"
 #include "test/test.h"
 
+TEST("Calicadean starter forms share their base species graphics and evolve within their region")
+{
+    static const struct {
+        enum Species base;
+        enum Species form;
+        enum Species evolution;
+        u8 level;
+    } forms[] = {
+        {SPECIES_PIPLUP, SPECIES_PIPLUP_CALICADEAN, SPECIES_PRINPLUP_CALICADEAN, 16},
+        {SPECIES_PRINPLUP, SPECIES_PRINPLUP_CALICADEAN, SPECIES_EMPOLEON_CALICADEAN, 36},
+        {SPECIES_EMPOLEON, SPECIES_EMPOLEON_CALICADEAN, SPECIES_NONE, 100},
+        {SPECIES_LITTEN, SPECIES_LITTEN_CALICADEAN, SPECIES_TORRACAT_CALICADEAN, 17},
+        {SPECIES_TORRACAT, SPECIES_TORRACAT_CALICADEAN, SPECIES_INCINEROAR_CALICADEAN, 34},
+        {SPECIES_INCINEROAR, SPECIES_INCINEROAR_CALICADEAN, SPECIES_NONE, 100},
+        {SPECIES_SNIVY, SPECIES_SNIVY_CALICADEAN, SPECIES_SERVINE_CALICADEAN, 17},
+        {SPECIES_SERVINE, SPECIES_SERVINE_CALICADEAN, SPECIES_SERPERIOR_CALICADEAN, 36},
+        {SPECIES_SERPERIOR, SPECIES_SERPERIOR_CALICADEAN, SPECIES_NONE, 100},
+    };
+
+    for (u32 i = 0; i < ARRAY_COUNT(forms); i++)
+    {
+        enum Species base = forms[i].base;
+        enum Species form = forms[i].form;
+        struct Pokemon mon;
+        bool32 canStop;
+        EXPECT_EQ(GetBaseSpecies(form), base);
+        EXPECT(IsSpeciesForeignRegionalForm(form, REGION_HOENN));
+        EXPECT(!IsSpeciesForeignRegionalForm(form, REGION_CALICADEA));
+        EXPECT_EQ(GetRegionalFormByRegion(base, REGION_CALICADEA), form);
+        EXPECT_EQ(SpeciesToNationalPokedexNum(form), SpeciesToNationalPokedexNum(base));
+        EXPECT(gSpeciesInfo[form].frontPic == gSpeciesInfo[base].frontPic);
+        EXPECT(gSpeciesInfo[form].backPic == gSpeciesInfo[base].backPic);
+        EXPECT(gSpeciesInfo[form].levelUpLearnset == gSpeciesInfo[base].levelUpLearnset);
+        CreateMon(&mon, form, forms[i].level, 0, OTID_STRUCT_PRESET(0));
+        EXPECT_EQ(GetEvolutionTargetSpecies(&mon, EVO_MODE_NORMAL, ITEM_NONE, NULL, &canStop, CHECK_EVO), forms[i].evolution);
+    }
+}
+
 TEST("Former friendship evolutions require level five rather than evolving early")
 {
     const struct { enum Species from; enum Species to; } evolutions[] = {

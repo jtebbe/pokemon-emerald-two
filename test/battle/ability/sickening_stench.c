@@ -102,7 +102,7 @@ SINGLE_BATTLE_TEST("Sickening Stench respects ordinary stat-loss protection but 
     PARAMETRIZE { ability = ABILITY_CLEAR_BODY; blocksDef = TRUE; blocksSpDef = TRUE; }
     PARAMETRIZE { ability = ABILITY_WHITE_SMOKE; blocksDef = TRUE; blocksSpDef = TRUE; }
     PARAMETRIZE { ability = ABILITY_FULL_METAL_BODY; blocksDef = TRUE; blocksSpDef = TRUE; }
-    PARAMETRIZE { ability = ABILITY_BIG_PECKS; blocksDef = TRUE; }
+    PARAMETRIZE { ability = ABILITY_BIG_PECKS; }
     PARAMETRIZE { ability = ABILITY_TELEPATHY; item = ITEM_CLEAR_AMULET; blocksDef = TRUE; blocksSpDef = TRUE; }
     PARAMETRIZE { ability = ABILITY_INNER_FOCUS; }
     PARAMETRIZE { ability = ABILITY_SOUNDPROOF; }
@@ -175,8 +175,8 @@ DOUBLE_BATTLE_TEST("Sickening Stench respects allied Flower Veil")
     } WHEN { TURN {} } THEN {
         EXPECT_EQ(opponentLeft->statStages[STAT_DEF], DEFAULT_STAT_STAGE);
         EXPECT_EQ(opponentLeft->statStages[STAT_SPDEF], DEFAULT_STAT_STAGE);
-        EXPECT_EQ(opponentRight->statStages[STAT_DEF], DEFAULT_STAT_STAGE - 1);
-        EXPECT_EQ(opponentRight->statStages[STAT_SPDEF], DEFAULT_STAT_STAGE - 1);
+        EXPECT_EQ(opponentRight->statStages[STAT_DEF], DEFAULT_STAT_STAGE);
+        EXPECT_EQ(opponentRight->statStages[STAT_SPDEF], DEFAULT_STAT_STAGE);
     }
 }
 

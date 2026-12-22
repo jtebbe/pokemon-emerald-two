@@ -425,8 +425,23 @@ static enum StatChangeResult IncreaseStat(struct BattleCalcValues *cv, struct St
             // Check Mirror Herb / Opportunist
             for (enum BattlerId battler = 0; battler < gBattlersCount; battler++)
             {
+                if (battler == cv->battlerDef || !IsBattlerPresent(battler))
+                    continue;
+
+                if (cv->abilities[battler] == ABILITY_RIVALRY
+                 && !gBattleMons[battler].volatiles.usedRivalry
+                 && CompareStat(battler, st->stat, MAX_STAT_STAGE, CMP_LESS_THAN, ABILITY_RIVALRY))
+                {
+                    struct BattlerState *state = &gBattleStruct->battlerState[battler];
+                    if (state->rivalrySource == 0 || state->rivalrySource == cv->battlerDef + 1)
+                    {
+                        state->rivalrySource = cv->battlerDef + 1;
+                        state->rivalryBoosts[st->stat - STAT_ATK] += stageIncrease;
+                    }
+                }
+
                 if (IsBattlerAlly(battler, cv->battlerDef))
-                    continue; // Only triggers on opposing side
+                    continue; // Opportunist and Mirror Herb only trigger on the opposing side.
 
                 if (CompareStat(battler, st->stat, MAX_STAT_STAGE, CMP_EQUAL, cv->abilities[battler]))
                     continue;
@@ -608,6 +623,8 @@ static bool32 IsMistProtected(struct BattleCalcValues *cv, struct StatChange *st
 
 static enum BattlerId StatChange_IsFlowerVeilProtected(struct BattleCalcValues *cv)
 {
+    if (cv->abilities[cv->battlerDef] == ABILITY_FLOWER_VEIL)
+        return cv->battlerDef;
     if (!IS_BATTLER_OF_TYPE(cv->battlerDef, TYPE_GRASS))
         return MAX_BATTLERS_COUNT;
 
@@ -695,6 +712,7 @@ static bool32 IsIntimidateBlocked(struct BattleCalcValues *cv, struct StatChange
     case ABILITY_BEAR_NECESSITIES:
     case ABILITY_HYPERENERGETIC:
     case ABILITY_SCRAPPY:
+    case ABILITY_BLAZING_TRICKSTER:
     case ABILITY_DOUBLE_TEAMING:
     case ABILITY_OWN_TEMPO:
     case ABILITY_TOTAL_ZEN:
@@ -895,8 +913,6 @@ static bool32 AbilityPreventsSpecificStatDrop(enum Ability ability, enum Stat st
     case ABILITY_HYPER_CUTTER:
     case ABILITY_BIG_MEATY_CLAWS:
         return stat == STAT_ATK;
-    case ABILITY_BIG_PECKS:
-        return stat == STAT_DEF;
     default:
         return FALSE;
     }

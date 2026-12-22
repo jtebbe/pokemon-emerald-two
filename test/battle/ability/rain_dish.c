@@ -6,7 +6,7 @@ ASSUMPTIONS {
     ASSUME(GetMoveWeatherType(MOVE_RAIN_DANCE) == BATTLE_WEATHER_RAIN);
 }
 
-SINGLE_BATTLE_TEST("Rain Dish recovers 1/16th of Max HP in Rain")
+SINGLE_BATTLE_TEST("Rain Dish recovers 1/8 of Max HP in Rain")
 {
     GIVEN {
         PLAYER(SPECIES_LUDICOLO) { Ability(ABILITY_RAIN_DISH); HP(1); MaxHP(100); }
@@ -16,7 +16,7 @@ SINGLE_BATTLE_TEST("Rain Dish recovers 1/16th of Max HP in Rain")
     } SCENE {
         ABILITY_POPUP(player, ABILITY_RAIN_DISH);
         ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_SIMPLE_HEAL, player);
-        HP_BAR(player, damage:  -(100 / 16));
+        HP_BAR(player, damage:  -(100 / 8));
     }
 }
 

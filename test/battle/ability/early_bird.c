@@ -15,10 +15,10 @@ SINGLE_BATTLE_TEST("Early Bird wakes up if 1 sleep turn is preset")
     }
 }
 
-SINGLE_BATTLE_TEST("Early Bird turns a 3-turn sleep into one missed turn")
+SINGLE_BATTLE_TEST("Early Bird turns a 5-turn sleep into one missed turn")
 {
     GIVEN {
-        PLAYER(SPECIES_DODUO) { Ability(ABILITY_EARLY_BIRD); Status1(STATUS1_SLEEP_TURN(3)); Moves(MOVE_CELEBRATE); }
+        PLAYER(SPECIES_DODUO) { Ability(ABILITY_EARLY_BIRD); Status1(STATUS1_SLEEP_TURN(5)); Moves(MOVE_CELEBRATE); }
         OPPONENT(SPECIES_WOBBUFFET);
     } WHEN {
         TURN { MOVE(player, MOVE_CELEBRATE); }

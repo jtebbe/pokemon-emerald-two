@@ -65,3 +65,15 @@ SINGLE_BATTLE_TEST("Hydration doesn't cure status conditions if Cloud Nine/Air L
         MESSAGE("Vaporeon was hurt by its burn!");
     }
 }
+
+SINGLE_BATTLE_TEST("Hydration also restores one-sixteenth of maximum HP in rain")
+{
+    GIVEN {
+        PLAYER(SPECIES_VAPOREON) { Ability(ABILITY_HYDRATION); MaxHP(160); HP(100); }
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(opponent, MOVE_RAIN_DANCE); }
+    } THEN {
+        EXPECT_EQ(player->hp, 110);
+    }
+}

@@ -16,6 +16,7 @@ SINGLE_BATTLE_TEST("Crush Grip's damage is affected by the target's current HP",
     PARAMETRIZE { hp = 1; }
 
     GIVEN {
+        EXPECT_EQ(GetMovePower(MOVE_CRUSH_GRIP), 150);
         PLAYER(SPECIES_WOBBUFFET);
         OPPONENT(SPECIES_WOBBUFFET) { HP(hp); MaxHP(maxHp); }
     } WHEN {

@@ -1,7 +1,7 @@
 #include "global.h"
 #include "test/battle.h"
 
-SINGLE_BATTLE_TEST("Supersweet Syrup lowers evasion once per battle by one stage")
+SINGLE_BATTLE_TEST("Supersweet Syrup lowers evasion each time it switches in by one stage")
 {
     GIVEN {
         PLAYER(SPECIES_WOBBUFFET);
@@ -16,13 +16,10 @@ SINGLE_BATTLE_TEST("Supersweet Syrup lowers evasion once per battle by one stage
         ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_STATS_CHANGE, player);
         MESSAGE("2 withdrew Dipplin!");
         MESSAGE("2 withdrew Wobbuffet!");
-        NONE_OF {
-            ABILITY_POPUP(opponent, ABILITY_SUPERSWEET_SYRUP);
-            ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_STATS_CHANGE, player);
-            MESSAGE("A supersweet aroma is wafting from the syrup covering Foes Dipplin!");
-        }
+        ABILITY_POPUP(opponent, ABILITY_SUPERSWEET_SYRUP);
+        ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_STATS_CHANGE, player);
     } THEN {
-        EXPECT_EQ(player->statStages[STAT_EVASION], DEFAULT_STAT_STAGE - 1);
+        EXPECT_EQ(player->statStages[STAT_EVASION], DEFAULT_STAT_STAGE - 2);
     }
 }
 

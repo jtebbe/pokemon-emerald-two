@@ -187,7 +187,7 @@ struct MoveInfo
     bool32 instructBanned:1;
     bool32 encoreBanned:1;
     bool32 parentalBondBanned:1;
-    bool32 reverberationsBanned:1; // Sound moves that must not echo.
+    bool32 soundEchoBanned:1; // Sound moves that must not echo.
     bool32 skyBattleBanned:1;
     bool32 sketchBanned:1;
     bool32 dampBanned:1;
@@ -620,9 +620,9 @@ static inline bool32 IsMoveParentalBondBanned(enum Move moveId)
     return gMovesInfo[SanitizeMoveId(moveId)].parentalBondBanned;
 }
 
-static inline bool32 IsMoveReverberationsBanned(enum Move moveId)
+static inline bool32 IsMoveSoundEchoBanned(enum Move moveId)
 {
-    return gMovesInfo[SanitizeMoveId(moveId)].reverberationsBanned;
+    return gMovesInfo[SanitizeMoveId(moveId)].soundEchoBanned;
 }
 
 static inline bool32 IsMoveSkyBattleBanned(enum Move moveId)

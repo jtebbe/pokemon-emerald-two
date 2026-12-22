@@ -1,6 +1,7 @@
 #include "global.h"
 #include "gba/flash_internal.h"
 #include "agb_flash.h"
+#include "battle.h"
 #include "debug_pc_fill.h"
 #include "pc_storage.h"
 #include "pc_move_journal.h"
@@ -9,6 +10,7 @@
 #include "save.h"
 #include "hall_of_fame.h"
 #include "bg.h"
+#include "dma3.h"
 #include "window.h"
 #include "new_game.h"
 #include "malloc.h"
@@ -17,7 +19,9 @@
 #include "event_data.h"
 #include "fake_rtc.h"
 #include "link_protocol.h"
+#include "main.h"
 #include "overworld.h"
+#include "swsh_storage_system.h"
 #include "test/test.h"
 
 static struct BoxPokemon MakeMon(enum Species species, u32 marker)
@@ -68,6 +72,113 @@ static void Restart(void)
     ZeroPlayerPartyMons();
     EXPECT_EQ(LoadGameSave(SAVE_NORMAL), SAVE_STATUS_OK);
 }
+
+#if SWSH_STORAGE_SYSTEM
+static void RunStorageFrames(u16 keys, u32 count)
+{
+    for (u32 frame = 0; frame < count; frame++)
+    {
+        gMain.newKeys = frame == 0 ? keys : 0;
+        gMain.newAndRepeatedKeys = gMain.newKeys;
+        gMain.heldKeys = gMain.newKeys;
+        gMain.callback2();
+        u16 ime = REG_IME;
+        REG_IME = 0;
+        if (gMain.vblankCallback != NULL)
+            gMain.vblankCallback();
+        ProcessDma3Requests();
+        REG_IME = ime;
+    }
+}
+
+TEST("SwSh PC menu journals a move across the box forty wraparound")
+{
+    bool32 flashWasPresent = gFlashMemoryPresent;
+    IntrFunc timeoutHandler = gIntrTable[7], timer3Handler = gIntrTable[2];
+    CheckForFlashMemory();
+    gIntrTable[7] = timeoutHandler;
+    SetFlashTimerIntr(3, &gIntrTable[2]);
+    EXPECT(gFlashMemoryPresent);
+    ResetSaveData();
+    ZeroPlayerPartyMons();
+    memset(gObjectEvents, 0, sizeof(gObjectEvents));
+    SetBagItemsPointers();
+    ResetPokemonStorageSystem();
+    gDifferentSaveFile = TRUE;
+    Save_ResetSaveCounters();
+    EXPECT(PCStorageCommit(TRUE));
+
+    MainCallback previous = gMain.callback2;
+    IntrCallback vblank = gMain.vblankCallback;
+    IntrCallback hblank = gMain.hblankCallback;
+    struct BoxPokemon mon = MakeMon(SPECIES_BAGON, 57);
+    enum Item meteorite = ITEM_APEX_METEORITE;
+    SetBoxMonData(&mon, MON_DATA_HELD_ITEM, &meteorite);
+    gSaveData.optionsButtonMode = OPTIONS_BUTTON_MODE_LR;
+    SetBoxMonAt(0, 0, &mon);
+
+    ShowPokemonPCFromParty();
+    MainCallback storage = gMain.callback2;
+    EXPECT_NE(storage, previous);
+    RunStorageFrames(0, 120);
+    EXPECT_EQ(gMain.callback2, storage);
+    EXPECT_EQ(gLastUsedAbility, ABILITY_DREAMS_OF_FLIGHT);
+
+    RunStorageFrames(SELECT_BUTTON, 2);
+    RunStorageFrames(A_BUTTON, 90);
+    EXPECT(PCStorageCarrying());
+    EXPECT_EQ(GetBoxMonDataAt(0, 0, MON_DATA_SPECIES), SPECIES_NONE);
+
+    RunStorageFrames(L_BUTTON, 90);
+    EXPECT_EQ(StorageGetCurrentBox(), TOTAL_BOXES_COUNT - 1);
+    RunStorageFrames(A_BUTTON, 90);
+    EXPECT(!PCStorageCarrying());
+    EXPECT_EQ(GetBoxMonDataAt(TOTAL_BOXES_COUNT - 1, 0, MON_DATA_SPECIES), SPECIES_BAGON);
+
+    RunStorageFrames(B_BUTTON, 8);
+    RunStorageFrames(B_BUTTON, 1);
+    for (u32 frame = 0; gMain.callback2 == storage; frame++)
+    {
+        EXPECT_LT(frame, 180);
+        RunStorageFrames(0, 1);
+    }
+    EXPECT(!PCStorageBusy());
+    EXPECT(!PCStorageFaulted());
+    SetMainCallback2(previous);
+    SetVBlankCallback(vblank);
+    SetHBlankCallback(hblank);
+
+    Restart();
+    EXPECT_EQ(GetBoxMonDataAt(0, 0, MON_DATA_SPECIES), SPECIES_NONE);
+    EXPECT_EQ(GetBoxMonDataAt(TOTAL_BOXES_COUNT - 1, 0, MON_DATA_SPECIES), SPECIES_BAGON);
+
+    ChooseMonFromStorage();
+    EXPECT_EQ(gMain.callback2, storage);
+    RunStorageFrames(0, 120);
+    RunStorageFrames(DPAD_RIGHT, 24);
+    RunStorageFrames(SELECT_BUTTON, 2);
+    RunStorageFrames(A_BUTTON, 1);
+    for (u32 frame = 0; gMain.callback2 == storage; frame++)
+    {
+        EXPECT_LT(frame, 180);
+        RunStorageFrames(0, 1);
+    }
+    EXPECT_EQ(gMain.callback2, CB2_ReturnToFieldContinueScript);
+    EXPECT_EQ(gSpecialVar_0x8004, PC_MON_CHOSEN);
+    EXPECT_EQ(gSpecialVar_MonBoxId, TOTAL_BOXES_COUNT - 1);
+    EXPECT_EQ(gSpecialVar_MonBoxPos, 0);
+    EXPECT_EQ(gSpecialVar_Result, TRUE);
+    SetMainCallback2(previous);
+    SetVBlankCallback(vblank);
+    SetHBlankCallback(hblank);
+    ResetSaveData();
+    gDifferentSaveFile = FALSE;
+    gFlashMemoryPresent = flashWasPresent;
+    InitFlashTimer();
+    gIntrTable[7] = timeoutHandler;
+    gIntrTable[2] = timer3Handler;
+}
+#endif
 
 TEST("PC streaming keeps exactly three boxes and wraps both neighbors at box forty")
 {

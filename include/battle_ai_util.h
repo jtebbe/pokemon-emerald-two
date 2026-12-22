@@ -188,6 +188,8 @@ bool32 AI_MoveMakesContact(enum BattlerId battlerAtk, enum BattlerId battlerDef,
 bool32 AI_CanBypassProtect(enum BattlerId battlerAtk, enum BattlerId battlerDef, enum Move move);
 void SetAIUsingGimmick(enum BattlerId battler, enum AIConsiderGimmick use);
 void DecideTerastal(enum BattlerId battler);
+bool32 UsesSmartDoublesTera(enum BattlerId battler);
+void ReconsiderDoublesTera(enum BattlerId battler, enum BattlerId target, enum MoveSlot moveIndex);
 bool32 CanEndureHit(enum BattlerId battler, enum BattlerId battlerTarget, enum Move move);
 bool32 ShouldFinalGambit(enum BattlerId battlerAtk, enum BattlerId battlerDef, bool32 aiIsFaster);
 bool32 ShouldConsiderSelfSacrificeDamageEffect(enum BattlerId battlerAtk, enum BattlerId battlerDef, enum Move move, bool32 aiIsFaster);

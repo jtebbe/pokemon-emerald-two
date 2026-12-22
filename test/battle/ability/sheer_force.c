@@ -208,9 +208,9 @@ SINGLE_BATTLE_TEST("Sheer Force doesn't boost Shell Trap", s16 damage)
 
 SINGLE_BATTLE_TEST("Sheer Force doesn't boost Burn Up", s16 damage)
 {
-    enum Ability ability = ABILITY_NONE;
+    enum Ability ability = ABILITY_INNER_FOCUS;
     PARAMETRIZE { ability = ABILITY_SHEER_FORCE; }
-    PARAMETRIZE { ability = ABILITY_ZEN_MODE; }
+    PARAMETRIZE { ability = ABILITY_INNER_FOCUS; }
     GIVEN {
         PLAYER(SPECIES_DARMANITAN) { Ability(ability); }
         OPPONENT(SPECIES_WOBBUFFET);

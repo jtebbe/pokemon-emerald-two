@@ -169,11 +169,11 @@ SINGLE_BATTLE_TEST("White Herb wont have time to activate if it is knocked off o
     }
 }
 
-SINGLE_BATTLE_TEST("White Herb wont have time to activate if Magician steals it")
+SINGLE_BATTLE_TEST("White Herb cannot activate after Pickpocket steals it")
 {
     GIVEN {
         PLAYER(SPECIES_SLUGMA) { Ability(ABILITY_WEAK_ARMOR); Item(ITEM_WHITE_HERB); }
-        OPPONENT(SPECIES_FENNEKIN) { Ability(ABILITY_MAGICIAN); }
+        OPPONENT(SPECIES_FENNEKIN) { Ability(ABILITY_PICKPOCKET); }
     } WHEN {
         TURN { MOVE(opponent, MOVE_SCRATCH); }
     } SCENE {
@@ -182,7 +182,7 @@ SINGLE_BATTLE_TEST("White Herb wont have time to activate if Magician steals it"
         ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_STATS_CHANGE, player);
         MESSAGE("Slugma's Defense fell!");
         MESSAGE("Slugma's Speed rose sharply!");
-        ABILITY_POPUP(opponent, ABILITY_MAGICIAN);
+        ABILITY_POPUP(opponent, ABILITY_PICKPOCKET);
         MESSAGE("The opposing Fennekin stole Slugma's White Herb!");
         NONE_OF {
             ITEM_POPUP(player, ITEM_WHITE_HERB);
@@ -190,7 +190,7 @@ SINGLE_BATTLE_TEST("White Herb wont have time to activate if Magician steals it"
             MESSAGE("Slugma returned its stats to normal using its White Herb!");
         }
     } THEN {
-        EXPECT(player->statStages[STAT_DEF] = DEFAULT_STAT_STAGE - 1);
+        EXPECT_EQ(player->statStages[STAT_DEF], DEFAULT_STAT_STAGE - 1);
         EXPECT(player->statStages[STAT_SPEED] = DEFAULT_STAT_STAGE + 1);
     }
 }

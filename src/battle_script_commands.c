@@ -834,7 +834,7 @@ static const struct PickupItem sPickupTable[] =
 
 bool32 ProteanTryChangeType(enum BattlerId battler, enum Ability ability, enum Move move, enum Type moveType)
 {
-    bool32 eligible = ((ability == ABILITY_PROTEAN || ability == ABILITY_LIBERO) && !gBattleMons[battler].volatiles.usedProteanLibero)
+    bool32 eligible = ability == ABILITY_PROTEAN || ability == ABILITY_LIBERO || ability == ABILITY_COLOR_CHANGE
         || ability == ABILITY_HIGHLY_ADAPTIVE
         || (ability == ABILITY_LEGACY_LEXICON && move == MOVE_HIDDEN_POWER);
     if (eligible && !gBattleStruct->bouncedMoveIsUsed
@@ -1096,6 +1096,8 @@ static void Cmd_datahpupdate(void)
 
     if (gBattleMons[battler].hp > gBattleMons[battler].maxHP / 2)
         gBattleStruct->battlerState[battler].wasAboveHalfHp = TRUE;
+    if (gBattleMons[battler].hp > gBattleMons[battler].maxHP / 4)
+        gBattleStruct->battlerState[battler].wasAboveQuarterHp = TRUE;
 
     // Send updated HP
     BtlController_EmitSetMonData(
@@ -4554,6 +4556,8 @@ bool32 TryTidyUpClear(bool32 clear)
 
 u32 IsFlowerVeilProtected(enum BattlerId battler)
 {
+    if (GetBattlerAbility(battler) == ABILITY_FLOWER_VEIL)
+        return battler + 1;
     if (IS_BATTLER_OF_TYPE(battler, TYPE_GRASS))
     {
         u32 holder = IsAbilityOnSide(battler, ABILITY_FLOWER_VEIL);

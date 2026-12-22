@@ -1,18 +1,19 @@
 #include "global.h"
 #include "test/battle.h"
 
-SINGLE_BATTLE_TEST("Anticipation causes notifies if an opponent has a super-effective move")
+SINGLE_BATTLE_TEST("Anticipation reveals the first qualifying move")
 {
     GIVEN {
         ASSUME(GetMoveType(MOVE_CLOSE_COMBAT) == TYPE_FIGHTING);
         ASSUME(GetSpeciesType(SPECIES_EEVEE, 0) == TYPE_NORMAL);
         ASSUME(GetSpeciesType(SPECIES_EEVEE, 1) == TYPE_NORMAL);
         PLAYER(SPECIES_EEVEE) { Ability(ABILITY_ANTICIPATION); }
-        OPPONENT(SPECIES_WOBBUFFET) { Moves(MOVE_CLOSE_COMBAT, MOVE_SCRATCH, MOVE_POUND, MOVE_CELEBRATE); }
+        OPPONENT(SPECIES_WOBBUFFET) { Moves(MOVE_CLOSE_COMBAT, MOVE_FISSURE, MOVE_POUND, MOVE_CELEBRATE); }
     } WHEN {
         TURN {}
     } SCENE {
         ABILITY_POPUP(player, ABILITY_ANTICIPATION);
+        MESSAGE("Eevee sensed Close Combat!");
     }
 }
 

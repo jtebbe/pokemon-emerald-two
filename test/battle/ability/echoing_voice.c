@@ -4,35 +4,35 @@
 #include "battle_util.h"
 #include "sprite.h"
 
-TEST("Reverberations is Loudred and Exploud's hidden ability with Scrappy in slot two")
+TEST("Echoing Voice is Loudred and Exploud's hidden ability with Scrappy in slot two")
 {
     const enum Species species[] = {SPECIES_LOUDRED, SPECIES_EXPLOUD};
     for (u32 i = 0; i < ARRAY_COUNT(species); i++) {
         EXPECT_EQ(GetSpeciesAbility(species[i], 0), ABILITY_SOUNDPROOF);
         EXPECT_EQ(GetSpeciesAbility(species[i], 1), ABILITY_SCRAPPY);
-        EXPECT_EQ(GetSpeciesAbility(species[i], 2), ABILITY_REVERBERATIONS);
+        EXPECT_EQ(GetSpeciesAbility(species[i], 2), ABILITY_ECHOING_VOICE);
     }
     EXPECT_EQ(GetSpeciesAbility(SPECIES_WHISMUR, 2), ABILITY_RATTLED);
 }
 
-TEST("Reverberations bans unrepeatable sound effects and ignores innate multi-hit moves")
+TEST("Echoing Voice bans unrepeatable sound effects and ignores innate multi-hit moves")
 {
     const enum Move moves[] = {
         MOVE_PARTING_SHOT, MOVE_SING, MOVE_GRASS_WHISTLE, MOVE_DRAGON_CHEER,
         MOVE_ROAR, MOVE_SUPERSONIC, MOVE_PERISH_SONG, MOVE_HAUNTING_SHRIEKS,
     };
     for (u32 i = 0; i < ARRAY_COUNT(moves); i++) {
-        EXPECT(IsMoveReverberationsBanned(moves[i]));
-        EXPECT(!IsMoveReverberationsAffected(B_BATTLER_0, moves[i]));
+        EXPECT(IsMoveSoundEchoBanned(moves[i]));
+        EXPECT(!IsMoveSoundEchoAffected(B_BATTLER_0, moves[i]));
     }
 }
 
-SINGLE_BATTLE_TEST("Reverberations adds a 30 percent second hit and spends one PP")
+SINGLE_BATTLE_TEST("Echoing Voice adds a 30 percent second hit and spends one PP")
 {
     s16 damage[2];
     FORCE_MOVE_ANIM(TRUE);
     GIVEN {
-        PLAYER(SPECIES_EXPLOUD) { Ability(ABILITY_REVERBERATIONS); Moves(MOVE_HYPER_VOICE); }
+        PLAYER(SPECIES_EXPLOUD) { Ability(ABILITY_ECHOING_VOICE); Moves(MOVE_HYPER_VOICE); }
         OPPONENT(SPECIES_WOBBUFFET) { HP(3000); MaxHP(3000); }
     } WHEN {
         TURN { MOVE(player, MOVE_HYPER_VOICE); }
@@ -51,10 +51,10 @@ SINGLE_BATTLE_TEST("Reverberations adds a 30 percent second hit and spends one P
     }
 }
 
-SINGLE_BATTLE_TEST("Reverberations does not duplicate non-sound moves")
+SINGLE_BATTLE_TEST("Echoing Voice does not duplicate non-sound moves")
 {
     GIVEN {
-        PLAYER(SPECIES_EXPLOUD) { Ability(ABILITY_REVERBERATIONS); }
+        PLAYER(SPECIES_EXPLOUD) { Ability(ABILITY_ECHOING_VOICE); }
         OPPONENT(SPECIES_WOBBUFFET) { HP(3000); MaxHP(3000); }
     } WHEN {
         TURN { MOVE(player, MOVE_DARK_PULSE); }
@@ -64,7 +64,7 @@ SINGLE_BATTLE_TEST("Reverberations does not duplicate non-sound moves")
     }
 }
 
-SINGLE_BATTLE_TEST("Reverberations repeats sound stat drops at full strength")
+SINGLE_BATTLE_TEST("Echoing Voice repeats sound stat drops at full strength")
 {
     enum Move move;
     enum Stat stat;
@@ -75,7 +75,7 @@ SINGLE_BATTLE_TEST("Reverberations repeats sound stat drops at full strength")
     PARAMETRIZE { move = MOVE_METAL_SOUND; stat = STAT_SPDEF; drop = 4; }
     PARAMETRIZE { move = MOVE_CONFIDE; stat = STAT_SPATK; drop = 2; }
     GIVEN {
-        PLAYER(SPECIES_EXPLOUD) { Ability(ABILITY_REVERBERATIONS); Moves(move); }
+        PLAYER(SPECIES_EXPLOUD) { Ability(ABILITY_ECHOING_VOICE); Moves(move); }
         OPPONENT(SPECIES_WOBBUFFET);
     } WHEN {
         TURN { MOVE(player, move, WITH_RNG(RNG_ACCURACY, TRUE)); }
@@ -91,12 +91,12 @@ SINGLE_BATTLE_TEST("Reverberations repeats sound stat drops at full strength")
     }
 }
 
-DOUBLE_BATTLE_TEST("Reverberations repeats Howl for both allies without boosting opponents")
+DOUBLE_BATTLE_TEST("Echoing Voice repeats Howl for both allies without boosting opponents")
 {
     GIVEN {
         ASSUME(IsSoundMove(MOVE_HOWL));
         ASSUME(GetMoveTarget(MOVE_HOWL) == TARGET_USER_AND_ALLY);
-        PLAYER(SPECIES_EXPLOUD) { Ability(ABILITY_REVERBERATIONS); Moves(MOVE_HOWL); }
+        PLAYER(SPECIES_EXPLOUD) { Ability(ABILITY_ECHOING_VOICE); Moves(MOVE_HOWL); }
         PLAYER(SPECIES_WOBBUFFET);
         OPPONENT(SPECIES_WOBBUFFET);
         OPPONENT(SPECIES_WOBBUFFET);
@@ -114,10 +114,10 @@ DOUBLE_BATTLE_TEST("Reverberations repeats Howl for both allies without boosting
     }
 }
 
-SINGLE_BATTLE_TEST("Reverberations repeats Heal Bell even after the first chime cures the party")
+SINGLE_BATTLE_TEST("Echoing Voice repeats Heal Bell even after the first chime cures the party")
 {
     GIVEN {
-        PLAYER(SPECIES_EXPLOUD) { Ability(ABILITY_REVERBERATIONS); Status1(STATUS1_BURN); Moves(MOVE_HEAL_BELL); }
+        PLAYER(SPECIES_EXPLOUD) { Ability(ABILITY_ECHOING_VOICE); Status1(STATUS1_BURN); Moves(MOVE_HEAL_BELL); }
         PLAYER(SPECIES_WHISMUR) { Status1(STATUS1_POISON); }
         OPPONENT(SPECIES_WOBBUFFET);
     } WHEN {
@@ -133,10 +133,10 @@ SINGLE_BATTLE_TEST("Reverberations repeats Heal Bell even after the first chime 
     }
 }
 
-DOUBLE_BATTLE_TEST("Reverberations does not retry a Soundproof target when echoing Growl")
+DOUBLE_BATTLE_TEST("Echoing Voice does not retry a Soundproof target when echoing Growl")
 {
     GIVEN {
-        PLAYER(SPECIES_EXPLOUD) { Ability(ABILITY_REVERBERATIONS); }
+        PLAYER(SPECIES_EXPLOUD) { Ability(ABILITY_ECHOING_VOICE); }
         PLAYER(SPECIES_WOBBUFFET);
         OPPONENT(SPECIES_WOBBUFFET);
         OPPONENT(SPECIES_EXPLOUD) { Ability(ABILITY_SOUNDPROOF); }
@@ -153,7 +153,7 @@ DOUBLE_BATTLE_TEST("Reverberations does not retry a Soundproof target when echoi
     }
 }
 
-DOUBLE_BATTLE_TEST("Reverberations echoes spread sound attacks even if one foe faints on the first hit")
+DOUBLE_BATTLE_TEST("Echoing Voice echoes spread sound attacks even if one foe faints on the first hit")
 {
     enum Move move = MOVE_HYPER_VOICE;
     bool32 knockout = FALSE;
@@ -162,7 +162,7 @@ DOUBLE_BATTLE_TEST("Reverberations echoes spread sound attacks even if one foe f
         PARAMETRIZE { move = MOVE_BOOMBURST; knockout = i; }
     }
     GIVEN {
-        PLAYER(SPECIES_EXPLOUD) { Ability(ABILITY_REVERBERATIONS); }
+        PLAYER(SPECIES_EXPLOUD) { Ability(ABILITY_ECHOING_VOICE); }
         PLAYER(SPECIES_WOBBUFFET) { HP(3000); MaxHP(3000); }
         OPPONENT(SPECIES_WOBBUFFET) { HP(knockout ? 1 : 3000); MaxHP(3000); }
         OPPONENT(SPECIES_WOBBUFFET) { HP(3000); MaxHP(3000); }
@@ -182,10 +182,10 @@ DOUBLE_BATTLE_TEST("Reverberations echoes spread sound attacks even if one foe f
     }
 }
 
-DOUBLE_BATTLE_TEST("Reverberations still echoes when the selected foe has Soundproof")
+DOUBLE_BATTLE_TEST("Echoing Voice still echoes when the selected foe has Soundproof")
 {
     GIVEN {
-        PLAYER(SPECIES_EXPLOUD) { Ability(ABILITY_REVERBERATIONS); }
+        PLAYER(SPECIES_EXPLOUD) { Ability(ABILITY_ECHOING_VOICE); }
         PLAYER(SPECIES_WOBBUFFET);
         OPPONENT(SPECIES_EXPLOUD) { Ability(ABILITY_SOUNDPROOF); }
         OPPONENT(SPECIES_WOBBUFFET) { HP(3000); MaxHP(3000); }
@@ -198,10 +198,10 @@ DOUBLE_BATTLE_TEST("Reverberations still echoes when the selected foe has Soundp
     }
 }
 
-SINGLE_BATTLE_TEST("Reverberations breaks Focus Sash with its second hit")
+SINGLE_BATTLE_TEST("Echoing Voice breaks Focus Sash with its second hit")
 {
     GIVEN {
-        PLAYER(SPECIES_EXPLOUD) { Ability(ABILITY_REVERBERATIONS); }
+        PLAYER(SPECIES_EXPLOUD) { Ability(ABILITY_ECHOING_VOICE); }
         OPPONENT(SPECIES_CATERPIE) { Level(1); Item(ITEM_FOCUS_SASH); }
     } WHEN {
         TURN { MOVE(player, MOVE_HYPER_VOICE); }
@@ -211,13 +211,13 @@ SINGLE_BATTLE_TEST("Reverberations breaks Focus Sash with its second hit")
     }
 }
 
-SINGLE_BATTLE_TEST("Reverberations does not hit a protected or Soundproof target twice")
+SINGLE_BATTLE_TEST("Echoing Voice does not hit a protected or Soundproof target twice")
 {
     bool32 soundproof;
     PARAMETRIZE { soundproof = FALSE; }
     PARAMETRIZE { soundproof = TRUE; }
     GIVEN {
-        PLAYER(SPECIES_EXPLOUD) { Ability(ABILITY_REVERBERATIONS); }
+        PLAYER(SPECIES_EXPLOUD) { Ability(ABILITY_ECHOING_VOICE); }
         OPPONENT(SPECIES_WOBBUFFET) { Ability(soundproof ? ABILITY_SOUNDPROOF : ABILITY_TELEPATHY); }
     } WHEN {
         TURN { MOVE(player, MOVE_HYPER_VOICE); if (!soundproof) { MOVE(opponent, MOVE_PROTECT); } }
@@ -226,10 +226,10 @@ SINGLE_BATTLE_TEST("Reverberations does not hit a protected or Soundproof target
     }
 }
 
-SINGLE_BATTLE_TEST("Reverberations does not duplicate a sound move's existing multihit count")
+SINGLE_BATTLE_TEST("Echoing Voice does not duplicate a sound move's existing multihit count")
 {
     GIVEN {
-        PLAYER(SPECIES_EXPLOUD) { Ability(ABILITY_REVERBERATIONS); }
+        PLAYER(SPECIES_EXPLOUD) { Ability(ABILITY_ECHOING_VOICE); }
         PLAYER(SPECIES_GASTLY) { HP(0); }
         OPPONENT(SPECIES_WOBBUFFET) { HP(3000); MaxHP(3000); }
     } WHEN {
@@ -242,11 +242,11 @@ SINGLE_BATTLE_TEST("Reverberations does not duplicate a sound move's existing mu
     }
 }
 
-SINGLE_BATTLE_TEST("Reverberations triggers Life Orb recoil only once")
+SINGLE_BATTLE_TEST("Echoing Voice triggers Life Orb recoil only once")
 {
     s16 recoil;
     GIVEN {
-        PLAYER(SPECIES_EXPLOUD) { Ability(ABILITY_REVERBERATIONS); Item(ITEM_LIFE_ORB); HP(1000); MaxHP(1000); }
+        PLAYER(SPECIES_EXPLOUD) { Ability(ABILITY_ECHOING_VOICE); Item(ITEM_LIFE_ORB); HP(1000); MaxHP(1000); }
         OPPONENT(SPECIES_WOBBUFFET) { HP(3000); MaxHP(3000); }
     } WHEN {
         TURN { MOVE(player, MOVE_HYPER_VOICE); }
@@ -260,10 +260,10 @@ SINGLE_BATTLE_TEST("Reverberations triggers Life Orb recoil only once")
     }
 }
 
-SINGLE_BATTLE_TEST("Reverberations applies Torch Song's Sp Atk boost after each hit")
+SINGLE_BATTLE_TEST("Echoing Voice applies Torch Song's Sp Atk boost after each hit")
 {
     GIVEN {
-        PLAYER(SPECIES_EXPLOUD) { Ability(ABILITY_REVERBERATIONS); }
+        PLAYER(SPECIES_EXPLOUD) { Ability(ABILITY_ECHOING_VOICE); }
         OPPONENT(SPECIES_WOBBUFFET) { HP(3000); MaxHP(3000); }
     } WHEN {
         TURN { MOVE(player, MOVE_TORCH_SONG); }
@@ -275,13 +275,13 @@ SINGLE_BATTLE_TEST("Reverberations applies Torch Song's Sp Atk boost after each 
     }
 }
 
-SINGLE_BATTLE_TEST("Reverberations does not echo Sing or Grass Whistle")
+SINGLE_BATTLE_TEST("Echoing Voice does not echo Sing or Grass Whistle")
 {
     enum Move move;
     PARAMETRIZE { move = MOVE_SING; }
     PARAMETRIZE { move = MOVE_GRASS_WHISTLE; }
     GIVEN {
-        PLAYER(SPECIES_EXPLOUD) { Ability(ABILITY_REVERBERATIONS); }
+        PLAYER(SPECIES_EXPLOUD) { Ability(ABILITY_ECHOING_VOICE); }
         OPPONENT(SPECIES_WOBBUFFET);
     } WHEN {
         TURN { MOVE(player, move, WITH_RNG(RNG_ACCURACY, TRUE)); }
@@ -292,10 +292,10 @@ SINGLE_BATTLE_TEST("Reverberations does not echo Sing or Grass Whistle")
     }
 }
 
-SINGLE_BATTLE_TEST("Reverberations lets Parting Shot switch out exactly once")
+SINGLE_BATTLE_TEST("Echoing Voice lets Parting Shot switch out exactly once")
 {
     GIVEN {
-        PLAYER(SPECIES_EXPLOUD) { Ability(ABILITY_REVERBERATIONS); }
+        PLAYER(SPECIES_EXPLOUD) { Ability(ABILITY_ECHOING_VOICE); }
         PLAYER(SPECIES_WHISMUR);
         OPPONENT(SPECIES_WOBBUFFET);
     } WHEN {
@@ -310,13 +310,13 @@ SINGLE_BATTLE_TEST("Reverberations lets Parting Shot switch out exactly once")
     }
 }
 
-DOUBLE_BATTLE_TEST("Neutralizing Gas suppresses Reverberations for sound damage and status moves")
+DOUBLE_BATTLE_TEST("Neutralizing Gas suppresses Echoing Voice for sound damage and status moves")
 {
     enum Move move;
     PARAMETRIZE { move = MOVE_HYPER_VOICE; }
     PARAMETRIZE { move = MOVE_GROWL; }
     GIVEN {
-        PLAYER(SPECIES_EXPLOUD) { Ability(ABILITY_REVERBERATIONS); }
+        PLAYER(SPECIES_EXPLOUD) { Ability(ABILITY_ECHOING_VOICE); }
         PLAYER(SPECIES_WEEZING) { Ability(ABILITY_NEUTRALIZING_GAS); }
         OPPONENT(SPECIES_WOBBUFFET) { HP(3000); MaxHP(3000); }
         OPPONENT(SPECIES_WOBBUFFET) { HP(3000); MaxHP(3000); }

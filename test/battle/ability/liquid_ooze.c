@@ -16,7 +16,7 @@ SINGLE_BATTLE_TEST("Liquid Ooze causes Absorb users to lose HP instead of heal")
         HP_BAR(player, captureDamage: &healed);
         MESSAGE("Wobbuffet sucked up the liquid ooze!");
     } THEN {
-        EXPECT_MUL_EQ(damage, Q_4_12(0.5), healed);
+        EXPECT_EQ(healed, player->maxHP / 3);
     }
 }
 
@@ -35,7 +35,7 @@ SINGLE_BATTLE_TEST("Liquid Ooze causes Leech Seed users to lose HP instead of he
         HP_BAR(opponent, captureDamage: &damage);
         HP_BAR(player, captureDamage: &healed);
     } THEN {
-        EXPECT_EQ(damage, healed);
+        EXPECT_EQ(healed, player->maxHP / 3);
     }
 }
 
@@ -86,7 +86,7 @@ SINGLE_BATTLE_TEST("Liquid Ooze causes Strength Sap users to lose HP instead of 
     PARAMETRIZE { atkStat = 490; } // Checks that attacker can faint with no problems.
 
     GIVEN {
-        PLAYER(SPECIES_WOBBUFFET) { MaxHP(490); HP(490); }
+        PLAYER(SPECIES_WOBBUFFET) { MaxHP(490); HP(atkStat == 490 ? 160 : 490); }
         PLAYER(SPECIES_WOBBUFFET);
         OPPONENT(SPECIES_TENTACOOL) { Attack(atkStat); Ability(ABILITY_LIQUID_OOZE); }
     } WHEN {
@@ -104,7 +104,7 @@ SINGLE_BATTLE_TEST("Liquid Ooze causes Strength Sap users to lose HP instead of 
             SEND_IN_MESSAGE("Wobbuffet");
         }
     } THEN {
-        EXPECT_EQ(lostHp, atkStat);
+        EXPECT_EQ(lostHp, atkStat == 490 ? 160 : 490 / 3);
     }
 }
 

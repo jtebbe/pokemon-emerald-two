@@ -6,6 +6,37 @@ ASSUMPTIONS
     ASSUME(MoveHasAdditionalEffectSelf(MOVE_METEOR_ASSAULT, MOVE_EFFECT_RECHARGE));
 }
 
+SINGLE_BATTLE_TEST("Rock Wrecker skips recharge only when its hit knocks out the target")
+{
+    bool32 ko;
+    PARAMETRIZE { ko = TRUE; }
+    PARAMETRIZE { ko = FALSE; }
+    GIVEN {
+        WITH_CONFIG(B_SKIP_RECHARGE, GEN_2);
+        PLAYER(SPECIES_WOBBUFFET) { Speed(100); }
+        OPPONENT(SPECIES_WOBBUFFET) { HP(ko ? 1 : 1000); MaxHP(1000); Speed(1); }
+        OPPONENT(SPECIES_WOBBUFFET) { Speed(2); }
+    } WHEN {
+        TURN {
+            MOVE(player, MOVE_ROCK_WRECKER, hit: TRUE);
+            if (ko)
+                SEND_OUT(opponent, 1);
+        }
+        TURN {
+            if (ko)
+                MOVE(player, MOVE_CELEBRATE);
+            else
+                SKIP_TURN(player);
+        }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_ROCK_WRECKER, player);
+        if (ko)
+            ANIMATION(ANIM_TYPE_MOVE, MOVE_CELEBRATE, player);
+        else
+            MESSAGE("Wobbuffet must recharge!");
+    }
+}
+
 SINGLE_BATTLE_TEST("Recharge: Recharge moves make the user unable to attack for exactly one turn")
 {
     GIVEN {

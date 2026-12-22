@@ -69,7 +69,7 @@ SINGLE_BATTLE_TEST("Color Change does not change the type of a dual-type Pokemon
     }
 }
 
-SINGLE_BATTLE_TEST("Color Change changes the user to Electric type if hit by a move while the opponent is under the effect of Electrify")
+SINGLE_BATTLE_TEST("Color Change becomes Electric before using Electrify on an incoming attack")
 {
     GIVEN {
         PLAYER(SPECIES_WOBBUFFET);
@@ -77,9 +77,11 @@ SINGLE_BATTLE_TEST("Color Change changes the user to Electric type if hit by a m
     } WHEN {
         TURN { MOVE(opponent, MOVE_ELECTRIFY); MOVE(player, MOVE_PSYCHO_CUT); }
     } SCENE {
-        ANIMATION(ANIM_TYPE_MOVE, MOVE_PSYCHO_CUT, player);
         ABILITY_POPUP(opponent, ABILITY_COLOR_CHANGE);
-        MESSAGE("The opposing Kecleon's type changed to Electric!");
+        MESSAGE("The opposing Kecleon transformed into the Electric type!");
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_ELECTRIFY, opponent);
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_PSYCHO_CUT, player);
+
     }
 }
 
@@ -117,7 +119,7 @@ SINGLE_BATTLE_TEST("Color Change changes the type when a Pokemon is hit by Doom 
     }
 }
 
-SINGLE_BATTLE_TEST("Color Change changes the type to Electric when a Pokemon is hit by a forseen attack under the effect of Electrify")
+SINGLE_BATTLE_TEST("Color Change becomes Electric before Electrify redirects a delayed attack type")
 {
     GIVEN {
         PLAYER(SPECIES_WOBBUFFET);
@@ -128,9 +130,11 @@ SINGLE_BATTLE_TEST("Color Change changes the type to Electric when a Pokemon is 
         TURN { MOVE(opponent, MOVE_ELECTRIFY); }
     } SCENE {
         ANIMATION(ANIM_TYPE_MOVE, MOVE_FUTURE_SIGHT, player);
-        MESSAGE("The opposing Kecleon took the Future Sight attack!");
         ABILITY_POPUP(opponent, ABILITY_COLOR_CHANGE);
-        MESSAGE("The opposing Kecleon's type changed to Electric!");
+        MESSAGE("The opposing Kecleon transformed into the Electric type!");
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_ELECTRIFY, opponent);
+        MESSAGE("The opposing Kecleon took the Future Sight attack!");
+
     }
 }
 
@@ -142,7 +146,7 @@ SINGLE_BATTLE_TEST("Color Change changes the type to Normal when a Pokemon is hi
     } WHEN {
         TURN { MOVE(opponent, MOVE_CELEBRATE); MOVE(player, MOVE_FUTURE_SIGHT); }
         TURN { MOVE(player, MOVE_SOAK); }
-        TURN {}
+        TURN { MOVE(opponent, MOVE_WATER_GUN); }
     } SCENE {
         ANIMATION(ANIM_TYPE_MOVE, MOVE_FUTURE_SIGHT, player);
         MESSAGE("Wobbuffet used Soak!");
@@ -200,5 +204,21 @@ SINGLE_BATTLE_TEST("Color Change does activate if move is boosted by Sheer Force
     } SCENE {
         ANIMATION(ANIM_TYPE_MOVE, MOVE_EMBER, opponent);
         ABILITY_POPUP(player, ABILITY_COLOR_CHANGE);
+    }
+}
+
+SINGLE_BATTLE_TEST("Color Change also adopts the type of each move the holder uses")
+{
+    GIVEN {
+        PLAYER(SPECIES_KECLEON) { Ability(ABILITY_COLOR_CHANGE); }
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(player, MOVE_WATER_GUN); }
+        TURN { MOVE(player, MOVE_SCRATCH); }
+    } SCENE {
+        MESSAGE("Kecleon transformed into the Water type!");
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_WATER_GUN, player);
+        MESSAGE("Kecleon transformed into the Normal type!");
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_SCRATCH, player);
     }
 }

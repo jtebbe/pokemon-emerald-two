@@ -27,6 +27,7 @@ void ActivateTera(enum BattlerId battler)
     if (!HasAnyBattleFlags(BATTLE_TYPE_DOUBLE_TESTING)
         && IsTeraOrbCharged()
         && IsOnPlayerSide(battler)
+        && !BattlerHasAi(battler)
         && !(IsDoubleBattle() && !IsPartnerMonFromSameTrainer(battler)))
     {
         FlagClear(B_FLAG_TERA_ORB_CHARGED);
@@ -75,27 +76,17 @@ bool32 CanTerastallize(enum BattlerId battler)
     enum HoldEffect holdEffect = GetBattlerHoldEffectIgnoreNegation(battler);
 
     // File-defined teams opt in explicitly, including player premade parties.
-    if (GetBattlerTeraType(battler) == TYPE_MYSTERY)
+    enum Type teraType = GetBattlerTeraType(battler);
+    if (teraType == TYPE_NONE || teraType == TYPE_MYSTERY)
         return FALSE;
 
     if (gBattleMons[battler].volatiles.transformed && GetBaseSpecies(gBattleMons[battler].species) == SPECIES_TERAPAGOS)
         return FALSE;
 
-    if (!HasAnyBattleFlags(BATTLE_TYPE_TRAINER) && !IsOnPlayerSide(battler))
+    if (!TESTING && IsOnPlayerSide(battler) && !BattlerHasAi(battler)
+     && (!HasPlayerUnlockedGimmick(GIMMICK_TERA)
+      || (!HasAnyBattleFlags(BATTLE_TYPE_DOUBLE_TESTING) && !IsTeraOrbCharged())))
         return FALSE;
-
-    if (TESTING || !IsOnPlayerSide(battler))
-    {
-        // Skip all other checks in this block, go to HasTrainerUsedGimmick
-    }
-    else if (!HasPlayerUnlockedGimmick(GIMMICK_TERA))
-    {
-        return FALSE;
-    }
-    else if (!HasAnyBattleFlags(BATTLE_TYPE_DOUBLE_TESTING) && !IsTeraOrbCharged())
-    {
-        return FALSE;
-    }
 
     // Check if Trainer has already Terastallized.
     if (HasTrainerUsedGimmick(battler, GIMMICK_TERA))

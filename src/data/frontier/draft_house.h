@@ -41,7 +41,12 @@
 #define DRAFT_HOUSE_MENU_FRAME_TILES 9
 #define DRAFT_HOUSE_MENU_WIDTH 8
 #define DRAFT_HOUSE_MENU_HEIGHT 6
+#define DRAFT_HOUSE_COMPLETE_WIDTH 16
+#define DRAFT_HOUSE_COMPLETE_HEIGHT 3
+#define DRAFT_HOUSE_COMPLETE_TILE_END (MESSAGE_BOX_TILE_COUNT + DRAFT_HOUSE_COMPLETE_WIDTH * DRAFT_HOUSE_COMPLETE_HEIGHT)
 #define DRAFT_HOUSE_TURN_CENTER_X 25
+
+STATIC_ASSERT(DRAFT_HOUSE_OVERLAY_TILE_START + DRAFT_HOUSE_COMPLETE_TILE_END + 6 * 2 <= DRAFT_HOUSE_PAGE_TEXT_TILE_START, DraftHouseCompletionFitsOverlay);
 
 static const u32 sDraftHouseBoardTiles[] = INCGFX_U32("graphics/frontier/draft_house/board.png", ".4bpp.lz");
 static const u16 sDraftHouseBoardPalette[] = INCGFX_U16("graphics/frontier/draft_house/board.png", ".gbapal");
@@ -97,7 +102,7 @@ static const struct WindowTemplate sDraftHouseWindows[] =
         .width = 6,
         .height = 2,
         .paletteNum = DRAFT_HOUSE_PAGE_TEXT_PALETTE,
-        .baseBlock = DRAFT_HOUSE_MENU_FRAME_TILES + DRAFT_HOUSE_MENU_WIDTH * DRAFT_HOUSE_MENU_HEIGHT,
+        .baseBlock = DRAFT_HOUSE_COMPLETE_TILE_END,
     },
     [DRAFT_HOUSE_WINDOW_ROSTER_MENU] = {
         .bg = 2,
@@ -111,12 +116,12 @@ static const struct WindowTemplate sDraftHouseWindows[] =
     },
     [DRAFT_HOUSE_WINDOW_COMPLETE] = {
         .bg = 2,
-        .tilemapLeft = 4,
+        .tilemapLeft = 7,
         .tilemapTop = 15,
-        .width = 21,
-        .height = 2,
-        .paletteNum = DRAFT_HOUSE_MENU_PALETTE,
-        .baseBlock = DRAFT_HOUSE_MENU_FRAME_TILES,
+        .width = DRAFT_HOUSE_COMPLETE_WIDTH,
+        .height = DRAFT_HOUSE_COMPLETE_HEIGHT,
+        .paletteNum = DRAFT_HOUSE_MENU_FRAME_PALETTE,
+        .baseBlock = MESSAGE_BOX_TILE_COUNT,
     },
     DUMMY_WIN_TEMPLATE,
 };

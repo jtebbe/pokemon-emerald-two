@@ -19,13 +19,17 @@ static void SetTestPartySize(enum BattleTrainer trainer, u8 partySize)
     gPartiesCount[trainer] = partySize;
 }
 
-TEST("Full multi partner party menu stops down navigation at partner party count")
+TEST("Full multi partner party menu moves down from the last partner slot")
 {
     SetTestPartySize(B_TRAINER_PLAYER, PARTY_SIZE);
     SetTestPartySize(B_TRAINER_PARTNER, 2);
     gPartyMenu.layout = PARTY_LAYOUT_MULTI_FULL_PARTNER;
 
+#if SWSH_PARTY_MENU
+    EXPECT_EQ(Test_UpdatePartySelectionSingleLayout(1, TEST_MENU_DIR_DOWN, FALSE, 0), 0);
+#else
     EXPECT_EQ(Test_UpdatePartySelectionSingleLayout(1, TEST_MENU_DIR_DOWN, FALSE, 0), PARTY_SIZE + 1);
+#endif
 }
 
 TEST("Full multi partner party menu allows down navigation through partner party count")

@@ -2549,3 +2549,63 @@ static const u16 sTerapagosFormSpeciesIdTable[] = {
     FORM_SPECIES_END,
 };
 #endif //P_FAMILY_TERAPAGOS
+
+#if P_FAMILY_PIPLUP
+static const u16 sPiplupFormSpeciesIdTable[] = {
+    SPECIES_PIPLUP,
+    SPECIES_PIPLUP_CALICADEAN,
+    FORM_SPECIES_END,
+};
+
+static const u16 sPrinplupFormSpeciesIdTable[] = {
+    SPECIES_PRINPLUP,
+    SPECIES_PRINPLUP_CALICADEAN,
+    FORM_SPECIES_END,
+};
+
+static const u16 sEmpoleonFormSpeciesIdTable[] = {
+    SPECIES_EMPOLEON,
+    SPECIES_EMPOLEON_CALICADEAN,
+    FORM_SPECIES_END,
+};
+#endif //P_FAMILY_PIPLUP
+
+#if P_FAMILY_SNIVY
+static const u16 sSnivyFormSpeciesIdTable[] = {
+    SPECIES_SNIVY,
+    SPECIES_SNIVY_CALICADEAN,
+    FORM_SPECIES_END,
+};
+
+static const u16 sServineFormSpeciesIdTable[] = {
+    SPECIES_SERVINE,
+    SPECIES_SERVINE_CALICADEAN,
+    FORM_SPECIES_END,
+};
+
+static const u16 sSerperiorFormSpeciesIdTable[] = {
+    SPECIES_SERPERIOR,
+    SPECIES_SERPERIOR_CALICADEAN,
+    FORM_SPECIES_END,
+};
+#endif //P_FAMILY_SNIVY
+
+#if P_FAMILY_LITTEN
+static const u16 sLittenFormSpeciesIdTable[] = {
+    SPECIES_LITTEN,
+    SPECIES_LITTEN_CALICADEAN,
+    FORM_SPECIES_END,
+};
+
+static const u16 sTorracatFormSpeciesIdTable[] = {
+    SPECIES_TORRACAT,
+    SPECIES_TORRACAT_CALICADEAN,
+    FORM_SPECIES_END,
+};
+
+static const u16 sIncineroarFormSpeciesIdTable[] = {
+    SPECIES_INCINEROAR,
+    SPECIES_INCINEROAR_CALICADEAN,
+    FORM_SPECIES_END,
+};
+#endif //P_FAMILY_LITTEN

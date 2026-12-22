@@ -6,7 +6,7 @@ ASSUMPTIONS
     ASSUME(MoveHasAdditionalEffect(MOVE_EERIE_SPELL, MOVE_EFFECT_EERIE_SPELL));
 }
 
-SINGLE_BATTLE_TEST("Eerie Spell reduces the PP of the target's last move by 3")
+SINGLE_BATTLE_TEST("Eerie Spell reduces the PP of the target's last move by 6")
 {
     GIVEN {
         PLAYER(SPECIES_WOBBUFFET);
@@ -18,9 +18,9 @@ SINGLE_BATTLE_TEST("Eerie Spell reduces the PP of the target's last move by 3")
         HP_BAR(player);
         ANIMATION(ANIM_TYPE_MOVE, MOVE_EERIE_SPELL, player);
         HP_BAR(opponent);
-        MESSAGE("The opposing Wobbuffet lost 3 PP from Scratch!");
+        MESSAGE("The opposing Wobbuffet lost 6 PP from Scratch!");
     } THEN {
-        EXPECT_EQ(opponent->pp[0], GetMovePP(MOVE_SCRATCH) - 4); // 1 from Scratch use + 3 from Eerie Spell
+        EXPECT_EQ(opponent->pp[0], GetMovePP(MOVE_SCRATCH) - 7); // 1 from Scratch use + 6 from Eerie Spell
     }
 }
 
@@ -36,7 +36,7 @@ SINGLE_BATTLE_TEST("Eerie Spell's PP reduction is blocked by Shield Dust")
         HP_BAR(player);
         ANIMATION(ANIM_TYPE_MOVE, MOVE_EERIE_SPELL, player);
         HP_BAR(opponent);
-        NOT MESSAGE("The opposing Vivillon lost 3 PP from Scratch!");
+        NOT MESSAGE("The opposing Vivillon lost 6 PP from Scratch!");
     } THEN {
         EXPECT_EQ(opponent->pp[0], GetMovePP(MOVE_SCRATCH) - 1);
     }
@@ -55,7 +55,7 @@ SINGLE_BATTLE_TEST("Eerie Spell's PP reduction is blocked by Covert Cloak")
         HP_BAR(player);
         ANIMATION(ANIM_TYPE_MOVE, MOVE_EERIE_SPELL, player);
         HP_BAR(opponent);
-        NOT MESSAGE("The opposing Wobbuffet lost 3 PP from Scratch!");
+        NOT MESSAGE("The opposing Wobbuffet lost 6 PP from Scratch!");
     } THEN {
         EXPECT_EQ(opponent->pp[0], GetMovePP(MOVE_SCRATCH) - 1);
     }
@@ -73,7 +73,7 @@ SINGLE_BATTLE_TEST("Eerie Spell does not reduce PP if the target faints")
         HP_BAR(player);
         ANIMATION(ANIM_TYPE_MOVE, MOVE_EERIE_SPELL, player);
         HP_BAR(opponent);
-        NOT MESSAGE("The opposing Wobbuffet lost 3 PP from Scratch!");
+        NOT MESSAGE("The opposing Wobbuffet lost 6 PP from Scratch!");
     } THEN {
         EXPECT_EQ(opponent->pp[0], GetMovePP(MOVE_SCRATCH) - 1); // Eerie Spell's PP reduction happens after fainting checks
     }
