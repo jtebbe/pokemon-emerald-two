@@ -1385,7 +1385,8 @@ static bool parse_trainer(struct Parser *p, const struct Parsed *parsed, struct 
             bool is_double_battle;
             if (!token_bool(p, &value, &is_double_battle))
                 any_error = !show_parse_error(p);
-            trainer->battle_type = is_double_battle ? BATTLE_TYPE_DOUBLE : BATTLE_TYPE_SINGLE;
+            else
+                trainer->battle_type = is_double_battle ? BATTLE_TYPE_DOUBLE : BATTLE_TYPE_SINGLE;
         }
         else if (is_literal_token(&key, "Battle Type"))
         {

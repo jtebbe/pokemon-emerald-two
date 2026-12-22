@@ -53,7 +53,7 @@ static const u16 sExpectedDraftBoardPalette[] = INCGFX_U16("graphics/frontier/dr
 static const u32 sExpectedDraftBoardTiles[] = INCGFX_U32("graphics/frontier/draft_house/board.png", ".4bpp.lz");
 static const u8 sExpectedDraftOrderIcon[] = INCGFX_U8("graphics/frontier/draft_house/trainericon.png", ".4bpp");
 static const u16 sExpectedDraftOrderPalette[] = INCGFX_U16("graphics/frontier/draft_house/trainericon.png", ".gbapal");
-static ALIGNED(8) EWRAM_DATA u8 sDraftHouseSummaryTestStack[4096] = {0};
+static ALIGNED(8) EWRAM_DATA u8 sDraftHouseTestStack[8192] = {0};
 
 static void DraftHouseFrame(u16 keys)
 {
@@ -410,7 +410,7 @@ static void CheckDraftHouseSummary(void)
 
 // The synchronous test runner leaves less IWRAM stack room than the game loop.
 // Give the summary screen's graphics decompression its own stack during this check.
-static NAKED void RunDraftHouseSummaryTest(void (*test)(void), void *stackTop)
+static NAKED void RunDraftHouseTestWithStack(void (*test)(void), void *stackTop)
 {
     asm("push {r4, lr}\n"
         "mov r4, sp\n"
@@ -519,7 +519,7 @@ static void CheckDraftHouseRosterMenu(void)
     ExpectDraftHouseRosterCursorAt(1);
     DraftHouseFrame(DPAD_UP);
     ExpectDraftHouseRosterCursorAt(0);
-    RunDraftHouseSummaryTest(CheckDraftHouseRosterSummary, sDraftHouseSummaryTestStack + sizeof(sDraftHouseSummaryTestStack));
+    CheckDraftHouseRosterSummary();
     ExpectDraftHouseRosterCursorAt(1);
     ExpectDraftHousePage(1);
     DraftHouseFrame(DPAD_LEFT);
@@ -724,7 +724,7 @@ static void CheckDraftHouseSnake(void)
                 ExpectDraftHouseMenu(FALSE);
                 ExpectDraftHousePickedIcon(GetDraftHousePageIcon(firstPick % 24));
                 MoveDraftHouseTestCursorTo(slot);
-                RunDraftHouseSummaryTest(CheckDraftHouseSummary, sDraftHouseSummaryTestStack + sizeof(sDraftHouseSummaryTestStack));
+                CheckDraftHouseSummary();
                 EXPECT_EQ(GetDraftHouseTestPage(), slot / 24);
                 ExpectDraftHouseClaims(board, claimed, slot / 24);
                 ExpectDraftHouseRoster(rosters[0], rosterCount);
@@ -1188,10 +1188,8 @@ static void OpenDraftHouseFromDebugMenu(void)
     EXPECT(!ScriptContext_IsEnabled());
 }
 
-TEST("Draft House completes the snake draft and returns from a best-of-three bracket")
+static void CheckDraftHouseFromDebugMenuThroughBracket(void)
 {
-    PARAMETRIZE_LABEL("championship") { sDraftHouseTestWins = TRUE; }
-    PARAMETRIZE_LABEL("elimination") { sDraftHouseTestWins = FALSE; }
     MainCallback callback1 = gMain.callback1, callback = gMain.callback2;
     IntrCallback vblank = gMain.vblankCallback, hblank = gMain.hblankCallback;
     u8 state = gMain.state;
@@ -1267,7 +1265,7 @@ TEST("Draft House completes the snake draft and returns from a best-of-three bra
     EXPECT_EQ(backgroundMap[32], 30);
     EXPECT_EQ(backgroundMap[19 * 32 + 29], 599);
     CheckDraftHouseSnake();
-    RunDraftHouseSummaryTest(CheckDraftHouseBracket, sDraftHouseSummaryTestStack + sizeof(sDraftHouseSummaryTestStack));
+    CheckDraftHouseBracket();
     EXPECT_EQ(gPartiesCount[B_TRAINER_PLAYER], savedPartyCount);
     EXPECT_EQ(memcmp(savedParty, gParties[B_TRAINER_PLAYER], sizeof(savedParty)), 0);
     memcpy(gSaveData.playerName, savedName, sizeof(savedName));
@@ -1285,4 +1283,11 @@ TEST("Draft House completes the snake draft and returns from a best-of-three bra
     gPaletteFade = fade;
     PlayNewMapMusic(previousMusic);
     MapMusicMain();
+}
+
+TEST("Draft House completes the snake draft and returns from a best-of-three bracket")
+{
+    PARAMETRIZE_LABEL("championship") { sDraftHouseTestWins = TRUE; }
+    PARAMETRIZE_LABEL("elimination") { sDraftHouseTestWins = FALSE; }
+    RunDraftHouseTestWithStack(CheckDraftHouseFromDebugMenuThroughBracket, sDraftHouseTestStack + sizeof(sDraftHouseTestStack));
 }
