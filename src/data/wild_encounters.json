@@ -276,7 +276,7 @@
               {
                 "min_level": 3,
                 "max_level": 6,
-                "species": "SPECIES_SEEDOT"
+                "species": "SPECIES_DROWZEE"
               },
               {
                 "min_level": 3,
@@ -722,7 +722,7 @@
               {
                 "min_level": 20,
                 "max_level": 25,
-                "species": "SPECIES_TOGEDEMARU"
+                "species": "SPECIES_PACHIRISU"
               },
               {
                 "min_level": 20,
@@ -1512,7 +1512,7 @@
               {
                 "min_level": 5,
                 "max_level": 10,
-                "species": "SPECIES_NINCADA"
+                "species": "SPECIES_ROOKIDEE"
               },
               {
                 "min_level": 5,
@@ -1522,7 +1522,7 @@
               {
                 "min_level": 5,
                 "max_level": 10,
-                "species": "SPECIES_BONSLY"
+                "species": "SPECIES_GEODUDE_ALOLA"
               },
               {
                 "min_level": 5,
@@ -3852,9 +3852,9 @@
                 "species": "SPECIES_ARROKUDA"
               },
               {
-                "min_level": 5,
-                "max_level": 10,
-                "species": "SPECIES_MAREANIE"
+                "min_level": 7,
+                "max_level": 9,
+                "species": "SPECIES_MANTYKE"
               },
               {
                 "min_level": 10,
@@ -3971,9 +3971,9 @@
                 "species": "SPECIES_SEAKING"
               },
               {
-                "min_level": 10,
-                "max_level": 30,
-                "species": "SPECIES_SEALEO"
+                "min_level": 15,
+                "max_level": 23,
+                "species": "SPECIES_SPHEAL"
               },
               {
                 "min_level": 10,
@@ -4629,7 +4629,7 @@
               {
                 "min_level": 35,
                 "max_level": 45,
-                "species": "SPECIES_SCYTHER"
+                "species": "SPECIES_PASSIMIAN"
               },
               {
                 "min_level": 35,
@@ -4833,7 +4833,7 @@
               {
                 "min_level": 35,
                 "max_level": 45,
-                "species": "SPECIES_KOMALA"
+                "species": "SPECIES_BOUFFALANT"
               },
               {
                 "min_level": 35,

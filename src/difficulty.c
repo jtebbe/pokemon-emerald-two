@@ -6,10 +6,16 @@
 
 enum DifficultyLevel GetCurrentDifficultyLevel(void)
 {
+    enum DifficultyLevel difficulty;
+
     if (!B_VAR_DIFFICULTY)
         return DIFFICULTY_NORMAL;
 
-    return VarGet(B_VAR_DIFFICULTY);
+    difficulty = VarGet(B_VAR_DIFFICULTY);
+    if (difficulty > DIFFICULTY_MAX)
+        return DIFFICULTY_NORMAL;
+
+    return difficulty;
 }
 
 void SetCurrentDifficultyLevel(enum DifficultyLevel desiredDifficulty)
@@ -27,10 +33,10 @@ enum DifficultyLevel GetBattlePartnerDifficultyLevel(u16 partnerId)
 {
     enum DifficultyLevel difficulty = GetCurrentDifficultyLevel();
 
-    if (partnerId > TRAINER_PARTNER(PARTNER_NONE))
+    if (IsPartnerTrainerId(partnerId))
         partnerId -= TRAINER_PARTNER(PARTNER_NONE);
 
-    if (difficulty == DIFFICULTY_NORMAL)
+    if (partnerId >= PARTNER_COUNT || difficulty == DIFFICULTY_NORMAL)
         return DIFFICULTY_NORMAL;
 
     if (gBattlePartners[difficulty][partnerId].party == NULL)
@@ -43,7 +49,7 @@ enum DifficultyLevel GetTrainerDifficultyLevel(u16 trainerId)
 {
     enum DifficultyLevel difficulty = GetCurrentDifficultyLevel();
 
-    if (difficulty == DIFFICULTY_NORMAL)
+    if (trainerId >= TRAINERS_COUNT || difficulty == DIFFICULTY_NORMAL)
         return DIFFICULTY_NORMAL;
 
     if (gTrainers[difficulty][trainerId].party == NULL)

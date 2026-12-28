@@ -14,6 +14,673 @@
 
 	.section script_data, "aw", %progbits
 
+@ Custom moves
+
+@ Skip protected and absent slots. The animation interpreter has one return
+@ address, so each strike must return directly or tail-jump to another effect.
+	.macro bothfoes strike
+	call \strike
+	waitforvisualfinish
+	createvisualtask AnimTask_TryCustomSpreadPartner, 2
+	waitforvisualfinish
+	jumpretfalse .Lspreadend\@
+	call \strike
+	waitforvisualfinish
+.Lspreadend\@:
+	createvisualtask AnimTask_SetAnimTargetToBattlerTarget, 2
+	waitforvisualfinish
+	end
+	.endm
+
+gBattleAnimMove_RibbonSnap::
+	loadspritegfx ANIM_TAG_PINK_CLOUD
+	loadspritegfx ANIM_TAG_SPARKLE_3
+	createsprite gFairyWindCloudTemplate, ANIM_TARGET, 3, 20, -10, 20, 0, 22, 20, 1
+	delay 7
+	call VineWhipHit
+	createsprite gRockPolishSparkleSpriteTemplate, ANIM_TARGET, 2, 14, -12
+	waitforvisualfinish
+	end
+
+gBattleAnimMove_PsyPalm::
+	loadspritegfx ANIM_TAG_GOLD_RING
+	loadspritegfx ANIM_TAG_SHADOW_BALL
+	loadspritegfx ANIM_TAG_HANDS_AND_FEET
+	loadspritegfx ANIM_TAG_IMPACT
+	playsewithpan SE_M_PSYBEAM, SOUND_PAN_ATTACKER
+	createsprite gGoldRingSpriteTemplate, ANIM_TARGET, 2, 16, 0, 0, 0, 13, 0
+	createsprite gKarateChopSpriteTemplate, ANIM_ATTACKER, 2, -16, 0, 0, 0, 10, 1, 3, 0
+	delay 12
+	playsewithpan SE_M_COMET_PUNCH, SOUND_PAN_TARGET
+	createsprite gForcePalmSpriteTemplate, ANIM_ATTACKER, 3, 0, 0, 1, 2
+	createvisualtask AnimTask_ShakeMon, 5, ANIM_TARGET, 4, 0, 6, 1
+	createsprite gGoldRingSpriteTemplate, ANIM_TARGET, 2, 8, 0, 0, 0, 10, 0
+	waitforvisualfinish
+	end
+
+gBattleAnimMove_SteelGlint::
+	loadspritegfx ANIM_TAG_FLASH_CANNON_BALL
+	playsewithpan SE_M_PAY_DAY, SOUND_PAN_ATTACKER
+	createsprite gFlashCannonBallMovementTemplate, ANIM_TARGET, 2, 0, 0, 21
+	waitforvisualfinish
+	playsewithpan SE_M_HARDEN, SOUND_PAN_TARGET
+	createvisualtask AnimTask_ShakeMon2, 2, ANIM_TARGET, 3, 0, 6, 1
+	createvisualtask AnimTask_MetallicShine, 5, 0, 0, RGB_BLACK
+	waitforvisualfinish
+	end
+
+gBattleAnimMove_UnnaturalTorch::
+	loadspritegfx ANIM_TAG_WISP_FIRE
+	loadspritegfx ANIM_TAG_WISP_ORB
+	createsprite gSimplePaletteBlendSpriteTemplate, ANIM_ATTACKER, 5, F_PAL_BG, 1, 0, 7, RGB(6, 0, 10)
+	playsewithpan SE_M_EMBER, SOUND_PAN_ATTACKER
+	createsprite gWillOWispOrbSpriteTemplate, ANIM_ATTACKER, 2, 0, 0, 0
+	delay 3
+	createsprite gWillOWispOrbSpriteTemplate, ANIM_ATTACKER, 3, 0, 0, 1
+	delay 3
+	createsprite gWillOWispOrbSpriteTemplate, ANIM_ATTACKER, 4, 0, 0, 2
+	waitforvisualfinish
+	playsewithpan SE_M_FLAME_WHEEL, SOUND_PAN_TARGET
+	createsprite gWillOWispFireSpriteTemplate, ANIM_TARGET, 2, 0
+	createsprite gWillOWispFireSpriteTemplate, ANIM_TARGET, 3, 85
+	createsprite gWillOWispFireSpriteTemplate, ANIM_TARGET, 4, 170
+	createvisualtask AnimTask_ShakeMon2, 2, ANIM_TARGET, 0, 4, 10, 1
+	waitforvisualfinish
+	createsprite gSimplePaletteBlendSpriteTemplate, ANIM_ATTACKER, 5, F_PAL_BG, 1, 7, 0, RGB(6, 0, 10)
+	waitforvisualfinish
+	end
+
+gBattleAnimMove_JumpStart::
+	loadspritegfx ANIM_TAG_SPARK_2
+	loadspritegfx ANIM_TAG_IMPACT
+	playsewithpan SE_M_THUNDERBOLT2, SOUND_PAN_ATTACKER
+	createsprite gSparkElectricitySpriteTemplate, ANIM_ATTACKER, 0, 32, 24, 190, 12, ANIM_ATTACKER, 1, 0
+	createsprite gSparkElectricitySpriteTemplate, ANIM_ATTACKER, 0, 32, 24, 60, 12, ANIM_ATTACKER, 1, 0
+	waitforvisualfinish
+	createvisualtask AnimTask_MoveAccent, 2
+	jumpretfalse JumpStartDash
+	createvisualtask AnimTask_TraceMonBlended, 2, 0, 4, 7, 3
+JumpStartDash:
+	createvisualtask AnimTask_TranslateMonEllipticalRespectSide, 2, ANIM_ATTACKER, 24, 6, 1, 5
+	delay 4
+	playsewithpan SE_M_THUNDERBOLT, SOUND_PAN_TARGET
+	createsprite gBasicHitSplatSpriteTemplate, ANIM_TARGET, 4, 0, 0, ANIM_TARGET, 1
+	createvisualtask AnimTask_ShakeMon, 2, ANIM_TARGET, 5, 0, 6, 1
+	waitforvisualfinish
+	end
+
+gBattleAnimMove_BubbleShot::
+	loadspritegfx ANIM_TAG_BUBBLE
+	loadspritegfx ANIM_TAG_SMALL_BUBBLES
+	loadspritegfx ANIM_TAG_BLUE_RING_2
+	playsewithpan SE_M_BUBBLE3, SOUND_PAN_ATTACKER
+	createsprite gWaterBubbleProjectileSpriteTemplate, ANIM_ATTACKER, 2, 18, 0, 8, 16, 0, 256, 22
+	delay 21
+	playsewithpan SE_M_BUBBLE, SOUND_PAN_TARGET
+	createsprite gWaterPulseRingSpriteTemplate, ANIM_TARGET, 2, 0, 10, 20, 15
+	createvisualtask AnimTask_ShakeMon, 2, ANIM_TARGET, 0, 3, 6, 1
+	waitforvisualfinish
+	end
+
+gBattleAnimMove_WyrmFang::
+	loadspritegfx ANIM_TAG_SMALL_EMBER
+	loadspritegfx ANIM_TAG_SHARP_TEETH
+	loadspritegfx ANIM_TAG_IMPACT
+	playsewithpan SE_M_FLAME_WHEEL, SOUND_PAN_ATTACKER
+	call DragonClawFireSpiral
+	waitforvisualfinish
+	createvisualtask AnimTask_MoveAccent, 2
+	jumpretfalse WyrmFangSnap
+	createsprite gSharpTeethSpriteTemplate, ANIM_ATTACKER, 2, 6, -40, 0, 0, 1024, 10
+	createsprite gSharpTeethSpriteTemplate, ANIM_ATTACKER, 2, 6, 40, 4, 0, -1024, 10
+WyrmFangSnap:
+	playsewithpan SE_M_BITE, SOUND_PAN_TARGET
+	createsprite gSharpTeethSpriteTemplate, ANIM_ATTACKER, 2, 0, -32, 0, 0, 819, 10
+	createsprite gSharpTeethSpriteTemplate, ANIM_ATTACKER, 2, 0, 32, 4, 0, -819, 10
+	delay 10
+	createsprite gBasicHitSplatSpriteTemplate, ANIM_ATTACKER, 2, 0, 0, ANIM_TARGET, 2
+	createvisualtask AnimTask_ShakeMon, 5, ANIM_TARGET, 0, 4, 7, 1
+	waitforvisualfinish
+	end
+
+gBattleAnimMove_Mockery::
+	loadspritegfx ANIM_TAG_FINGER_2
+	loadspritegfx ANIM_TAG_THOUGHT_BUBBLE
+	loadspritegfx ANIM_TAG_JAGGED_MUSIC_NOTE
+	playsewithpan SE_M_METRONOME, SOUND_PAN_ATTACKER
+	createsprite gThoughtBubbleSpriteTemplate, ANIM_ATTACKER, 11, 0, 35
+	delay 5
+	createsprite gTauntFingerSpriteTemplate, ANIM_ATTACKER, 12, 0
+	delay 15
+	playsewithpan SE_M_SWAGGER2, SOUND_PAN_TARGET
+	createsprite gJaggedMusicNoteSpriteTemplate, ANIM_ATTACKER, 2, 0, 29, -12, 0
+	delay 4
+	createsprite gJaggedMusicNoteSpriteTemplate, ANIM_ATTACKER, 2, 1, -25, -10, 0
+	createvisualtask AnimTask_ShakeMon, 5, ANIM_TARGET, 4, 0, 10, 1
+	waitforvisualfinish
+	end
+
+gBattleAnimMove_Stampede::
+	loadspritegfx ANIM_TAG_HANDS_AND_FEET
+	loadspritegfx ANIM_TAG_IMPACT
+	playsewithpan SE_M_EARTHQUAKE, SOUND_PAN_ATTACKER
+	createvisualtask AnimTask_HorizontalShake, 3, ANIM_ATTACKER, 3, 12
+	waitforvisualfinish
+	bothfoes StampedeFootfalls
+StampedeFootfalls:
+	createvisualtask AnimTask_MoveAccent, 2
+	jumpretfalse StampedeStomp
+	createsprite gStompFootSpriteTemplate, ANIM_ATTACKER, 3, -16, -24, 8
+	delay 5
+StampedeStomp:
+	createsprite gStompFootSpriteTemplate, ANIM_ATTACKER, 3, 8, -32, 10
+	delay 10
+	playsewithpan SE_M_MEGA_KICK2, SOUND_PAN_TARGET
+	createsprite gBasicHitSplatSpriteTemplate, ANIM_TARGET, 2, 4, 10, ANIM_TARGET, 1
+	createvisualtask AnimTask_ShakeMon, 2, ANIM_TARGET, 0, 4, 8, 1
+	return
+
+gBattleAnimMove_KiWave::
+	loadspritegfx ANIM_TAG_IMPACT_2
+	loadspritegfx ANIM_TAG_LEER
+	loadspritegfx ANIM_TAG_BLUE_RING_2
+	playsewithpan SE_M_SKY_UPPERCUT, SOUND_PAN_ATTACKER
+	bothfoes KiWaveImpact
+KiWaveImpact:
+	createsprite gAuraSphereBlast, ANIM_TARGET, 3, 0
+	createvisualtask AnimTask_MoveAccent, 2
+	jumpretfalse KiWaveRing
+	createsprite gWaterPulseRingSpriteTemplate, ANIM_TARGET, 2, 0, -4, 24, 15
+	delay 4
+KiWaveRing:
+	createsprite gWaterPulseRingSpriteTemplate, ANIM_TARGET, 2, 0, 0, 20, 15
+	playsewithpan SE_M_SWAGGER, SOUND_PAN_TARGET
+	createvisualtask AnimTask_ShakeMon2, 2, ANIM_TARGET, 6, 0, 8, 1
+	return
+
+gBattleAnimMove_WingSweep::
+	loadspritegfx ANIM_TAG_CUT
+	loadspritegfx ANIM_TAG_FLYING_DIRT
+	playsewithpan SE_M_GUST, SOUND_PAN_ATTACKER
+	bothfoes WingSweepSlice
+WingSweepSlice:
+	createsprite gAirCutterSliceSpriteTemplate, ANIM_ATTACKER, 2, 40, -32, 0, 0
+	delay 4
+	playsewithpan SE_M_CUT, SOUND_PAN_TARGET
+	createsprite gAirCutterSliceSpriteTemplate, ANIM_ATTACKER, 2, 40, -32, 1, 0
+	createvisualtask AnimTask_ShakeMon2, 2, ANIM_TARGET, 4, 0, 6, 1
+	createvisualtask AnimTask_MoveAccent, 2
+	jumpretfalse WingSweepDone
+	createsprite gFlyingSandCrescentSpriteTemplate, ANIM_ATTACKER, 40, 10, 2304, -96, 1
+	createsprite gFlyingSandCrescentSpriteTemplate, ANIM_ATTACKER, 40, 30, 2304, -96, 1
+WingSweepDone:
+	return
+
+gBattleAnimMove_NeedleOnslaught::
+	loadspritegfx ANIM_TAG_NEEDLE
+	loadspritegfx ANIM_TAG_POISON_BUBBLE
+	loadspritegfx ANIM_TAG_IMPACT
+	bothfoes NeedleOnslaughtFan
+NeedleOnslaughtFan:
+	playsewithpan SE_M_JUMP_KICK, SOUND_PAN_ATTACKER
+	createsprite gPinMissileSpriteTemplate, ANIM_ATTACKER, 2, 20, -8, -8, -8, 18, -24
+	createsprite gLinearStingerSpriteTemplate, ANIM_TARGET, 2, 20, 0, 0, 0, 18
+	createsprite gPinMissileSpriteTemplate, ANIM_ATTACKER, 2, 20, 8, 8, 8, 18, 16
+	delay 18
+	playsewithpan SE_M_HORN_ATTACK, SOUND_PAN_TARGET
+	createsprite gBasicHitSplatSpriteTemplate, ANIM_ATTACKER, 3, 0, 0, ANIM_TARGET, 2
+	createvisualtask AnimTask_ShakeMon2, 2, ANIM_TARGET, 4, 0, 6, 1
+	createvisualtask AnimTask_MoveAccent, 2
+	jumpretfalse NeedleOnslaughtDone
+	goto PoisonBubblesEffect
+NeedleOnslaughtDone:
+	return
+
+gBattleAnimMove_DustDevil::
+	loadspritegfx ANIM_TAG_MUD_SAND
+	loadspritegfx ANIM_TAG_ROCKS
+	bothfoes DustDevilSpiral
+DustDevilSpiral:
+	playsewithpan SE_M_SAND_TOMB, SOUND_PAN_TARGET
+	createvisualtask AnimTask_MoveAccent, 2
+	jumpretfalse DustDevilSand
+	createsprite gTwisterRockSpriteTemplate, ANIM_TARGET, 2, 80, 40, 4, 32, 22
+	createsprite gTwisterRockSpriteTemplate, ANIM_TARGET, 2, 80, 40, 4, 32, 106
+DustDevilSand:
+	createvisualtask AnimTask_ShakeMon2, 2, ANIM_TARGET, 3, 0, 9, 1
+	goto SandTombSwirlingDirt
+
+gBattleAnimMove_Silkfall::
+	loadspritegfx ANIM_TAG_STRING
+	loadspritegfx ANIM_TAG_SPIDER_WEB
+	loadspritegfx ANIM_TAG_WEB_THREAD
+	bothfoes SilkfallNet
+SilkfallNet:
+	playsewithpan SE_M_STRING_SHOT, SOUND_PAN_ATTACKER
+	createsprite gWebThreadSpriteTemplate, ANIM_TARGET, 2, 20, 0, 512, 20, 1
+	delay 1
+	createsprite gWebThreadSpriteTemplate, ANIM_TARGET, 2, 20, 0, 512, 20, 1
+	delay 1
+	createsprite gWebThreadSpriteTemplate, ANIM_TARGET, 2, 20, 0, 512, 20, 1
+	delay 1
+	createsprite gWebThreadSpriteTemplate, ANIM_TARGET, 2, 20, 0, 512, 20, 1
+	delay 1
+	delay 12
+	createsprite gSpiderWebSpriteTemplate, ANIM_ATTACKER, 2, 0, 0, TRUE
+	createsprite gStringWrapSpriteTemplate, ANIM_TARGET, 2, 0, 10
+	playsewithpan SE_M_STRING_SHOT2, SOUND_PAN_TARGET
+	createvisualtask AnimTask_ShakeMon, 2, ANIM_TARGET, 0, 3, 8, 1
+	createvisualtask AnimTask_MoveAccent, 2
+	jumpretfalse SilkfallDone
+	createvisualtask AnimTask_SmokescreenImpact, 8, 0x400, 0x1902
+SilkfallDone:
+	return
+
+gBattleAnimMove_CinderSweep::
+	loadspritegfx ANIM_TAG_SMALL_EMBER
+	loadspritegfx ANIM_TAG_WEB_THREAD
+	loadspritegfx ANIM_TAG_GREEN_SPARKLE
+	createvisualtask AnimTask_MoveAccent, 2, 0
+	jumpretfalse CinderSweepGrass
+	call SpiderWebThread
+	call SpiderWebThread
+CinderSweepGrass:
+	createvisualtask AnimTask_MoveAccent, 2, 1
+	jumpretfalse CinderSweepFire
+	createsprite gGrassyTerrainStarTemplate, ANIM_TARGET, 2, 0
+	createsprite gGrassyTerrainStarTemplate, ANIM_TARGET, 2, 128
+CinderSweepFire:
+	bothfoes CinderSweepImpact
+CinderSweepImpact:
+	playsewithpan SE_M_FLAMETHROWER, SOUND_PAN_TARGET
+	createvisualtask AnimTask_ShakeMon, 2, ANIM_TARGET, 4, 0, 6, 1
+	goto FireSpreadEffect
+
+gBattleAnimMove_PollenDrift::
+	loadspritegfx ANIM_TAG_STUN_SPORE
+	bothfoes PollenDriftCloud
+PollenDriftCloud:
+	playsewithpan SE_M_POISON_POWDER, SOUND_PAN_TARGET
+	createsprite gStunSporeParticleSpriteTemplate, ANIM_TARGET, 2, -30, -22, 117, 48, 5, 1
+	createsprite gStunSporeParticleSpriteTemplate, ANIM_TARGET, 2, 15, -24, 76, 40, 4, 1
+	createsprite gStunSporeParticleSpriteTemplate, ANIM_TARGET, 2, -8, -15, 98, 44, 5, 1
+	delay 5
+	createsprite gStunSporeParticleSpriteTemplate, ANIM_TARGET, 2, 26, -20, 110, 42, 4, 1
+	createsprite gStunSporeParticleSpriteTemplate, ANIM_TARGET, 2, -15, -25, 93, 46, 5, 1
+	createvisualtask AnimTask_ShakeMon, 2, ANIM_TARGET, 3, 0, 6, 1
+	return
+
+gBattleAnimMove_SnowballBarrage::
+	loadspritegfx ANIM_TAG_ICE_CRYSTALS
+	bothfoes SnowballBarrageHit
+SnowballBarrageHit:
+	playsewithpan SE_M_ICY_WIND, SOUND_PAN_ATTACKER
+	createsprite gPowderSnowSnowballSpriteTemplate, ANIM_ATTACKER, 40, 200, -150, 18, 0, 32, 4, 4, 0
+	delay 3
+	createsprite gPowderSnowSnowballSpriteTemplate, ANIM_ATTACKER, 40, 175, -140, 22, 0, 32, 4, 4, 1
+	delay 3
+	createsprite gPowderSnowSnowballSpriteTemplate, ANIM_ATTACKER, 40, 220, -135, 26, 0, 32, 4, 4, 0
+	delay 15
+	playsewithpan SE_M_BRICK_BREAK, SOUND_PAN_TARGET
+	createsprite gIceBallImpactShardSpriteTemplate, ANIM_TARGET, 4, -12, -16
+	createsprite gIceBallImpactShardSpriteTemplate, ANIM_TARGET, 4, 12, -8
+	createvisualtask AnimTask_ShakeMon2, 2, ANIM_TARGET, 5, 0, 9, 1
+	return
+
+gBattleAnimMove_GeodeBurst::
+	loadspritegfx ANIM_TAG_ROCKS
+	loadspritegfx ANIM_TAG_IMPACT
+	loadspritegfx ANIM_TAG_POWER_GEM
+	playsewithpan SE_M_ROCK_THROW, SOUND_PAN_ATTACKER
+	createsprite gRockBlastRockSpriteTemplate, ANIM_TARGET, 2, 16, 0, 0, 0, 25, 257
+	delay 24
+	createsprite gPowerGemOrbScatterSpriteTemplate, ANIM_TARGET, 2, 0
+	createsprite gPowerGemOrbScatterSpriteTemplate, ANIM_TARGET, 2, 85
+	createsprite gPowerGemOrbScatterSpriteTemplate, ANIM_TARGET, 2, 170
+	playsewithpan SE_M_MEGA_KICK2, SOUND_PAN_TARGET
+	createsprite gBasicHitSplatSpriteTemplate, ANIM_ATTACKER, 2, 0, 0, ANIM_TARGET, 0
+	createsprite gRockFragmentSpriteTemplate, ANIM_ATTACKER, 2, 0, 0, 20, 24, 14, 2
+	createsprite gRockFragmentSpriteTemplate, ANIM_ATTACKER, 2, 0, 0, -20, 24, 14, 2
+	createsprite gRockFragmentSpriteTemplate, ANIM_ATTACKER, 2, 0, 0, 12, 34, 12, 2
+	createsprite gRockFragmentSpriteTemplate, ANIM_ATTACKER, 2, 0, 0, -12, 34, 12, 2
+	createvisualtask AnimTask_ShakeMon2, 2, ANIM_TARGET, 7, 0, 14, 1
+	waitforvisualfinish
+	end
+
+gBattleAnimMove_SerratedSlice::
+	loopsewithpan SE_M_HARDEN, SOUND_PAN_ATTACKER, 28, 2
+	createvisualtask AnimTask_MetallicShine, 5, 0, 0, RGB_BLACK
+	waitforvisualfinish
+	goto gBattleAnimMove_Slash
+
+gBattleAnimMove_DazzlingDash::
+	loadspritegfx ANIM_TAG_SPARKLE_3
+	loadspritegfx ANIM_TAG_IMPACT
+	monbg ANIM_TARGET
+	loopsewithpan SE_M_FLAME_WHEEL, SOUND_PAN_ATTACKER, 32, 6
+	createvisualtask AnimTask_TranslateMonEllipticalRespectSide, 2, ANIM_ATTACKER, 12, 6, 4, 3
+	call DazzlingDashSparkles
+	call DazzlingDashSparkles
+	call DazzlingDashSparkles
+	call DazzlingDashSparkles
+	waitforvisualfinish
+	createsprite gSlideMonToOffsetSpriteTemplate, ANIM_ATTACKER, 2, ANIM_ATTACKER, 24, 0, 0, 5
+	delay 3
+	playsewithpan SE_M_MEGA_KICK2, SOUND_PAN_TARGET
+	createsprite gBasicHitSplatSpriteTemplate, ANIM_ATTACKER, 3, 0, 0, ANIM_TARGET, 0
+	createvisualtask AnimTask_ShakeMon, 2, ANIM_TARGET, 6, 0, 8, 1
+	call DazzlingDashSparkles
+	waitforvisualfinish
+	delay 8
+	createsprite gSlideMonToOriginalPosSpriteTemplate, ANIM_ATTACKER, 2, ANIM_ATTACKER, 0, 7
+	waitforvisualfinish
+	clearmonbg ANIM_TARGET
+	end
+
+DazzlingDashSparkles:
+	createsprite gRockPolishSparkleSpriteTemplate, ANIM_ATTACKER, 2, -20, 9
+	delay 2
+	createsprite gRockPolishSparkleSpriteTemplate, ANIM_ATTACKER, 2, -10, -15
+	delay 2
+	createsprite gRockPolishSparkleSpriteTemplate, ANIM_ATTACKER, 2, 22, -7
+	delay 2
+	createsprite gRockPolishSparkleSpriteTemplate, ANIM_ATTACKER, 2, 12, 12
+	delay 2
+	return
+
+gBattleAnimMove_MindCrush::
+	call SetPsychicBackground
+	createvisualtask AnimTask_MeditateStretchAttacker, 2
+	playsewithpan SE_M_HEADBUTT, SOUND_PAN_ATTACKER
+	delay 16
+	playsewithpan SE_M_TAKE_DOWN, SOUND_PAN_ATTACKER
+	waitforvisualfinish
+	call UnsetPsychicBg
+	goto gBattleAnimMove_Psychic
+
+gBattleAnimMove_HauntingShrieks::
+	jumpifcontest gBattleAnimMove_HyperVoice
+	loadspritegfx ANIM_TAG_THIN_RING
+	createvisualtask AnimTask_HauntingShrieksBackground, 2
+	jumpargeq 7, TRUE, HauntingShrieksVoice
+	fadetobg BG_DARK
+	waitbgfadein
+HauntingShrieksVoice:
+	createvisualtask SoundTask_PlayHauntingCry, 5, FALSE
+	call HyperVoiceEffect
+	waitforvisualfinish
+	delay 8
+	createvisualtask SoundTask_PlayHauntingCry, 5, TRUE
+	call HyperVoiceEffect
+	waitforvisualfinish
+	end
+
+gBattleAnimMove_VoltaicRush::
+	loadspritegfx ANIM_TAG_SPARK_2
+	loadspritegfx ANIM_TAG_IMPACT
+	delay 0
+	createvisualtask AnimTask_BlendColorCycle, 2, (F_PAL_BG | F_PAL_ATTACKER), -31, 1, 5, 5, RGB(31, 31, 22)
+	playsewithpan SE_M_THUNDERBOLT2, SOUND_PAN_ATTACKER
+	createsprite gSparkElectricitySpriteTemplate, ANIM_ATTACKER, 0, 32, 24, 190, 12, ANIM_ATTACKER, 1, 0
+	delay 0
+	createsprite gSparkElectricitySpriteTemplate, ANIM_ATTACKER, 0, 80, 24, 22, 12, ANIM_ATTACKER, 1, 0
+	createsprite gSparkElectricitySpriteTemplate, ANIM_ATTACKER, 0, 156, 24, 121, 13, ANIM_ATTACKER, 1, 1
+	delay 0
+	createvisualtask AnimTask_BlendColorCycle, 2, (F_PAL_BG | F_PAL_ATTACKER), -31, 1, 0, 0, RGB(31, 31, 22)
+	delay 10
+	createvisualtask AnimTask_BlendColorCycle, 2, (F_PAL_BG | F_PAL_ATTACKER), -31, 1, 5, 5, RGB(31, 31, 22)
+	playsewithpan SE_M_THUNDERBOLT2, SOUND_PAN_ATTACKER
+	createsprite gSparkElectricitySpriteTemplate, ANIM_ATTACKER, 0, 100, 24, 60, 10, ANIM_ATTACKER, 1, 0
+	createsprite gSparkElectricitySpriteTemplate, ANIM_ATTACKER, 0, 170, 24, 42, 11, ANIM_ATTACKER, 1, 1
+	delay 0
+	createsprite gSparkElectricitySpriteTemplate, ANIM_ATTACKER, 0, 238, 24, 165, 10, ANIM_ATTACKER, 1, 1
+	delay 0
+	createvisualtask AnimTask_BlendColorCycle, 2, (F_PAL_BG | F_PAL_ATTACKER), -31, 1, 0, 0, RGB(31, 31, 22)
+	delay 20
+	createvisualtask AnimTask_BlendColorCycle, 2, (F_PAL_BG | F_PAL_ATTACKER), -31, 1, 7, 7, RGB(31, 31, 22)
+	playsewithpan SE_M_THUNDERBOLT2, SOUND_PAN_ATTACKER
+	createsprite gSparkElectricityFlashingSpriteTemplate, ANIM_ATTACKER, 4, 0, 0, 32, 12, 0, 20, 0, 0
+	createsprite gSparkElectricityFlashingSpriteTemplate, ANIM_ATTACKER, 4, 0, 0, 32, 12, 64, 20, 1, 0
+	createsprite gSparkElectricityFlashingSpriteTemplate, ANIM_ATTACKER, 4, 0, 0, 32, 12, 128, 20, 0, 0
+	createsprite gSparkElectricityFlashingSpriteTemplate, ANIM_ATTACKER, 4, 0, 0, 32, 12, 192, 20, 2, 0
+	createsprite gSparkElectricityFlashingSpriteTemplate, ANIM_ATTACKER, 4, 0, 0, 16, 12, 32, 20, 0, 0
+	createsprite gSparkElectricityFlashingSpriteTemplate, ANIM_ATTACKER, 4, 0, 0, 16, 12, 96, 20, 1, 0
+	createsprite gSparkElectricityFlashingSpriteTemplate, ANIM_ATTACKER, 4, 0, 0, 16, 12, 160, 20, 0, 0
+	createsprite gSparkElectricityFlashingSpriteTemplate, ANIM_ATTACKER, 4, 0, 0, 16, 12, 224, 20, 2, 0
+	delay 4
+	waitforvisualfinish
+	createvisualtask AnimTask_BlendColorCycle, 2, (F_PAL_BG | F_PAL_ATTACKER), -31, 1, 0, 0, RGB(31, 31, 22)
+	monbg ANIM_ATK_PARTNER
+	setalpha 12, 8
+	createvisualtask AnimTask_TranslateMonEllipticalRespectSide, 2, ANIM_ATTACKER, 24, 6, 1, 5
+	createvisualtask AnimTask_TraceMonBlended, 2, 0, 4, 7, 3
+	delay 4
+	playsewithpan SE_M_HYPER_BEAM, SOUND_PAN_TARGET
+	createsprite gBasicHitSplatSpriteTemplate, ANIM_TARGET, 2, 0, 0, ANIM_TARGET, 2
+	createvisualtask AnimTask_ShakeMon, 2, ANIM_TARGET, 3, 0, 6, 1
+	waitforvisualfinish
+	createvisualtask AnimTask_BlendColorCycle, 2, F_PAL_TARGET, -31, 2, 0, 6, RGB(31, 31, 22)
+	call ElectricityEffect
+	waitforvisualfinish
+	clearmonbg ANIM_ATK_PARTNER
+	blendoff
+	end
+
+gBattleAnimMove_StormSacrifice::
+	loadspritegfx ANIM_TAG_RAIN_DROPS
+	playsewithpan SE_M_HYPER_BEAM, SOUND_PAN_ATTACKER
+	createvisualtask AnimTask_ShakeMon2, 2, ANIM_ATTACKER, 1, 0, 4, 1
+	waitforvisualfinish
+	delay 30
+	fadetobg BG_THUNDER
+	waitbgfadein
+	playsewithpan SE_M_RAIN_DANCE, SOUND_PAN_ATTACKER
+	createvisualtask AnimTask_BlendBattleAnimPal, 10, (F_PAL_BG | F_PAL_BATTLERS_2), 2, 0, 4, RGB_BLACK
+	waitforvisualfinish
+	createvisualtask AnimTask_CreateRaindrops, 2, 0, 3, 120
+	createvisualtask AnimTask_CreateRaindrops, 2, 0, 3, 120
+	delay 150
+	waitforvisualfinish
+	createvisualtask AnimTask_BlendBattleAnimPal, 10, (F_PAL_BG | F_PAL_BATTLERS_2), 2, 4, 0, RGB_BLACK
+	waitforvisualfinish
+	restorebg
+	waitbgfadein
+	end
+
+gBattleAnimMove_Sunbloom::
+	loadspritegfx ANIM_TAG_ORBS
+	call SetSolarBeamBg
+	panse SE_M_SOLAR_BEAM, SOUND_PAN_ATTACKER, SOUND_PAN_TARGET, +4, 0
+	createsprite gSolarBeamBigOrbSpriteTemplate, ANIM_TARGET, 3, 15, 0, 12, 0
+	delay 3
+	createsprite gSolarBeamBigOrbSpriteTemplate, ANIM_TARGET, 3, 15, 0, 12, 1
+	delay 3
+	createvisualtask AnimTask_ShakeMon2, 5, ANIM_TARGET, 2, 0, 20, 1
+	createsprite gSolarBeamBigOrbSpriteTemplate, ANIM_TARGET, 3, 15, 0, 12, 2
+	delay 3
+	createsprite gSolarBeamBigOrbSpriteTemplate, ANIM_TARGET, 3, 15, 0, 12, 3
+	delay 3
+	createsprite gSolarBeamBigOrbSpriteTemplate, ANIM_TARGET, 3, 15, 0, 12, 4
+	delay 3
+	createsprite gSolarBeamBigOrbSpriteTemplate, ANIM_TARGET, 3, 15, 0, 12, 5
+	delay 3
+	createsprite gSolarBeamBigOrbSpriteTemplate, ANIM_TARGET, 3, 15, 0, 12, 6
+	waitforvisualfinish
+	stopsound
+	call UnsetSolarBeamBg
+	goto gBattleAnimMove_SunnyDay
+
+gBattleAnimMove_FrigidClaws::
+	loadspritegfx ANIM_TAG_SLASH
+	call HarshZephyrSlash
+	goto gBattleAnimStatus_Freeze
+
+gBattleAnimMove_AuraPulse::
+	loadspritegfx ANIM_TAG_IMPACT_2
+	monbg ANIM_ATK_PARTNER
+	splitbgprio ANIM_ATTACKER
+	setalpha 12, 8
+	call SetAuraSphereBG
+	playsewithpan SE_M_SKY_UPPERCUT, 0
+	delay 12
+	stopsound
+	createsprite gAuraSphereBlast, ANIM_TARGET, 3, 0
+	playsewithpan SE_M_SWAGGER, SOUND_PAN_ATTACKER
+	delay 8
+	stopsound
+	createvisualtask AnimTask_ShakeMon2, 2, ANIM_TARGET, 4, 0, 8, 1
+	playsewithpan SE_M_MEGA_KICK2, SOUND_PAN_TARGET
+	waitforvisualfinish
+	call UnsetHighSpeedBg
+	clearmonbg ANIM_ATK_PARTNER
+	blendoff
+	end
+
+gBattleAnimMove_DarkImitation::
+	loadspritegfx ANIM_TAG_ORBS
+	fadetobg BG_DARK
+	waitbgfadein
+	setalpha 11, 5
+	monbg_static ANIM_DEF_PARTNER
+	splitbgprio_all
+	panse SE_M_MINIMIZE, SOUND_PAN_TARGET, SOUND_PAN_ATTACKER, -3, 0
+	createvisualtask AnimTask_ShrinkTargetCopy, 5, 128, 24
+	delay 15
+	createsprite gMimicOrbSpriteTemplate, ANIM_TARGET, 2, -12, 24
+	delay 10
+	setarg 7, -1
+	waitforvisualfinish
+	playsewithpan SE_M_TAKE_DOWN, SOUND_PAN_ATTACKER
+	createvisualtask AnimTask_BlendColorCycle, 2, F_PAL_ATTACKER, 0, 2, 0, 11, RGB_WHITE
+	waitforvisualfinish
+	clearmonbg_static ANIM_DEF_PARTNER
+	blendoff
+	restorebg
+	waitbgfadein
+	end
+
+gBattleAnimMove_Gemshot::
+	loadspritegfx ANIM_TAG_IMPACT
+	call PowerGemCharge
+	waitforvisualfinish
+	call GemshotImpact
+	createvisualtask AnimTask_TryCustomSpreadPartner, 2
+	waitforvisualfinish
+	jumpretfalse GemshotEnd
+	call GemshotImpact
+GemshotEnd:
+	createvisualtask AnimTask_SetAnimTargetToBattlerTarget, 2
+	waitforvisualfinish
+	createsprite gSimplePaletteBlendSpriteTemplate, ANIM_ATTACKER, 5, F_PAL_BG, 1, 7, 0, RGB_BLACK
+	waitforvisualfinish
+	end
+
+GemshotImpact:
+	createsprite gBasicHitSplatSpriteTemplate, ANIM_TARGET, 2, 0, 0, ANIM_TARGET, 1
+	createvisualtask AnimTask_ShakeMon2, 2, ANIM_TARGET, 3, 0, 12, 1
+	waitforvisualfinish
+	return
+
+gBattleAnimMove_HarshZephyr::
+	loadspritegfx ANIM_TAG_SLASH
+	call SetSkyBg
+	call HarshZephyrSlash
+	createvisualtask AnimTask_TryCustomSpreadPartner, 2
+	waitforvisualfinish
+	jumpretfalse HarshZephyrEnd
+	call HarshZephyrSlash
+HarshZephyrEnd:
+	createvisualtask AnimTask_SetAnimTargetToBattlerTarget, 2
+	waitforvisualfinish
+	call UnsetSkyBg
+	end
+
+HarshZephyrSlash:
+	createsprite gSlashSliceSpriteTemplate, ANIM_TARGET, 2, 1, -8, 0
+	playsewithpan SE_M_RAZOR_WIND, SOUND_PAN_TARGET
+	delay 4
+	createsprite gSlashSliceSpriteTemplate, ANIM_TARGET, 2, 1, 8, 0
+	createvisualtask AnimTask_ShakeMon2, 2, ANIM_TARGET, 4, 0, 18, 1
+	playsewithpan SE_M_RAZOR_WIND, SOUND_PAN_TARGET
+	waitforvisualfinish
+	return
+
+gBattleAnimMove_VoidBlast::
+	fadetobg BG_DARK
+	waitbgfadein
+	call SuperpowerAnimation
+	restorebg
+	waitbgfadein
+	end
+
+gBattleAnimMove_SappingVines::
+	loadspritegfx ANIM_TAG_ORBS
+	call VineWhipHit
+	waitforvisualfinish
+	monbg ANIM_DEF_PARTNER
+	splitbgprio_foes ANIM_TARGET
+	setalpha 12, 8
+	createsprite gSimplePaletteBlendSpriteTemplate, ANIM_ATTACKER, 2, F_PAL_BG, 1, 0, 4, RGB(13, 31, 12)
+	waitforvisualfinish
+	playsewithpan SE_M_ABSORB, SOUND_PAN_TARGET
+	call AbsorbEffect
+	waitforvisualfinish
+	createsprite gSimplePaletteBlendSpriteTemplate, ANIM_ATTACKER, 2, F_PAL_BG, 1, 4, 0, RGB(13, 31, 12)
+	waitforvisualfinish
+	clearmonbg ANIM_DEF_PARTNER
+	blendoff
+	end
+
+gBattleAnimMove_SoultorchSwing::
+	fadetobg BG_GHOST
+	waitbgfadein
+	call FlameWheelHit
+	call FireSpreadEffect
+	call FlameWheelReturn
+	restorebg
+	waitbgfadein
+	end
+
+gBattleAnimMove_SeaHorn::
+	loadspritegfx ANIM_TAG_SMALL_BUBBLES
+	call HornAttackHit
+	monbg ANIM_TARGET
+	splitbgprio ANIM_TARGET
+	setalpha 12, 8
+	call WaterBubblesEffectShort
+	waitforvisualfinish
+	clearmonbg ANIM_TARGET
+	blendoff
+	end
+
+gBattleAnimGeneral_MeteoricWrathImpact::
+	loadspritegfx ANIM_TAG_METEOR
+	loadspritegfx ANIM_TAG_EXPLOSION
+	fadetobg BG_COSMIC
+	waitbgfadeout
+	createvisualtask AnimTask_StartSlidingBg, 2, 0, 128, 0, -1
+	waitbgfadein
+	playsewithpan SE_FALL, 0
+	createsprite gMeteoricWrathMeteorSpriteTemplate, ANIM_ATTACKER, 2
+	waitforvisualfinish
+	playsewithpan SE_M_EXPLOSION, 0
+	createvisualtask AnimTask_ShakeMon2, 5, ANIM_PLAYER_LEFT, 8, 0, 40, 1
+	createvisualtask AnimTask_ShakeMon2, 5, ANIM_PLAYER_RIGHT, 8, 0, 40, 1
+	createvisualtask AnimTask_ShakeMon2, 5, ANIM_OPPONENT_LEFT, 8, 0, 40, 1
+	createvisualtask AnimTask_ShakeMon2, 5, ANIM_OPPONENT_RIGHT, 8, 0, 40, 1
+	createvisualtask AnimTask_ShakeBattlePlatforms, 2, 4, 2, 20, 1
+	createsprite gMeteoricWrathExplosionSpriteTemplate, ANIM_ATTACKER, 3, 0, 0
+	delay 3
+	createsprite gMeteoricWrathExplosionSpriteTemplate, ANIM_ATTACKER, 3, 24, -16
+	createsprite gMeteoricWrathExplosionSpriteTemplate, ANIM_ATTACKER, 3, -24, -16
+	delay 3
+	createsprite gMeteoricWrathExplosionSpriteTemplate, ANIM_ATTACKER, 3, 20, 16
+	createsprite gMeteoricWrathExplosionSpriteTemplate, ANIM_ATTACKER, 3, -20, 16
+	waitforvisualfinish
+	call UnsetHighSpeedBg
+	blendoff
+	end
+
 @@@@@@@@@@@@@@@@@@@@@@@ GEN 4 @@@@@@@@@@@@@@@@@@@@@@@
 gBattleAnimMove_Roost::
 	loadspritegfx ANIM_TAG_WHITE_FEATHER
@@ -1612,6 +2279,12 @@ gBattleAnimMove_DragonRush::
 	end
 
 gBattleAnimMove_PowerGem:: @ Copy of Hidden Power with background blackened
+	call PowerGemCharge
+	createsprite gSimplePaletteBlendSpriteTemplate, ANIM_ATTACKER, 5, F_PAL_BG, 1, 7, 0, RGB_BLACK
+	waitforvisualfinish
+	end
+
+PowerGemCharge:
 	loadspritegfx ANIM_TAG_POWER_GEM
 	createsprite gSimplePaletteBlendSpriteTemplate, ANIM_ATTACKER, 5, F_PAL_BG, 1, 0, 7, RGB_BLACK
 	waitforvisualfinish
@@ -1641,9 +2314,7 @@ gBattleAnimMove_PowerGem:: @ Copy of Hidden Power with background blackened
 	createsprite gPowerGemOrbScatterSpriteTemplate, ANIM_TARGET, 2, 160
 	createsprite gPowerGemOrbScatterSpriteTemplate, ANIM_TARGET, 2, 192
 	createsprite gPowerGemOrbScatterSpriteTemplate, ANIM_TARGET, 2, 224
-	createsprite gSimplePaletteBlendSpriteTemplate, ANIM_ATTACKER, 5, F_PAL_BG, 1, 7, 0, RGB_BLACK
-	waitforvisualfinish
-	end
+	return
 
 gBattleAnimMove_DrainPunch::
 	loadspritegfx ANIM_TAG_HANDS_AND_FEET
@@ -21477,6 +22148,12 @@ ScreechRing:
 	return
 
 gBattleAnimMove_FlameWheel::
+	call FlameWheelHit
+	call FireSpreadEffect
+	call FlameWheelReturn
+	end
+
+FlameWheelHit:
 	loadspritegfx ANIM_TAG_SMALL_EMBER
 	monbg ANIM_DEF_PARTNER
 	splitbgprio_foes ANIM_TARGET
@@ -21506,12 +22183,14 @@ gBattleAnimMove_FlameWheel::
 	createvisualtask AnimTask_ShakeMon, 2, ANIM_TARGET, 5, 0, 8, 1
 	createvisualtask AnimTask_BlendMonInAndOut, 3, ANIM_TARGET, RGB_RED, 12, 1, 1
 	playsewithpan SE_M_FLAME_WHEEL2, SOUND_PAN_TARGET
-	call FireSpreadEffect
+	return
+
+FlameWheelReturn:
 	delay 7
 	createsprite gSlideMonToOriginalPosSpriteTemplate, ANIM_ATTACKER, 2, 0, 0, 9
 	waitforvisualfinish
 	clearmonbg ANIM_DEF_PARTNER
-	end
+	return
 
 FlameWheel1: @ Unused
 	createsprite gFireSpiralOutwardSpriteTemplate, ANIM_ATTACKER, 3, 0, 0, 50
@@ -22331,6 +23010,10 @@ gBattleAnimMove_Slam::
 	end
 
 gBattleAnimMove_VineWhip::
+	call VineWhipHit
+	end
+
+VineWhipHit:
 	loadspritegfx ANIM_TAG_WHIP_HIT
 	playsewithpan SE_M_JUMP_KICK, SOUND_PAN_ATTACKER
 	createsprite gHorizontalLungeSpriteTemplate, ANIM_ATTACKER, 2, 4, 6
@@ -22339,7 +23022,7 @@ gBattleAnimMove_VineWhip::
 	createsprite gVineWhipSpriteTemplate, ANIM_TARGET, 2, 0, 0
 	delay 6
 	createvisualtask AnimTask_ShakeMon2, 2, ANIM_TARGET, 2, 0, 6, 1
-	end
+	return
 
 gBattleAnimMove_DrillPeck::
 	loadspritegfx ANIM_TAG_IMPACT
@@ -23246,6 +23929,10 @@ gBattleAnimMove_Headbutt::
 	end
 
 gBattleAnimMove_HornAttack::
+	call HornAttackHit
+	end
+
+HornAttackHit:
 	loadspritegfx ANIM_TAG_IMPACT
 	loadspritegfx ANIM_TAG_HORN_HIT
 	createsprite gBowMonSpriteTemplate, ANIM_ATTACKER, 2, 0
@@ -23261,7 +23948,7 @@ gBattleAnimMove_HornAttack::
 	createsprite gFlashingHitSplatSpriteTemplate, ANIM_TARGET, 3, 0, 0, ANIM_TARGET, 1
 	playsewithpan SE_M_HORN_ATTACK, SOUND_PAN_TARGET
 	waitforvisualfinish
-	end
+	return
 
 gBattleAnimMove_FuryAttack::
 	loadspritegfx ANIM_TAG_IMPACT
@@ -24477,6 +25164,10 @@ gBattleAnimMove_Assist::
 	end
 
 gBattleAnimMove_Superpower::
+	call SuperpowerAnimation
+	end
+
+SuperpowerAnimation:
 	loadspritegfx ANIM_TAG_CIRCLE_OF_LIGHT
 	loadspritegfx ANIM_TAG_METEOR
 	loadspritegfx ANIM_TAG_FLAT_ROCK
@@ -24508,7 +25199,7 @@ gBattleAnimMove_Superpower::
 	clearmonbg ANIM_ATK_PARTNER
 	blendoff
 	delay 1
-	end
+	return
 
 gBattleAnimMove_Recycle::
 	loadspritegfx ANIM_TAG_RECYCLE

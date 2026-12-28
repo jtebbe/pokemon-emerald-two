@@ -1,10 +1,12 @@
 #include "global.h"
 #include "option_menu.h"
 #include "bg.h"
+#include "difficulty.h"
 #include "gpu_regs.h"
 #include "international_string_util.h"
 #include "main.h"
 #include "menu.h"
+#include "nuzlocke.h"
 #include "palette.h"
 #include "scanline_effect.h"
 #include "sprite.h"
@@ -23,15 +25,24 @@
 #define tSound data[4]
 #define tButtonMode data[5]
 #define tWindowFrameType data[6]
+#define tScrollOffset data[7]
+#define tDifficulty data[8]
+#define tBattleSpeed data[9]
+
+#define OPTIONS_MENU_FONT FONT_SMALL
+#define OPTIONS_MENU_ROW_HEIGHT 12
+#define OPTIONS_MENU_VISIBLE_COUNT 9
 
 enum
 {
     MENUITEM_TEXTSPEED,
     MENUITEM_BATTLESCENE,
+    MENUITEM_BATTLESPEED,
     MENUITEM_BATTLESTYLE,
     MENUITEM_SOUND,
     MENUITEM_BUTTONMODE,
     MENUITEM_FRAMETYPE,
+    MENUITEM_DIFFICULTY,
     MENUITEM_CANCEL,
     MENUITEM_COUNT,
 };
@@ -42,12 +53,14 @@ enum
     WIN_OPTIONS
 };
 
-#define YPOS_TEXTSPEED    (MENUITEM_TEXTSPEED * 16)
-#define YPOS_BATTLESCENE  (MENUITEM_BATTLESCENE * 16)
-#define YPOS_BATTLESTYLE  (MENUITEM_BATTLESTYLE * 16)
-#define YPOS_SOUND        (MENUITEM_SOUND * 16)
-#define YPOS_BUTTONMODE   (MENUITEM_BUTTONMODE * 16)
-#define YPOS_FRAMETYPE    (MENUITEM_FRAMETYPE * 16)
+#define YPOS_TEXTSPEED    GetOptionMenuItemY(MENUITEM_TEXTSPEED)
+#define YPOS_BATTLESCENE  GetOptionMenuItemY(MENUITEM_BATTLESCENE)
+#define YPOS_BATTLESPEED  GetOptionMenuItemY(MENUITEM_BATTLESPEED)
+#define YPOS_BATTLESTYLE  GetOptionMenuItemY(MENUITEM_BATTLESTYLE)
+#define YPOS_SOUND        GetOptionMenuItemY(MENUITEM_SOUND)
+#define YPOS_BUTTONMODE   GetOptionMenuItemY(MENUITEM_BUTTONMODE)
+#define YPOS_FRAMETYPE    GetOptionMenuItemY(MENUITEM_FRAMETYPE)
+#define YPOS_DIFFICULTY   GetOptionMenuItemY(MENUITEM_DIFFICULTY)
 
 static void Task_OptionMenuFadeIn(u8 taskId);
 static void Task_OptionMenuProcessInput(u8 taskId);
@@ -58,6 +71,8 @@ static u8 TextSpeed_ProcessInput(u8 selection);
 static void TextSpeed_DrawChoices(u8 selection);
 static u8 BattleScene_ProcessInput(u8 selection);
 static void BattleScene_DrawChoices(u8 selection);
+static u8 BattleSpeed_ProcessInput(u8 selection);
+static void BattleSpeed_DrawChoices(u8 selection);
 static u8 BattleStyle_ProcessInput(u8 selection);
 static void BattleStyle_DrawChoices(u8 selection);
 static u8 Sound_ProcessInput(u8 selection);
@@ -66,27 +81,39 @@ static u8 FrameType_ProcessInput(u8 selection);
 static void FrameType_DrawChoices(u8 selection);
 static u8 ButtonMode_ProcessInput(u8 selection);
 static void ButtonMode_DrawChoices(u8 selection);
+static u8 Difficulty_ProcessInput(u8 selection);
+static void Difficulty_DrawChoices(u8 selection);
 static void DrawHeaderText(void);
 static void DrawOptionMenuTexts(void);
+static void DrawAllOptionMenuChoices(u8 taskId);
 static void DrawBgWindowFrames(void);
+static void UpdateOptionMenuScroll(u8 taskId);
+static bool8 IsOptionMenuItemVisible(u8 item);
+static u8 GetOptionMenuItemY(u8 item);
 
 EWRAM_DATA static bool8 sArrowPressed = FALSE;
+EWRAM_DATA static u8 sOptionMenuScrollOffset = 0;
 
-static const u8 gText_Option[]             = _("OPTION");
-static const u8 gText_TextSpeedSlow[]      = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}SLOW");
-static const u8 gText_TextSpeedMid[]       = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}MID");
-static const u8 gText_TextSpeedFast[]      = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}FAST");
-static const u8 gText_BattleSceneOn[]      = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}ON");
-static const u8 gText_BattleSceneOff[]     = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}OFF");
-static const u8 gText_BattleStyleShift[]   = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}SHIFT");
-static const u8 gText_BattleStyleSet[]     = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}SET");
-static const u8 gText_SoundMono[]          = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}MONO");
-static const u8 gText_SoundStereo[]        = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}STEREO");
-static const u8 gText_FrameType[]          = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}TYPE");
+static const u8 gText_Option[]             = _("Option");
+static const u8 gText_TextSpeedSlow[]      = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}Slow");
+static const u8 gText_TextSpeedMid[]       = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}Mid");
+static const u8 gText_TextSpeedFast[]      = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}Fast");
+static const u8 gText_BattleSceneOn[]      = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}On");
+static const u8 gText_BattleSceneOff[]     = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}Off");
+static const u8 gText_BattleSpeedOff[]     = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}Off");
+static const u8 gText_BattleSpeedOn[]      = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}On");
+static const u8 gText_BattleStyleShift[]   = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}Shift");
+static const u8 gText_BattleStyleSet[]     = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}Set");
+static const u8 gText_SoundMono[]          = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}Mono");
+static const u8 gText_SoundStereo[]        = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}Stereo");
+static const u8 gText_FrameType[]          = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}Type");
 static const u8 gText_FrameTypeNumber[]    = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}");
-static const u8 gText_ButtonTypeNormal[]   = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}NORMAL");
-static const u8 gText_ButtonTypeLR[]       = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}LR");
+static const u8 gText_ButtonTypeNormal[]   = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}Normal");
+static const u8 gText_ButtonTypeLR[]       = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}Lr");
 static const u8 gText_ButtonTypeLEqualsA[] = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}L=A");
+static const u8 gText_DifficultyEasy[]     = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}Easy");
+static const u8 gText_DifficultyNorm[]     = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}Normal");
+static const u8 gText_DifficultyHell[]     = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}Hell");
 
 static const u16 sOptionMenuText_Pal[] = INCBIN_U16("graphics/interface/option_menu_text.gbapal");
 // note: this is only used in the Japanese release
@@ -94,13 +121,15 @@ static const u8 sEqualSignGfx[] = INCBIN_U8("graphics/interface/option_menu_equa
 
 static const u8 *const sOptionMenuItemsNames[MENUITEM_COUNT] =
 {
-    [MENUITEM_TEXTSPEED]   = COMPOUND_STRING("TEXT SPEED"),
-    [MENUITEM_BATTLESCENE] = COMPOUND_STRING("BATTLE SCENE"),
-    [MENUITEM_BATTLESTYLE] = COMPOUND_STRING("BATTLE STYLE"),
-    [MENUITEM_SOUND]       = COMPOUND_STRING("SOUND"),
-    [MENUITEM_BUTTONMODE]  = COMPOUND_STRING("BUTTON MODE"),
-    [MENUITEM_FRAMETYPE]   = COMPOUND_STRING("FRAME"),
-    [MENUITEM_CANCEL]      = COMPOUND_STRING("CANCEL"),
+    [MENUITEM_TEXTSPEED]   = COMPOUND_STRING("Text Speed"),
+    [MENUITEM_BATTLESCENE] = COMPOUND_STRING("Battle Scene"),
+    [MENUITEM_BATTLESPEED] = COMPOUND_STRING("Battle Speedup"),
+    [MENUITEM_BATTLESTYLE] = COMPOUND_STRING("Battle Style"),
+    [MENUITEM_SOUND]       = COMPOUND_STRING("Sound"),
+    [MENUITEM_BUTTONMODE]  = COMPOUND_STRING("Button Mode"),
+    [MENUITEM_FRAMETYPE]   = COMPOUND_STRING("Frame"),
+    [MENUITEM_DIFFICULTY]  = COMPOUND_STRING("Difficulty"),
+    [MENUITEM_CANCEL]      = COMPOUND_STRING("Cancel"),
 };
 
 static const struct WindowTemplate sOptionMenuWinTemplates[] =
@@ -233,6 +262,7 @@ void CB2_InitOptionMenu(void)
         break;
     case 8:
         PutWindowTilemap(WIN_OPTIONS);
+        sOptionMenuScrollOffset = 0;
         DrawOptionMenuTexts();
         gMain.state++;
     case 9:
@@ -246,17 +276,23 @@ void CB2_InitOptionMenu(void)
         gTasks[taskId].tMenuSelection = 0;
         gTasks[taskId].tTextSpeed = gSaveBlock2Ptr->optionsTextSpeed;
         gTasks[taskId].tBattleSceneOff = gSaveBlock2Ptr->optionsBattleSceneOff;
-        gTasks[taskId].tBattleStyle = gSaveBlock2Ptr->optionsBattleStyle;
+        gTasks[taskId].tBattleSpeed = gSaveBlock2Ptr->optionsBattleSpeed;
+        gTasks[taskId].tBattleStyle = IsHardcoreNuzlockeEnabled() ? OPTIONS_BATTLE_STYLE_SET : gSaveBlock2Ptr->optionsBattleStyle;
         gTasks[taskId].tSound = gSaveBlock2Ptr->optionsSound;
         gTasks[taskId].tButtonMode = gSaveBlock2Ptr->optionsButtonMode;
         gTasks[taskId].tWindowFrameType = gSaveBlock2Ptr->optionsWindowFrameType;
+        gTasks[taskId].tDifficulty = GetCurrentDifficultyLevel();
+        gTasks[taskId].tScrollOffset = 0;
+        sOptionMenuScrollOffset = 0;
 
         TextSpeed_DrawChoices(gTasks[taskId].tTextSpeed);
         BattleScene_DrawChoices(gTasks[taskId].tBattleSceneOff);
+        BattleSpeed_DrawChoices(gTasks[taskId].tBattleSpeed);
         BattleStyle_DrawChoices(gTasks[taskId].tBattleStyle);
         Sound_DrawChoices(gTasks[taskId].tSound);
         ButtonMode_DrawChoices(gTasks[taskId].tButtonMode);
         FrameType_DrawChoices(gTasks[taskId].tWindowFrameType);
+        Difficulty_DrawChoices(gTasks[taskId].tDifficulty);
         HighlightOptionMenuItem(gTasks[taskId].tMenuSelection);
 
         CopyWindowToVram(WIN_OPTIONS, COPYWIN_FULL);
@@ -294,6 +330,7 @@ static void Task_OptionMenuProcessInput(u8 taskId)
             gTasks[taskId].tMenuSelection--;
         else
             gTasks[taskId].tMenuSelection = MENUITEM_CANCEL;
+        UpdateOptionMenuScroll(taskId);
         HighlightOptionMenuItem(gTasks[taskId].tMenuSelection);
     }
     else if (JOY_NEW(DPAD_DOWN))
@@ -302,6 +339,7 @@ static void Task_OptionMenuProcessInput(u8 taskId)
             gTasks[taskId].tMenuSelection++;
         else
             gTasks[taskId].tMenuSelection = 0;
+        UpdateOptionMenuScroll(taskId);
         HighlightOptionMenuItem(gTasks[taskId].tMenuSelection);
     }
     else
@@ -323,6 +361,13 @@ static void Task_OptionMenuProcessInput(u8 taskId)
 
             if (previousOption != gTasks[taskId].tBattleSceneOff)
                 BattleScene_DrawChoices(gTasks[taskId].tBattleSceneOff);
+            break;
+        case MENUITEM_BATTLESPEED:
+            previousOption = gTasks[taskId].tBattleSpeed;
+            gTasks[taskId].tBattleSpeed = BattleSpeed_ProcessInput(gTasks[taskId].tBattleSpeed);
+
+            if (previousOption != gTasks[taskId].tBattleSpeed)
+                BattleSpeed_DrawChoices(gTasks[taskId].tBattleSpeed);
             break;
         case MENUITEM_BATTLESTYLE:
             previousOption = gTasks[taskId].tBattleStyle;
@@ -352,6 +397,13 @@ static void Task_OptionMenuProcessInput(u8 taskId)
             if (previousOption != gTasks[taskId].tWindowFrameType)
                 FrameType_DrawChoices(gTasks[taskId].tWindowFrameType);
             break;
+        case MENUITEM_DIFFICULTY:
+            previousOption = gTasks[taskId].tDifficulty;
+            gTasks[taskId].tDifficulty = Difficulty_ProcessInput(gTasks[taskId].tDifficulty);
+
+            if (previousOption != gTasks[taskId].tDifficulty)
+                Difficulty_DrawChoices(gTasks[taskId].tDifficulty);
+            break;
         default:
             return;
         }
@@ -368,10 +420,12 @@ static void Task_OptionMenuSave(u8 taskId)
 {
     gSaveBlock2Ptr->optionsTextSpeed = gTasks[taskId].tTextSpeed;
     gSaveBlock2Ptr->optionsBattleSceneOff = gTasks[taskId].tBattleSceneOff;
-    gSaveBlock2Ptr->optionsBattleStyle = gTasks[taskId].tBattleStyle;
+    gSaveBlock2Ptr->optionsBattleSpeed = gTasks[taskId].tBattleSpeed;
+    gSaveBlock2Ptr->optionsBattleStyle = IsHardcoreNuzlockeEnabled() ? OPTIONS_BATTLE_STYLE_SET : gTasks[taskId].tBattleStyle;
     gSaveBlock2Ptr->optionsSound = gTasks[taskId].tSound;
     gSaveBlock2Ptr->optionsButtonMode = gTasks[taskId].tButtonMode;
     gSaveBlock2Ptr->optionsWindowFrameType = gTasks[taskId].tWindowFrameType;
+    SetCurrentDifficultyLevel(gTasks[taskId].tDifficulty);
 
     BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 16, RGB_BLACK);
     gTasks[taskId].func = Task_OptionMenuFadeOut;
@@ -389,8 +443,38 @@ static void Task_OptionMenuFadeOut(u8 taskId)
 
 static void HighlightOptionMenuItem(u8 index)
 {
+    u8 visibleIndex = index - sOptionMenuScrollOffset;
+
     SetGpuReg(REG_OFFSET_WIN0H, WIN_RANGE(16, DISPLAY_WIDTH - 16));
-    SetGpuReg(REG_OFFSET_WIN0V, WIN_RANGE(index * 16 + 40, index * 16 + 56));
+    SetGpuReg(REG_OFFSET_WIN0V, WIN_RANGE(visibleIndex * OPTIONS_MENU_ROW_HEIGHT + 42,
+                                         visibleIndex * OPTIONS_MENU_ROW_HEIGHT + 42 + OPTIONS_MENU_ROW_HEIGHT));
+}
+
+static void UpdateOptionMenuScroll(u8 taskId)
+{
+    u8 scrollOffset = 0;
+
+    if (gTasks[taskId].tMenuSelection >= OPTIONS_MENU_VISIBLE_COUNT)
+        scrollOffset = gTasks[taskId].tMenuSelection - OPTIONS_MENU_VISIBLE_COUNT + 1;
+
+    if (scrollOffset != sOptionMenuScrollOffset)
+    {
+        gTasks[taskId].tScrollOffset = scrollOffset;
+        sOptionMenuScrollOffset = scrollOffset;
+        DrawOptionMenuTexts();
+        DrawAllOptionMenuChoices(taskId);
+        CopyWindowToVram(WIN_OPTIONS, COPYWIN_FULL);
+    }
+}
+
+static bool8 IsOptionMenuItemVisible(u8 item)
+{
+    return item >= sOptionMenuScrollOffset && item < sOptionMenuScrollOffset + OPTIONS_MENU_VISIBLE_COUNT;
+}
+
+static u8 GetOptionMenuItemY(u8 item)
+{
+    return (item - sOptionMenuScrollOffset) * OPTIONS_MENU_ROW_HEIGHT;
 }
 
 static void DrawOptionMenuChoice(const u8 *text, u8 x, u8 y, u8 style)
@@ -408,7 +492,7 @@ static void DrawOptionMenuChoice(const u8 *text, u8 x, u8 y, u8 style)
     }
 
     dst[i] = EOS;
-    AddTextPrinterParameterized(WIN_OPTIONS, FONT_NORMAL, dst, x, y + 1, TEXT_SKIP_DRAW, NULL);
+    AddTextPrinterParameterized(WIN_OPTIONS, OPTIONS_MENU_FONT, dst, x, y + 1, TEXT_SKIP_DRAW, NULL);
 }
 
 static u8 TextSpeed_ProcessInput(u8 selection)
@@ -439,6 +523,9 @@ static void TextSpeed_DrawChoices(u8 selection)
     u8 styles[3];
     s32 widthSlow, widthMid, widthFast, xMid;
 
+    if (!IsOptionMenuItemVisible(MENUITEM_TEXTSPEED))
+        return;
+
     styles[0] = 0;
     styles[1] = 0;
     styles[2] = 0;
@@ -446,15 +533,15 @@ static void TextSpeed_DrawChoices(u8 selection)
 
     DrawOptionMenuChoice(gText_TextSpeedSlow, 104, YPOS_TEXTSPEED, styles[0]);
 
-    widthSlow = GetStringWidth(FONT_NORMAL, gText_TextSpeedSlow, 0);
-    widthMid = GetStringWidth(FONT_NORMAL, gText_TextSpeedMid, 0);
-    widthFast = GetStringWidth(FONT_NORMAL, gText_TextSpeedFast, 0);
+    widthSlow = GetStringWidth(OPTIONS_MENU_FONT, gText_TextSpeedSlow, 0);
+    widthMid = GetStringWidth(OPTIONS_MENU_FONT, gText_TextSpeedMid, 0);
+    widthFast = GetStringWidth(OPTIONS_MENU_FONT, gText_TextSpeedFast, 0);
 
     widthMid -= 94;
     xMid = (widthSlow - widthMid - widthFast) / 2 + 104;
     DrawOptionMenuChoice(gText_TextSpeedMid, xMid, YPOS_TEXTSPEED, styles[1]);
 
-    DrawOptionMenuChoice(gText_TextSpeedFast, GetStringRightAlignXOffset(FONT_NORMAL, gText_TextSpeedFast, 198), YPOS_TEXTSPEED, styles[2]);
+    DrawOptionMenuChoice(gText_TextSpeedFast, GetStringRightAlignXOffset(OPTIONS_MENU_FONT, gText_TextSpeedFast, 198), YPOS_TEXTSPEED, styles[2]);
 }
 
 static u8 BattleScene_ProcessInput(u8 selection)
@@ -472,16 +559,45 @@ static void BattleScene_DrawChoices(u8 selection)
 {
     u8 styles[2];
 
+    if (!IsOptionMenuItemVisible(MENUITEM_BATTLESCENE))
+        return;
+
     styles[0] = 0;
     styles[1] = 0;
     styles[selection] = 1;
 
     DrawOptionMenuChoice(gText_BattleSceneOn, 104, YPOS_BATTLESCENE, styles[0]);
-    DrawOptionMenuChoice(gText_BattleSceneOff, GetStringRightAlignXOffset(FONT_NORMAL, gText_BattleSceneOff, 198), YPOS_BATTLESCENE, styles[1]);
+    DrawOptionMenuChoice(gText_BattleSceneOff, GetStringRightAlignXOffset(OPTIONS_MENU_FONT, gText_BattleSceneOff, 198), YPOS_BATTLESCENE, styles[1]);
+}
+
+static u8 BattleSpeed_ProcessInput(u8 selection)
+{
+    if (JOY_NEW(DPAD_LEFT | DPAD_RIGHT))
+    {
+        selection ^= 1;
+        sArrowPressed = TRUE;
+    }
+
+    return selection;
+}
+
+static void BattleSpeed_DrawChoices(u8 selection)
+{
+    u8 styles[2] = {0};
+
+    if (!IsOptionMenuItemVisible(MENUITEM_BATTLESPEED))
+        return;
+
+    styles[selection] = 1;
+    DrawOptionMenuChoice(gText_BattleSpeedOff, 104, YPOS_BATTLESPEED, styles[0]);
+    DrawOptionMenuChoice(gText_BattleSpeedOn, GetStringRightAlignXOffset(OPTIONS_MENU_FONT, gText_BattleSpeedOn, 198), YPOS_BATTLESPEED, styles[1]);
 }
 
 static u8 BattleStyle_ProcessInput(u8 selection)
 {
+    if (IsHardcoreNuzlockeEnabled())
+        return OPTIONS_BATTLE_STYLE_SET;
+
     if (JOY_NEW(DPAD_LEFT | DPAD_RIGHT))
     {
         selection ^= 1;
@@ -495,12 +611,15 @@ static void BattleStyle_DrawChoices(u8 selection)
 {
     u8 styles[2];
 
+    if (!IsOptionMenuItemVisible(MENUITEM_BATTLESTYLE))
+        return;
+
     styles[0] = 0;
     styles[1] = 0;
     styles[selection] = 1;
 
     DrawOptionMenuChoice(gText_BattleStyleShift, 104, YPOS_BATTLESTYLE, styles[0]);
-    DrawOptionMenuChoice(gText_BattleStyleSet, GetStringRightAlignXOffset(FONT_NORMAL, gText_BattleStyleSet, 198), YPOS_BATTLESTYLE, styles[1]);
+    DrawOptionMenuChoice(gText_BattleStyleSet, GetStringRightAlignXOffset(OPTIONS_MENU_FONT, gText_BattleStyleSet, 198), YPOS_BATTLESTYLE, styles[1]);
 }
 
 static u8 Sound_ProcessInput(u8 selection)
@@ -519,12 +638,15 @@ static void Sound_DrawChoices(u8 selection)
 {
     u8 styles[2];
 
+    if (!IsOptionMenuItemVisible(MENUITEM_SOUND))
+        return;
+
     styles[0] = 0;
     styles[1] = 0;
     styles[selection] = 1;
 
     DrawOptionMenuChoice(gText_SoundMono, 104, YPOS_SOUND, styles[0]);
-    DrawOptionMenuChoice(gText_SoundStereo, GetStringRightAlignXOffset(FONT_NORMAL, gText_SoundStereo, 198), YPOS_SOUND, styles[1]);
+    DrawOptionMenuChoice(gText_SoundStereo, GetStringRightAlignXOffset(OPTIONS_MENU_FONT, gText_SoundStereo, 198), YPOS_SOUND, styles[1]);
 }
 
 static u8 FrameType_ProcessInput(u8 selection)
@@ -560,6 +682,9 @@ static void FrameType_DrawChoices(u8 selection)
     u8 n = selection + 1;
     u16 i;
 
+    if (!IsOptionMenuItemVisible(MENUITEM_FRAMETYPE))
+        return;
+
     for (i = 0; gText_FrameTypeNumber[i] != EOS && i <= 5; i++)
         text[i] = gText_FrameTypeNumber[i];
 
@@ -583,6 +708,46 @@ static void FrameType_DrawChoices(u8 selection)
 
     DrawOptionMenuChoice(gText_FrameType, 104, YPOS_FRAMETYPE, 0);
     DrawOptionMenuChoice(text, 128, YPOS_FRAMETYPE, 1);
+}
+
+static u8 Difficulty_ProcessInput(u8 selection)
+{
+    if (JOY_NEW(DPAD_RIGHT))
+    {
+        if (selection < DIFFICULTY_MAX)
+            selection++;
+        else
+            selection = DIFFICULTY_MIN;
+
+        sArrowPressed = TRUE;
+    }
+    if (JOY_NEW(DPAD_LEFT))
+    {
+        if (selection > DIFFICULTY_MIN)
+            selection--;
+        else
+            selection = DIFFICULTY_MAX;
+
+        sArrowPressed = TRUE;
+    }
+    return selection;
+}
+
+static void Difficulty_DrawChoices(u8 selection)
+{
+    u8 styles[DIFFICULTY_COUNT];
+
+    if (!IsOptionMenuItemVisible(MENUITEM_DIFFICULTY))
+        return;
+
+    styles[DIFFICULTY_EASY] = 0;
+    styles[DIFFICULTY_NORMAL] = 0;
+    styles[DIFFICULTY_HELL] = 0;
+    styles[selection] = 1;
+
+    DrawOptionMenuChoice(gText_DifficultyEasy, 104, YPOS_DIFFICULTY, styles[DIFFICULTY_EASY]);
+    DrawOptionMenuChoice(gText_DifficultyNorm, 134, YPOS_DIFFICULTY, styles[DIFFICULTY_NORMAL]);
+    DrawOptionMenuChoice(gText_DifficultyHell, GetStringRightAlignXOffset(OPTIONS_MENU_FONT, gText_DifficultyHell, 198), YPOS_DIFFICULTY, styles[DIFFICULTY_HELL]);
 }
 
 static u8 ButtonMode_ProcessInput(u8 selection)
@@ -613,6 +778,9 @@ static void ButtonMode_DrawChoices(u8 selection)
     s32 widthNormal, widthLR, widthLA, xLR;
     u8 styles[3];
 
+    if (!IsOptionMenuItemVisible(MENUITEM_BUTTONMODE))
+        return;
+
     styles[0] = 0;
     styles[1] = 0;
     styles[2] = 0;
@@ -620,15 +788,15 @@ static void ButtonMode_DrawChoices(u8 selection)
 
     DrawOptionMenuChoice(gText_ButtonTypeNormal, 104, YPOS_BUTTONMODE, styles[0]);
 
-    widthNormal = GetStringWidth(FONT_NORMAL, gText_ButtonTypeNormal, 0);
-    widthLR = GetStringWidth(FONT_NORMAL, gText_ButtonTypeLR, 0);
-    widthLA = GetStringWidth(FONT_NORMAL, gText_ButtonTypeLEqualsA, 0);
+    widthNormal = GetStringWidth(OPTIONS_MENU_FONT, gText_ButtonTypeNormal, 0);
+    widthLR = GetStringWidth(OPTIONS_MENU_FONT, gText_ButtonTypeLR, 0);
+    widthLA = GetStringWidth(OPTIONS_MENU_FONT, gText_ButtonTypeLEqualsA, 0);
 
     widthLR -= 94;
     xLR = (widthNormal - widthLR - widthLA) / 2 + 104;
     DrawOptionMenuChoice(gText_ButtonTypeLR, xLR, YPOS_BUTTONMODE, styles[1]);
 
-    DrawOptionMenuChoice(gText_ButtonTypeLEqualsA, GetStringRightAlignXOffset(FONT_NORMAL, gText_ButtonTypeLEqualsA, 198), YPOS_BUTTONMODE, styles[2]);
+    DrawOptionMenuChoice(gText_ButtonTypeLEqualsA, GetStringRightAlignXOffset(OPTIONS_MENU_FONT, gText_ButtonTypeLEqualsA, 198), YPOS_BUTTONMODE, styles[2]);
 }
 
 static void DrawHeaderText(void)
@@ -640,12 +808,28 @@ static void DrawHeaderText(void)
 
 static void DrawOptionMenuTexts(void)
 {
-    u8 i;
+    u8 i, item;
 
     FillWindowPixelBuffer(WIN_OPTIONS, PIXEL_FILL(1));
-    for (i = 0; i < MENUITEM_COUNT; i++)
-        AddTextPrinterParameterized(WIN_OPTIONS, FONT_NORMAL, sOptionMenuItemsNames[i], 8, (i * 16) + 1, TEXT_SKIP_DRAW, NULL);
+    for (i = 0; i < OPTIONS_MENU_VISIBLE_COUNT; i++)
+    {
+        item = sOptionMenuScrollOffset + i;
+        if (item < MENUITEM_COUNT)
+            AddTextPrinterParameterized(WIN_OPTIONS, OPTIONS_MENU_FONT, sOptionMenuItemsNames[item], 8, (i * OPTIONS_MENU_ROW_HEIGHT) + 1, TEXT_SKIP_DRAW, NULL);
+    }
     CopyWindowToVram(WIN_OPTIONS, COPYWIN_FULL);
+}
+
+static void DrawAllOptionMenuChoices(u8 taskId)
+{
+    TextSpeed_DrawChoices(gTasks[taskId].tTextSpeed);
+    BattleScene_DrawChoices(gTasks[taskId].tBattleSceneOff);
+    BattleSpeed_DrawChoices(gTasks[taskId].tBattleSpeed);
+    BattleStyle_DrawChoices(gTasks[taskId].tBattleStyle);
+    Sound_DrawChoices(gTasks[taskId].tSound);
+    ButtonMode_DrawChoices(gTasks[taskId].tButtonMode);
+    FrameType_DrawChoices(gTasks[taskId].tWindowFrameType);
+    Difficulty_DrawChoices(gTasks[taskId].tDifficulty);
 }
 
 #define TILE_TOP_CORNER_L 0x1A2

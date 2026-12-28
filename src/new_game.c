@@ -18,7 +18,6 @@
 #include "easy_chat.h"
 #include "event_data.h"
 #include "money.h"
-#include "trainer_hill.h"
 #include "tv.h"
 #include "coins.h"
 #include "text.h"
@@ -46,7 +45,9 @@
 #include "union_room_chat.h"
 #include "constants/map_groups.h"
 #include "constants/items.h"
+#include "constants/vars.h"
 #include "difficulty.h"
+#include "nuzlocke.h"
 #include "follower_npc.h"
 
 extern const u8 EventScript_ResetAllMapFlags[];
@@ -59,6 +60,9 @@ static void ResetDexNav(void);
 
 EWRAM_DATA bool8 gDifferentSaveFile = FALSE;
 EWRAM_DATA bool8 gEnableContestDebugging = FALSE;
+EWRAM_DATA static enum DifficultyLevel sNewGameIntroDifficulty = 0;
+EWRAM_DATA static bool8 sNewGameIntroHasDifficulty = FALSE;
+EWRAM_DATA static bool8 sNewGameIntroHardcoreNuzlocke = FALSE;
 
 static const struct ContestWinner sContestWinnerPicDummy =
 {
@@ -100,6 +104,7 @@ static void SetDefaultOptions(void)
     gSaveBlock2Ptr->optionsSound = OPTIONS_SOUND_MONO;
     gSaveBlock2Ptr->optionsBattleStyle = OPTIONS_BATTLE_STYLE_SET;
     gSaveBlock2Ptr->optionsBattleSceneOff = FALSE;
+    gSaveBlock2Ptr->optionsBattleSpeed = TRUE;
     gSaveBlock2Ptr->regionMapZoom = FALSE;
 }
 
@@ -151,9 +156,50 @@ void ResetMenuAndMonGlobals(void)
     ResetPokeblockScrollPositions();
 }
 
+void SetNewGameIntroDifficulty(enum DifficultyLevel difficulty)
+{
+    if (difficulty > DIFFICULTY_MAX)
+        difficulty = DIFFICULTY_NORMAL;
+
+    sNewGameIntroDifficulty = difficulty;
+    sNewGameIntroHasDifficulty = TRUE;
+}
+
+void SetNewGameIntroHardcoreNuzlocke(bool32 enabled)
+{
+    sNewGameIntroHardcoreNuzlocke = enabled;
+    if (enabled)
+        SetHardcoreNuzlockeEnabled(TRUE);
+    else
+        ResetHardcoreNuzlocke();
+}
+
+bool32 IsNewGameIntroHardcoreNuzlockeSelected(void)
+{
+    return sNewGameIntroHardcoreNuzlocke && VarGet(VAR_BIRCH_LAB_STATE) <= 2;
+}
+
+void ResetNewGameIntroOptions(void)
+{
+    sNewGameIntroDifficulty = 0;
+    sNewGameIntroHasDifficulty = FALSE;
+    sNewGameIntroHardcoreNuzlocke = FALSE;
+}
+
+void ApplyNewGameIntroOptions(void)
+{
+    SetCurrentDifficultyLevel(sNewGameIntroHasDifficulty ? sNewGameIntroDifficulty : DIFFICULTY_NORMAL);
+    if (sNewGameIntroHardcoreNuzlocke)
+        SetHardcoreNuzlockeEnabled(TRUE);
+
+    sNewGameIntroDifficulty = 0;
+    sNewGameIntroHasDifficulty = FALSE;
+    sNewGameIntroHardcoreNuzlocke = FALSE;
+}
+
 void NewGameInitData(void)
 {
-    if (gSaveFileStatus == SAVE_STATUS_EMPTY || gSaveFileStatus == SAVE_STATUS_CORRUPT)
+    if (gSaveFileStatus == SAVE_STATUS_EMPTY || gSaveFileStatus == SAVE_STATUS_CORRUPT || gSaveFileStatus == SAVE_STATUS_INCOMPATIBLE)
         RtcReset();
 
     gDifferentSaveFile = TRUE;
@@ -188,6 +234,7 @@ void NewGameInitData(void)
     ResetPokemonStorageSystem();
     DeactivateAllRoamers();
     gSaveBlock1Ptr->registeredItem = ITEM_NONE;
+    memset(gSaveBlock1Ptr->registeredItemsExtra, 0, sizeof(gSaveBlock1Ptr->registeredItemsExtra));
     ClearBag();
     NewGameInitPCItems();
     ClearPokeblocks();
@@ -207,12 +254,13 @@ void NewGameInitData(void)
     InitMatchCallCounters();
     ClearMysteryGift();
     WipeTrainerNameRecords();
-    ResetTrainerHillResults();
     ResetContestLinkResults();
     SetCurrentDifficultyLevel(DIFFICULTY_NORMAL);
     ResetItemFlags();
     ResetDexNav();
     ClearFollowerNPCData();
+    ResetHardcoreNuzlocke();
+    ApplyNewGameIntroOptions();
 }
 
 static void ResetMiniGamesRecords(void)

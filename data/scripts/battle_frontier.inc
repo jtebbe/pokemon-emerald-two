@@ -10,4 +10,8 @@ BattleFrontier_ShowCaughtBannedSpeciesEnd:
 
 BattleFrontier_DoYouWantToSeeTheListOfCaughtBannedSpecies:
 	.string "Do you want to see the list of\n"
-	.string "POKéMON species you can't bring?$"
+	.string "Pokémon species you can't bring?$"
+
+FrontierFacility_Text_ChooseFour::
+	.string "Choose four Pokémon in battle order.\n"
+	.string "Press Start to battle or B to quit.$"

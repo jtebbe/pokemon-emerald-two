@@ -1,5 +1,6 @@
 #include "global.h"
 #include "menu.h"
+#include "map_name_popup.h"
 #include "string_util.h"
 #include "task.h"
 #include "text.h"
@@ -36,13 +37,13 @@ static void Task_DrawFieldMessage(u8 taskId)
             if (gMsgIsSignPost)
                 LoadSignPostWindowFrameGfx();
             else
-                LoadMessageBoxAndBorderGfx();
+                LoadFieldDialogueFrameGfx();
             task->tState++;
             break;
         case 1:
         {
             u32 nameboxWinId = GetNameboxWindowId();
-            DrawDialogueFrame(0, TRUE);
+            DrawFieldDialogueFrame();
             if (nameboxWinId != WINDOW_NONE)
                 DrawNamebox(nameboxWinId, NAME_BOX_BASE_TILE_NUM - NAME_BOX_BASE_TILES_TOTAL, TRUE);
             task->tState++;
@@ -61,6 +62,8 @@ static void Task_DrawFieldMessage(u8 taskId)
 
 static void CreateTask_DrawFieldMessage(void)
 {
+    if (OW_POPUP_GENERATION == GEN_8)
+        HideMapNamePopUpWindow();
     CreateTask(Task_DrawFieldMessage, 0x50);
 }
 

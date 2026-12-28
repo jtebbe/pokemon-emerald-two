@@ -1,4 +1,5 @@
 #include "global.h"
+#include "frontier_facility.h"
 #include "rtc.h"
 #include "overworld.h"
 #include "random.h"
@@ -1492,8 +1493,7 @@ void TryPutSmartShopperOnAir(void)
     TVShow *show;
     u8 i;
 
-    if (!(gSaveBlock1Ptr->location.mapGroup == MAP_GROUP(MAP_TRAINER_HILL_ENTRANCE) && gSaveBlock1Ptr->location.mapNum == MAP_NUM(MAP_TRAINER_HILL_ENTRANCE))
-     && !(gSaveBlock1Ptr->location.mapGroup == MAP_GROUP(MAP_BATTLE_FRONTIER_MART) && gSaveBlock1Ptr->location.mapNum == MAP_NUM(MAP_BATTLE_FRONTIER_MART))
+    if (!(gSaveBlock1Ptr->location.mapGroup == MAP_GROUP(MAP_BATTLE_FRONTIER_MART) && gSaveBlock1Ptr->location.mapNum == MAP_NUM(MAP_BATTLE_FRONTIER_MART))
      && !rbernoulli(1, 3))
     {
         sCurTVShowSlot = FindFirstEmptyRecordMixTVShowSlot(gSaveBlock1Ptr->tvShows);
@@ -2259,13 +2259,6 @@ u8 GetRibbonCount(struct Pokemon *pokemon)
     nRibbons += GetMonData(pokemon, MON_DATA_VICTORY_RIBBON);
     nRibbons += GetMonData(pokemon, MON_DATA_ARTIST_RIBBON);
     nRibbons += GetMonData(pokemon, MON_DATA_EFFORT_RIBBON);
-    nRibbons += GetMonData(pokemon, MON_DATA_MARINE_RIBBON);
-    nRibbons += GetMonData(pokemon, MON_DATA_LAND_RIBBON);
-    nRibbons += GetMonData(pokemon, MON_DATA_SKY_RIBBON);
-    nRibbons += GetMonData(pokemon, MON_DATA_COUNTRY_RIBBON);
-    nRibbons += GetMonData(pokemon, MON_DATA_NATIONAL_RIBBON);
-    nRibbons += GetMonData(pokemon, MON_DATA_EARTH_RIBBON);
-    nRibbons += GetMonData(pokemon, MON_DATA_WORLD_RIBBON);
     return nRibbons;
 }
 
@@ -2281,13 +2274,6 @@ static u8 MonDataIdxToRibbon(u8 monDataIdx)
     if (monDataIdx == MON_DATA_VICTORY_RIBBON)  return VICTORY_RIBBON;
     if (monDataIdx == MON_DATA_ARTIST_RIBBON)   return ARTIST_RIBBON;
     if (monDataIdx == MON_DATA_EFFORT_RIBBON)   return EFFORT_RIBBON;
-    if (monDataIdx == MON_DATA_MARINE_RIBBON)   return MARINE_RIBBON;
-    if (monDataIdx == MON_DATA_LAND_RIBBON)     return LAND_RIBBON;
-    if (monDataIdx == MON_DATA_SKY_RIBBON)      return SKY_RIBBON;
-    if (monDataIdx == MON_DATA_COUNTRY_RIBBON)  return COUNTRY_RIBBON;
-    if (monDataIdx == MON_DATA_NATIONAL_RIBBON) return NATIONAL_RIBBON;
-    if (monDataIdx == MON_DATA_EARTH_RIBBON)    return EARTH_RIBBON;
-    if (monDataIdx == MON_DATA_WORLD_RIBBON)    return WORLD_RIBBON;
     return CHAMPION_RIBBON;
 }
 
@@ -2364,40 +2350,18 @@ void TryPutFrontierTVShowOnAir(u16 winStreak, u8 facilityAndMode)
         show = &gSaveBlock1Ptr->tvShows[sCurTVShowSlot];
         show->frontier.kind = TVSHOW_FRONTIER;
         show->frontier.active = FALSE; // NOTE: Show is not active until passed via Record Mix.
-        StringCopy(show->frontier.playerName, gSaveBlock2Ptr->playerName);
+        *StringCopyN(show->frontier.playerName, gSaveBlock2Ptr->playerName, PLAYER_NAME_LENGTH) = EOS;
         show->frontier.winStreak = winStreak;
         show->frontier.facilityAndMode = facilityAndMode;
-        switch (facilityAndMode)
-        {
-        case FRONTIER_SHOW_TOWER_SINGLES:
-        case FRONTIER_SHOW_DOME_SINGLES:
-        case FRONTIER_SHOW_DOME_DOUBLES:
-        case FRONTIER_SHOW_FACTORY_SINGLES:
-        case FRONTIER_SHOW_FACTORY_DOUBLES:
-        case FRONTIER_SHOW_PIKE:
-        case FRONTIER_SHOW_ARENA:
-        case FRONTIER_SHOW_PALACE_SINGLES:
-        case FRONTIER_SHOW_PALACE_DOUBLES:
-        case FRONTIER_SHOW_PYRAMID:
-            show->frontier.species1 = GetMonData(&gPlayerParty[0], MON_DATA_SPECIES, NULL);
-            show->frontier.species2 = GetMonData(&gPlayerParty[1], MON_DATA_SPECIES, NULL);
-            show->frontier.species3 = GetMonData(&gPlayerParty[2], MON_DATA_SPECIES, NULL);
-            break;
-        case FRONTIER_SHOW_TOWER_DOUBLES:
-            show->frontier.species1 = GetMonData(&gPlayerParty[0], MON_DATA_SPECIES, NULL);
-            show->frontier.species2 = GetMonData(&gPlayerParty[1], MON_DATA_SPECIES, NULL);
-            show->frontier.species3 = GetMonData(&gPlayerParty[2], MON_DATA_SPECIES, NULL);
-            show->frontier.species4 = GetMonData(&gPlayerParty[3], MON_DATA_SPECIES, NULL);
-            break;
-        case FRONTIER_SHOW_TOWER_MULTIS:
-            show->frontier.species1 = GetMonData(&gPlayerParty[0], MON_DATA_SPECIES, NULL);
-            show->frontier.species2 = GetMonData(&gPlayerParty[1], MON_DATA_SPECIES, NULL);
-            break;
-        case FRONTIER_SHOW_TOWER_LINK_MULTIS:
-            show->frontier.species1 = GetMonData(GetSavedPlayerPartyMon(gSaveBlock2Ptr->frontier.selectedPartyMons[0] - 1), MON_DATA_SPECIES, NULL);
-            show->frontier.species2 = GetMonData(GetSavedPlayerPartyMon(gSaveBlock2Ptr->frontier.selectedPartyMons[1] - 1), MON_DATA_SPECIES, NULL);
-            break;
-        }
+        // Prepared battles restore the player's field party before the award.
+        // The Palace must feature the drafted team, even for a solo visitor.
+        struct Pokemon *party = (facilityAndMode == FRONTIER_SHOW_PALACE_SINGLES || facilityAndMode == FRONTIER_SHOW_PALACE_DOUBLES)
+                              ? GetPalaceDraftParty() : gPlayerParty;
+        bool32 multi = facilityAndMode == FRONTIER_SHOW_TOWER_MULTIS || facilityAndMode == FRONTIER_SHOW_TOWER_LINK_MULTIS;
+        show->frontier.species1 = GetMonData(&party[0], MON_DATA_SPECIES);
+        show->frontier.species2 = GetMonData(&party[1], MON_DATA_SPECIES);
+        show->frontier.species3 = multi ? SPECIES_NONE : GetMonData(&party[2], MON_DATA_SPECIES);
+        show->frontier.species4 = multi || facilityAndMode == FRONTIER_SHOW_PIKE ? SPECIES_NONE : GetMonData(&party[3], MON_DATA_SPECIES);
         StorePlayerIdInRecordMixShow(show);
         show->frontier.language = gGameLanguage;
     }
@@ -3696,33 +3660,10 @@ static void DeactivateShowsWithUnseenSpecies(void)
             DeactivateShowIfNotSeenSpecies(species, i);
             species = (&gSaveBlock1Ptr->tvShows[i])->frontier.species2;
             DeactivateShowIfNotSeenSpecies(species, i);
-            // Species var re-used here
-            species = (&gSaveBlock1Ptr->tvShows[i])->frontier.facilityAndMode;
-            switch (species)
-            {
-            case FRONTIER_SHOW_TOWER_MULTIS:
-            case FRONTIER_SHOW_TOWER_LINK_MULTIS:
-                break;
-            case FRONTIER_SHOW_TOWER_SINGLES:
-            case FRONTIER_SHOW_DOME_SINGLES:
-            case FRONTIER_SHOW_DOME_DOUBLES:
-            case FRONTIER_SHOW_FACTORY_SINGLES:
-            case FRONTIER_SHOW_FACTORY_DOUBLES:
-            case FRONTIER_SHOW_PIKE:
-            case FRONTIER_SHOW_ARENA:
-            case FRONTIER_SHOW_PALACE_SINGLES:
-            case FRONTIER_SHOW_PALACE_DOUBLES:
-            case FRONTIER_SHOW_PYRAMID:
-                species = (&gSaveBlock1Ptr->tvShows[i])->frontier.species3;
-                DeactivateShowIfNotSeenSpecies(species, i);
-                break;
-            case FRONTIER_SHOW_TOWER_DOUBLES:
-                species = (&gSaveBlock1Ptr->tvShows[i])->frontier.species3;
-                DeactivateShowIfNotSeenSpecies(species, i);
-                species = (&gSaveBlock1Ptr->tvShows[i])->frontier.species4;
-                DeactivateShowIfNotSeenSpecies(species, i);
-                break;
-            }
+            if (gSaveBlock1Ptr->tvShows[i].frontier.species3 != SPECIES_NONE)
+                DeactivateShowIfNotSeenSpecies(gSaveBlock1Ptr->tvShows[i].frontier.species3, i);
+            if (gSaveBlock1Ptr->tvShows[i].frontier.species4 != SPECIES_NONE)
+                DeactivateShowIfNotSeenSpecies(gSaveBlock1Ptr->tvShows[i].frontier.species4, i);
             break;
         // Shows with no species
         case TVSHOW_OFF_AIR:
@@ -4359,7 +4300,7 @@ static void DoTVShowBravoTrainerBattleTower(void)
     case BRAVOTOWER_STATE_INTRO:
         TVShowConvertInternationalString(gStringVar1, show->bravoTrainerTower.playerName, show->bravoTrainerTower.playerLanguage);
         StringCopy(gStringVar2, GetSpeciesName(show->bravoTrainerTower.species));
-        if (show->bravoTrainerTower.numFights >= FRONTIER_STAGES_PER_CHALLENGE)
+        if (show->bravoTrainerTower.numFights >= TOWER_MATCHES_PER_CHALLENGE)
             sTVShowState = BRAVOTOWER_STATE_NEW_RECORD;
         else
             sTVShowState = BRAVOTOWER_STATE_LOST;
@@ -6314,113 +6255,12 @@ static void DoTVShowPokemonNewsBattleFrontier(void)
     switch (state)
     {
     case 0:
-        switch (show->frontier.facilityAndMode)
-        {
-        case 1:
-            sTVShowState = 1;
-            break;
-        case 2:
-            sTVShowState = 2;
-            break;
-        case 3:
-            sTVShowState = 3;
-            break;
-        case 4:
-            sTVShowState = 4;
-            break;
-        case 5:
-            sTVShowState = 5;
-            break;
-        case 6:
-            sTVShowState = 6;
-            break;
-        case 7:
-            sTVShowState = 7;
-            break;
-        case 8:
-            sTVShowState = 8;
-            break;
-        case 9:
-            sTVShowState = 9;
-            break;
-        case 10:
-            sTVShowState = 10;
-            break;
-        case 11:
-            sTVShowState = 11;
-            break;
-        case 12:
-            sTVShowState = 12;
-            break;
-        case 13:
-            sTVShowState = 13;
-            break;
-        }
+        sTVShowState = show->frontier.facilityAndMode;
         break;
-    case 1:
+    case FRONTIER_SHOW_TOWER_SINGLES ... FRONTIER_SHOW_PYRAMID:
         TVShowConvertInternationalString(gStringVar1, show->frontier.playerName, show->frontier.language);
         ConvertIntToDecimalString(1, show->frontier.winStreak);
-        sTVShowState = 14;
-        break;
-    case 2:
-        TVShowConvertInternationalString(gStringVar1, show->frontier.playerName, show->frontier.language);
-        ConvertIntToDecimalString(1, show->frontier.winStreak);
-        sTVShowState = 16;
-        break;
-    case 3:
-        TVShowConvertInternationalString(gStringVar1, show->frontier.playerName, show->frontier.language);
-        ConvertIntToDecimalString(1, show->frontier.winStreak);
-        sTVShowState = 15;
-        break;
-    case 4:
-        TVShowConvertInternationalString(gStringVar1, show->frontier.playerName, show->frontier.language);
-        ConvertIntToDecimalString(1, show->frontier.winStreak);
-        sTVShowState = 15;
-        break;
-    case 5:
-        TVShowConvertInternationalString(gStringVar1, show->frontier.playerName, show->frontier.language);
-        ConvertIntToDecimalString(1, show->frontier.winStreak);
-        sTVShowState = 14;
-        break;
-    case 6:
-        TVShowConvertInternationalString(gStringVar1, show->frontier.playerName, show->frontier.language);
-        ConvertIntToDecimalString(1, show->frontier.winStreak);
-        sTVShowState = 14;
-        break;
-    case 7:
-        TVShowConvertInternationalString(gStringVar1, show->frontier.playerName, show->frontier.language);
-        ConvertIntToDecimalString(1, show->frontier.winStreak);
-        sTVShowState = 14;
-        break;
-    case 8:
-        TVShowConvertInternationalString(gStringVar1, show->frontier.playerName, show->frontier.language);
-        ConvertIntToDecimalString(1, show->frontier.winStreak);
-        sTVShowState = 14;
-        break;
-    case 9:
-        TVShowConvertInternationalString(gStringVar1, show->frontier.playerName, show->frontier.language);
-        ConvertIntToDecimalString(1, show->frontier.winStreak);
-        sTVShowState = 14;
-        break;
-    case 10:
-        TVShowConvertInternationalString(gStringVar1, show->frontier.playerName, show->frontier.language);
-        ConvertIntToDecimalString(1, show->frontier.winStreak);
-        sTVShowState = 14;
-        break;
-    case 11:
-        TVShowConvertInternationalString(gStringVar1, show->frontier.playerName, show->frontier.language);
-        ConvertIntToDecimalString(1, show->frontier.winStreak);
-        sTVShowState = 14;
-        break;
-    case 12:
-        TVShowConvertInternationalString(gStringVar1, show->frontier.playerName, show->frontier.language);
-        ConvertIntToDecimalString(1, show->frontier.winStreak);
-        sTVShowState = 14;
-        break;
-    case 13:
-        TVShowConvertInternationalString(gStringVar1, show->frontier.playerName, show->frontier.language);
-        ConvertIntToDecimalString(1, show->frontier.winStreak);
-        sTVShowState = 14;
+        sTVShowState = show->frontier.species4 ? 16 : show->frontier.species3 ? 14 : 15;
         break;
     case 14:
         StringCopy(gStringVar1, GetSpeciesName(show->frontier.species1));

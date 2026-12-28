@@ -1535,6 +1535,11 @@
 	.4byte \ptr
 	.endm
 
+	.macro trysettoxic, ptr:req
+	callnative BS_TrySetToxic
+	.4byte \ptr
+	.endm
+
 	.macro trysetpoisonparalysis, ptr:req
 	callnative BS_TrySetPoisonParalyzis
 	.4byte \ptr
@@ -2477,6 +2482,12 @@
 	callnative BS_JumpIfGenConfigLowerThan
 	.2byte \tag
 	.byte \gen
+	.4byte \jumpInstr
+	.endm
+
+	.macro setstampededamage battler:req, jumpInstr:req
+	callnative BS_SetStampedeDamage
+	.byte \battler
 	.4byte \jumpInstr
 	.endm
 

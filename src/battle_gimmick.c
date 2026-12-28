@@ -1,4 +1,6 @@
 #include "global.h"
+#include "grand_casino.h"
+#include "constants/opponents.h"
 #include "battle.h"
 #include "battle_anim.h"
 #include "battle_controllers.h"
@@ -37,7 +39,8 @@ void AssignUsableGimmicks(void)
 // Returns whether a battler is able to use a gimmick. Checks consumption and gimmick specific functions.
 bool32 CanActivateGimmick(u32 battler, enum Gimmick gimmick)
 {
-    return gGimmicksInfo[gimmick].CanActivate != NULL && gGimmicksInfo[gimmick].CanActivate(battler);
+    return !GrandCasinoGimmicksDisabled()
+        && gGimmicksInfo[gimmick].CanActivate != NULL && gGimmicksInfo[gimmick].CanActivate(battler);
 }
 
 // Returns whether the player has a gimmick selected while in the move selection menu.
@@ -62,9 +65,18 @@ enum Gimmick GetActiveGimmick(u32 battler)
     return gBattleStruct->gimmick.activeGimmick[GetBattlerSide(battler)][gBattlerPartyIndexes[battler]];
 }
 
+bool32 IsFrontierTeraBattle(void)
+{
+    return (gBattleTypeFlags & BATTLE_TYPE_PREPARED_FACILITY)
+        || ((gBattleTypeFlags & BATTLE_TYPE_FRONTIER));
+}
+
 // Returns whether a trainer mon is intended to use an unrestrictive gimmick via .useGimmick (i.e Tera).
 bool32 ShouldTrainerBattlerUseGimmick(u32 battler, enum Gimmick gimmick)
 {
+    if (gimmick == GIMMICK_TERA && IsFrontierTeraBattle())
+        return TRUE;
+
     // There are no trainer party settings in battles, but the AI needs to know which gimmick to use.
     if (TESTING)
     {
@@ -88,10 +100,35 @@ bool32 ShouldTrainerBattlerUseGimmick(u32 battler, enum Gimmick gimmick)
     return FALSE;
 }
 
+// The Mossdeep twins share one trainer ID, but each commands one flank
+// and can Mega Evolve once. Frontier trainer indices use a separate ID space.
+static bool32 SharesGimmickWithPartner(u32 battler, enum Gimmick gimmick)
+{
+    if (!IsDoubleBattle() || !IsPartnerMonFromSameTrainer(battler))
+        return FALSE;
+    if (gimmick == GIMMICK_MEGA && (gBattleTypeFlags & BATTLE_TYPE_LINK) && (gBattleTypeFlags & BATTLE_TYPE_MULTI))
+        return FALSE;
+    if (gimmick == GIMMICK_MEGA && !IsOnPlayerSide(battler)
+     && (gBattleTypeFlags & BATTLE_TYPE_TRAINER)
+     && !(gBattleTypeFlags & (BATTLE_TYPE_FRONTIER | BATTLE_TYPE_PREPARED_FACILITY | BATTLE_TYPE_LINK | BATTLE_TYPE_SECRET_BASE)))
+    {
+        switch (TRAINER_BATTLE_PARAM.opponentA)
+        {
+        case TRAINER_TATE_AND_LIZA_1:
+        case TRAINER_TATE_AND_LIZA_2:
+        case TRAINER_TATE_AND_LIZA_3:
+        case TRAINER_TATE_AND_LIZA_4:
+        case TRAINER_TATE_AND_LIZA_5:
+            return FALSE;
+        }
+    }
+    return TRUE;
+}
+
 // Returns whether a trainer has used a gimmick during a battle.
 bool32 HasTrainerUsedGimmick(u32 battler, enum Gimmick gimmick)
 {
-    if (IsDoubleBattle() && IsPartnerMonFromSameTrainer(battler))
+    if (SharesGimmickWithPartner(battler, gimmick))
     {
         u32 partner = BATTLE_PARTNER(battler);
         if (gBattleStruct->gimmick.activated[partner][gimmick]
@@ -106,7 +143,7 @@ bool32 HasTrainerUsedGimmick(u32 battler, enum Gimmick gimmick)
 void SetGimmickAsActivated(u32 battler, enum Gimmick gimmick)
 {
     gBattleStruct->gimmick.activated[battler][gimmick] = TRUE;
-    if (IsDoubleBattle() && IsPartnerMonFromSameTrainer(battler))
+    if (SharesGimmickWithPartner(battler, gimmick))
         gBattleStruct->gimmick.activated[BATTLE_PARTNER(battler)][gimmick] = TRUE;
 }
 

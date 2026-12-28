@@ -161,7 +161,7 @@ void DecompressionError_CB2(void)
     u32 window = AddWindow(&sTextWin);
     DrawStdFrameWithCustomTileAndPalette(window, TRUE, 0x214, 0xE);
     static const u8 romCheckFailMessage[] =_(
-        "{COLOR RED}ERROR! {COLOR DARK_GRAY}Decompression Failed!\n"
+        "{COLOR RED}Error! {COLOR DARK_GRAY}Decompression Failed!\n"
         "\n"
         "Address:\n"
         "Error:\n");

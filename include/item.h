@@ -9,27 +9,6 @@
 #include "constants/item_effects.h"
 #include "constants/hold_effects.h"
 
-/* Expands to:
- * enum
- * {
- *   ITEM_TM_FOCUS_PUNCH = ITEM_TM01,
- *   ...
- *   ITEM_HM_CUT = ITM_HM01,
- *   ...
- * }; */
-#define ENUM_TM(n, id) CAT(ITEM_TM_, id) = CAT(ITEM_TM, n),
-#define ENUM_HM(n, id) CAT(ITEM_HM_, id) = CAT(ITEM_HM, n),
-#define TO_TMHM_NUMS(a, ...) (__VA_ARGS__)
-enum TMHMItemId
-{
-    RECURSIVELY(R_ZIP(ENUM_TM, TO_TMHM_NUMS NUMBERS_256, (FOREACH_TM(APPEND_COMMA))))
-    RECURSIVELY(R_ZIP(ENUM_HM, TO_TMHM_NUMS NUMBERS_256, (FOREACH_HM(APPEND_COMMA))))
-};
-
-#undef ENUM_TM
-#undef ENUM_HM
-#undef TO_TMHM_NUMS
-
 /* Each of these TM_HM enums corresponds an index in the list of TMs + HMs item ids in
  * gTMHMItemMoveIds. The index for an item can be retrieved with GetItemTMHMIndex below.
  */
@@ -43,6 +22,18 @@ enum TMHMIndex
 };
 
 #undef UNPACK_TM_HM_ENUM
+
+// The first 231 TMs, the HMs and the appended TMs occupy three contiguous
+// item ranges. Derive their IDs from the list without a 255-entry macro zip.
+#define ENUM_TM(move) ITEM_TM_##move = (ENUM_TM_HM_##move < 231 ? ITEM_TM01 + ENUM_TM_HM_##move : ITEM_TM232 + ENUM_TM_HM_##move - 231),
+#define ENUM_HM(move) ITEM_HM_##move = ITEM_HM01 + ENUM_TM_HM_##move - NUM_TECHNICAL_MACHINES,
+enum TMHMItemId
+{
+    FOREACH_TM(ENUM_TM)
+    FOREACH_HM(ENUM_HM)
+};
+#undef ENUM_TM
+#undef ENUM_HM
 
 enum PACKED ItemSortType
 {

@@ -1,5 +1,6 @@
 #include "global.h"
 #include "battle_anim.h"
+#include "constants/moves.h"
 #include "gpu_regs.h"
 #include "random.h"
 #include "task.h"
@@ -982,12 +983,14 @@ void AnimSuperpowerFireball(struct Sprite *sprite)
         sprite->oam.priority = GetBattlerSpriteBGPriority(gBattleAnimTarget);
     }
 
-    if (IsContest())
+    if (gAnimMoveIndex == MOVE_AURA_PULSE)
+        TrySetSpriteRotScale(sprite, FALSE, 0x200, 0x200, IsOnPlayerSide(battler) ? 0x8000 : 0);
+    else if (IsContest())
         sprite->oam.matrixNum |= ST_OAM_HFLIP;
     else if (IsOnPlayerSide(battler))
         sprite->oam.matrixNum |= (ST_OAM_HFLIP | ST_OAM_VFLIP);
 
-    sprite->data[0] = 16;
+    sprite->data[0] = gAnimMoveIndex == MOVE_AURA_PULSE ? 8 : 16;
     sprite->data[1] = sprite->x;
     sprite->data[2] = GetBattlerSpriteCoord(battler, BATTLER_COORD_X_2);
     sprite->data[3] = sprite->y;

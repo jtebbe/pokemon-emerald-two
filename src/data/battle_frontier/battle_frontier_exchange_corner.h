@@ -38,7 +38,7 @@ static const u16 sFrontierExchangeCorner_HoldItems[] =
 {
     ITEM_LEFTOVERS,
     ITEM_WHITE_HERB,
-    ITEM_QUICK_CLAW,
+    ITEM_PUZZLE_BOX,
     ITEM_MENTAL_HERB,
     ITEM_BRIGHT_POWDER,
     ITEM_CHOICE_BAND,
@@ -88,7 +88,7 @@ static const u8 *const sFrontierExchangeCorner_HoldItemsDescriptions[] =
 {
     BattleFrontier_ExchangeServiceCorner_Text_LeftoversDesc,
     BattleFrontier_ExchangeServiceCorner_Text_WhiteHerbDesc,
-    BattleFrontier_ExchangeServiceCorner_Text_QuickClawDesc,
+    BattleFrontier_ExchangeServiceCorner_Text_PuzzleBoxDesc,
     BattleFrontier_ExchangeServiceCorner_Text_MentalHerbDesc,
     BattleFrontier_ExchangeServiceCorner_Text_BrightpowderDesc,
     BattleFrontier_ExchangeServiceCorner_Text_ChoiceBandDesc,

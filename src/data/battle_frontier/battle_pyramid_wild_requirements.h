@@ -122,7 +122,7 @@ static const u16 sPowerfulNormalMoves[] = {
 static const u16 sEvoItems[] = {ITEM_FIRE_STONE, ITEM_WATER_STONE, ITEM_THUNDER_STONE};
 
 static const struct BattlePyramidRequirement sBattlePyramidRequirementsByRound[] = {
-    [0] = /* pokemon with moves that paraylze */
+    [0] = /* paralysis */
     {
         .type = TYPE_MYSTERY, // no type limitation
         .moves = sParalyzingMoves,
@@ -135,8 +135,8 @@ static const struct BattlePyramidRequirement sBattlePyramidRequirementsByRound[]
         .type = TYPE_MYSTERY,
         .moves = sPoisoningMoves,
         .nMoves = NELEMS(sPoisoningMoves),
-        .abilities = { ABILITY_POISON_POINT },
-        .nAbilities = 1,
+        .abilities = { ABILITY_POISON_POINT, ABILITY_POISON_TOUCH, ABILITY_TOXIC_DEBRIS },
+        .nAbilities = 3,
     },
     [2] = /* Pokemon with moves that burn */
     {
@@ -163,8 +163,8 @@ static const struct BattlePyramidRequirement sBattlePyramidRequirementsByRound[]
     [5] = /* pokemon with trapping abilities */
     {
         .type = TYPE_MYSTERY,
-        .abilities = { ABILITY_SHADOW_TAG, ABILITY_ARENA_TRAP }, // TODO magnet pull?
-        .nAbilities = 2,
+        .abilities = { ABILITY_SHADOW_TAG, ABILITY_ARENA_TRAP, ABILITY_MAGNET_PULL },
+        .nAbilities = 3,
     },
     [6] = /* ice types */
     {

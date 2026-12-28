@@ -7,6 +7,7 @@
 #include "battle_gimmick.h"
 #include "battle_scripts.h"
 #include "event_data.h"
+#include "grand_casino.h"
 #include "item.h"
 #include "palette.h"
 #include "pokemon.h"
@@ -24,7 +25,7 @@ void ActivateTera(u32 battler)
     SetGimmickAsActivated(battler, GIMMICK_TERA);
 
     // Remove Tera Orb charge.
-    if (B_FLAG_TERA_ORB_CHARGED != 0
+    if (!IsFrontierTeraBattle() && B_FLAG_TERA_ORB_CHARGED != 0
         && (B_FLAG_TERA_ORB_NO_COST == 0 || !FlagGet(B_FLAG_TERA_ORB_NO_COST))
         && IsOnPlayerSide(battler)
         && !(IsDoubleBattle() && !IsPartnerMonFromSameTrainer(battler)))
@@ -72,6 +73,10 @@ void ApplyBattlerTeraPalette(u32 battler, u32 paletteNum)
 bool32 CanTerastallize(u32 battler)
 {
     enum HoldEffect holdEffect = GetBattlerHoldEffectIgnoreNegation(battler);
+    enum Type teraType = GetBattlerTeraType(battler);
+
+    if (GrandCasinoGimmicksDisabled() || teraType == TYPE_NONE || teraType == TYPE_MYSTERY)
+        return FALSE;
 
     if (gBattleMons[battler].volatiles.transformed && GET_BASE_SPECIES_ID(gBattleMons[battler].species) == SPECIES_TERAPAGOS)
         return FALSE;
@@ -88,7 +93,7 @@ bool32 CanTerastallize(u32 battler)
     {
         return FALSE;
     }
-    else if (FlagGet(B_FLAG_TERA_ORB_NO_COST))
+    else if (IsFrontierTeraBattle() || FlagGet(B_FLAG_TERA_ORB_NO_COST))
     {
         // Tera Orb is not depleted, go to HasTrainerUsedGimmick
     }
@@ -109,7 +114,7 @@ bool32 CanTerastallize(u32 battler)
     if (GetActiveGimmick(battler) != GIMMICK_NONE)
         return FALSE;
     
-    if (gBattleTypeFlags & BATTLE_TYPE_FACTORY)
+    if ((gBattleTypeFlags & BATTLE_TYPE_FACTORY) && !IsFrontierTeraBattle())
         return FALSE;
 
     // Check if battler is holding a Z-Crystal or Mega Stone.

@@ -31,6 +31,7 @@
 #include "field_weather.h"
 #include "international_string_util.h"
 #include "naming_screen.h"
+#include "nuzlocke.h"
 #include "pokemon_storage_system.h"
 #include "field_screen_effect.h"
 #include "trade.h"
@@ -80,6 +81,7 @@ static void SpriteCB_EggShard(struct Sprite *);
 static void EggHatchPrintMessage(u8, u8 *, u8, u8, u8);
 static void CreateRandomEggShardSprite(void);
 static void CreateEggShardSprite(u8, u8, s16, s16, s16, u8);
+static void StartEggHatchNamingScreen(void);
 
 static struct EggHatchData *sEggHatchData;
 
@@ -313,7 +315,7 @@ static const s16 sEggShardVelocities[][2] =
 static void CreateHatchedMon(struct Pokemon *egg, struct Pokemon *temp)
 {
     u16 species;
-    u32 personality, pokerus;
+    u32 personality;
     enum PokeBall ball;
     u8 i, friendship, language, gameMet, markings, isModernFatefulEncounter;
     u16 moves[MAX_MON_MOVES];
@@ -333,7 +335,6 @@ static void CreateHatchedMon(struct Pokemon *egg, struct Pokemon *temp)
     language = GetMonData(egg, MON_DATA_LANGUAGE);
     gameMet = GetMonData(egg, MON_DATA_MET_GAME);
     markings = GetMonData(egg, MON_DATA_MARKINGS);
-    pokerus = GetMonData(egg, MON_DATA_POKERUS);
     isModernFatefulEncounter = GetMonData(egg, MON_DATA_MODERN_FATEFUL_ENCOUNTER);
     ball = GetMonData(egg, MON_DATA_POKEBALL);
 
@@ -352,7 +353,6 @@ static void CreateHatchedMon(struct Pokemon *egg, struct Pokemon *temp)
 
     friendship = 120;
     SetMonData(temp, MON_DATA_FRIENDSHIP, &friendship);
-    SetMonData(temp, MON_DATA_POKERUS, &pokerus);
     SetMonData(temp, MON_DATA_MODERN_FATEFUL_ENCOUNTER, &isModernFatefulEncounter);
     SetMonData(temp, MON_DATA_POKEBALL, &ball);
 
@@ -378,6 +378,7 @@ static void AddHatchedMonToParty(u8 id)
     species = SpeciesToNationalPokedexNum(species);
     GetSetPokedexFlag(species, FLAG_SET_SEEN);
     GetSetPokedexFlag(species, FLAG_SET_CAUGHT);
+    HardcoreNuzlockeRegisterOwnedSpecies(GetMonData(mon, MON_DATA_SPECIES));
 
     GetMonNickname(mon, gStringVar1);
 
@@ -577,10 +578,31 @@ static void CB2_LoadEggHatch(void)
 
 static void EggHatchSetMonNickname(void)
 {
+    u16 species = GetMonData(&gPlayerParty[gSpecialVar_0x8004], MON_DATA_SPECIES);
+
+    if (ShouldForceNuzlockeNickname(species, gStringVar3))
+    {
+        StartEggHatchNamingScreen();
+        return;
+    }
+
     SetMonData(&gPlayerParty[gSpecialVar_0x8004], MON_DATA_NICKNAME, gStringVar3);
     FreeMonSpritesGfx();
     Free(sEggHatchData);
     SetMainCallback2(CB2_ReturnToField);
+}
+
+static void StartEggHatchNamingScreen(void)
+{
+    u16 species;
+    u8 gender;
+    u32 personality;
+
+    GetMonNickname(&gPlayerParty[sEggHatchData->eggPartyId], gStringVar3);
+    species = GetMonData(&gPlayerParty[sEggHatchData->eggPartyId], MON_DATA_SPECIES);
+    gender = GetMonGender(&gPlayerParty[sEggHatchData->eggPartyId]);
+    personality = GetMonData(&gPlayerParty[sEggHatchData->eggPartyId], MON_DATA_PERSONALITY, 0);
+    DoNamingScreen(NAMING_SCREEN_NICKNAME, gStringVar3, species, gender, personality, EggHatchSetMonNickname);
 }
 
 #define tTimer data[0]
@@ -607,8 +629,6 @@ static void Task_EggHatchPlayBGM(u8 taskId)
 static void CB2_EggHatch(void)
 {
     u16 species;
-    u8 gender;
-    u32 personality;
 
     switch (sEggHatchData->state)
     {
@@ -679,6 +699,11 @@ static void CB2_EggHatch(void)
         // Print the nickname prompt
         if (!IsTextPrinterActive(sEggHatchData->windowId))
         {
+            if (IsHardcoreNuzlockeEnabled())
+            {
+                StartEggHatchNamingScreen();
+                break;
+            }
             LoadUserWindowBorderGfx(sEggHatchData->windowId, 0x140, BG_PLTT_ID(14));
             CreateYesNoMenu(&sYesNoWinTemplate, 0x140, 0xE, 0);
             sEggHatchData->state++;
@@ -689,11 +714,7 @@ static void CB2_EggHatch(void)
         switch (Menu_ProcessInputNoWrapClearOnChoose())
         {
         case 0: // Yes
-            GetMonNickname(&gPlayerParty[sEggHatchData->eggPartyId], gStringVar3);
-            species = GetMonData(&gPlayerParty[sEggHatchData->eggPartyId], MON_DATA_SPECIES);
-            gender = GetMonGender(&gPlayerParty[sEggHatchData->eggPartyId]);
-            personality = GetMonData(&gPlayerParty[sEggHatchData->eggPartyId], MON_DATA_PERSONALITY, 0);
-            DoNamingScreen(NAMING_SCREEN_NICKNAME, gStringVar3, species, gender, personality, EggHatchSetMonNickname);
+            StartEggHatchNamingScreen();
             break;
         case 1: // No
         case MENU_B_PRESSED:

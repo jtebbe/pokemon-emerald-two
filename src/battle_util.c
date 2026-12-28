@@ -1,6 +1,8 @@
 #include "global.h"
+#include "grand_casino.h"
 #include "battle.h"
 #include "battle_anim.h"
+#include "battle_script_commands.h"
 #include "battle_arena.h"
 #include "battle_environment.h"
 #include "battle_pike.h"
@@ -17,6 +19,7 @@
 #include "pokemon.h"
 #include "international_string_util.h"
 #include "item.h"
+#include "item_use.h"
 #include "util.h"
 #include "battle_scripts.h"
 #include "random.h"
@@ -63,6 +66,8 @@ functions instead of at the top of the file with the other declarations.
 
 static bool32 TryRemoveScreens(u32 battler);
 static bool32 TryRemoveFieldEffects(u32 battler);
+static bool32 TryClearSkies(u32 battler, bool32 *removedTerrain);
+static bool32 TrySetVolcanicFury(u32 battler);
 static bool32 IsUnnerveAbilityOnOpposingSide(u32 battler);
 static u32 GetFlingPowerFromItemId(u32 itemId);
 static void SetRandomMultiHitCounter();
@@ -739,7 +744,7 @@ bool32 TryRunFromBattle(u32 battler)
             effect++;
         }
     }
-    else if (gBattleTypeFlags & (BATTLE_TYPE_FRONTIER | BATTLE_TYPE_TRAINER_HILL) && gBattleTypeFlags & BATTLE_TYPE_TRAINER)
+    else if (gBattleTypeFlags & (BATTLE_TYPE_FRONTIER | BATTLE_TYPE_PREPARED_FACILITY) && gBattleTypeFlags & BATTLE_TYPE_TRAINER)
     {
         effect++;
     }
@@ -807,7 +812,6 @@ void HandleAction_Run(void)
         }
 
         gBattleOutcome |= B_OUTCOME_LINK_BATTLE_RAN;
-        gSaveBlock2Ptr->frontier.disableRecordBattle = TRUE;
     }
     else
     {
@@ -865,6 +869,11 @@ void HandleAction_ThrowBall(void)
     gBattlerAttacker = gBattlerByTurnOrder[gCurrentTurnActionNumber];
     gBattle_BG0_X = 0;
     gBattle_BG0_Y = 0;
+    if (!CanThrowBall())
+    {
+        gCurrentActionFuncId = B_ACTION_FINISHED;
+        return;
+    }
     gLastUsedItem = gBallToDisplay;
     if (!GetItemImportance(gLastUsedItem))
     	RemoveBagItem(gLastUsedItem, 1);
@@ -1774,7 +1783,7 @@ u32 CheckMoveLimitations(u32 battler, u8 unusableMoves, u16 check)
         else if (check & MOVE_LIMITATION_CHOICE_ITEM && IsHoldEffectChoice(holdEffect) && *choicedMove != MOVE_NONE && *choicedMove != MOVE_UNAVAILABLE && *choicedMove != move)
             unusableMoves |= 1u << i;
         // Assault Vest
-        else if (check & MOVE_LIMITATION_ASSAULT_VEST && holdEffect == HOLD_EFFECT_ASSAULT_VEST && IsBattleMoveStatus(move) && moveEffect != EFFECT_ME_FIRST)
+        else if (check & MOVE_LIMITATION_ASSAULT_VEST && (holdEffect == HOLD_EFFECT_ASSAULT_VEST || GetBattlerAbility(battler) == ABILITY_HEAVY_ARMOR) && IsBattleMoveStatus(move) && moveEffect != EFFECT_ME_FIRST)
             unusableMoves |= 1u << i;
         // Gravity
         else if (check & MOVE_LIMITATION_GRAVITY && IsGravityPreventingMove(move))
@@ -2992,9 +3001,45 @@ static enum MoveCanceler CancelerExplodingDamp(struct BattleContext *ctx)
     return MOVE_STEP_SUCCESS;
 }
 
+struct Pokemon *GetHauntingShrieksContributor(u32 battler, u32 hitIndex)
+{
+    if (hitIndex == 0)
+        return NULL;
+
+    struct Pokemon *party = GetBattlerParty(battler);
+    for (u32 i = 0; i < PARTY_SIZE; i++)
+    {
+        if (GetMonData(&party[i], MON_DATA_SPECIES) != SPECIES_NONE
+         && !GetMonData(&party[i], MON_DATA_IS_EGG) && !GetMonData(&party[i], MON_DATA_HP)
+         && --hitIndex == 0)
+            return &party[i];
+    }
+    return NULL;
+}
+
+u32 GetHauntingShrieksHitCount(u32 battler)
+{
+    u32 count = 1;
+    while (count < PARTY_SIZE && GetHauntingShrieksContributor(battler, count) != NULL)
+        count++;
+    return count;
+}
+
 static enum MoveCanceler CancelerMultihitMoves(struct BattleContext *ctx)
 {
-    if (GetMoveEffect(ctx->currentMove) == EFFECT_MULTI_HIT)
+    if (ctx->currentMove == MOVE_HAUNTING_SHRIEKS)
+    {
+        gMultiHitCounter = GetHauntingShrieksHitCount(ctx->battlerAtk);
+        if (gMultiHitCounter == 1)
+            gMultiHitCounter = 0;
+        PREPARE_BYTE_NUMBER_BUFFER(gBattleScripting.multihitString, 1, 0)
+    }
+    else if (ctx->currentMove == MOVE_GEMSHOT && IsHazardOnSide(GetBattlerSide(GetOppositeBattler(ctx->battlerAtk)), HAZARDS_STEALTH_ROCK))
+    {
+        gMultiHitCounter = 2;
+        PREPARE_BYTE_NUMBER_BUFFER(gBattleScripting.multihitString, 1, 0)
+    }
+    else if (GetMoveEffect(ctx->currentMove) == EFFECT_MULTI_HIT)
     {
         enum Ability ability = ctx->abilities[ctx->battlerAtk];
 
@@ -3337,9 +3382,18 @@ bool32 HasNoMonsToSwitch(u32 battler, u8 partyIdBattlerOn1, u8 partyIdBattlerOn2
     }
 }
 
+bool32 IsTypeChartInverted(void)
+{
+    if (GrandCasinoHasRule(CASINO_RULE_INVERSE))
+        return TRUE;
+
+    bool32 invertedByFlag = B_FLAG_INVERSE_BATTLE != 0 && FlagGet(B_FLAG_INVERSE_BATTLE);
+    return invertedByFlag != (gBattleStruct != NULL && gBattleStruct->inverseFieldToggled);
+}
+
 bool32 TryChangeBattleWeather(u32 battler, u32 battleWeatherId, u32 ability)
 {
-    if (gBattleWeather & sBattleWeatherInfo[battleWeatherId].flag)
+    if (GrandCasinoHasRule(CASINO_RULE_WEATHER) || gBattleWeather & sBattleWeatherInfo[battleWeatherId].flag)
     {
         return FALSE;
     }
@@ -3585,7 +3639,7 @@ bool32 CanAbilityBlockMove(u32 battlerAtk, u32 battlerDef, enum Ability abilityA
             battleScriptBlocksMove = BattleScript_SoundproofProtected;
         break;
     case ABILITY_STOUT_SHIELD:
-        if (IsSpreadMove(move) && !IsBattlerAlly(battlerAtk, battlerDef)) {
+        if (IsSpreadMove(GetBattlerMoveTargetType(battlerAtk, move)) && !IsBattlerAlly(battlerAtk, battlerDef)) {
             battleScriptBlocksMove = BattleScript_DazzlingProtected;
         }
         break;
@@ -3612,8 +3666,8 @@ bool32 CanAbilityBlockMove(u32 battlerAtk, u32 battlerDef, enum Ability abilityA
         {
             // Not a priority move
         }
-        else if (IsBattleMoveStatus(move)
-              && BlocksPrankster(move, battlerAtk, battlerDef, TRUE)
+        else if (((IsBattleMoveStatus(move) && BlocksPrankster(move, battlerAtk, battlerDef, TRUE))
+               || (!IsBattleMoveStatus(move) && BlocksCheapShot(move, battlerAtk, battlerDef, TRUE)))
               && !(IsBattleMoveStatus(move) && (abilityDef == ABILITY_MAGIC_BOUNCE || gProtectStructs[battlerDef].bounceMove)))
         {
             if (option == RUN_SCRIPT && !IsSpreadMove(GetBattlerMoveTargetType(battlerAtk, move)))
@@ -3842,6 +3896,68 @@ static inline bool32 SetStartingSideStatus(u32 flag, u32 side, u32 message, u32 
     return FALSE;
 }
 
+// Preview and battle use the same weather and precedence. Only the actual
+// opening sequence owns the message, animation and turn counter.
+bool32 ApplyStartingWeather(bool32 preview)
+{
+    if ((gBattleTypeFlags & BATTLE_TYPE_RECORDED) || GrandCasinoHasRule(CASINO_RULE_WEATHER))
+        return FALSE;
+    u32 encoded = gBattleStruct->startingWeather;
+    u32 weather = encoded ? (encoded & ~WEATHER_TRAINER_TEMPORARY) : GetCurrentWeather();
+    enum BattleWeather id;
+    switch (weather)
+    {
+    case WEATHER_RAIN_THUNDERSTORM:
+        if (preview && B_THUNDERSTORM_TERRAIN)
+            gFieldStatuses |= STATUS_FIELD_ELECTRIC_TERRAIN;
+        // fall through
+    case WEATHER_RAIN:
+    case WEATHER_DOWNPOUR:
+        if (gBattleWeather & B_WEATHER_RAIN)
+            return FALSE;
+        id = BATTLE_WEATHER_RAIN;
+        break;
+    case WEATHER_SANDSTORM:
+        id = BATTLE_WEATHER_SANDSTORM;
+        break;
+    case WEATHER_DROUGHT:
+        if (gBattleWeather & B_WEATHER_SUN)
+            return FALSE;
+        id = BATTLE_WEATHER_SUN;
+        break;
+    case WEATHER_TRAINER_SNOW:
+    case WEATHER_TRAINER_HAIL:
+    case WEATHER_SNOW:
+        if (gBattleWeather & B_WEATHER_ICY_ANY)
+            return FALSE;
+        id = (weather == WEATHER_TRAINER_SNOW || (weather == WEATHER_SNOW && B_OVERWORLD_SNOW >= GEN_9))
+            ? BATTLE_WEATHER_SNOW : BATTLE_WEATHER_HAIL;
+        break;
+    case WEATHER_FOG_HORIZONTAL:
+    case WEATHER_FOG_DIAGONAL:
+        if (!encoded && B_OVERWORLD_FOG != GEN_4)
+        {
+            if (preview && B_OVERWORLD_FOG >= GEN_8)
+                gFieldStatuses |= STATUS_FIELD_MISTY_TERRAIN;
+            return FALSE;
+        }
+        id = BATTLE_WEATHER_FOG;
+        break;
+    default:
+        return FALSE;
+    }
+    if (gBattleWeather & sBattleWeatherInfo[id].flag)
+        return FALSE;
+    gBattleWeather = sBattleWeatherInfo[id].flag;
+    if (!preview)
+    {
+        gWishFutureKnock.weatherDuration = (encoded & WEATHER_TRAINER_TEMPORARY) ? 5 : 0;
+        gBattleScripting.animArg1 = sBattleWeatherInfo[id].animation;
+        gBattleCommunication[MULTISTRING_CHOOSER] = weather;
+    }
+    return TRUE;
+}
+
 bool32 TryFieldEffects(enum FieldEffectCases caseId)
 {
     bool32 effect = FALSE;
@@ -3984,6 +4100,8 @@ bool32 TryFieldEffects(enum FieldEffectCases caseId)
         }
         break;
     case FIELD_EFFECT_OVERWORLD_TERRAIN:   // terrain starting from overworld weather
+        if (gBattleStruct->startingWeather != WEATHER_NONE)
+            break;
         if (B_THUNDERSTORM_TERRAIN == TRUE
          && !(gFieldStatuses & STATUS_FIELD_ELECTRIC_TERRAIN)
          && GetCurrentWeather() == WEATHER_RAIN_THUNDERSTORM)
@@ -4007,68 +4125,9 @@ bool32 TryFieldEffects(enum FieldEffectCases caseId)
         }
         break;
     case FIELD_EFFECT_OVERWORLD_WEATHER:
-        if (!(gBattleTypeFlags & BATTLE_TYPE_RECORDED))
-        {
-            switch (GetCurrentWeather())
-            {
-            case WEATHER_RAIN:
-            case WEATHER_RAIN_THUNDERSTORM:
-            case WEATHER_DOWNPOUR:
-                if (!(gBattleWeather & B_WEATHER_RAIN))
-                {
-                    gBattleWeather = B_WEATHER_RAIN_NORMAL;
-                    gBattleScripting.animArg1 = B_ANIM_RAIN_CONTINUES;
-                    effect = TRUE;
-                }
-                break;
-            case WEATHER_SANDSTORM:
-                if (!(gBattleWeather & B_WEATHER_SANDSTORM))
-                {
-                    gBattleWeather = B_WEATHER_SANDSTORM;
-                    gBattleScripting.animArg1 = B_ANIM_SANDSTORM_CONTINUES;
-                    effect = TRUE;
-                }
-                break;
-            case WEATHER_DROUGHT:
-                if (!(gBattleWeather & B_WEATHER_SUN))
-                {
-                    gBattleWeather = B_WEATHER_SUN_NORMAL;
-                    gBattleScripting.animArg1 = B_ANIM_SUN_CONTINUES;
-                    effect = TRUE;
-                }
-                break;
-            case WEATHER_SNOW:
-                if (!(gBattleWeather & (B_WEATHER_HAIL | B_WEATHER_SNOW)))
-                {
-                    if (B_OVERWORLD_SNOW >= GEN_9)
-                    {
-                        gBattleWeather = B_WEATHER_SNOW;
-                        gBattleScripting.animArg1 = B_ANIM_SNOW_CONTINUES;
-                    }
-                    else
-                    {
-                        gBattleWeather = B_WEATHER_HAIL;
-                        gBattleScripting.animArg1 = B_ANIM_HAIL_CONTINUES;
-                    }
-                    effect = TRUE;
-                }
-                break;
-            case WEATHER_FOG_DIAGONAL:
-            case WEATHER_FOG_HORIZONTAL:
-                if (B_OVERWORLD_FOG == GEN_4 && !(gBattleWeather & B_WEATHER_FOG))
-                {
-                    gBattleWeather = B_WEATHER_FOG;
-                    gBattleScripting.animArg1 = B_ANIM_FOG_CONTINUES;
-                    effect = TRUE;
-                }
-                break;
-            }
-        }
+        effect = ApplyStartingWeather(FALSE);
         if (effect)
-        {
-            gBattleCommunication[MULTISTRING_CHOOSER] = GetCurrentWeather();
             BattleScriptPushCursorAndCallback(BattleScript_OverworldWeatherStarts);
-        }
         break;
     }
 
@@ -4238,14 +4297,18 @@ u32 AbilityBattleEffects(enum AbilityEffect caseID, u32 battler, enum Ability ab
             }
             break;
         case ABILITY_CURIOUS_MEDICINE:
-            if (!gSpecialStatuses[battler].switchInAbilityDone && IsDoubleBattle()
-              && IsBattlerAlive(BATTLE_PARTNER(battler)) && TryResetBattlerStatChanges(BATTLE_PARTNER(battler)))
+            if (!gSpecialStatuses[battler].switchInAbilityDone && IsDoubleBattle() && IsBattlerAlive(BATTLE_PARTNER(battler)))
             {
-                gEffectBattler = BATTLE_PARTNER(battler);
-                gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_SWITCHIN_CURIOUS_MEDICINE;
-                gSpecialStatuses[battler].switchInAbilityDone = TRUE;
-                BattleScriptPushCursorAndCallback(BattleScript_SwitchInAbilityMsg);
-                effect++;
+                u32 partner = BATTLE_PARTNER(battler);
+                bool32 reset = TryResetBattlerStatChanges(partner);
+                if (reset || (gBattleMons[partner].status1 & STATUS1_ANY))
+                {
+                    gEffectBattler = gBattleScripting.battler = partner;
+                    gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_SWITCHIN_CURIOUS_MEDICINE;
+                    gSpecialStatuses[battler].switchInAbilityDone = TRUE;
+                    BattleScriptPushCursorAndCallback(reset ? BattleScript_CuriousMedicine : BattleScript_CuriousMedicineCure);
+                    effect++;
+                }
             }
             break;
         case ABILITY_PASTEL_VEIL:
@@ -4409,6 +4472,19 @@ u32 AbilityBattleEffects(enum AbilityEffect caseID, u32 battler, enum Ability ab
                 gSpecialStatuses[battler].switchInAbilityDone = TRUE;
                 BattleScriptPushCursorAndCallback(BattleScript_SwitchInAbilityMsg);
                 effect++;
+            }
+            break;
+        case ABILITY_CLEAR_SKIES:
+            {
+                bool32 removedTerrain;
+                if (TryClearSkies(battler, &removedTerrain))
+                {
+                    gSpecialStatuses[battler].switchInAbilityDone = TRUE;
+                    BattleScriptPushCursorAndCallback(removedTerrain
+                                                     ? BattleScript_ClearSkiesActivatesTerrain
+                                                     : BattleScript_ClearSkiesActivates);
+                    effect++;
+                }
             }
             break;
         case ABILITY_SPACIAL_DOMINANCE:
@@ -4622,6 +4698,7 @@ u32 AbilityBattleEffects(enum AbilityEffect caseID, u32 battler, enum Ability ab
         case ABILITY_RAGEBAITER:
             if (!gSpecialStatuses[battler].switchInAbilityDone)
             {
+                gSpecialStatuses[battler].switchInAbilityDone = TRUE;
                 BattleScriptPushCursorAndCallback(BattleScript_RagebaiterActivates);
                 effect++;
             }
@@ -4646,6 +4723,30 @@ u32 AbilityBattleEffects(enum AbilityEffect caseID, u32 battler, enum Ability ab
                 gSpecialStatuses[battler].switchInAbilityDone = TRUE;
                 GetBattlerPartyState(battler)->supersweetSyrup = TRUE;
                 BattleScriptPushCursorAndCallback(BattleScript_SupersweetSyrupActivates);
+                effect++;
+            }
+            break;
+        case ABILITY_STAMPEDE:
+            if (!gSpecialStatuses[battler].switchInAbilityDone
+             && !GetBattlerPartyState(battler)->stampede
+             && !IsOpposingSideEmpty(battler))
+            {
+                SaveBattlerAttacker(gBattlerAttacker);
+                gBattlerAttacker = battler;
+                gSpecialStatuses[battler].switchInAbilityDone = TRUE;
+                GetBattlerPartyState(battler)->stampede = TRUE;
+                BattleScriptPushCursorAndCallback(BattleScript_StampedeActivates);
+                effect++;
+            }
+            break;
+        case ABILITY_WITCHS_BREW:
+            if (!gSpecialStatuses[battler].switchInAbilityDone
+             && !IsOpposingSideEmpty(battler))
+            {
+                SaveBattlerAttacker(gBattlerAttacker);
+                gBattlerAttacker = battler;
+                gSpecialStatuses[battler].switchInAbilityDone = TRUE;
+                BattleScriptPushCursorAndCallback(BattleScript_WitchsBrewActivates);
                 effect++;
             }
             break;
@@ -4682,7 +4783,14 @@ u32 AbilityBattleEffects(enum AbilityEffect caseID, u32 battler, enum Ability ab
              && gBattleMons[battler].species == SPECIES_TERAPAGOS_STELLAR)
             {
                 gSpecialStatuses[battler].switchInAbilityDone = TRUE;
-                BattleScriptPushCursorAndCallback(BattleScript_ActivateTeraformZero);
+                const u8 *script = BattleScript_ActivateTeraformZero;
+                if (GrandCasinoHasRule(CASINO_RULE_WEATHER))
+                {
+                    if (!(gFieldStatuses & STATUS_FIELD_TERRAIN_ANY))
+                        break;
+                    script = BattleScript_ActivateTeraformZeroRemovesOnlyTerrain;
+                }
+                BattleScriptPushCursorAndCallback(script);
                 effect++;
             }
             break;
@@ -5048,6 +5156,18 @@ u32 AbilityBattleEffects(enum AbilityEffect caseID, u32 battler, enum Ability ab
                 gBattleScripting.battler = battler;
                 effect++;
                 break;
+            case ABILITY_GENRE_BLENDER:
+            {
+                enum Type newType = GetRandomGenreBlenderType(gBattleMons[battler].types[1]);
+
+                gEffectBattler = gBattlerAbility = battler;
+                gBattleScripting.battler = battler;
+                gBattleMons[battler].types[1] = newType;
+                PREPARE_TYPE_BUFFER(gBattleTextBuff1, newType);
+                BattleScriptExecute(BattleScript_GenreBlenderActivates);
+                effect++;
+                break;
+            }
             case ABILITY_MOODY:
                 if (gDisableStructs[battler].isFirstTurn != 2)
                 {
@@ -5092,6 +5212,20 @@ u32 AbilityBattleEffects(enum AbilityEffect caseID, u32 battler, enum Ability ab
             case ABILITY_BAD_DREAMS:
                 BattleScriptExecute(BattleScript_BadDreamsActivates);
                 effect++;
+                break;
+            case ABILITY_TOXIC_FUMES:
+                for (i = 0; i < gBattlersCount; i++)
+                {
+                    if (i != battler
+                     && IsBattlerAlive(i)
+                     && CanBePoisoned(battler, i, gLastUsedAbility, GetBattlerAbility(i)))
+                    {
+                        gBattleScripting.battler = gBattlerAbility = battler;
+                        BattleScriptExecute(BattleScript_ToxicFumesActivates);
+                        effect++;
+                        break;
+                    }
+                }
                 break;
             case ABILITY_UMBRAL_GRIP:
                 BattleScriptPushCursorAndCallback(BattleScript_UmbralGripActivates);
@@ -5783,6 +5917,19 @@ u32 AbilityBattleEffects(enum AbilityEffect caseID, u32 battler, enum Ability ab
                 effect++;
             }
             break;
+        case ABILITY_VOLCANIC_FURY:
+            if (!gProtectStructs[gBattlerAttacker].confusionSelfDmg
+             && IsBattlerTurnDamaged(gBattlerTarget))
+            {
+                bool32 newlySet = TrySetVolcanicFury(gBattlerTarget);
+
+                gBattleScripting.battler = gBattlerTarget;
+                BattleScriptCall(newlySet
+                               ? BattleScript_VolcanicFuryActivatesOnHit
+                               : BattleScript_VolcanicFuryExtends);
+                effect++;
+            }
+            break;
         default:
             break;
         }
@@ -5815,6 +5962,91 @@ u32 AbilityBattleEffects(enum AbilityEffect caseID, u32 battler, enum Ability ab
                 gBattleScripting.moveEffect = MOVE_EFFECT_TOXIC;
                 PREPARE_ABILITY_BUFFER(gBattleTextBuff1, gLastUsedAbility);
                 BattleScriptCall(BattleScript_AbilityStatusEffect);
+                effect++;
+            }
+            break;
+        case ABILITY_BEFUDDLING_DUST:
+            if (IsBattlerAlive(gBattlerTarget)
+             && !gProtectStructs[gBattlerAttacker].confusionSelfDmg
+             && IsBattlerTurnDamaged(gBattlerTarget))
+            {
+                enum Ability abilityTarget = GetBattlerAbility(gBattlerTarget);
+                u8 possibleEffects[3];
+                u32 numPossibleEffects = 0;
+
+                if (CanBePoisoned(gBattlerAttacker, gBattlerTarget, gLastUsedAbility, abilityTarget))
+                    possibleEffects[numPossibleEffects++] = MOVE_EFFECT_POISON;
+                if (CanBeSlept(gBattlerAttacker, gBattlerTarget, abilityTarget, BLOCKED_BY_SLEEP_CLAUSE))
+                    possibleEffects[numPossibleEffects++] = MOVE_EFFECT_SLEEP;
+                if (CanBeParalyzed(gBattlerAttacker, gBattlerTarget, abilityTarget))
+                    possibleEffects[numPossibleEffects++] = MOVE_EFFECT_PARALYSIS;
+
+                if (numPossibleEffects != 0 && !IsMoveEffectBlockedByTarget(abilityTarget))
+                {
+                    gEffectBattler = gBattlerTarget;
+                    gBattleScripting.battler = gBattlerAttacker;
+                    gBattleScripting.moveEffect = possibleEffects[RandomUniform(RNG_BEFUDDLING_DUST, 0, numPossibleEffects - 1)];
+                    PREPARE_ABILITY_BUFFER(gBattleTextBuff1, gLastUsedAbility);
+                    BattleScriptCall(BattleScript_BefuddlingDustActivates);
+                    effect++;
+                }
+            }
+            break;
+        case ABILITY_BINDING_INFERNO:
+            if (IsBattlerAlive(gBattlerTarget)
+             && !gProtectStructs[gBattlerAttacker].confusionSelfDmg
+             && IsBattlerTurnDamaged(gBattlerTarget)
+             && !DoesSubstituteBlockMove(gBattlerAttacker, gBattlerTarget, move)
+             && !CanBattlerAvoidContactEffects(gBattlerAttacker, gBattlerTarget, gLastUsedAbility, GetBattlerHoldEffect(gBattlerAttacker), move))
+            {
+                bool32 canBurn = CanBeBurned(gBattlerAttacker, gBattlerTarget, GetBattlerAbility(gBattlerTarget));
+                bool32 canTrap = !gBattleMons[gBattlerTarget].volatiles.wrapped;
+
+                if (canBurn || canTrap)
+                {
+                    gEffectBattler = gBattlerTarget;
+                    gBattleScripting.battler = gBattlerAttacker;
+
+                    if (canTrap)
+                    {
+                        if (GetBattlerHoldEffect(gBattlerAttacker) == HOLD_EFFECT_GRIP_CLAW)
+                            gDisableStructs[gBattlerTarget].wrapTurns = GetConfig(CONFIG_BINDING_TURNS) >= GEN_5 ? 10 : 5;
+                        else
+                            gDisableStructs[gBattlerTarget].wrapTurns = GetConfig(CONFIG_BINDING_TURNS) >= GEN_5 ? RandomUniform(RNG_WRAP, 4, 5) : RandomUniform(RNG_WRAP, 2, 5);
+                        gBattleMons[gBattlerTarget].volatiles.wrapped = TRUE;
+                        gBattleMons[gBattlerTarget].volatiles.wrappedMove = MOVE_FIRE_SPIN;
+                        gBattleMons[gBattlerTarget].volatiles.wrappedBy = gBattlerAttacker;
+                    }
+
+                    if (canBurn)
+                    {
+                        gBattleScripting.moveEffect = MOVE_EFFECT_BURN;
+                        BattleScriptCall(canTrap
+                                       ? BattleScript_BindingInfernoBurnsAndTraps
+                                       : BattleScript_AbilityStatusEffect);
+                    }
+                    else
+                    {
+                        BattleScriptCall(BattleScript_BindingInfernoTraps);
+                    }
+                    effect++;
+                }
+            }
+            break;
+        case ABILITY_SIRENS_SONG:
+            if (IsBattlerAlive(gBattlerTarget)
+             && !gProtectStructs[gBattlerAttacker].confusionSelfDmg
+             && IsBattlerTurnDamaged(gBattlerTarget)
+             && IsSoundMove(gCurrentMove)
+             && !gBattleMons[gBattlerTarget].volatiles.infatuation
+             && !IsAbilityAndRecord(gBattlerTarget, GetBattlerAbility(gBattlerTarget), ABILITY_OBLIVIOUS)
+             && !IsAbilityOnSide(gBattlerTarget, ABILITY_AROMA_VEIL)
+             && RandomPercentage(RNG_SIRENS_SONG, 50)
+             && !IsMoveEffectBlockedByTarget(GetBattlerAbility(gBattlerTarget)))
+            {
+                gBattleMons[gBattlerTarget].volatiles.infatuation = INFATUATED_WITH(gBattlerAttacker);
+                gBattleScripting.battler = gBattlerAbility = gBattlerAttacker;
+                BattleScriptCall(BattleScript_SirensSongActivates);
                 effect++;
             }
             break;
@@ -5861,6 +6093,41 @@ u32 AbilityBattleEffects(enum AbilityEffect caseID, u32 battler, enum Ability ab
                     BattleScriptCall(BattleScript_OverwhelmActivates);
                     effect++;
                 }
+            break;
+        case ABILITY_ROCK_LAUNCHER:
+            if (!gProtectStructs[gBattlerAttacker].confusionSelfDmg
+             && IsBattlerTurnDamaged(gBattlerTarget))
+            {
+                side = GetBattlerSide(BATTLE_OPPOSITE(gBattlerAttacker));
+                gBattleScripting.battler = gBattlerAttacker;
+                if (!IsHazardOnSide(side, HAZARDS_STEALTH_ROCK))
+                {
+                    PushHazardTypeToQueue(side, HAZARDS_STEALTH_ROCK);
+                    BattleScriptCall(BattleScript_RockLauncherSetsRocks);
+                    effect++;
+                }
+                else if (!gBattleStruct->isSkyBattle && gSideTimers[side].spikesAmount < 3)
+                {
+                    if (gSideTimers[side].spikesAmount == 0)
+                        PushHazardTypeToQueue(side, HAZARDS_SPIKES);
+                    gSideTimers[side].spikesAmount++;
+                    BattleScriptCall(BattleScript_RockLauncherSetsSpikes);
+                    effect++;
+                }
+            }
+            break;
+        case ABILITY_VOLCANIC_FURY:
+            if (!gProtectStructs[gBattlerAttacker].confusionSelfDmg
+             && IsBattlerTurnDamaged(gBattlerTarget))
+            {
+                bool32 newlySet = TrySetVolcanicFury(gBattlerAttacker);
+
+                gBattleScripting.battler = gBattlerAttacker;
+                BattleScriptCall(newlySet
+                               ? BattleScript_VolcanicFuryActivates
+                               : BattleScript_VolcanicFuryExtends);
+                effect++;
+            }
             break;
         default:
             break;
@@ -6095,6 +6362,39 @@ u32 AbilityBattleEffects(enum AbilityEffect caseID, u32 battler, enum Ability ab
     return effect;
 }
 
+bool32 TryActivateSweetDreams(void)
+{
+    u32 abilityBattler = IsAbilityOnSide(gBattlerAttacker, ABILITY_SWEET_DREAMS);
+    enum Ability abilityTarget = GetBattlerAbility(gBattlerTarget);
+    bool32 affectedTarget = IsBattleMoveStatus(gCurrentMove)
+                          ? !(gBattleStruct->moveResultFlags[gBattlerTarget] & MOVE_RESULT_NO_EFFECT)
+                          : IsBattlerTurnDamaged(gBattlerTarget);
+
+    if (abilityBattler == 0)
+        return FALSE;
+
+    abilityBattler--;
+    if (!IsBattlerAlive(gBattlerTarget)
+     || IsBattlerAlly(gBattlerAttacker, gBattlerTarget)
+     || gProtectStructs[gBattlerAttacker].confusionSelfDmg
+     || GetBattleMoveType(gCurrentMove) != TYPE_FAIRY
+     || !affectedTarget
+     || DoesSubstituteBlockMove(gBattlerAttacker, gBattlerTarget, gCurrentMove)
+     || !CanBeSlept(gBattlerAttacker, gBattlerTarget, abilityTarget, BLOCKED_BY_SLEEP_CLAUSE)
+     || IsMoveEffectBlockedByTarget(abilityTarget)
+     || !RandomPercentage(RNG_SWEET_DREAMS, 30))
+        return FALSE;
+
+    gEffectBattler = gBattlerTarget;
+    gBattlerAbility = abilityBattler;
+    gBattleScripting.battler = abilityBattler;
+    gBattleScripting.moveEffect = MOVE_EFFECT_SLEEP;
+    gLastUsedAbility = ABILITY_SWEET_DREAMS;
+    PREPARE_ABILITY_BUFFER(gBattleTextBuff1, gLastUsedAbility);
+    BattleScriptCall(BattleScript_AbilityStatusEffect);
+    return TRUE;
+}
+
 bool32 TryPrimalReversion(u32 battler)
 {
     if (GetBattlerHoldEffectIgnoreNegation(battler) == HOLD_EFFECT_PRIMAL_ORB
@@ -6126,6 +6426,8 @@ bool32 IsMoldBreakerTypeAbility(u32 battler, enum Ability ability)
         return FALSE;
 
     if (ability == ABILITY_MOLD_BREAKER
+     || ability == ABILITY_BLAZING_AMALGAM
+     || ability == ABILITY_SHOCKING_AMALGAM
      || ability == ABILITY_TERAVOLT
      || ability == ABILITY_TURBOBLAZE
      || (ability == ABILITY_MYCELIUM_MIGHT && IsBattleMoveStatus(gCurrentMove)))
@@ -7080,10 +7382,15 @@ bool32 IsBattlerProtected(u32 battlerAtk, u32 battlerDef, u32 move)
      && gProtectStructs[BATTLE_PARTNER(battlerDef)].protected == PROTECT_NONE)
         return FALSE;
     
-    if (GetBattlerAbility(battlerAtk) == ABILITY_LORD_OF_SPACE
-        || GetBattlerHoldEffect(battlerAtk) == HOLD_EFFECT_BURGLARY_KIT) {
+    if (GetBattlerAbility(battlerAtk) == ABILITY_LORD_OF_SPACE) {
         return FALSE;
     }
+
+    if (GetBattlerAbility(battlerAtk) == ABILITY_PIERCING_SHOT
+     && gProtectStructs[battlerDef].protected != PROTECT_MAX_GUARD
+     && !IsBattleMoveStatus(move)
+     && CalculateCriticalHit(battlerAtk, battlerDef, move, TRUE))
+        return FALSE;
 
     if (gProtectStructs[battlerDef].protected != PROTECT_MAX_GUARD && !MoveIgnoresProtect(move))
     {
@@ -7190,7 +7497,7 @@ static bool32 IsBattlerGroundedInverseCheck(u32 battler, enum Ability ability, e
         return FALSE;
     if (ability == ABILITY_LEVITATE)
         return FALSE;
-    if (IS_BATTLER_OF_TYPE(battler, TYPE_FLYING) && (checkInverse != INVERSE_BATTLE || !FlagGet(B_FLAG_INVERSE_BATTLE)))
+    if (IS_BATTLER_OF_TYPE(battler, TYPE_FLYING) && (checkInverse != INVERSE_BATTLE || !IsTypeChartInverted()))
         return FALSE;
     return TRUE;
 }
@@ -7480,6 +7787,36 @@ static inline u32 CalcMoveBasePower(struct DamageContext *ctx)
     if (GetActiveGimmick(battlerAtk) == GIMMICK_DYNAMAX)
         return GetMaxMovePower(move);
 
+    // Resolve conditional power per target in the common AI and battle path.
+    switch (move)
+    {
+    case MOVE_WYRM_FANG:
+        if (IsBattlerAtMaxHp(battlerDef))
+            basePower *= 2;
+        break;
+    case MOVE_MOCKERY:
+        if (CountBattlerStatIncreases(battlerDef, TRUE))
+            basePower = basePower * 3 / 2;
+        break;
+    case MOVE_STAMPEDE:
+        if (IsDoubleBattle() && IsBattlerAlive(BATTLE_PARTNER(battlerAtk))
+         && DoBattlersShareType(battlerAtk, BATTLE_PARTNER(battlerAtk)))
+            basePower = basePower * 3 / 2;
+        break;
+    case MOVE_KI_WAVE:
+        if (gProtectStructs[battlerAtk].lostHPToDamage)
+            basePower = basePower * 3 / 2;
+        break;
+    case MOVE_NEEDLE_ONSLAUGHT:
+        if (gBattleMons[battlerDef].status1 & STATUS1_PSN_ANY)
+            basePower = basePower * 3 / 2;
+        break;
+    case MOVE_DUST_DEVIL:
+        if (ctx->weather & B_WEATHER_SANDSTORM)
+            basePower = basePower * 3 / 2;
+        break;
+    }
+
     switch (moveEffect)
     {
     case EFFECT_PLEDGE:
@@ -7567,6 +7904,19 @@ static inline u32 CalcMoveBasePower(struct DamageContext *ctx)
         if (gBattleMons[battlerAtk].item == ITEM_NONE
             // Edge case, because removal of items happens after damage calculation.
             || (gSpecialStatuses[battlerAtk].gemBoost && GetBattlerHoldEffect(battlerAtk) == HOLD_EFFECT_GEMS))
+            basePower *= 2;
+        break;
+    case EFFECT_SUNBLOOM:
+        if (ctx->weather & B_WEATHER_SUN)
+            basePower = basePower * 3 / 2;
+        break;
+    case EFFECT_CLOTHESLINE:
+        basePower += 40 * max(0, gBattleMons[battlerAtk].statStages[STAT_SPEED] - DEFAULT_STAT_STAGE);
+        basePower += 40 * max(0, gBattleMons[battlerDef].statStages[STAT_SPEED] - DEFAULT_STAT_STAGE);
+        basePower = min(basePower, 200);
+        break;
+    case EFFECT_ANGSTY_SCREAM:
+        if (gBattleMons[battlerAtk].hp * 2 < gBattleMons[battlerAtk].maxHP || gBattleMons[battlerAtk].status1 != STATUS1_NONE)
             basePower *= 2;
         break;
     case EFFECT_LOW_KICK:
@@ -7775,7 +8125,8 @@ static inline u32 CalcMoveBasePowerAfterModifiers(struct DamageContext *ctx)
         break;
     case EFFECT_MAGNITUDE:
     case EFFECT_EARTHQUAKE:
-        if (gFieldStatuses & STATUS_FIELD_GRASSY_TERRAIN && !IsSemiInvulnerable(battlerDef, CHECK_ALL))
+        if (IsBattlerTerrainAffected(battlerDef, ctx->abilityDef, ctx->holdEffectDef, STATUS_FIELD_GRASSY_TERRAIN)
+         && !IsSemiInvulnerable(battlerDef, CHECK_ALL))
             modifier = uq4_12_multiply(modifier, UQ_4_12(0.5));
         if (!IsSemiInvulnerable(battlerDef, CHECK_ALL) && GetBattlerHoldEffect(battlerDef) == HOLD_EFFECT_FLOAT_STONE)
             modifier = uq4_12_multiply(modifier, UQ_4_12(0.25));
@@ -7845,6 +8196,14 @@ static inline u32 CalcMoveBasePowerAfterModifiers(struct DamageContext *ctx)
         if (IsPunchingMove(move))
            modifier = uq4_12_multiply(modifier, UQ_4_12(1.2));
         break;
+    case ABILITY_ON_THE_VOLLEY:
+        if (IsKickingMove(move))
+           modifier = uq4_12_multiply(modifier, UQ_4_12(1.5));
+        break;
+    case ABILITY_WHAT_GOES_UP:
+        if (gFieldStatuses & STATUS_FIELD_GRAVITY)
+           modifier = uq4_12_multiply(modifier, UQ_4_12(1.5));
+        break;
     case ABILITY_SHEER_FORCE:
         if (MoveIsAffectedBySheerForce(move))
            modifier = uq4_12_multiply(modifier, UQ_4_12(1.3));
@@ -7882,6 +8241,10 @@ static inline u32 CalcMoveBasePowerAfterModifiers(struct DamageContext *ctx)
         break;
     case ABILITY_STEELWORKER:
         if (moveType == TYPE_STEEL)
+           modifier = uq4_12_multiply(modifier, UQ_4_12(1.5));
+        break;
+    case ABILITY_ENERGY_OVERLOAD:
+        if (moveType == TYPE_ELECTRIC)
            modifier = uq4_12_multiply(modifier, UQ_4_12(1.5));
         break;
     case ABILITY_SANDSWORN:
@@ -8046,7 +8409,7 @@ static inline u32 CalcMoveBasePowerAfterModifiers(struct DamageContext *ctx)
     case HOLD_EFFECT_SOUL_DEW:
         if ((gBattleMons[battlerAtk].species == SPECIES_LATIAS || gBattleMons[battlerAtk].species == SPECIES_LATIOS)
             && ((B_SOUL_DEW_BOOST >= GEN_7 && (moveType == TYPE_PSYCHIC || moveType == TYPE_DRAGON))
-             || (B_SOUL_DEW_BOOST < GEN_7 && !(gBattleTypeFlags & BATTLE_TYPE_FRONTIER) && IsBattlerBattleMoveSpecial(battlerAtk, move))))
+             || (B_SOUL_DEW_BOOST < GEN_7 && IsBattlerBattleMoveSpecial(battlerAtk, move))))
             modifier = uq4_12_multiply(modifier, holdEffectModifier);
         break;
     case HOLD_EFFECT_TYPE_POWER:
@@ -8077,9 +8440,11 @@ static inline u32 CalcMoveBasePowerAfterModifiers(struct DamageContext *ctx)
         && uq4_12_multiply_by_int_half_down(modifier, basePower) < 60
         && GetMovePower(move) > 1
         && GetMoveStrikeCount(move) < 2
+        && (move != MOVE_GEMSHOT || !IsHazardOnSide(GetBattlerSide(ctx->battlerDef), HAZARDS_STEALTH_ROCK))
         && moveEffect != EFFECT_POWER_BASED_ON_USER_HP
         && moveEffect != EFFECT_POWER_BASED_ON_TARGET_HP
         && moveEffect != EFFECT_MULTI_HIT
+        && moveEffect != EFFECT_HAUNTING_SHRIEKS
         && GetMovePriority(move) == 0)
     {
         return 60;
@@ -8180,6 +8545,13 @@ static inline u32 CalcAttackStat(struct DamageContext *ctx)
     enum BattleMoveEffects moveEffect = GetMoveEffect(move);
     bool32 isPhysical = IsBattlerBattleMovePhysical(battlerAtk, move);
     bool32 isSpecial = IsBattlerBattleMoveSpecial(battlerAtk, move);
+
+    if (moveEffect == EFFECT_HAUNTING_SHRIEKS && ctx->hitIndex != 0)
+    {
+        struct Pokemon *contributor = GetHauntingShrieksContributor(battlerAtk, ctx->hitIndex);
+        if (contributor != NULL)
+            return GetMonData(contributor, MON_DATA_SPATK);
+    }
 
     atkBaseSpeciesId = GET_BASE_SPECIES_ID(gBattleMons[battlerAtk].species);
     holdEffectStatSource = ctx->holdEffectAtk;
@@ -8297,7 +8669,7 @@ static inline u32 CalcAttackStat(struct DamageContext *ctx)
         break;
     case ABILITY_STICK_HOARDER:
         u32 side = GetBattlerSide(battlerAtk);
-        if (GetItemHoldEffect(battlerAtk) != HOLD_EFFECT_LEEK && gBattleStruct->itemLost[side][gBattlerPartyIndexes[battlerAtk]].originalItem == ITEM_LEEK && !isSpecial)
+        if (ctx->holdEffectAtk != HOLD_EFFECT_LEEK && gBattleStruct->itemLost[side][gBattlerPartyIndexes[battlerAtk]].originalItem == ITEM_LEEK && !isSpecial)
             modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(2.0));
         break;
     case ABILITY_PLUS:
@@ -8501,7 +8873,7 @@ static inline u32 CalcDefenseStat(struct DamageContext *ctx)
     enum BattleMoveEffects moveEffect = GetMoveEffect(move);
     bool32 isPhysical = IsBattlerBattleMovePhysical(battlerAtk, move);
 
-    if (moveEffect == EFFECT_PSYSHOCK || isPhysical) // uses defense stat instead of sp.def
+    if (moveEffect == EFFECT_PSYSHOCK || (isPhysical && move != MOVE_PSY_PALM))
     {
         if (gFieldStatuses & STATUS_FIELD_WONDER_ROOM) // the defense stats are swapped
             defStatId = STAT_SPDEF;
@@ -8650,7 +9022,6 @@ static inline u32 CalcDefenseStat(struct DamageContext *ctx)
     case HOLD_EFFECT_SOUL_DEW:
         if (B_SOUL_DEW_BOOST < GEN_7
          && (gBattleMons[battlerDef].species == SPECIES_LATIAS || gBattleMons[battlerDef].species == SPECIES_LATIOS)
-         && !(gBattleTypeFlags & BATTLE_TYPE_FRONTIER)
          && !usesDefStat)
             modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(1.3));
         break;
@@ -8704,6 +9075,16 @@ static inline uq4_12_t GetOneTwoModifier(u32 battlerAtk)
 
 static inline uq4_12_t GetSameTypeAttackBonusModifier(struct DamageContext *ctx)
 {
+    if (GetMoveEffect(ctx->move) == EFFECT_HAUNTING_SHRIEKS && ctx->hitIndex != 0)
+    {
+        struct Pokemon *contributor = GetHauntingShrieksContributor(ctx->battlerAtk, ctx->hitIndex);
+        if (contributor != NULL)
+        {
+            u32 species = GetMonData(contributor, MON_DATA_SPECIES);
+            return gSpeciesInfo[species].types[0] == ctx->moveType || gSpeciesInfo[species].types[1] == ctx->moveType
+                ? UQ_4_12(1.5) : UQ_4_12(1.0);
+        }
+    }
     if (ctx->moveType == TYPE_MYSTERY)
         return UQ_4_12(1.0);
     else if (gBattleStruct->pledgeMove && IS_BATTLER_OF_TYPE(BATTLE_PARTNER(ctx->battlerAtk), ctx->moveType))
@@ -8823,14 +9204,20 @@ static inline uq4_12_t GetScreensModifier(struct DamageContext *ctx)
     {
         return UQ_4_12(1.0);
     }
-    if (ctx->abilityAtk == ABILITY_INFILTRATOR)
-    {
-        if (ctx->updateFlags)
-            RecordAbilityBattle(ctx->battlerAtk, ctx->abilityDef);
-        return UQ_4_12(1.0);
-    }
     if (reflect || lightScreen || auroraVeil)
     {
+        if (ctx->abilityAtk == ABILITY_INFILTRATOR)
+        {
+            if (ctx->updateFlags)
+                RecordAbilityBattle(ctx->battlerAtk, ctx->abilityAtk);
+            return UQ_4_12(1.0);
+        }
+        if (ctx->holdEffectAtk == HOLD_EFFECT_BURGLARY_KIT)
+        {
+            if (ctx->updateFlags)
+                RecordItemEffectBattle(ctx->battlerAtk, ctx->holdEffectAtk);
+            return UQ_4_12(1.0);
+        }
         return (IsDoubleBattle()) ? UQ_4_12(0.667) : UQ_4_12(0.5);
     }
     return UQ_4_12(1.0);
@@ -8858,6 +9245,10 @@ static inline uq4_12_t GetAttackerAbilitiesModifier(u32 battlerAtk, uq4_12_t typ
     case ABILITY_SNIPER:
         if (isCrit)
             return UQ_4_12(1.5);
+        break;
+    case ABILITY_PIERCING_SHOT:
+        if (isCrit)
+            return UQ_4_12(1.3);
         break;
     case ABILITY_TINTED_LENS:
         if (typeEffectivenessModifier <= UQ_4_12(0.5))
@@ -9073,6 +9464,9 @@ static inline s32 DoMoveDamageCalcVars(struct DamageContext *ctx)
     DAMAGE_APPLY_MODIFIER(GetWeatherDamageModifier(ctx));
     DAMAGE_APPLY_MODIFIER(GetCriticalModifier(ctx->isCrit, ctx->battlerAtk));
     DAMAGE_APPLY_MODIFIER(GetGlaiveRushModifier(ctx->battlerDef));
+    if (ctx->abilityAtk == ABILITY_BALL_FETCH
+     && GetMonData(GetBattlerMon(ctx->battlerAtk), MON_DATA_POKEBALL) != GetMonData(GetBattlerMon(ctx->battlerDef), MON_DATA_POKEBALL))
+        DAMAGE_APPLY_MODIFIER(UQ_4_12(1.25));
 
     DAMAGE_APPLY_MODIFIER(GetOneTwoModifier(ctx->battlerAtk));
     if (ctx->randomFactor)
@@ -9480,7 +9874,7 @@ static inline uq4_12_t CalcTypeEffectivenessMultiplierInternal(struct DamageCont
         && ctx->holdEffectDef == HOLD_EFFECT_IRON_BALL
         && IS_BATTLER_OF_TYPE(ctx->battlerDef, TYPE_FLYING)
         && !IsBattlerGrounded(ctx->battlerDef, ctx->abilityDef, HOLD_EFFECT_NONE) // We want to ignore Iron Ball so skip item check
-        && !FlagGet(B_FLAG_INVERSE_BATTLE))
+        && !IsTypeChartInverted())
     {
         modifier = UQ_4_12(1.0);
     }
@@ -9595,7 +9989,7 @@ uq4_12_t GetOverworldTypeEffectiveness(struct Pokemon *mon, enum Type moveType)
 
 uq4_12_t GetTypeModifier(enum Type atkType, enum Type defType)
 {
-    if (B_FLAG_INVERSE_BATTLE != 0 && FlagGet(B_FLAG_INVERSE_BATTLE))
+    if (IsTypeChartInverted())
         return GetInverseTypeMultiplier(gTypeEffectivenessTable[atkType][defType]);
     return gTypeEffectivenessTable[atkType][defType];
 }
@@ -9696,11 +10090,6 @@ bool32 CanMegaEvolve(u32 battler)
         && !CheckBagHasItem(ITEM_MEGA_RING, 1))
         return FALSE;
     
-    // DO NOT DOUBLE MEGA
-    if (HasPartner(battler) && GetBattlerHoldEffect(GetPartnerBattler(battler)) == HOLD_EFFECT_MEGA_STONE 
-    && GetBattlerPosition(battler) != B_POSITION_PLAYER_LEFT && GetBattlerPosition(battler) != B_POSITION_PLAYER_RIGHT)
-        return FALSE;
-
     // Check if Trainer has already Mega Evolved.
     if (HasTrainerUsedGimmick(battler, GIMMICK_MEGA))
         return FALSE;
@@ -9815,7 +10204,6 @@ u16 GetBattleFormChangeTargetSpecies(u32 battler, enum FormChanges method)
     u32 species = gBattleMons[battler].species;
     u32 targetSpecies = species;
     const struct FormChange *formChanges = GetSpeciesFormChanges(species);
-    struct Pokemon *mon = GetBattlerMon(battler);
     u16 heldItem = gBattleMons[battler].item;
 
     for (i = 0; formChanges != NULL && formChanges[i].method != FORM_CHANGE_TERMINATOR; i++)
@@ -9860,8 +10248,7 @@ u16 GetBattleFormChangeTargetSpecies(u32 battler, enum FormChanges method)
                 }
                 break;
             case FORM_CHANGE_BATTLE_GIGANTAMAX:
-                if (GetMonData(mon, MON_DATA_GIGANTAMAX_FACTOR))
-                    targetSpecies = formChanges[i].targetSpecies;
+                targetSpecies = formChanges[i].targetSpecies;
                 break;
             case FORM_CHANGE_BATTLE_WEATHER:
                 // Check if there is a required ability and if the battler's ability does not match it
@@ -9918,6 +10305,14 @@ u16 GetBattleFormChangeTargetSpecies(u32 battler, enum FormChanges method)
     return targetSpecies;
 }
 
+static bool32 IsBattlerInTemporaryPathForm(u32 battler)
+{
+    u32 originalSpecies = GetBattlerPartyState(battler)->changedSpecies;
+
+    return (gBattleMons[battler].species == SPECIES_ZACIAN_CROWNED && originalSpecies == SPECIES_ZACIAN_HERO)
+        || (gBattleMons[battler].species == SPECIES_ZAMAZENTA_CROWNED && originalSpecies == SPECIES_ZAMAZENTA_HERO);
+}
+
 static bool32 CanBattlerFormChange(u32 battler, enum FormChanges method)
 {
     // Can't change form if transformed.
@@ -9932,11 +10327,11 @@ static bool32 CanBattlerFormChange(u32 battler, enum FormChanges method)
             return TRUE;
         // Fallthrough
     case FORM_CHANGE_FAINT:
-        if (IsBattlerMegaEvolved(battler) || IsBattlerUltraBursted(battler) || IsBattlerInTeraForm(battler) || IsGigantamaxed(battler))
+        if (IsBattlerMegaEvolved(battler) || IsBattlerUltraBursted(battler) || IsBattlerInTeraForm(battler) || IsGigantamaxed(battler) || IsBattlerInTemporaryPathForm(battler))
             return TRUE;
         break;
     case FORM_CHANGE_BATTLE_SWITCH:
-        if (IsGigantamaxed(battler))
+        if (IsGigantamaxed(battler) || IsBattlerInTemporaryPathForm(battler))
             return TRUE;
         else if (GetActiveGimmick(battler) == GIMMICK_TERA && GetBattlerAbility(battler) == ABILITY_HUNGER_SWITCH)
             return FALSE;
@@ -9970,6 +10365,7 @@ bool32 TryBattleFormChange(u32 battler, enum FormChanges method)
     struct Pokemon *party = GetBattlerParty(battler);
     u32 currentSpecies = GetMonData(&party[monId], MON_DATA_SPECIES);
     u32 targetSpecies;
+    bool32 temporaryPathForm = IsBattlerInTemporaryPathForm(battler);
 
     if (!CanBattlerFormChange(battler, method))
         return FALSE;
@@ -10005,11 +10401,11 @@ bool32 TryBattleFormChange(u32 battler, enum FormChanges method)
             restoreSpecies = TRUE;
             break;
         case FORM_CHANGE_FAINT:
-            if (IsBattlerMegaEvolved(battler) || IsBattlerUltraBursted(battler) || IsBattlerInTeraForm(battler) || IsGigantamaxed(battler))
+            if (IsBattlerMegaEvolved(battler) || IsBattlerUltraBursted(battler) || IsBattlerInTeraForm(battler) || IsGigantamaxed(battler) || temporaryPathForm)
                 restoreSpecies = TRUE;
             break;
         case FORM_CHANGE_BATTLE_SWITCH:
-            if (IsGigantamaxed(battler))
+            if (IsGigantamaxed(battler) || temporaryPathForm)
                 restoreSpecies = TRUE;
             break;
         default:
@@ -10020,9 +10416,13 @@ bool32 TryBattleFormChange(u32 battler, enum FormChanges method)
         {
             enum Ability abilityForm = gBattleMons[battler].ability;
             // Reverts the original species
-            TryToSetBattleFormChangeMoves(&party[monId], method);
+            TryToSetBattleFormChangeMoves(&party[monId], temporaryPathForm ? FORM_CHANGE_END_BATTLE : method);
             u32 changedSpecies = GetBattlerPartyState(battler)->changedSpecies;
             SetMonData(&party[monId], MON_DATA_SPECIES, &changedSpecies);
+            // Return-to-ball may check the form again before the switch completes.
+            // Keep the live species in sync so it cannot restore the G-Max form.
+            if (IsGigantamaxed(battler))
+                gBattleMons[battler].species = changedSpecies;
             RecalcBattlerStats(battler, &party[monId], method == FORM_CHANGE_BATTLE_GIGANTAMAX);
             // Battler data is not updated with regular form's ability, not doing so could cause wrong ability activation.
             if (method == FORM_CHANGE_FAINT)
@@ -10053,6 +10453,29 @@ bool32 DoBattlersShareType(u32 battler1, u32 battler2)
     }
 
     return FALSE;
+}
+
+bool32 IsGenreBlenderType(enum Type type)
+{
+    return type > TYPE_NONE
+        && type < NUMBER_OF_MON_TYPES
+        && type != TYPE_MYSTERY
+        && type != TYPE_ELECTRIC
+        && type != TYPE_STELLAR;
+}
+
+enum Type GetRandomGenreBlenderType(enum Type currentType)
+{
+    enum Type validTypes[NUMBER_OF_MON_TYPES];
+    u32 i, count = 0;
+
+    for (i = TYPE_NORMAL; i < NUMBER_OF_MON_TYPES; i++)
+    {
+        if (IsGenreBlenderType(i) && i != currentType)
+            validTypes[count++] = i;
+    }
+
+    return validTypes[RandomUniform(RNG_GENRE_BLENDER, 0, count - 1)];
 }
 
 bool32 CanBattlerGetOrLoseItem(u32 battler, u16 itemId)
@@ -10345,7 +10768,7 @@ enum DamageCategory GetBattleMoveCategory(u32 move)
             return DAMAGE_CATEGORY_STATUS;
     }
 
-    if (B_PHYSICAL_SPECIAL_SPLIT < GEN_4 || IsAbilityOnField(ABILITY_DISTORTION))
+    if (GrandCasinoHasRule(CASINO_RULE_CLASSIC) || B_PHYSICAL_SPECIAL_SPLIT < GEN_4 || IsAbilityOnField(ABILITY_DISTORTION))
         return gTypesInfo[GetBattleMoveType(move)].damageCategory;
 
     return GetMoveCategory(move);
@@ -10426,20 +10849,21 @@ static bool32 TryRemoveFieldEffects(u32 battler)
     bool32 removedTerrain = FALSE;
     u8 enemySide = GetBattlerSide(BATTLE_OPPOSITE(battler));
     u8 allySide = GetBattlerSide(battler);
+    u32 pledgeStatuses = SIDE_STATUS_PLEDGE_ANY;
+    if (GrandCasinoHasRule(CASINO_RULE_SEA_OF_FIRE))
+        pledgeStatuses &= ~SIDE_STATUS_SEA_OF_FIRE;
 
     // try to remove from battler's side
     if (gSideStatuses[allySide] & SIDE_STATUS_SCREEN_ANY)
         gSideStatuses[allySide] &= ~SIDE_STATUS_SCREEN_ANY;
-    if (gSideStatuses[allySide] & SIDE_STATUS_PLEDGE_ANY)
-        gSideStatuses[allySide] &= ~SIDE_STATUS_PLEDGE_ANY;
+    gSideStatuses[allySide] &= ~pledgeStatuses;
     if (gSideStatuses[allySide] & SIDE_STATUS_OTHERS)
         gSideStatuses[allySide] &= ~SIDE_STATUS_OTHERS;
 
     // try to remove from battler opponent's side
     if (gSideStatuses[enemySide] & SIDE_STATUS_SCREEN_ANY)
         gSideStatuses[enemySide] &= ~SIDE_STATUS_SCREEN_ANY;
-    if (gSideStatuses[enemySide] & SIDE_STATUS_PLEDGE_ANY)
-        gSideStatuses[enemySide] &= ~SIDE_STATUS_PLEDGE_ANY;
+    gSideStatuses[enemySide] &= ~pledgeStatuses;
     if (gSideStatuses[enemySide] & SIDE_STATUS_OTHERS)
         gSideStatuses[enemySide] &= ~SIDE_STATUS_OTHERS;
     
@@ -10448,7 +10872,7 @@ static bool32 TryRemoveFieldEffects(u32 battler)
         removedTerrain = TRUE;
     }
 
-    if (gBattleWeather & B_WEATHER_ANY) {
+    if ((gBattleWeather & B_WEATHER_ANY) && !GrandCasinoHasRule(CASINO_RULE_WEATHER)) {
         gWishFutureKnock.weatherDuration = 0;
         gBattleWeather = 0;
     }
@@ -10457,6 +10881,73 @@ static bool32 TryRemoveFieldEffects(u32 battler)
     RemoveAllHazardsFromField(enemySide);
 
     return removedTerrain;
+}
+
+static bool32 TryClearSkies(u32 battler, bool32 *removedTerrain)
+{
+    bool32 cleared = FALSE;
+    u32 allySide = GetBattlerSide(battler);
+    u32 enemySide = GetBattlerSide(BATTLE_OPPOSITE(battler));
+
+    *removedTerrain = FALSE;
+
+    if (AreAnyHazardsOnSide(allySide))
+    {
+        RemoveAllHazardsFromField(allySide);
+        cleared = TRUE;
+    }
+
+    if (gSideStatuses[enemySide] & SIDE_STATUS_SCREEN_ANY)
+    {
+        gSideStatuses[enemySide] &= ~SIDE_STATUS_SCREEN_ANY;
+        gSideTimers[enemySide].reflectTimer = 0;
+        gSideTimers[enemySide].lightscreenTimer = 0;
+        gSideTimers[enemySide].auroraVeilTimer = 0;
+        cleared = TRUE;
+    }
+
+    if (gFieldStatuses & STATUS_FIELD_TERRAIN_ANY)
+    {
+        gFieldStatuses &= ~STATUS_FIELD_TERRAIN_ANY;
+        gFieldTimers.terrainTimer = 0;
+        TryToRevertMimicryAndFlags();
+        *removedTerrain = TRUE;
+        cleared = TRUE;
+    }
+
+    if ((gBattleWeather & B_WEATHER_ANY) && !GrandCasinoHasRule(CASINO_RULE_WEATHER))
+    {
+        gBattleWeather = B_WEATHER_NONE;
+        gWishFutureKnock.weatherDuration = 0;
+        for (u32 i = 0; i < gBattlersCount; i++)
+        {
+            gDisableStructs[i].weatherAbilityDone = FALSE;
+            ResetParadoxWeatherStat(i);
+        }
+        cleared = TRUE;
+    }
+
+    return cleared;
+}
+
+static bool32 TrySetVolcanicFury(u32 battler)
+{
+    if (GrandCasinoHasRule(CASINO_RULE_SEA_OF_FIRE))
+        return FALSE;
+
+    u32 opposingSide = GetBattlerSide(BATTLE_OPPOSITE(battler));
+
+    if (!(gSideStatuses[opposingSide] & SIDE_STATUS_SEA_OF_FIRE))
+    {
+        gSideStatuses[opposingSide] |= SIDE_STATUS_SEA_OF_FIRE;
+        gSideTimers[opposingSide].seaOfFireTimer = 2;
+        return TRUE;
+    }
+
+    if (gSideTimers[opposingSide].seaOfFireTimer < USHRT_MAX)
+        gSideTimers[opposingSide].seaOfFireTimer++;
+
+    return FALSE;
 }
 
 // Photon Geyser, Light That Burns the Sky, Tera Blast
@@ -10571,8 +11062,6 @@ bool32 CanStealItem(u32 battlerStealing, u32 battlerItem, u16 item)
 {
     enum BattleSide stealerSide = GetBattlerSide(battlerStealing);
 
-    if (gBattleTypeFlags & BATTLE_TYPE_TRAINER_HILL)
-        return FALSE;
 
     // Check if the battler trying to steal should be able to
     if (stealerSide == B_SIDE_OPPONENT
@@ -10656,7 +11145,8 @@ bool32 CompareStat(u32 battler, enum Stat statId, u8 cmpTo, u8 cmpKind, enum Abi
 
     // Because this command is used as a way of checking if a stat can be lowered/raised,
     // we need to do some modification at run-time.
-    if (ability == ABILITY_CONTRARY || ability == ABILITY_CONTRARIAN)
+    bool32 contrary = ability == ABILITY_CONTRARY || ability == ABILITY_CONTRARIAN;
+    if (contrary != GrandCasinoHasRule(CASINO_RULE_INVERT_STATS))
     {
         if (cmpKind == CMP_GREATER_THAN)
             cmpKind = CMP_LESS_THAN;
@@ -10718,6 +11208,22 @@ bool32 BlocksPrankster(u16 move, u32 battlerPrankster, u32 battlerDef, bool32 ch
     return TRUE;
 }
 
+bool32 BlocksCheapShot(u16 move, u32 battlerCheapShot, u32 battlerDef, bool32 checkTarget)
+{
+    if (!gProtectStructs[battlerCheapShot].cheapShotElevated)
+        return FALSE;
+    if (IsBattlerAlly(battlerCheapShot, battlerDef))
+        return FALSE;
+    if (checkTarget && (GetBattlerMoveTargetType(battlerCheapShot, move) & (MOVE_TARGET_OPPONENTS_FIELD | MOVE_TARGET_DEPENDS)))
+        return FALSE;
+    if (!IS_BATTLER_OF_TYPE(battlerDef, TYPE_DARK))
+        return FALSE;
+    if (IsSemiInvulnerable(battlerDef, CHECK_ALL))
+        return FALSE;
+
+    return TRUE;
+}
+
 bool32 CantPickupItem(u32 battler)
 {
     // Used by RandomUniformExcept() for RNG_PICKUP
@@ -10769,6 +11275,8 @@ bool32 IsBattlerWeatherAffected(enum HoldEffect holdEffect, u32 weather, u32 wea
 u32 GetBattlerMoveTargetType(u32 battler, u32 move)
 {
     enum BattleMoveEffects effect = GetMoveEffect(move);
+    if (move == MOVE_HARSH_ZEPHYR && (gSideStatuses[GetBattlerSide(battler)] & SIDE_STATUS_TAILWIND))
+        return MOVE_TARGET_BOTH;
     if (GetBattlerAbility(battler) == ABILITY_TWINCAST && GetMoveTarget(move) == MOVE_TARGET_SELECTED) {
         return MOVE_TARGET_BOTH;
     }
@@ -11221,6 +11729,7 @@ void ClearDamageCalcResults(void)
         gBattleStruct->noResultString[battler] = CAN_DAMAGE;
         gBattleStruct->missStringId[battler] = 0;
         gSpecialStatuses[battler].criticalHit = FALSE;
+        gSpecialStatuses[battler].criticalHitCalculated = FALSE;
     }
 
     gBattleStruct->doneDoublesSpreadHit = FALSE;
@@ -11282,6 +11791,9 @@ void ClearPursuitValuesIfSet(u32 battler)
 
 bool32 HasWeatherEffect(void)
 {
+    if (GrandCasinoHasRule(CASINO_RULE_WEATHER))
+        return TRUE;
+
     for (u32 battler = 0; battler < gBattlersCount; battler++)
     {
         if (!IsBattlerAlive(battler))
@@ -11650,6 +12162,9 @@ u32 GetTotalAccuracy(u32 battlerAtk, u32 battlerDef, u32 move, enum Ability atkA
     // Check Wonder Skin.
     if (defAbility == ABILITY_WONDER_SKIN && IsBattleMoveStatus(move) && moveAcc > 50)
         moveAcc = 50;
+
+    if (atkAbility == ABILITY_BIG_PECKS && GetBattleMoveType(move) == TYPE_FLYING && IsBattleMovePhysical(move))
+        moveAcc = moveAcc * 3 / 2;
 
     calc = gAccuracyStageRatios[buff].dividend * moveAcc;
     calc /= gAccuracyStageRatios[buff].divisor;

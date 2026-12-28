@@ -112,6 +112,12 @@ gSpecials::
 	def_special GiveMonArtistRibbon
 	def_special TryContestGModeLinkup
 	def_special SaveGame
+	def_special Script_StartHardcoreNuzlocke
+	def_special Script_IsHardcoreNuzlockeEnabled
+	def_special Script_IsNuzlockeSelectedPartyNicknameValid
+	def_special Script_IsNuzlockeSelectedBoxNicknameValid
+	def_special Script_RegisterSelectedPartyNuzlockeFamily
+	def_special Script_RegisterSelectedBoxNuzlockeFamily
 	def_special DoWateringBerryTreeAnim
 	def_special ShowEasyChatScreen
 	def_special ShowEasyChatProfile
@@ -230,6 +236,9 @@ gSpecials::
 	def_special IsMirageIslandPresent
 	def_special UpdateShoalTideFlag
 	def_special InitBirchState
+	def_special EncounterRandomizer
+	def_special ScriptGetRandomizedGiftSpecies
+	def_special ScriptGetRandomizedGiftEggSpecies
 	def_special ScriptGetPokedexInfo
 	def_special ShowPokedexRatingMessage
 	def_special DoPCTurnOnEffect
@@ -252,17 +261,14 @@ gSpecials::
 	def_special CallFrontierUtilFunc
 	def_special CallBattleTowerFunc
 	def_special CallBattleDomeFunction
-	def_special CallBattlePalaceFunction
+	def_special BufferFacilityOpponentIntro
+	def_special BufferPreparedFrontierSpeech
 	def_special CopyEReaderTrainerGreeting
 	def_special DoSpecialTrainerBattle
-	def_special CallBattleArenaFunction
 	def_special CallBattleFactoryFunction
 	def_special CallBattlePikeFunction
 	def_special CallBattlePyramidFunction
 	def_special StopMapMusic
-	def_special CallVerdanturfTentFunction
-	def_special CallFallarborTentFunction
-	def_special CallSlateportTentFunction
 	def_special ChoosePartyForBattleFrontier
 	def_special ValidateEReaderTrainer
 	def_special GetBattleTowerSinglesStreak
@@ -325,7 +331,6 @@ gSpecials::
 	def_special DoSealedChamberShakingEffect_Long
 	def_special ShowDeptStoreElevatorFloorSelect
 	def_special InteractWithShieldOrTVDecoration
-	def_special IsPokerusInParty
 	def_special SetSootopolisGymCrackedIceMetatiles
 	def_special ShakeCamera
 	def_special StartGroudonKyogreBattle
@@ -521,7 +526,6 @@ gSpecials::
 	def_special ShouldDistributeEonTicket
 	def_special LinkRetireStatusWithBattleTowerPartner
 	def_special BattleTowerReconnectLink
-	def_special CallTrainerHillFunction
 	def_special Script_DoRayquazaScene @ Listed twice
 	def_special LoopWingFlapSE
 	def_special DestroyMewEmergingGrassSprite
@@ -529,10 +533,8 @@ gSpecials::
 	def_special TryBufferWaldaPhrase
 	def_special DoWaldaNamingScreen
 	def_special TryGetWallpaperWithWaldaPhrase
-	def_special PlayerNotAtTrainerHillEntrance
 	def_special GetBattlePyramidHint
 	def_special LoadLinkContestPlayerPalettes
-	def_special ShowTrainerHillRecords
 	def_special PlayerFaceTrainerAfterBattle
 	def_special ResetHealLocationFromDewford
 	def_special IsLastMonThatKnowsSurf
@@ -572,3 +574,27 @@ gSpecials::
 	def_special SetAbility
 	def_special ObjectEventInteractionGetApricornTreeData
 	def_special ObjectEventInteractionPickApricornTree
+
+	def_special ShowDraftHouse
+	def_special IsDraftHouseGauntletActive
+	def_special PrepareDraftHouseOpponent
+	def_special PrepareDraftHouseGame
+	def_special RecordDraftHouseGame
+	def_special FinishDraftHouseGauntlet
+	def_special ValidateGrandCasinoParty
+	def_special StartGrandCasino
+	def_special IsGrandCasinoActive
+	def_special PrepareGrandCasinoRound
+	def_special SpinGrandCasinoReels
+	def_special BufferGrandCasinoRules
+	def_special PrepareGrandCasinoGame
+	def_special ChoosePreparedFrontierParty
+	def_special LaunchPreparedFrontierBattle
+	def_special RecordGrandCasinoGame
+	def_special FinishGrandCasino
+	def_special ChooseStorageMonForRelearner
+	def_special CheckStorageMonForRelearner
+	def_special ChooseStorageMonForScript
+	def_special PrepareSelectedTradeMon
+	def_special FinishBoxMonScene
+	def_special CanTeachSelectedStorageMon

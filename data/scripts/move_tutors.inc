@@ -253,11 +253,38 @@ MoveTutor_EventScript_ExplosionTaught::
 	end
 
 MoveTutor_EventScript_OpenPartyMenu::
-	special ChooseMonForMoveTutor
-	waitstate
+	call MoveTutor_EventScript_PickTarget
 	lock
 	faceplayer
 	return
+
+MoveTutor_EventScript_PickTarget::
+	msgbox MoveRelearner_Text_ChooseFromPC, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, YES, MoveTutor_EventScript_Box
+	fadescreen FADE_TO_BLACK
+	special ChooseMonForMoveTutor
+	waitstate
+	return
+
+MoveTutor_EventScript_Box:
+	copyvar VAR_0x8006, VAR_0x8005
+	call Common_EventScript_PickBox
+	goto_if_eq VAR_0x8004, PARTY_NOTHING_CHOSEN, MoveTutor_EventScript_BoxCancel
+	specialvar VAR_RESULT, CanTeachSelectedStorageMon
+	goto_if_eq VAR_RESULT, FALSE, MoveTutor_EventScript_BoxInvalid
+	special TeachMoveRelearnerMove
+	waitstate
+	copyvar VAR_RESULT, VAR_0x8004
+	return
+
+MoveTutor_EventScript_BoxInvalid:
+	msgbox MoveTutor_Text_BoxInvalid, MSGBOX_DEFAULT
+MoveTutor_EventScript_BoxCancel:
+	setvar VAR_RESULT, FALSE
+	return
+
+MoveTutor_Text_BoxInvalid:
+	.string "That Pokémon can't learn this move.$"
 
 MoveTutor_EventScript_CanOnlyBeLearnedOnce::
 	msgbox MoveTutor_Text_ThisMoveCanOnlyBeLearnedOnce, MSGBOX_YESNO

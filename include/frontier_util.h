@@ -3,6 +3,10 @@
 
 void CallFrontierUtilFunc(void);
 u8 GetFrontierBrainStatus(void);
+u8 GetFrontierBrainStatusForClear(u32 facility, u32 clear);
+u32 GetNextFrontierBrainClear(u32 facility, u32 completed);
+u16 GetFrontierCardBattlePoints(void);
+void AwardFrontierClear(u32 facility, u16 points);
 void CopyFrontierTrainerText(u8 whichText, u16 trainerId);
 void ResetWinStreaks(void);
 u32 GetCurrentFacilityWinStreak(void);
@@ -18,12 +22,11 @@ void CopyFrontierBrainTrainerName(u8 *dst);
 bool8 IsFrontierBrainFemale(void);
 void SetFrontierBrainObjEventGfx_2(void);
 void CreateFrontierBrainPokemon(u8 requestedPartySize);
-u16 GetFrontierBrainMonSpecies(u8 monId);
 void SetFrontierBrainObjEventGfx(u8 facility);
-u16 GetFrontierBrainMonMove(u8 monId, u8 moveSlotId);
-u8 GetFrontierBrainMonNature(u8 monId);
-u8 GetFrontierBrainMonEvs(u8 monId, u8 evStatId);
-s32 GetFronterBrainSymbol(void);
+bool32 IsGoldFrontierBrain(void);
+const struct TrainerMon *GetCurrentFrontierBrainRoster(void);
+const struct TrainerMon *GetFrontierBrainRoster(u32 facility, u32 mode, bool32 gold);
+const enum FrontierTeamPreference *GetFrontierBrainPreferences(u32 facility, u32 mode, bool32 gold);
 void ClearEnemyPartyAfterChallenge(void);
 void ShowBattleFrontierCaughtBannedSpecies(void);
 

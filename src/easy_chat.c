@@ -5214,26 +5214,18 @@ static const u8 *GetEasyChatWord(u8 groupId, u16 index)
     }
 }
 
+const u8 *GetEasyChatWordText(u16 easyChatWord)
+{
+    if (easyChatWord == EC_EMPTY_WORD)
+        return gText_EmptyString2;
+    if (IsEasyChatWordInvalid(easyChatWord))
+        return gText_ThreeQuestionMarks;
+    return GetEasyChatWord(EC_GROUP(easyChatWord), EC_INDEX(easyChatWord));
+}
+
 u8 *CopyEasyChatWord(u8 *dest, u16 easyChatWord)
 {
-    u8 *resultStr;
-    if (IsEasyChatWordInvalid(easyChatWord))
-    {
-        resultStr = StringCopy(dest, gText_ThreeQuestionMarks);
-    }
-    else if (easyChatWord != EC_EMPTY_WORD)
-    {
-        u16 index = EC_INDEX(easyChatWord);
-        u8 groupId = EC_GROUP(easyChatWord);
-        resultStr = StringCopyUppercase(dest, GetEasyChatWord(groupId, index));
-    }
-    else
-    {
-        *dest = EOS;
-        resultStr = dest;
-    }
-
-    return resultStr;
+    return StringCopyUppercase(dest, GetEasyChatWordText(easyChatWord));
 }
 
 u8 *ConvertEasyChatWordsToString(u8 *dest, const u16 *src, u16 columns, u16 rows)

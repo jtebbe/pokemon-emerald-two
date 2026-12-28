@@ -404,6 +404,7 @@ enum MoveEndEffects
     MOVEEND_SYNCHRONIZE_TARGET,
     MOVEEND_ABILITIES,
     MOVEEND_ABILITIES_ATTACKER,
+    MOVEEND_SWEET_DREAMS,
     MOVEEND_STATUS_IMMUNITY_ABILITIES, // TODO: Do berries come before????
     MOVEEND_SYNCHRONIZE_ATTACKER,
     MOVEEND_ATTACKER_INVISIBLE,
@@ -417,6 +418,7 @@ enum MoveEndEffects
     MOVEEND_UPDATE_LAST_MOVES,
     MOVEEND_MIRROR_MOVE,
     MOVEEND_DEFROST,
+    MOVEEND_SPREAD_HIT_EFFECT,
     MOVEEND_NEXT_TARGET, // Everything up until here is handled for each strike of a spread move
     MOVEEND_HP_THRESHHOLD_ITEMS_TARGET, // Activation only during a multi hit move / ability (Parental Bond)
     MOVEEND_MULTIHIT_MOVE,

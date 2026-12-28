@@ -12,7 +12,6 @@
 #include "random.h"
 #include "save_location.h"
 #include "script_pokemon_util.h"
-#include "trainer_hill.h"
 #include "gba/flash_internal.h"
 #include "decoration_inventory.h"
 #include "agb_flash.h"
@@ -26,7 +25,8 @@ static void ApplyNewEncryptionKeyToAllEncryptedData(u32 encryptionKey);
 struct LoadedSaveData
 {
  /*0x0000*/ struct Bag bag;
- /*0x02E8*/ struct Mail mail[MAIL_COUNT];
+    struct Mail mail[MAIL_COUNT];
+    struct TMHMPocketExtension extraMachines;
 };
 
 // EWRAM DATA
@@ -73,6 +73,7 @@ void ClearSav2(void)
 void ClearSav1(void)
 {
     CpuFill16(0, &gSaveblock1, sizeof(struct SaveBlock1ASLR));
+    memset(&gTMHMPocketExtension, 0, sizeof(gTMHMPocketExtension));
 }
 
 // Offset is the sum of the trainer id bytes
@@ -103,7 +104,6 @@ void MoveSaveBlocks_ResetHeap(void)
     hblankCB = gMain.hblankCallback;
     gMain.vblankCallback = NULL;
     gMain.hblankCallback = NULL;
-    gTrainerHillVBlankCounter = NULL;
 
     saveBlock2Copy = (struct SaveBlock2 *)(gHeap);
     saveBlock1Copy = (struct SaveBlock1 *)(gHeap + sizeof(struct SaveBlock2));
@@ -257,6 +257,7 @@ void LoadPlayerBag(void)
 
     // load player bag.
     memcpy(&gLoadedSaveData.bag, &gSaveBlock1Ptr->bag, sizeof(struct Bag));
+    gLoadedSaveData.extraMachines = gTMHMPocketExtension;
 
     // load mail.
     for (i = 0; i < MAIL_COUNT; i++)
@@ -272,6 +273,7 @@ void SavePlayerBag(void)
 
     // save player bag.
     memcpy(&gSaveBlock1Ptr->bag, &gLoadedSaveData.bag, sizeof(struct Bag));
+    gTMHMPocketExtension = gLoadedSaveData.extraMachines;
 
     // save mail.
     for (i = 0; i < MAIL_COUNT; i++)

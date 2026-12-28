@@ -28,6 +28,7 @@
 #include "walda_phrase.h"
 #include "main.h"
 #include "decompress.h"
+#include "nuzlocke.h"
 #include "constants/event_objects.h"
 #include "constants/rgb.h"
 
@@ -286,10 +287,10 @@ static const u8 sKeyboardChars[KBPAGE_COUNT][KBROW_COUNT][KBCOL_COUNT] = {
         __("tuvwxyz "),
     },
     [KEYBOARD_LETTERS_UPPER] = {
-        __("ABCDEF ."),
-        __("GHIJKL ,"),
-        __("MNOPQRS "),
-        __("TUVWXYZ "),
+        __("Abcdef ."),
+        __("Ghijkl ,"),
+        __("Mnopqrs "),
+        __("Tuvwxyz "),
     },
     [KEYBOARD_SYMBOLS] = {
         __("01234   "),
@@ -1444,6 +1445,7 @@ static void SwapKeyboardToLowerAfterFirstCapitalLetter(void);
 static bool8 KeyboardKeyHandler_Page(u8);
 static bool8 KeyboardKeyHandler_Backspace(u8);
 static bool8 KeyboardKeyHandler_OK(u8);
+static bool8 IsNuzlockeMonNameValid(void);
 
 static bool8 (*const sKeyboardKeyHandlers[])(u8) =
 {
@@ -1533,12 +1535,29 @@ static bool8 KeyboardKeyHandler_OK(u8 input)
     TryStartButtonFlash(BUTTON_OK, TRUE, FALSE);
     if (input == INPUT_A_BUTTON)
     {
+        if (!IsNuzlockeMonNameValid())
+        {
+            PlaySE(SE_FAILURE);
+            return FALSE;
+        }
         PlaySE(SE_SELECT);
         sNamingScreen->state = STATE_PRESSED_OK;
         return TRUE;
     }
     else
         return FALSE;
+}
+
+static bool8 IsNuzlockeMonNameValid(void)
+{
+    if (!IsHardcoreNuzlockeEnabled())
+        return TRUE;
+
+    if (sNamingScreen->templateNum != NAMING_SCREEN_CAUGHT_MON
+     && sNamingScreen->templateNum != NAMING_SCREEN_NICKNAME)
+        return TRUE;
+
+    return !ShouldForceNuzlockeNickname(sNamingScreen->monSpecies, sNamingScreen->textBuffer);
 }
 
 static bool8 SwapKeyboardPage(void)
@@ -2620,5 +2639,3 @@ static const struct SpritePalette sSpritePalettes[] =
     {gNamingScreenMenu_Pal[4], PALTAG_OK_BUTTON},
     {}
 };
-
-

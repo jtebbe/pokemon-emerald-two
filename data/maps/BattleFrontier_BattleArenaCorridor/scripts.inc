@@ -1,14 +1,22 @@
 BattleFrontier_BattleArenaCorridor_MapScripts::
+	map_script MAP_SCRIPT_ON_TRANSITION, BattleFrontier_BattleArenaCorridor_OnTransition
 	map_script MAP_SCRIPT_ON_FRAME_TABLE, BattleFrontier_BattleArenaCorridor_OnFrame
 	.byte 0
 
+BattleFrontier_BattleArenaCorridor_OnTransition:
+	setflag FLAG_TEMP_HIDE_FOLLOWER
+	specialvar VAR_TEMP_0, IsGrandCasinoActive
+	end
+
 BattleFrontier_BattleArenaCorridor_OnFrame:
-	map_script_2 VAR_TEMP_0, 0, BattleFrontier_BattleArenaCorridor_EventScript_WalkToBattleRoom
+	map_script_2 VAR_TEMP_0, FALSE, BattleFrontier_BattleArenaCorridor_ReturnToLobby
+	map_script_2 VAR_TEMP_0, TRUE, BattleFrontier_BattleArenaCorridor_EventScript_WalkToBattleRoom
 	.2byte 0
 
 BattleFrontier_BattleArenaCorridor_EventScript_WalkToBattleRoom::
+	lockall
+	setvar VAR_TEMP_0, 2
 	delay 16
-	setvar VAR_TEMP_0, 1
 	applymovement LOCALID_ARENA_CORRIDOR_ATTENDANT, BattleFrontier_BattleArenaCorridor_Movement_AttendantWalkToDoor
 	applymovement LOCALID_PLAYER, BattleFrontier_BattleArenaCorridor_Movement_PlayerWalkToDoor
 	waitmovement 0
@@ -19,7 +27,6 @@ BattleFrontier_BattleArenaCorridor_EventScript_WalkToBattleRoom::
 	waitmovement 0
 	applymovement LOCALID_PLAYER, BattleFrontier_BattleArenaCorridor_Movement_PlayerEnterDoor
 	waitmovement 0
-	setvar VAR_0x8006, 0
 	warp MAP_BATTLE_FRONTIER_BATTLE_ARENA_BATTLE_ROOM, 7, 5
 	waitstate
 	end
@@ -85,6 +92,10 @@ BattleFrontier_BattleArenaCorridor_Movement_AttendantMoveOutOfWay:
 	step_end
 
 BattleFrontier_BattleArenaCorridor_Text_PleaseStepIn:
-	.string "Your battles shall be waged in\n"
-	.string "the next room. Please step in!$"
+	.string "Everything is ready! Step inside\n"
+	.string "and let the reels decide!$"
 
+BattleFrontier_BattleArenaCorridor_ReturnToLobby:
+	warp MAP_BATTLE_FRONTIER_BATTLE_ARENA_LOBBY, 7, 8
+	waitstate
+	end

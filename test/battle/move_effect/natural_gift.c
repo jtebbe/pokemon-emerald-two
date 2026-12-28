@@ -47,6 +47,22 @@ SINGLE_BATTLE_TEST("Natural Gift does not remove berry if user is unable to use 
     }
 }
 
+SINGLE_BATTLE_TEST("Natural Gift keeps the replacement's berry after Red Card")
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET) { Item(ITEM_PECHA_BERRY); }
+        PLAYER(SPECIES_WOBBUFFET) { Item(ITEM_LUM_BERRY); }
+        OPPONENT(SPECIES_WOBBUFFET) { Item(ITEM_RED_CARD); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_NATURAL_GIFT); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_NATURAL_GIFT, player);
+        ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_HELD_ITEM_EFFECT, opponent);
+    } THEN {
+        EXPECT_EQ(player->item, ITEM_LUM_BERRY);
+    }
+}
+
 SINGLE_BATTLE_TEST("Natural Gift removes the berry if user missed")
 {
     GIVEN {

@@ -56,12 +56,6 @@
 	special CallBattlePyramidFunction
 	.endm
 
-	@ Set the facility trainers to gBattleFrontierTrainers
-	.macro pyramid_settrainers
-	setvar VAR_0x8004, BATTLE_PYRAMID_FUNC_SET_TRAINERS
-	special CallBattlePyramidFunction
-	.endm
-
 	@ Show the post-battle hint text
 	.macro pyramid_showhint
 	setvar VAR_0x8004, BATTLE_PYRAMID_FUNC_SHOW_HINT_TEXT
@@ -85,9 +79,10 @@
 	special CallBattlePyramidFunction
 	.endm
 
-	@ Reset the held items to what they were at the start of the challenge
-	.macro pyramid_clearhelditems
-	setvar VAR_0x8004, BATTLE_PYRAMID_FUNC_CLEAR_HELD_ITEMS
+	@ Always use the full party, before selection or after loading.
+	.macro pyramid_helditems store:req
+	setvar VAR_0x8005, \store
+	setvar VAR_0x8004, BATTLE_PYRAMID_FUNC_HELD_ITEMS
 	special CallBattlePyramidFunction
 	.endm
 

@@ -33,6 +33,7 @@
 #include "party_menu.h"
 #include "pokeblock.h"
 #include "pokedex.h"
+#include "pokeball.h"
 #include "pokemon.h"
 #include "pokemon_storage_system.h"
 #include "random.h"
@@ -66,7 +67,12 @@
 #include "constants/songs.h"
 #include "constants/moves.h"
 #include "constants/party_menu.h"
-#include "constants/battle_frontier.h"
+#include "frontier_facility.h"
+#include "frontier_util.h"
+#include "constants/battle_pike.h"
+#include "constants/frontier_util.h"
+#include "constants/grand_casino.h"
+#include "data/frontiertrainers_data.h"
 #include "constants/weather.h"
 #include "constants/metatile_labels.h"
 #include "constants/rgb.h"
@@ -1489,13 +1495,6 @@ bool8 ScriptCheckFreePokemonStorageSpace(void)
     return CheckFreePokemonStorageSpace();
 }
 
-bool8 IsPokerusInParty(void)
-{
-    if (!CheckPartyPokerus(gPlayerParty, (1 << PARTY_SIZE) - 1))
-        return FALSE;
-
-    return TRUE;
-}
 
 // Task data for Task_ShakeCamera
 #define tHorizontalPan  data[0]
@@ -1581,6 +1580,52 @@ u8 GetLeadMonIndex(void)
 u16 ScriptGetPartyMonSpecies(void)
 {
     return GetMonData(&gPlayerParty[gSpecialVar_0x8004], MON_DATA_SPECIES_OR_EGG, NULL);
+}
+
+void ScriptSetSelectedPartyMonBall(void)
+{
+    u32 ball = gSpecialVar_0x8005;
+    struct Pokemon *mon;
+
+    if (gSpecialVar_0x8004 >= PARTY_SIZE || ball >= POKEBALL_COUNT)
+    {
+        gSpecialVar_Result = 0;
+        return;
+    }
+
+    mon = &gPlayerParty[gSpecialVar_0x8004];
+    StringCopy(gStringVar1, GetItemName(gBallItemIds[ball]));
+
+    if (GetMonData(mon, MON_DATA_POKEBALL) == ball)
+    {
+        gSpecialVar_Result = 2;
+        return;
+    }
+
+    SetMonData(mon, MON_DATA_POKEBALL, &ball);
+    gSpecialVar_Result = 1;
+}
+
+void ScriptMakeSelectedPartyMonShiny(void)
+{
+    bool32 isShiny = TRUE;
+    struct Pokemon *mon;
+
+    if (gSpecialVar_0x8004 >= PARTY_SIZE)
+    {
+        gSpecialVar_Result = 0;
+        return;
+    }
+
+    mon = &gPlayerParty[gSpecialVar_0x8004];
+    if (GetMonData(mon, MON_DATA_IS_SHINY))
+    {
+        gSpecialVar_Result = 2;
+        return;
+    }
+
+    SetMonData(mon, MON_DATA_IS_SHINY, &isShiny);
+    gSpecialVar_Result = 1;
 }
 
 // Removed for Emerald
@@ -2079,13 +2124,6 @@ bool8 UsedPokemonCenterWarp(void)
     return FALSE;
 }
 
-bool32 PlayerNotAtTrainerHillEntrance(void)
-{
-    if (gSaveBlock1Ptr->location.mapGroup == MAP_GROUP(MAP_TRAINER_HILL_ENTRANCE) && gSaveBlock1Ptr->location.mapNum == MAP_NUM(MAP_TRAINER_HILL_ENTRANCE))
-        return FALSE;
-
-    return TRUE;
-}
 
 void UpdateFrontierManiac(u16 daysSince)
 {
@@ -2094,151 +2132,160 @@ void UpdateFrontierManiac(u16 daysSince)
     *var %= FRONTIER_MANIAC_FACILITY_COUNT;
 }
 
-void ShowFrontierManiacMessage(void)
+// A lost run remains in the save for the "Previous" display, but no longer
+// counts toward the next Brain. Only the Level 50 slots are playable.
+static u32 ActiveFrontierClears(u32 flag, u32 wins, u32 length)
 {
-    static const u8 *const sFrontierManiacMessages[][FRONTIER_MANIAC_MESSAGE_COUNT] =
+    return (gSaveBlock2Ptr->frontier.winStreakActiveFlags & flag) ? wins / length : 0;
+}
+
+static const u8 *const sManiacPreferenceNames[] =
+{
+    [FRONTIER_TEAM_NONE] = COMPOUND_STRING("a flexible team"),
+    [FRONTIER_TEAM_TRICK_ROOM] = COMPOUND_STRING("Trick Room"),
+    [FRONTIER_TEAM_TAILWIND] = COMPOUND_STRING("Tailwind"),
+    [FRONTIER_TEAM_SUN] = COMPOUND_STRING("Sun"),
+    [FRONTIER_TEAM_RAIN] = COMPOUND_STRING("Rain"),
+    [FRONTIER_TEAM_SNOW] = COMPOUND_STRING("Snow"),
+    [FRONTIER_TEAM_SAND] = COMPOUND_STRING("Sand"),
+    [FRONTIER_TEAM_STALL] = COMPOUND_STRING("Stall"),
+    [FRONTIER_TEAM_BALANCE] = COMPOUND_STRING("Balance"),
+    [FRONTIER_TEAM_HYPER_OFFENSE] = COMPOUND_STRING("Hyper Offense"),
+    [FRONTIER_TEAM_BULKY_OFFENSE] = COMPOUND_STRING("Bulky Offense"),
+    [FRONTIER_TEAM_SETUP] = COMPOUND_STRING("Setup"),
+    [FRONTIER_TEAM_SCREENS] = COMPOUND_STRING("Screens"),
+    [FRONTIER_TEAM_PERISH_TRAP] = COMPOUND_STRING("Perish Trap"),
+    [FRONTIER_TEAM_ELECTRIC_TERRAIN] = COMPOUND_STRING("Electric Terrain"),
+    [FRONTIER_TEAM_PSYCHIC_TERRAIN] = COMPOUND_STRING("Psychic Terrain"),
+    [FRONTIER_TEAM_GRASSY_TERRAIN] = COMPOUND_STRING("Grassy Terrain"),
+    [FRONTIER_TEAM_MISTY_TERRAIN] = COMPOUND_STRING("Misty Terrain"),
+    [FRONTIER_TEAM_TAILROOM] = COMPOUND_STRING("Tailroom"),
+    [FRONTIER_TEAM_PIVOT_BALANCE] = COMPOUND_STRING("Pivot Balance"),
+    [FRONTIER_TEAM_SPREAD_OFFENSE] = COMPOUND_STRING("Spread Offense"),
+    [FRONTIER_TEAM_COMMANDER] = COMPOUND_STRING("Commander"),
+};
+
+static const u8 *const sManiacTowerDesks[] =
+{
+    [FRONTIER_MODE_SINGLES] = COMPOUND_STRING("No Restricted Doubles"),
+    [FRONTIER_MODE_DOUBLES] = COMPOUND_STRING("Double Restricted Doubles"),
+    [FRONTIER_MODE_MULTIS] = COMPOUND_STRING("No Restricted Multis"),
+    [FRONTIER_MULTI_RESTRICTED] = COMPOUND_STRING("Restricted Multis"),
+};
+
+static const u8 *const sManiacCasinoRegulations[] =
+{
+    [CASINO_REG_RESTRICTED] = COMPOUND_STRING("One restricted"),
+    [CASINO_REG_DOUBLE_RESTRICTED] = COMPOUND_STRING("Two restricted"),
+    [CASINO_REG_NO_LEGENDARIES] = COMPOUND_STRING("No restricted"),
+    [CASINO_REG_NO_SUBLEGENDARIES] = COMPOUND_STRING("No sub-legendaries"),
+};
+
+STATIC_ASSERT(ARRAY_COUNT(sManiacPreferenceNames) == FRONTIER_TEAM_COUNT, ManiacPreferenceCount);
+
+// Advertise the active desk with the longest streak. Rotate tied desks
+// and the Casino's shared-streak regulations as the daily topic cycles.
+const u8 *BufferFrontierManiacAdvice(u32 topic, u32 rotation)
+{
+    static const u32 towerFlags[] =
     {
-        [FRONTIER_MANIAC_TOWER_SINGLES] =
-        {
-            BattleFrontier_Lounge2_Text_SalonMaidenIsThere,
-            BattleFrontier_Lounge2_Text_SalonMaidenSilverMons,
-            BattleFrontier_Lounge2_Text_SalonMaidenGoldMons
-        },
-        [FRONTIER_MANIAC_TOWER_DOUBLES] =
-        {
-            BattleFrontier_Lounge2_Text_DoubleBattleAdvice1,
-            BattleFrontier_Lounge2_Text_DoubleBattleAdvice2,
-            BattleFrontier_Lounge2_Text_DoubleBattleAdvice3
-        },
-        [FRONTIER_MANIAC_TOWER_MULTIS] =
-        {
-            BattleFrontier_Lounge2_Text_MultiBattleAdvice,
-            BattleFrontier_Lounge2_Text_MultiBattleAdvice,
-            BattleFrontier_Lounge2_Text_MultiBattleAdvice
-        },
-        [FRONTIER_MANIAC_TOWER_LINK] =
-        {
-            BattleFrontier_Lounge2_Text_LinkMultiBattleAdvice,
-            BattleFrontier_Lounge2_Text_LinkMultiBattleAdvice,
-            BattleFrontier_Lounge2_Text_LinkMultiBattleAdvice
-        },
-        [FRONTIER_MANIAC_DOME] =
-        {
-            BattleFrontier_Lounge2_Text_DomeAceIsThere,
-            BattleFrontier_Lounge2_Text_DomeAceSilverMons,
-            BattleFrontier_Lounge2_Text_DomeAceGoldMons
-        },
-        [FRONTIER_MANIAC_FACTORY] =
-        {
-            BattleFrontier_Lounge2_Text_FactoryHeadIsThere,
-            BattleFrontier_Lounge2_Text_FactoryHeadSilverMons,
-            BattleFrontier_Lounge2_Text_FactoryHeadGoldMons
-        },
-        [FRONTIER_MANIAC_PALACE] =
-        {
-            BattleFrontier_Lounge2_Text_PalaceMavenIsThere,
-            BattleFrontier_Lounge2_Text_PalaceMavenSilverMons,
-            BattleFrontier_Lounge2_Text_PalaceMavenGoldMons
-        },
-        [FRONTIER_MANIAC_ARENA] =
-        {
-            BattleFrontier_Lounge2_Text_ArenaTycoonIsThere,
-            BattleFrontier_Lounge2_Text_ArenaTycoonSilverMons,
-            BattleFrontier_Lounge2_Text_ArenaTycoonGoldMons
-        },
-        [FRONTIER_MANIAC_PIKE] =
-        {
-            BattleFrontier_Lounge2_Text_PikeQueenIsThere,
-            BattleFrontier_Lounge2_Text_PikeQueenSilverMons,
-            BattleFrontier_Lounge2_Text_PikeQueenGoldMons
-        },
-        [FRONTIER_MANIAC_PYRAMID] =
-        {
-            BattleFrontier_Lounge2_Text_PyramidKingIsThere,
-            BattleFrontier_Lounge2_Text_PyramidKingSilverMons,
-            BattleFrontier_Lounge2_Text_PyramidKingGoldMons
-        },
+        [FRONTIER_MODE_SINGLES] = STREAK_TOWER_SINGLES_50,
+        [FRONTIER_MODE_DOUBLES] = STREAK_TOWER_DOUBLES_50,
+        [FRONTIER_MODE_MULTIS] = STREAK_TOWER_MULTIS_50,
+        [FRONTIER_MULTI_RESTRICTED] = STREAK_TOWER_LINK_MULTIS_50,
     };
-
-    static const u8 sFrontierManiacStreakThresholds[][FRONTIER_MANIAC_MESSAGE_COUNT - 1] =
+    static const u8 *const advice[NUM_FRONTIER_FACILITIES] =
     {
-        [FRONTIER_MANIAC_TOWER_SINGLES] = { 21, 56 },
-        [FRONTIER_MANIAC_TOWER_DOUBLES] = { 21, 35 },
-        [FRONTIER_MANIAC_TOWER_MULTIS]  = { 255, 255 },
-        [FRONTIER_MANIAC_TOWER_LINK]    = { 255, 255 },
-        [FRONTIER_MANIAC_DOME]          = { 2, 4 },
-        [FRONTIER_MANIAC_FACTORY]       = { 7, 21 },
-        [FRONTIER_MANIAC_PALACE]        = { 7, 21 },
-        [FRONTIER_MANIAC_ARENA]         = { 14, 28 },
-        [FRONTIER_MANIAC_PIKE]          = { 13, 112 }, //BUG: 112 (0x70) is probably a mistake; the Pike Queen is battled twice well before that
-        [FRONTIER_MANIAC_PYRAMID]       = { 7, 56 }
+        [FRONTIER_FACILITY_TOWER] = BattleFrontier_Lounge2_Text_TowerTip,
+        [FRONTIER_FACILITY_DOME] = BattleFrontier_Lounge2_Text_DomeTip,
+        [FRONTIER_FACILITY_FACTORY] = BattleFrontier_Lounge2_Text_FactoryTip,
+        [FRONTIER_FACILITY_PALACE] = BattleFrontier_Lounge2_Text_DraftTip,
+        [FRONTIER_FACILITY_ARENA] = BattleFrontier_Lounge2_Text_CasinoTip,
+        [FRONTIER_FACILITY_PIKE] = BattleFrontier_Lounge2_Text_PikeTip,
+        [FRONTIER_FACILITY_PYRAMID] = BattleFrontier_Lounge2_Text_PyramidTip,
     };
-
-    u8 i;
-    u16 winStreak = 0;
-    u16 facility = VarGet(VAR_FRONTIER_MANIAC_FACILITY);
-
-    switch (facility)
+    const struct BattleFrontier *frontier = &gSaveBlock2Ptr->frontier;
+    u32 mode = 0, facility, completed;
+    switch (topic)
     {
     case FRONTIER_MANIAC_TOWER_SINGLES:
     case FRONTIER_MANIAC_TOWER_DOUBLES:
     case FRONTIER_MANIAC_TOWER_MULTIS:
     case FRONTIER_MANIAC_TOWER_LINK:
-        if (gSaveBlock2Ptr->frontier.towerWinStreaks[facility][FRONTIER_LVL_50]
-            >= gSaveBlock2Ptr->frontier.towerWinStreaks[facility][FRONTIER_LVL_OPEN])
-            winStreak = gSaveBlock2Ptr->frontier.towerWinStreaks[facility][FRONTIER_LVL_50];
-        else
-            winStreak = gSaveBlock2Ptr->frontier.towerWinStreaks[facility][FRONTIER_LVL_OPEN];
+        facility = FRONTIER_FACILITY_TOWER;
+        mode = topic - FRONTIER_MANIAC_TOWER_SINGLES;
+        completed = ActiveFrontierClears(towerFlags[mode], frontier->towerWinStreaks[mode][FRONTIER_LVL_50], TOWER_MATCHES_PER_CHALLENGE);
+        StringCopy(gStringVar1, sManiacTowerDesks[mode]);
         break;
     case FRONTIER_MANIAC_DOME:
-        if (gSaveBlock2Ptr->frontier.domeWinStreaks[FRONTIER_MODE_SINGLES][FRONTIER_LVL_50]
-            >= gSaveBlock2Ptr->frontier.domeWinStreaks[FRONTIER_MODE_SINGLES][FRONTIER_LVL_OPEN])
-            winStreak = gSaveBlock2Ptr->frontier.domeWinStreaks[FRONTIER_MODE_SINGLES][FRONTIER_LVL_50];
-        else
-            winStreak = gSaveBlock2Ptr->frontier.domeWinStreaks[FRONTIER_MODE_SINGLES][FRONTIER_LVL_OPEN];
-        break;
     case FRONTIER_MANIAC_FACTORY:
-        if (gSaveBlock2Ptr->frontier.factoryWinStreaks[FRONTIER_MODE_SINGLES][FRONTIER_LVL_50]
-            >= gSaveBlock2Ptr->frontier.factoryWinStreaks[FRONTIER_MODE_SINGLES][FRONTIER_LVL_OPEN])
-            winStreak = gSaveBlock2Ptr->frontier.factoryWinStreaks[FRONTIER_MODE_SINGLES][FRONTIER_LVL_50];
+    {
+        u32 first, second;
+        if (topic == FRONTIER_MANIAC_DOME)
+        {
+            facility = FRONTIER_FACILITY_DOME;
+            first = ActiveFrontierClears(STREAK_DOME_SINGLES_50, frontier->domeWinStreaks[FRONTIER_MODE_SINGLES][FRONTIER_LVL_50], 1);
+            second = ActiveFrontierClears(STREAK_DOME_DOUBLES_50, frontier->domeWinStreaks[FRONTIER_MODE_DOUBLES][FRONTIER_LVL_50], 1);
+        }
         else
-            winStreak = gSaveBlock2Ptr->frontier.factoryWinStreaks[FRONTIER_MODE_SINGLES][FRONTIER_LVL_OPEN];
+        {
+            facility = FRONTIER_FACILITY_FACTORY;
+            first = ActiveFrontierClears(STREAK_FACTORY_SINGLES_50, frontier->factoryWinStreaks[FRONTIER_MODE_SINGLES][FRONTIER_LVL_50], FACTORY_MATCHES_PER_CHALLENGE);
+            second = ActiveFrontierClears(STREAK_FACTORY_DOUBLES_50, frontier->factoryWinStreaks[FRONTIER_MODE_DOUBLES][FRONTIER_LVL_50], FACTORY_MATCHES_PER_CHALLENGE);
+        }
+        completed = max(first, second);
+        mode = second > first || (second == first && (rotation & 1)) ? FRONTIER_MODE_DOUBLES : FRONTIER_MODE_SINGLES;
+        if (facility == FRONTIER_FACILITY_DOME)
+            StringCopy(gStringVar1, mode == FRONTIER_MODE_DOUBLES ? COMPOUND_STRING("Double Restricted Doubles") : COMPOUND_STRING("Single Restricted Doubles"));
+        else
+            StringCopy(gStringVar1, mode == FRONTIER_MODE_DOUBLES ? COMPOUND_STRING("Open Pool Doubles") : COMPOUND_STRING("Standard Doubles"));
         break;
+    }
     case FRONTIER_MANIAC_PALACE:
-        if (gSaveBlock2Ptr->frontier.palaceWinStreaks[FRONTIER_MODE_SINGLES][FRONTIER_LVL_50]
-            >= gSaveBlock2Ptr->frontier.palaceWinStreaks[FRONTIER_MODE_SINGLES][FRONTIER_LVL_OPEN])
-            winStreak = gSaveBlock2Ptr->frontier.palaceWinStreaks[FRONTIER_MODE_SINGLES][FRONTIER_LVL_50];
-        else
-            winStreak = gSaveBlock2Ptr->frontier.palaceWinStreaks[FRONTIER_MODE_SINGLES][FRONTIER_LVL_OPEN];
+        facility = FRONTIER_FACILITY_PALACE;
+        completed = GetPreparedFrontierClearStreak(facility);
         break;
     case FRONTIER_MANIAC_ARENA:
-        if (gSaveBlock2Ptr->frontier.arenaWinStreaks[FRONTIER_LVL_50]
-            >= gSaveBlock2Ptr->frontier.arenaWinStreaks[FRONTIER_LVL_OPEN])
-            winStreak = gSaveBlock2Ptr->frontier.arenaWinStreaks[FRONTIER_LVL_50];
-        else
-            winStreak = gSaveBlock2Ptr->frontier.arenaWinStreaks[FRONTIER_LVL_OPEN];
+        facility = FRONTIER_FACILITY_ARENA;
+        completed = GetPreparedFrontierClearStreak(facility);
+        mode = rotation % CASINO_REG_COUNT;
+        StringCopy(gStringVar1, sManiacCasinoRegulations[mode]);
         break;
     case FRONTIER_MANIAC_PIKE:
-        if (gSaveBlock2Ptr->frontier.pikeWinStreaks[FRONTIER_LVL_50]
-            >= gSaveBlock2Ptr->frontier.pikeWinStreaks[FRONTIER_LVL_OPEN])
-            winStreak = gSaveBlock2Ptr->frontier.pikeWinStreaks[FRONTIER_LVL_50];
-        else
-            winStreak = gSaveBlock2Ptr->frontier.pikeWinStreaks[FRONTIER_LVL_OPEN];
+        facility = FRONTIER_FACILITY_PIKE;
+        completed = ActiveFrontierClears(STREAK_PIKE_50, frontier->pikeWinStreaks[FRONTIER_LVL_50], NUM_PIKE_ROOMS);
         break;
     case FRONTIER_MANIAC_PYRAMID:
-        if (gSaveBlock2Ptr->frontier.pyramidWinStreaks[FRONTIER_LVL_50]
-            >= gSaveBlock2Ptr->frontier.pyramidWinStreaks[FRONTIER_LVL_OPEN])
-            winStreak = gSaveBlock2Ptr->frontier.pyramidWinStreaks[FRONTIER_LVL_50];
-        else
-            winStreak = gSaveBlock2Ptr->frontier.pyramidWinStreaks[FRONTIER_LVL_OPEN];
-        break;
     default:
-        return;
+        facility = FRONTIER_FACILITY_PYRAMID;
+        completed = ActiveFrontierClears(STREAK_PYRAMID_50, frontier->pyramidWinStreaks[FRONTIER_LVL_50], PYRAMID_FLOORS_PER_CHALLENGE);
+        break;
     }
 
-    for (i = 0; i < FRONTIER_MANIAC_MESSAGE_COUNT - 1 && sFrontierManiacStreakThresholds[facility][i] < winStreak; i++);
+    u32 target = GetNextFrontierBrainClear(facility, completed);
+    u32 status = GetFrontierBrainStatusForClear(facility, target);
+    bool32 gold = status == FRONTIER_BRAIN_GOLD || status == FRONTIER_BRAIN_STREAK_LONG;
+    ConvertIntToDecimalStringN(gStringVar2, target, STR_CONV_MODE_LEFT_ALIGN, 5);
+    const struct TrainerMon *team = GetFrontierBrainRoster(facility, mode, gold);
+    if (team != NULL)
+    {
+        // Mention two actual sets without promising which leads the AI will pick.
+        StringCopy(gStringVar3, GetSpeciesName(team[0].species));
+        StringAppend(gStringVar3, COMPOUND_STRING(" and "));
+        StringAppend(gStringVar3, GetSpeciesName(team[1].species));
+    }
+    else
+    {
+        const enum FrontierTeamPreference *prefs = GetFrontierBrainPreferences(facility, mode, gold);
+        StringCopy(gStringVar3, sManiacPreferenceNames[prefs[0]]);
+    }
+    return advice[facility];
+}
 
-    ShowFieldMessage(sFrontierManiacMessages[facility][i]);
+void ShowFrontierManiacMessage(void)
+{
+    u32 rotation = RtcGetLocalDayCount() / FRONTIER_MANIAC_FACILITY_COUNT;
+    ShowFieldMessage(BufferFrontierManiacAdvice(VarGet(VAR_FRONTIER_MANIAC_FACILITY), rotation));
 }
 
 // gSpecialVar_0x8005 and 0x8006 here are used by MoveElevator
@@ -2391,7 +2438,7 @@ void ShowScrollableMultichoice(void)
     case SCROLL_MULTI_BF_MOVE_TUTOR_1:
     case SCROLL_MULTI_BF_MOVE_TUTOR_2:
         task->tMaxItemsOnScreen = MAX_SCROLL_MULTI_ON_SCREEN;
-        task->tNumItems = 11;
+        task->tNumItems = 6;
         task->tLeft = 15;
         task->tTop = 1;
         task->tWidth = 14;
@@ -2405,16 +2452,6 @@ void ShowScrollableMultichoice(void)
         task->tLeft = 19;
         task->tTop = 1;
         task->tWidth = 10;
-        task->tHeight = 12;
-        task->tKeepOpenAfterSelect = FALSE;
-        task->tTaskId = taskId;
-        break;
-    case SCROLL_MULTI_BATTLE_TENT_RULES:
-        task->tMaxItemsOnScreen = MAX_SCROLL_MULTI_ON_SCREEN;
-        task->tNumItems = 7;
-        task->tLeft = 17;
-        task->tTop = 1;
-        task->tWidth = 12;
         task->tHeight = 12;
         task->tKeepOpenAfterSelect = FALSE;
         task->tTaskId = taskId;
@@ -2434,13 +2471,13 @@ static const u8 *const sScrollableMultichoiceOptions[][MAX_SCROLL_MULTI_LENGTH] 
     },
     [SCROLL_MULTI_GLASS_WORKSHOP_VENDOR] =
     {
-        COMPOUND_STRING("BLUE FLUTE"),
-        COMPOUND_STRING("YELLOW FLUTE"),
-        COMPOUND_STRING("RED FLUTE"),
-        COMPOUND_STRING("WHITE FLUTE"),
-        COMPOUND_STRING("BLACK FLUTE"),
-        COMPOUND_STRING("PRETTY CHAIR"),
-        COMPOUND_STRING("PRETTY DESK"),
+        COMPOUND_STRING("Blue Flute"),
+        COMPOUND_STRING("Yellow Flute"),
+        COMPOUND_STRING("Red Flute"),
+        COMPOUND_STRING("White Flute"),
+        COMPOUND_STRING("Black Flute"),
+        COMPOUND_STRING("Pretty Chair"),
+        COMPOUND_STRING("Pretty Desk"),
         gText_Exit
     },
     [SCROLL_MULTI_POKEMON_FAN_CLUB_RATER] =
@@ -2460,63 +2497,63 @@ static const u8 *const sScrollableMultichoiceOptions[][MAX_SCROLL_MULTI_LENGTH] 
     },
     [SCROLL_MULTI_BF_EXCHANGE_CORNER_DECOR_VENDOR_1] =
     {
-        COMPOUND_STRING("KISS POSTER{CLEAR_TO 0x5E}16BP"),
-        COMPOUND_STRING("KISS CUSHION{CLEAR_TO 0x5E}32BP"),
-        COMPOUND_STRING("SMOOCHUM DOLL{CLEAR_TO 0x5E}32BP"),
-        COMPOUND_STRING("TOGEPI DOLL{CLEAR_TO 0x5E}48BP"),
-        COMPOUND_STRING("MEOWTH DOLL{CLEAR_TO 0x5E}48BP"),
-        COMPOUND_STRING("CLEFAIRY DOLL{CLEAR_TO 0x5E}48BP"),
-        COMPOUND_STRING("DITTO DOLL{CLEAR_TO 0x5E}48BP"),
-        COMPOUND_STRING("CYNDAQUIL DOLL{CLEAR_TO 0x5E}80BP"),
-        COMPOUND_STRING("CHIKORITA DOLL{CLEAR_TO 0x5E}80BP"),
-        COMPOUND_STRING("TOTODILE DOLL{CLEAR_TO 0x5E}80BP"),
+        COMPOUND_STRING("Kiss Poster{CLEAR_TO 0x5E}16BP"),
+        COMPOUND_STRING("Kiss Cushion{CLEAR_TO 0x5E}32BP"),
+        COMPOUND_STRING("Smoochum Doll{CLEAR_TO 0x5E}32BP"),
+        COMPOUND_STRING("Togepi Doll{CLEAR_TO 0x5E}48BP"),
+        COMPOUND_STRING("Meowth Doll{CLEAR_TO 0x5E}48BP"),
+        COMPOUND_STRING("Clefairy Doll{CLEAR_TO 0x5E}48BP"),
+        COMPOUND_STRING("Ditto Doll{CLEAR_TO 0x5E}48BP"),
+        COMPOUND_STRING("Cyndaquil Doll{CLEAR_TO 0x5E}80BP"),
+        COMPOUND_STRING("Chikorita Doll{CLEAR_TO 0x5E}80BP"),
+        COMPOUND_STRING("Totodile Doll{CLEAR_TO 0x5E}80BP"),
         gText_Exit
     },
     [SCROLL_MULTI_BF_EXCHANGE_CORNER_DECOR_VENDOR_2] =
     {
-        COMPOUND_STRING("LAPRAS DOLL{CLEAR_TO 0x58}128BP"),
-        COMPOUND_STRING("SNORLAX DOLL{CLEAR_TO 0x58}128BP"),
-        COMPOUND_STRING("VENUSAUR DOLL{CLEAR_TO 0x58}256BP"),
-        COMPOUND_STRING("CHARIZARD DOLL{CLEAR_TO 0x58}256BP"),
-        COMPOUND_STRING("BLASTOISE DOLL{CLEAR_TO 0x58}256BP"),
+        COMPOUND_STRING("Lapras Doll{CLEAR_TO 0x58}128BP"),
+        COMPOUND_STRING("Snorlax Doll{CLEAR_TO 0x58}128BP"),
+        COMPOUND_STRING("Venusaur Doll{CLEAR_TO 0x58}256BP"),
+        COMPOUND_STRING("Charizard Doll{CLEAR_TO 0x58}256BP"),
+        COMPOUND_STRING("Blastoise Doll{CLEAR_TO 0x58}256BP"),
         gText_Exit
     },
     [SCROLL_MULTI_BF_EXCHANGE_CORNER_VITAMIN_VENDOR] =
     {
-        COMPOUND_STRING("PROTEIN{CLEAR_TO 0x64}1BP"),
-        COMPOUND_STRING("CALCIUM{CLEAR_TO 0x64}1BP"),
-        COMPOUND_STRING("IRON{CLEAR_TO 0x64}1BP"),
-        COMPOUND_STRING("ZINC{CLEAR_TO 0x64}1BP"),
-        COMPOUND_STRING("CARBOS{CLEAR_TO 0x64}1BP"),
-        COMPOUND_STRING("HP UP{CLEAR_TO 0x64}1BP"),
+        COMPOUND_STRING("Protein{CLEAR_TO 0x64}1BP"),
+        COMPOUND_STRING("Calcium{CLEAR_TO 0x64}1BP"),
+        COMPOUND_STRING("Iron{CLEAR_TO 0x64}1BP"),
+        COMPOUND_STRING("Zinc{CLEAR_TO 0x64}1BP"),
+        COMPOUND_STRING("Carbos{CLEAR_TO 0x64}1BP"),
+        COMPOUND_STRING("HP Up{CLEAR_TO 0x64}1BP"),
         gText_Exit
     },
     [SCROLL_MULTI_BF_EXCHANGE_CORNER_HOLD_ITEM_VENDOR] =
     {
-        COMPOUND_STRING("LEFTOVERS{CLEAR_TO 0x5E}48BP"),
-        COMPOUND_STRING("WHITE HERB{CLEAR_TO 0x5E}48BP"),
-        COMPOUND_STRING("QUICK CLAW{CLEAR_TO 0x5E}48BP"),
-        COMPOUND_STRING("MENTAL HERB{CLEAR_TO 0x5E}48BP"),
-        COMPOUND_STRING("BRIGHTPOWDER{CLEAR_TO 0x5E}64BP"),
-        COMPOUND_STRING("CHOICE BAND{CLEAR_TO 0x5E}64BP"),
-        COMPOUND_STRING("KING'S ROCK{CLEAR_TO 0x5E}64BP"),
-        COMPOUND_STRING("FOCUS BAND{CLEAR_TO 0x5E}64BP"),
-        COMPOUND_STRING("SCOPE LENS{CLEAR_TO 0x5E}64BP"),
+        COMPOUND_STRING("Leftovers{CLEAR_TO 0x5E}24BP"),
+        COMPOUND_STRING("White Herb{CLEAR_TO 0x5E}12BP"),
+        COMPOUND_STRING("Puzzle Box{CLEAR_TO 0x5E}8BP"),
+        COMPOUND_STRING("Mental Herb{CLEAR_TO 0x5E}12BP"),
+        COMPOUND_STRING("Bright Powder{CLEAR_TO 0x5E}12BP"),
+        COMPOUND_STRING("Choice Band{CLEAR_TO 0x5E}24BP"),
+        COMPOUND_STRING("King's Rock{CLEAR_TO 0x5E}12BP"),
+        COMPOUND_STRING("Focus Band{CLEAR_TO 0x5E}8BP"),
+        COMPOUND_STRING("Scope Lens{CLEAR_TO 0x5E}16BP"),
         gText_Exit
     },
     [SCROLL_MULTI_BERRY_POWDER_VENDOR] =
     {
-        COMPOUND_STRING("ENERGYPOWDER{CLEAR_TO 114}{FONT_SMALL}50"),
-        COMPOUND_STRING("ENERGY ROOT{CLEAR_TO 114}{FONT_SMALL}80"),
-        COMPOUND_STRING("HEAL POWDER{CLEAR_TO 114}{FONT_SMALL}50"),
-        COMPOUND_STRING("REVIVAL HERB{CLEAR_TO 108}{FONT_SMALL}300"),
-        COMPOUND_STRING("PROTEIN{CLEAR_TO 99}{FONT_SMALL}1,000"),
-        COMPOUND_STRING("IRON{CLEAR_TO 99}{FONT_SMALL}1,000"),
-        COMPOUND_STRING("CARBOS{CLEAR_TO 99}{FONT_SMALL}1,000"),
-        COMPOUND_STRING("CALCIUM{CLEAR_TO 99}{FONT_SMALL}1,000"),
-        COMPOUND_STRING("ZINC{CLEAR_TO 99}{FONT_SMALL}1,000"),
-        COMPOUND_STRING("HP UP{CLEAR_TO 99}{FONT_SMALL}1,000"),
-        COMPOUND_STRING("PP UP{CLEAR_TO 99}{FONT_SMALL}3,000"),
+        COMPOUND_STRING("Energypowder{CLEAR_TO 114}{FONT_SMALL}50"),
+        COMPOUND_STRING("Energy Root{CLEAR_TO 114}{FONT_SMALL}80"),
+        COMPOUND_STRING("Heal Powder{CLEAR_TO 114}{FONT_SMALL}50"),
+        COMPOUND_STRING("Revival Herb{CLEAR_TO 108}{FONT_SMALL}300"),
+        COMPOUND_STRING("Protein{CLEAR_TO 99}{FONT_SMALL}1,000"),
+        COMPOUND_STRING("Iron{CLEAR_TO 99}{FONT_SMALL}1,000"),
+        COMPOUND_STRING("Carbos{CLEAR_TO 99}{FONT_SMALL}1,000"),
+        COMPOUND_STRING("Calcium{CLEAR_TO 99}{FONT_SMALL}1,000"),
+        COMPOUND_STRING("Zinc{CLEAR_TO 99}{FONT_SMALL}1,000"),
+        COMPOUND_STRING("HP Up{CLEAR_TO 99}{FONT_SMALL}1,000"),
+        COMPOUND_STRING("PP Up{CLEAR_TO 99}{FONT_SMALL}3,000"),
         gText_Exit
     },
     [SCROLL_MULTI_BF_RECEPTIONIST] =
@@ -2534,30 +2571,20 @@ static const u8 *const sScrollableMultichoiceOptions[][MAX_SCROLL_MULTI_LENGTH] 
     },
     [SCROLL_MULTI_BF_MOVE_TUTOR_1] =
     {
-        COMPOUND_STRING("SOFTBOILED{CLEAR_TO 0x4E}16BP"),
-        COMPOUND_STRING("SEISMIC TOSS{CLEAR_TO 0x4E}24BP"),
-        COMPOUND_STRING("DREAM EATER{CLEAR_TO 0x4E}24BP"),
-        COMPOUND_STRING("MEGA PUNCH{CLEAR_TO 0x4E}24BP"),
-        COMPOUND_STRING("MEGA KICK{CLEAR_TO 0x4E}48BP"),
-        COMPOUND_STRING("BODY SLAM{CLEAR_TO 0x4E}48BP"),
-        COMPOUND_STRING("ROCK SLIDE{CLEAR_TO 0x4E}48BP"),
-        COMPOUND_STRING("COUNTER{CLEAR_TO 0x4E}48BP"),
-        COMPOUND_STRING("THUNDER WAVE{CLEAR_TO 0x4E}48BP"),
-        COMPOUND_STRING("SWORDS DANCE{CLEAR_TO 0x4E}48BP"),
+        COMPOUND_STRING("Quick Guard{CLEAR_TO 0x4E}12BP"),
+        COMPOUND_STRING("After You{CLEAR_TO 0x4E}12BP"),
+        COMPOUND_STRING("Heal Bell{CLEAR_TO 0x4E}16BP"),
+        COMPOUND_STRING("Soft-Boiled{CLEAR_TO 0x4E}16BP"),
+        COMPOUND_STRING("Seismic Toss{CLEAR_TO 0x4E}16BP"),
         gText_Exit
     },
     [SCROLL_MULTI_BF_MOVE_TUTOR_2] =
     {
-        COMPOUND_STRING("DEFENSE CURL{CLEAR_TO 0x4E}16BP"),
-        COMPOUND_STRING("SNORE{CLEAR_TO 0x4E}24BP"),
-        COMPOUND_STRING("MUD-SLAP{CLEAR_TO 0x4E}24BP"),
-        COMPOUND_STRING("SWIFT{CLEAR_TO 0x4E}24BP"),
-        COMPOUND_STRING("ICY WIND{CLEAR_TO 0x4E}24BP"),
-        COMPOUND_STRING("ENDURE{CLEAR_TO 0x4E}48BP"),
-        COMPOUND_STRING("PSYCH UP{CLEAR_TO 0x4E}48BP"),
-        COMPOUND_STRING("ICE PUNCH{CLEAR_TO 0x4E}48BP"),
-        COMPOUND_STRING("THUNDERPUNCH{CLEAR_TO 0x4E}48BP"),
-        COMPOUND_STRING("FIRE PUNCH{CLEAR_TO 0x4E}48BP"),
+        COMPOUND_STRING("Magic Coat{CLEAR_TO 0x4E}12BP"),
+        COMPOUND_STRING("Recycle{CLEAR_TO 0x4E}12BP"),
+        COMPOUND_STRING("Defog{CLEAR_TO 0x4E}16BP"),
+        COMPOUND_STRING("Superpower{CLEAR_TO 0x4E}16BP"),
+        COMPOUND_STRING("Roost{CLEAR_TO 0x4E}24BP"),
         gText_Exit
     },
     [SCROLL_MULTI_SS_TIDAL_DESTINATION] =
@@ -2570,16 +2597,7 @@ static const u8 *const sScrollableMultichoiceOptions[][MAX_SCROLL_MULTI_LENGTH] 
         gText_FarawayIsland,
         gText_Exit
     },
-    [SCROLL_MULTI_BATTLE_TENT_RULES] =
-    {
-        gText_BattleTrainers,
-        gText_BattleBasics,
-        gText_PokemonNature,
-        gText_PokemonMoves,
-        gText_Underpowered,
-        gText_WhenInDanger,
-        gText_Exit
-    }
+
 };
 
 static void Task_ShowScrollableMultichoice(u8 taskId)
@@ -2834,82 +2852,66 @@ void UpdateFrontierGambler(u16 daysSince)
     *var %= FRONTIER_GAMBLER_CHALLENGE_COUNT;
 }
 
+// Wager IDs are saved. Keep both Palace IDs valid for outstanding bets,
+// but use the second Palace day for the fourth Tower desk on new bets.
+enum
+{
+    WAGER_OLD_PALACE_DOUBLE = 8,
+    WAGER_TOWER_RESTRICTED_MULTI = FRONTIER_GAMBLER_CHALLENGE_COUNT,
+};
+
+static const struct
+{
+    u8 facility;
+    u8 mode;
+    const u8 *goal;
+} sFrontierWagers[] =
+{
+    {FRONTIER_FACILITY_TOWER, FRONTIER_MODE_SINGLES, COMPOUND_STRING("Battle Tower\nNo Restricted Doubles")},
+    {FRONTIER_FACILITY_TOWER, FRONTIER_MODE_DOUBLES, COMPOUND_STRING("Battle Tower\nDouble Restricted Doubles")},
+    {FRONTIER_FACILITY_TOWER, FRONTIER_MODE_MULTIS, COMPOUND_STRING("Battle Tower\nNo Restricted Multis")},
+    {FRONTIER_FACILITY_DOME, FRONTIER_MODE_SINGLES, COMPOUND_STRING("Battle Dome\nSingle Restricted Doubles")},
+    {FRONTIER_FACILITY_DOME, FRONTIER_MODE_DOUBLES, COMPOUND_STRING("Battle Dome\nDouble Restricted Doubles")},
+    {FRONTIER_FACILITY_FACTORY, FRONTIER_MODE_SINGLES, COMPOUND_STRING("Battle Factory\nStandard Doubles")},
+    {FRONTIER_FACILITY_FACTORY, FRONTIER_MODE_DOUBLES, COMPOUND_STRING("Battle Factory\nOpen Pool Doubles")},
+    {FRONTIER_FACILITY_PALACE, 0, COMPOUND_STRING("Battle Palace\nWin a draft tournament")},
+    [WAGER_OLD_PALACE_DOUBLE] = {FRONTIER_FACILITY_PALACE, 0, COMPOUND_STRING("Battle Palace\nWin a draft tournament")},
+    {FRONTIER_FACILITY_ARENA, 0, COMPOUND_STRING("Battle Casino\nClear any regulation")},
+    {FRONTIER_FACILITY_PIKE, 0, COMPOUND_STRING("Battle Pike\nGet through all 11 rooms")},
+    {FRONTIER_FACILITY_PYRAMID, 0, COMPOUND_STRING("Battle Pyramid\nReach the summit and win")},
+    [WAGER_TOWER_RESTRICTED_MULTI] = {FRONTIER_FACILITY_TOWER, FRONTIER_MULTI_RESTRICTED, COMPOUND_STRING("Battle Tower\nRestricted Multis")},
+};
+
 void ShowFrontierGamblerLookingMessage(void)
 {
-    static const u8 *const sFrontierGamblerLookingMessages[] =
-    {
-        BattleFrontier_Lounge3_Text_ChallengeBattleTowerSingle,
-        BattleFrontier_Lounge3_Text_ChallengeBattleTowerDouble,
-        BattleFrontier_Lounge3_Text_ChallengeBattleTowerMulti,
-        BattleFrontier_Lounge3_Text_ChallengeBattleDomeSingle,
-        BattleFrontier_Lounge3_Text_ChallengeBattleDomeDouble,
-        BattleFrontier_Lounge3_Text_ChallengeBattleFactorySingle,
-        BattleFrontier_Lounge3_Text_ChallengeBattleFactoryDouble,
-        BattleFrontier_Lounge3_Text_ChallengeBattlePalaceSingle,
-        BattleFrontier_Lounge3_Text_ChallengeBattlePalaceDouble,
-        BattleFrontier_Lounge3_Text_ChallengeBattleArena,
-        BattleFrontier_Lounge3_Text_ChallengeBattlePike,
-        BattleFrontier_Lounge3_Text_ChallengeBattlePyramid,
-    };
-
-    u16 challenge = VarGet(VAR_FRONTIER_GAMBLER_CHALLENGE);
-    ShowFieldMessage(sFrontierGamblerLookingMessages[challenge]);
-    VarSet(VAR_FRONTIER_GAMBLER_SET_CHALLENGE, challenge);
+    u32 id = VarGet(VAR_FRONTIER_GAMBLER_CHALLENGE) % FRONTIER_GAMBLER_CHALLENGE_COUNT;
+    if (id == WAGER_OLD_PALACE_DOUBLE)
+        id = WAGER_TOWER_RESTRICTED_MULTI;
+    VarSet(VAR_FRONTIER_GAMBLER_SET_CHALLENGE, id);
+    StringCopy(gStringVar1, sFrontierWagers[id].goal);
+    ShowFieldMessage(BattleFrontier_Lounge3_Text_WagerOffer);
 }
 
 void ShowFrontierGamblerGoMessage(void)
 {
-    static const u8 *const sFrontierGamblerGoMessages[] =
-    {
-        BattleFrontier_Lounge3_Text_GetToBattleTowerSingle,
-        BattleFrontier_Lounge3_Text_GetToBattleTowerDouble,
-        BattleFrontier_Lounge3_Text_GetToBattleTowerMulti,
-        BattleFrontier_Lounge3_Text_GetToBattleDomeSingle,
-        BattleFrontier_Lounge3_Text_GetToBattleDomeDouble,
-        BattleFrontier_Lounge3_Text_GetToBattleFactorySingle,
-        BattleFrontier_Lounge3_Text_GetToBattleFactoryDouble,
-        BattleFrontier_Lounge3_Text_GetToBattlePalaceSingle,
-        BattleFrontier_Lounge3_Text_GetToBattlePalaceDouble,
-        BattleFrontier_Lounge3_Text_GetToBattleArena,
-        BattleFrontier_Lounge3_Text_GetToBattlePike,
-        BattleFrontier_Lounge3_Text_GetToBattlePyramid,
-    };
-
-    ShowFieldMessage(sFrontierGamblerGoMessages[VarGet(VAR_FRONTIER_GAMBLER_SET_CHALLENGE)]);
+    u32 id = VarGet(VAR_FRONTIER_GAMBLER_SET_CHALLENGE);
+    if (id >= ARRAY_COUNT(sFrontierWagers))
+        return;
+    StringCopy(gStringVar1, sFrontierWagers[id].goal);
+    ShowFieldMessage(BattleFrontier_Lounge3_Text_WagerReminder);
 }
 
-void FrontierGamblerSetWonOrLost(bool8 won)
+void ResolveFrontierWager(u32 facility, u32 mode, bool32 won)
 {
-    static const u16 sFrontierChallenges[] =
-    {
-        FRONTIER_CHALLENGE(FRONTIER_FACILITY_TOWER,   FRONTIER_MODE_SINGLES),
-        FRONTIER_CHALLENGE(FRONTIER_FACILITY_TOWER,   FRONTIER_MODE_DOUBLES),
-        FRONTIER_CHALLENGE(FRONTIER_FACILITY_TOWER,   FRONTIER_MODE_MULTIS),
-        FRONTIER_CHALLENGE(FRONTIER_FACILITY_DOME,    FRONTIER_MODE_SINGLES),
-        FRONTIER_CHALLENGE(FRONTIER_FACILITY_DOME,    FRONTIER_MODE_DOUBLES),
-        FRONTIER_CHALLENGE(FRONTIER_FACILITY_FACTORY, FRONTIER_MODE_SINGLES),
-        FRONTIER_CHALLENGE(FRONTIER_FACILITY_FACTORY, FRONTIER_MODE_DOUBLES),
-        FRONTIER_CHALLENGE(FRONTIER_FACILITY_PALACE,  FRONTIER_MODE_SINGLES),
-        FRONTIER_CHALLENGE(FRONTIER_FACILITY_PALACE,  FRONTIER_MODE_DOUBLES),
-        FRONTIER_CHALLENGE(FRONTIER_FACILITY_ARENA,   FRONTIER_MODE_SINGLES),
-        FRONTIER_CHALLENGE(FRONTIER_FACILITY_PIKE,    FRONTIER_MODE_SINGLES),
-        FRONTIER_CHALLENGE(FRONTIER_FACILITY_PYRAMID, FRONTIER_MODE_SINGLES)
-    };
-
-    u16 battleMode = VarGet(VAR_FRONTIER_BATTLE_MODE);
-    u16 challenge = VarGet(VAR_FRONTIER_GAMBLER_SET_CHALLENGE);
-    u16 frontierFacilityId = VarGet(VAR_FRONTIER_FACILITY);
-
-    if (VarGet(VAR_FRONTIER_GAMBLER_STATE) == FRONTIER_GAMBLER_PLACED_BET)
-    {
-        if (sFrontierChallenges[challenge] ==  FRONTIER_CHALLENGE(frontierFacilityId, battleMode))
-        {
-            if (won)
-                VarSet(VAR_FRONTIER_GAMBLER_STATE, FRONTIER_GAMBLER_WON);
-            else
-                VarSet(VAR_FRONTIER_GAMBLER_STATE, FRONTIER_GAMBLER_LOST);
-        }
-    }
+    u32 id = VarGet(VAR_FRONTIER_GAMBLER_SET_CHALLENGE);
+    if (VarGet(VAR_FRONTIER_GAMBLER_STATE) != FRONTIER_GAMBLER_PLACED_BET
+        || id >= ARRAY_COUNT(sFrontierWagers) || sFrontierWagers[id].facility != facility)
+        return;
+    // The other facilities have one challenge, or share a streak across desks.
+    if ((facility == FRONTIER_FACILITY_TOWER || facility == FRONTIER_FACILITY_DOME || facility == FRONTIER_FACILITY_FACTORY)
+        && mode != sFrontierWagers[id].mode)
+        return;
+    VarSet(VAR_FRONTIER_GAMBLER_STATE, won ? FRONTIER_GAMBLER_WON : FRONTIER_GAMBLER_LOST);
 }
 
 void UpdateBattlePointsWindow(void)
@@ -3107,31 +3109,21 @@ static void ShowBattleFrontierTutorMoveDescription(enum ScrollMulti menu, u16 se
 {
     static const u8 *const sBattleFrontier_TutorMoveDescriptions1[] =
     {
-        BattleFrontier_Lounge7_Text_SoftboiledDesc,
+        BattleFrontier_Lounge7_Text_QuickGuardDesc,
+        BattleFrontier_Lounge7_Text_AfterYouDesc,
+        BattleFrontier_Lounge7_Text_HealBellDesc,
+        BattleFrontier_Lounge7_Text_SoftBoiledDesc,
         BattleFrontier_Lounge7_Text_SeismicTossDesc,
-        BattleFrontier_Lounge7_Text_DreamEaterDesc,
-        BattleFrontier_Lounge7_Text_MegaPunchDesc,
-        BattleFrontier_Lounge7_Text_MegaKickDesc,
-        BattleFrontier_Lounge7_Text_BodySlamDesc,
-        BattleFrontier_Lounge7_Text_RockSlideDesc,
-        BattleFrontier_Lounge7_Text_CounterDesc,
-        BattleFrontier_Lounge7_Text_ThunderWaveDesc,
-        BattleFrontier_Lounge7_Text_SwordsDanceDesc,
         gText_Exit,
     };
 
     static const u8 *const sBattleFrontier_TutorMoveDescriptions2[] =
     {
-        BattleFrontier_Lounge7_Text_DefenseCurlDesc,
-        BattleFrontier_Lounge7_Text_SnoreDesc,
-        BattleFrontier_Lounge7_Text_MudSlapDesc,
-        BattleFrontier_Lounge7_Text_SwiftDesc,
-        BattleFrontier_Lounge7_Text_IcyWindDesc,
-        BattleFrontier_Lounge7_Text_EndureDesc,
-        BattleFrontier_Lounge7_Text_PsychUpDesc,
-        BattleFrontier_Lounge7_Text_IcePunchDesc,
-        BattleFrontier_Lounge7_Text_ThunderPunchDesc,
-        BattleFrontier_Lounge7_Text_FirePunchDesc,
+        BattleFrontier_Lounge7_Text_MagicCoatDesc,
+        BattleFrontier_Lounge7_Text_RecycleDesc,
+        BattleFrontier_Lounge7_Text_DefogDesc,
+        BattleFrontier_Lounge7_Text_SuperpowerDesc,
+        BattleFrontier_Lounge7_Text_RoostDesc,
         gText_Exit,
     };
 
@@ -3824,7 +3816,7 @@ static void Task_CloseBattlePikeCurtain(u8 taskId)
 void GetBattlePyramidHint(void)
 {
     // gSpecialVar_0x8004 here is expected to be the current Battle Pyramid win streak.
-    gSpecialVar_Result = gSpecialVar_0x8004 / FRONTIER_STAGES_PER_CHALLENGE;
+    gSpecialVar_Result = gSpecialVar_0x8004 / PYRAMID_FLOORS_PER_CHALLENGE;
     gSpecialVar_Result -= (gSpecialVar_Result / TOTAL_PYRAMID_ROUNDS) * TOTAL_PYRAMID_ROUNDS;
 }
 

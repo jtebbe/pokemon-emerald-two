@@ -10,6 +10,7 @@ COMMON_DATA rng_value_t gRng2Value = {0};
 
 
 EWRAM_DATA static volatile bool8 sRngLoopUnlocked;
+EWRAM_DATA static volatile u8 sSeededRngDepth;
 
 // Streams allow generators seeded the same to have separate outputs.
 #define STREAM1 1
@@ -97,9 +98,27 @@ rng_value_t LocalRandomSeed(u32 seed)
     return result;
 }
 
+// Keep VBlank from consuming the seeded sequence, even when a nested
+// random operation releases its own short-lived loop lock.
+rng_value_t PushRandomSeed(u32 seed)
+{
+    sSeededRngDepth++;
+    asm volatile("" ::: "memory");
+    rng_value_t previous = gRngValue;
+    gRngValue = LocalRandomSeed(seed);
+    return previous;
+}
+
+void PopRandomSeed(rng_value_t previous)
+{
+    gRngValue = previous;
+    asm volatile("" ::: "memory");
+    sSeededRngDepth--;
+}
+
 void AdvanceRandom(void)
 {
-    if (sRngLoopUnlocked == TRUE)
+    if (sRngLoopUnlocked && !sSeededRngDepth)
         Random32();
 }
 
@@ -114,12 +133,11 @@ void AdvanceRandom(void)
 #define SHUFFLE_IMPL \
     u32 tmp; \
     LOOP_RANDOM_START; \
-    --n; \
     while (n > 1) \
     { \
-        int j = (LOOP_RANDOM * (n+1)) >> 16; \
-        SWAP(data[n], data[j], tmp); \
+        u32 j = (LOOP_RANDOM * n) >> 16; \
         --n; \
+        SWAP(data[n], data[j], tmp); \
     } \
     LOOP_RANDOM_END
 
@@ -145,15 +163,13 @@ void ShuffleN(void *data, size_t n, size_t size)
 {
     void *tmp = alloca(size);
     LOOP_RANDOM_START;
-    --n;
-
     while (n > 1)
     {
-        int j = (LOOP_RANDOM * (n+1)) >> 16;
+        u32 j = (LOOP_RANDOM * n) >> 16;
+        --n;
         memcpy(tmp, (u8 *)data + n*size, size); // tmp = data[n];
         memcpy((u8 *)data + n*size, (u8 *)data + j*size, size); // data[n] = data[j];
         memcpy((u8 *)data + j*size, tmp, size); // data[j] = tmp;
-        --n;
     }
 
     LOOP_RANDOM_END;

@@ -10,11 +10,6 @@ static const u8 sText_CanceledReadingCard[] = _("Canceled reading\nthe Card.");
 // Client scripts
 //==================
 
-const struct MysteryGiftClientCmd gMysteryGiftClientScript_Init[] = {
-    {CLI_RECV, MG_LINKID_CLIENT_SCRIPT},
-    {CLI_COPY_RECV}
-};
-
 static const struct MysteryGiftClientCmd sClientScript_SendGameData[] = {
     {CLI_LOAD_GAME_DATA},
     {CLI_SEND_LOADED},

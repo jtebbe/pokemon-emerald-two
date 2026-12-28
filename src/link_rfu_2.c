@@ -281,7 +281,7 @@ static const char sASCII_ClockCmds[][12] = {
 static const char sASCII_ChildParentSearch[][8] = {
     "CHILD ",
     "PARENT",
-    "SEARCH"
+    "Search"
 };
 
 static void Debug_PrintString(const void *str, u8 x, u8 y)

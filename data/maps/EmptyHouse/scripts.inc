@@ -174,7 +174,7 @@ EmptyHouse_EventScript_UnlockAgarthaLand::
 	end
 
 EmptyHouse_Text_AgarthansUnison:
-	.string "AGARTHANS: And so, the kingdom\n"
+	.string "Agarthans: And so, the kingdom\n"
 	.string "opens itself to you;\p"
 	.string "And yet, one more battle remains.\p"
 	.string "Go to him, beneath the lands\n"

@@ -1,5 +1,7 @@
 === 0 ===
 Name: Test1
+Starting Weather: Rain
+Starting Status: Trick Room
 Class: Pkmn Trainer 1
 Pic: Red
 Gender: Male
@@ -15,7 +17,7 @@ EVs: 252 HP / 4 SpA / 252 Spe
 Happiness: 42
 Shiny: Yes
 Ball: Master Ball
-Dynamax Level: 5
+Dynamax: Yes
 - Air Slash
 - Barrier
 - Solar Beam

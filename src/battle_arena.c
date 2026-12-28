@@ -6,7 +6,6 @@
 #include "battle_tower.h"
 #include "bg.h"
 #include "decompress.h"
-#include "event_data.h"
 #include "frontier_util.h"
 #include "graphics.h"
 #include "gpu_regs.h"
@@ -29,13 +28,6 @@
 #include "constants/moves.h"
 #include "constants/rgb.h"
 
-static void InitArenaChallenge(void);
-static void GetArenaData(void);
-static void SetArenaData(void);
-static void SaveArenaChallenge(void);
-static void SetArenaPrize(void);
-static void GiveArenaPrize(void);
-static void BufferArenaOpponentName(void);
 static void SpriteCB_JudgmentIcon(struct Sprite *sprite);
 static void ShowJudgmentSprite(u8 x, u8 y, u8 category, u8 battler);
 
@@ -115,45 +107,6 @@ static const struct CompressedSpriteSheet sBattleArenaJudgmentSymbolsSpriteSheet
     {gBattleArenaJudgmentSymbolsGfx, 0x200, TAG_JUDGMENT_ICON},
     {0}
 };
-
-static void (*const sArenaFunctions[])(void) =
-{
-    [BATTLE_ARENA_FUNC_INIT]             = InitArenaChallenge,
-    [BATTLE_ARENA_FUNC_GET_DATA]         = GetArenaData,
-    [BATTLE_ARENA_FUNC_SET_DATA]         = SetArenaData,
-    [BATTLE_ARENA_FUNC_SAVE]             = SaveArenaChallenge,
-    [BATTLE_ARENA_FUNC_SET_PRIZE]        = SetArenaPrize,
-    [BATTLE_ARENA_FUNC_GIVE_PRIZE]       = GiveArenaPrize,
-    [BATTLE_ARENA_FUNC_GET_TRAINER_NAME] = BufferArenaOpponentName,
-};
-
-static const u16 sShortStreakPrizeItems[] =
-{
-    ITEM_HP_UP,
-    ITEM_PROTEIN,
-    ITEM_IRON,
-    ITEM_CALCIUM,
-    ITEM_CARBOS,
-    ITEM_ZINC,
-};
-
-static const u16 sLongStreakPrizeItems[] =
-{
-    ITEM_BRIGHT_POWDER,
-    ITEM_WHITE_HERB,
-    ITEM_QUICK_CLAW,
-    ITEM_LEFTOVERS,
-    ITEM_MENTAL_HERB,
-    ITEM_KINGS_ROCK,
-    ITEM_FOCUS_BAND,
-    ITEM_SCOPE_LENS,
-    ITEM_CHOICE_BAND,
-};
-
-void CallBattleArenaFunction(void)
-{
-    sArenaFunctions[gSpecialVar_0x8004]();
-}
 
 u8 BattleArena_ShowJudgmentWindow(u8 *state)
 {
@@ -442,126 +395,6 @@ void BattleArena_DeductSkillPoints(u8 battler, enum StringID stringId)
     default:
         break;
     }
-}
-
-static void UNUSED UpdateHPAtStart(u8 battler)
-{
-    u16 *hpAtStart = gBattleStruct->arenaStartHp;
-
-    hpAtStart[battler] = gBattleMons[battler].hp;
-    if (hpAtStart[BATTLE_OPPOSITE(battler)] > gBattleMons[BATTLE_OPPOSITE(battler)].hp)
-        hpAtStart[BATTLE_OPPOSITE(battler)] = gBattleMons[BATTLE_OPPOSITE(battler)].hp;
-}
-
-static void InitArenaChallenge(void)
-{
-    bool32 isCurrent;
-    u32 lvlMode = gSaveBlock2Ptr->frontier.lvlMode;
-
-    gSaveBlock2Ptr->frontier.challengeStatus = 0;
-    gSaveBlock2Ptr->frontier.curChallengeBattleNum = 0;
-    gSaveBlock2Ptr->frontier.challengePaused = FALSE;
-    gSaveBlock2Ptr->frontier.disableRecordBattle = FALSE;
-    if (lvlMode != FRONTIER_LVL_50)
-        isCurrent = gSaveBlock2Ptr->frontier.winStreakActiveFlags & STREAK_ARENA_OPEN;
-    else
-        isCurrent = gSaveBlock2Ptr->frontier.winStreakActiveFlags & STREAK_ARENA_50;
-
-    if (!isCurrent)
-        gSaveBlock2Ptr->frontier.arenaWinStreaks[lvlMode] = 0;
-
-    SetDynamicWarp(0, gSaveBlock1Ptr->location.mapGroup, gSaveBlock1Ptr->location.mapNum, WARP_ID_NONE);
-    TRAINER_BATTLE_PARAM.opponentA = 0;
-}
-
-static void GetArenaData(void)
-{
-    u32 lvlMode = gSaveBlock2Ptr->frontier.lvlMode;
-
-    switch (gSpecialVar_0x8005)
-    {
-    case ARENA_DATA_PRIZE:
-        gSpecialVar_Result = gSaveBlock2Ptr->frontier.arenaPrize;
-        break;
-    case ARENA_DATA_WIN_STREAK:
-        gSpecialVar_Result = gSaveBlock2Ptr->frontier.arenaWinStreaks[lvlMode];
-        break;
-    case ARENA_DATA_WIN_STREAK_ACTIVE:
-        if (lvlMode != FRONTIER_LVL_50)
-            gSpecialVar_Result = gSaveBlock2Ptr->frontier.winStreakActiveFlags & STREAK_ARENA_OPEN;
-        else
-            gSpecialVar_Result = gSaveBlock2Ptr->frontier.winStreakActiveFlags & STREAK_ARENA_50;
-        break;
-    }
-}
-
-static void SetArenaData(void)
-{
-    u32 lvlMode = gSaveBlock2Ptr->frontier.lvlMode;
-
-    switch (gSpecialVar_0x8005)
-    {
-    case ARENA_DATA_PRIZE:
-        gSaveBlock2Ptr->frontier.arenaPrize = gSpecialVar_0x8006;
-        break;
-    case ARENA_DATA_WIN_STREAK:
-        gSaveBlock2Ptr->frontier.arenaWinStreaks[lvlMode] = gSpecialVar_0x8006;
-        break;
-    case ARENA_DATA_WIN_STREAK_ACTIVE:
-        if (lvlMode != FRONTIER_LVL_50)
-        {
-            if (gSpecialVar_0x8006)
-                gSaveBlock2Ptr->frontier.winStreakActiveFlags |= STREAK_ARENA_OPEN;
-            else
-                gSaveBlock2Ptr->frontier.winStreakActiveFlags &= ~(STREAK_ARENA_OPEN);
-        }
-        else
-        {
-            if (gSpecialVar_0x8006)
-                gSaveBlock2Ptr->frontier.winStreakActiveFlags |= STREAK_ARENA_50;
-            else
-                gSaveBlock2Ptr->frontier.winStreakActiveFlags &= ~(STREAK_ARENA_50);
-        }
-        break;
-    }
-}
-
-static void SaveArenaChallenge(void)
-{
-    ClearEnemyPartyAfterChallenge();
-    gSaveBlock2Ptr->frontier.challengeStatus = gSpecialVar_0x8005;
-    VarSet(VAR_TEMP_CHALLENGE_STATUS, 0);
-    gSaveBlock2Ptr->frontier.challengePaused = TRUE;
-    SaveGameFrontier();
-}
-
-static void SetArenaPrize(void)
-{
-    u32 lvlMode = gSaveBlock2Ptr->frontier.lvlMode;
-
-    if (gSaveBlock2Ptr->frontier.arenaWinStreaks[lvlMode] > 41)
-        gSaveBlock2Ptr->frontier.arenaPrize = sLongStreakPrizeItems[Random() % ARRAY_COUNT(sLongStreakPrizeItems)];
-    else
-        gSaveBlock2Ptr->frontier.arenaPrize = sShortStreakPrizeItems[Random() % ARRAY_COUNT(sShortStreakPrizeItems)];
-}
-
-static void GiveArenaPrize(void)
-{
-    if (AddBagItem(gSaveBlock2Ptr->frontier.arenaPrize, 1) == TRUE)
-    {
-        CopyItemName(gSaveBlock2Ptr->frontier.arenaPrize, gStringVar1);
-        gSaveBlock2Ptr->frontier.arenaPrize = ITEM_NONE;
-        gSpecialVar_Result = TRUE;
-    }
-    else
-    {
-        gSpecialVar_Result = FALSE;
-    }
-}
-
-static void BufferArenaOpponentName(void)
-{
-    GetFrontierTrainerName(gStringVar1, TRAINER_BATTLE_PARAM.opponentA);
 }
 
 void DrawArenaRefereeTextBox(void)

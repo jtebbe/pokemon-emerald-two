@@ -21,13 +21,25 @@
 #define TOWER_DATA_WIN_STREAK         1
 #define TOWER_DATA_WIN_STREAK_ACTIVE  2
 #define TOWER_DATA_LVL_MODE           3
+#define TOWER_DATA_BEST_WIN_STREAK    4
 
 // IDs for the messages printed by potential partners in the Battle Tower Multi Partner Room
 #define PARTNER_MSGID_INTRO      0
 #define PARTNER_MSGID_MON1       1
-#define PARTNER_MSGID_MON2_ASK   2
+#define PARTNER_MSGID_MON3_ASK   2
 #define PARTNER_MSGID_ACCEPT     3
 #define PARTNER_MSGID_REJECT     4
+#define PARTNER_MSGID_MON2       5
+
+// The first fourteen IDs hold the seven opposing pairs.
+#define TOWER_PARTNER_MONS       14 // Fixed save slot after the original opponent schedule
+#define TOWER_PARTNER_ID         (TOWER_PARTNER_MONS + MULTI_PARTY_SIZE)
+
+// Link Multis share the host's roster seed and level in place of the NPC
+// partner sets. Both consoles see the same opponents before synchronization.
+#define TOWER_LINK_LEVEL         TOWER_PARTNER_MONS
+#define TOWER_LINK_SEED_LO       (TOWER_LINK_LEVEL + 1)
+#define TOWER_LINK_SEED_HI       (TOWER_LINK_LEVEL + 2)
 
 // IDs for communicating with the Link Multi partner
 #define BATTLE_TOWER_LINK_CONTINUE  0

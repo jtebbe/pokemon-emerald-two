@@ -2,6 +2,9 @@
 #define GUARD_PARTY_MENU_H
 
 #include "main.h"
+#include "constants/party_menu.h"
+void CB2_ReopenPartyMenuFromPC(void);
+bool32 IsAFusedMon(u16 species);
 #include "task.h"
 
 // seems like the last two fields may have been left as all-purpose vars
@@ -11,12 +14,14 @@ struct PartyMenu
     MainCallback exitCallback;
     TaskFunc task;
     u8 menuType:4;
-    u8 layout:2;
+    u8 layout:3;
     s8 slotId;
     s8 slotId2;
     u8 action;
     u16 bagItem;
     s16 data1;           // used variously as a move, counter, moveSlotId, cursorPos, or indicator that the menu is opened from the field
+    u8 levelBefore;
+    u8 levelAfter;
     s16 learnMoveState;  // data2, used only as a learn move state
 };
 
@@ -26,7 +31,7 @@ extern struct PartyMenu gPartyMenu;
 extern bool8 gPartyMenuUseExitCallback;
 extern u8 gSelectedMonPartyId;
 extern MainCallback gPostMenuFieldCallback;
-extern u8 gSelectedOrderFromParty[MAX_FRONTIER_PARTY_SIZE];
+extern u8 gSelectedOrderFromParty[PARTY_SIZE];
 extern u8 gBattlePartyCurrentOrder[PARTY_SIZE / 2];
 
 extern const struct SpriteSheet gSpriteSheet_HeldItem;
@@ -70,7 +75,6 @@ bool8 BoxMonKnowsMove(struct BoxPokemon *boxMon, u16 move);
 void ShiftMoveSlot(struct Pokemon *, u8, u8);
 void ItemUseCB_TMHM(u8 taskId, TaskFunc task);
 void ItemUseCB_RareCandy(u8 taskId, TaskFunc task);
-void ItemUseCB_DynamaxCandy(u8 taskId, TaskFunc task);
 void ItemUseCB_SacredAsh(u8 taskId, TaskFunc task);
 void ItemUseCB_EvolutionStone(u8 taskId, TaskFunc task);
 void ItemUseCB_FormChange(u8 taskId, TaskFunc task);

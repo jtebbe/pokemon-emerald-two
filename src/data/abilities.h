@@ -1087,7 +1087,7 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
     [ABILITY_BIG_PECKS] =
     {
         .name = _("Big Pecks"),
-        .description = COMPOUND_STRING("Prevents Defense loss."),
+        .description = COMPOUND_STRING("Physical Flying: aim + crit."),
         .aiRating = 1,
         .breakable = TRUE,
     },
@@ -1711,7 +1711,7 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
 
     [ABILITY_RKS_SYSTEM] =
     {
-        .name = _("RKS System"),
+        .name = _("Rks System"),
         .description = COMPOUND_STRING("Memories change its type."),
         .aiRating = 8,
         .cantBeCopied = TRUE,
@@ -1800,7 +1800,7 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
     [ABILITY_BALL_FETCH] =
     {
         .name = _("Ball Fetch"),
-        .description = COMPOUND_STRING("Fetches failed Poké Ball."),
+        .description = COMPOUND_STRING("Fetches. Boost vs other Balls."),
         .aiRating = 0,
     },
 
@@ -1991,7 +1991,7 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
     [ABILITY_CURIOUS_MEDICINE] =
     {
         .name = _("Curious Medicine"),
-        .description = COMPOUND_STRING("Remove ally's stat changes."),
+        .description = COMPOUND_STRING("Cures ally and resets stats."),
         .aiRating = 3,
     },
 
@@ -2799,5 +2799,143 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
         .name = _("Contrarian"),
         .description = COMPOUND_STRING("Contrary + Simple."),
         .aiRating = 3,
+    },
+
+    [ABILITY_GENRE_BLENDER] = {
+        .name = _("Genre Blender"),
+        .description = COMPOUND_STRING("Changes type and sounds."),
+        .aiRating = 4,
+    },
+
+    [ABILITY_BEFUDDLING_DUST] = {
+        .name = _("Befuddling Dust"),
+        .description = COMPOUND_STRING("Attacks inflict random status."),
+        .aiRating = 8,
+    },
+
+    [ABILITY_PINPOINT_PUNCHES] = {
+        .name = _("Pinpoint Punches"),
+        .description = COMPOUND_STRING("Punching moves always crit."),
+        .aiRating = 8,
+    },
+
+    [ABILITY_SIRENS_SONG] = {
+        .name = _("Siren's Song"),
+        .description = COMPOUND_STRING("Sound moves may infatuate."),
+        .aiRating = 6,
+    },
+
+    [ABILITY_TOXIC_FUMES] = {
+        .name = _("Toxic Fumes"),
+        .description = COMPOUND_STRING("Badly poisons others each turn."),
+        .aiRating = 8,
+    },
+
+    [ABILITY_ENERGY_OVERLOAD] = {
+        .name = _("Energy Overload"),
+        .description = COMPOUND_STRING("Grants STAB to Electric moves."),
+        .aiRating = 6,
+    },
+
+    [ABILITY_CLEAR_SKIES] = {
+        .name = _("Clear Skies"),
+        .description = COMPOUND_STRING("Clears hazards and field effects."),
+        .aiRating = 8,
+    },
+
+    [ABILITY_ROCK_LAUNCHER] = {
+        .name = _("Rock Launcher"),
+        .description = COMPOUND_STRING("Attacks set rocks, then Spikes."),
+        .aiRating = 8,
+    },
+
+    [ABILITY_VOLCANIC_FURY] = {
+        .name = _("Volcanic Fury"),
+        .description = COMPOUND_STRING("Damaging hits create a fire sea."),
+        .aiRating = 8,
+    },
+
+    [ABILITY_JUNGLE_BEATS] = {
+        .name = _("Jungle Beats"),
+        .description = COMPOUND_STRING("Sound moves boost a random stat by 3."),
+        .aiRating = 8,
+    },
+
+    [ABILITY_PIERCING_SHOT] = {
+        .name = _("Piercing Shot"),
+        .description = COMPOUND_STRING("Critical hits pierce Protect, +30%."),
+        .aiRating = 8,
+    },
+
+    [ABILITY_ON_THE_VOLLEY] = {
+        .name = _("On the Volley"),
+        .description = COMPOUND_STRING("Boosts kicks, but doubles recoil."),
+        .aiRating = 8,
+    },
+
+    [ABILITY_WHAT_GOES_UP] = {
+        .name = _("What Goes Up"),
+        .description = COMPOUND_STRING("Boosts moves by 50% in Gravity."),
+        .aiRating = 7,
+    },
+
+    [ABILITY_SWEET_TREAT] = {
+        .name = _("Sweet Treat"),
+        .description = COMPOUND_STRING("Restores the team's HP each turn."),
+        .aiRating = 7,
+    },
+
+    [ABILITY_DUST_DEVIL] = {
+        .name = _("Dust Devil"),
+        .description = COMPOUND_STRING("Attacks stir sand or deal damage."),
+        .aiRating = 8,
+    },
+
+    [ABILITY_ENCORE] = {
+        .name = _("Encore"),
+        .description = COMPOUND_STRING("Sound moves boost Sp. Atk or Speed."),
+        .aiRating = 7,
+    },
+
+    [ABILITY_BINDING_INFERNO] = {
+        .name = _("Binding Inferno"),
+        .description = COMPOUND_STRING("Contact moves burn and trap foes."),
+        .aiRating = 8,
+    },
+
+    [ABILITY_PATH_OF_SWORDS] = {
+        .name = _("Path of Swords"),
+        .description = COMPOUND_STRING("A KO crowns it and boosts Speed."),
+        .aiRating = 9,
+    },
+
+    [ABILITY_PATH_OF_SHIELDS] = {
+        .name = _("Path of Shields"),
+        .description = COMPOUND_STRING("A KO crowns it and boosts Speed."),
+        .aiRating = 9,
+    },
+
+    [ABILITY_WITCHS_BREW] = {
+        .name = _("Witch's Brew"),
+        .description = COMPOUND_STRING("Aids allies' aim and hinders foes."),
+        .aiRating = 8,
+    },
+
+    [ABILITY_CHEAP_SHOT] = {
+        .name = _("Cheap Shot"),
+        .description = COMPOUND_STRING("Raises attacking move priority."),
+        .aiRating = 8,
+    },
+
+    [ABILITY_SWEET_DREAMS] = {
+        .name = _("Sweet Dreams"),
+        .description = COMPOUND_STRING("Fairy moves may put foes to sleep."),
+        .aiRating = 8,
+    },
+
+    [ABILITY_STAMPEDE] = {
+        .name = _("Stampede"),
+        .description = COMPOUND_STRING("Damages foes once upon entering."),
+        .aiRating = 8,
     },
 };

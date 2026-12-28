@@ -27,16 +27,16 @@ SlateportCity_House_EventScript_GirlDefeat::
 
 
 SlateportCity_House_Text_NatureToDoWithStatGains:
-	.string "My POKéMON has a HASTY nature.\p"
-	.string "It has higher SPEED compared to\n"
-	.string "my other POKéMON.\p"
+	.string "My Pokémon has a Hasty nature.\p"
+	.string "It has higher Speed compared to\n"
+	.string "my other Pokémon.\p"
 	.string "Maybe their nature has something to\n"
-	.string "do with the stat gains of POKéMON.$"
+	.string "do with the stat gains of Pokémon.$"
 
 SlateportCity_House_Text_MustBeGoingToBattleTent:
-	.string "You're a TRAINER, aren't you?\p"
-	.string "Since you came to SLATEPORT, you\n"
-	.string "must be going to MAUVILLE CITY.\p"
+	.string "You're a Trainer, aren't you?\p"
+	.string "Since you came to Slateport, you\n"
+	.string "must be going to Mauville City.\p"
 	.string "Hmm... Tell you what, if you beat\n"
 	.string "me in battle, I'll give you some-\l"
 	.string "thing that'll help you.\p"
@@ -58,6 +58,6 @@ SlateportCity_House_Text_WhewWhatABattle:
 	.string "Take this and press on!$"
  
 SlateportCity_House_Text_Done:
-	.string "The MUSCLE BAND allows your\n"
-	.string "POKéMON to deal more physical\l"
+	.string "The Muscle Band allows your\n"
+	.string "Pokémon to deal more physical\l"
 	.string "Damage. Use it wisely!$"

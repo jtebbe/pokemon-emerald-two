@@ -1096,6 +1096,34 @@ const u16 gItemIconPalette_Tatsugirinite[] = INCBIN_U16("graphics/items/icon_pal
 const u32 gItemIcon_Glimmoranite[] = INCBIN_U32("graphics/items/icons/glimmoranite.4bpp.smol");
 const u16 gItemIconPalette_Glimmoranite[] = INCBIN_U16("graphics/items/icon_palettes/glimmoranite.gbapal");
 
+// Mega Stones sharing the Sablenite icon tiles.
+const u16 gItemIconPalette_Butterfrite[] = INCBIN_U16("graphics/items/icon_palettes/butterfrite.gbapal");
+const u16 gItemIconPalette_Machampite[] = INCBIN_U16("graphics/items/icon_palettes/machampite.gbapal");
+const u16 gItemIconPalette_Kinglerite[] = INCBIN_U16("graphics/items/icon_palettes/kinglerite.gbapal");
+const u16 gItemIconPalette_Laprasite[] = INCBIN_U16("graphics/items/icon_palettes/laprasite.gbapal");
+const u16 gItemIconPalette_Snorlaxite[] = INCBIN_U16("graphics/items/icon_palettes/snorlaxite.gbapal");
+const u16 gItemIconPalette_Garbodorite[] = INCBIN_U16("graphics/items/icon_palettes/garbodorite.gbapal");
+const u16 gItemIconPalette_Melmetalite[] = INCBIN_U16("graphics/items/icon_palettes/melmetalite.gbapal");
+const u16 gItemIconPalette_Corviknightite[] = INCBIN_U16("graphics/items/icon_palettes/corviknightite.gbapal");
+const u16 gItemIconPalette_Orbeetlite[] = INCBIN_U16("graphics/items/icon_palettes/orbeetlite.gbapal");
+const u16 gItemIconPalette_Drednawite[] = INCBIN_U16("graphics/items/icon_palettes/drednawite.gbapal");
+const u16 gItemIconPalette_Coalossalite[] = INCBIN_U16("graphics/items/icon_palettes/coalossalite.gbapal");
+const u16 gItemIconPalette_Flapplite[] = INCBIN_U16("graphics/items/icon_palettes/flapplite.gbapal");
+const u16 gItemIconPalette_Appletunite[] = INCBIN_U16("graphics/items/icon_palettes/appletunite.gbapal");
+const u16 gItemIconPalette_Sandacondite[] = INCBIN_U16("graphics/items/icon_palettes/sandacondite.gbapal");
+const u16 gItemIconPalette_Toxtricitite[] = INCBIN_U16("graphics/items/icon_palettes/toxtricitite.gbapal");
+const u16 gItemIconPalette_Centiskorchite[] = INCBIN_U16("graphics/items/icon_palettes/centiskorchite.gbapal");
+const u16 gItemIconPalette_Hatterenite[] = INCBIN_U16("graphics/items/icon_palettes/hatterenite.gbapal");
+const u16 gItemIconPalette_Grimmsnarlite[] = INCBIN_U16("graphics/items/icon_palettes/grimmsnarlite.gbapal");
+const u16 gItemIconPalette_Alcremite[] = INCBIN_U16("graphics/items/icon_palettes/alcremite.gbapal");
+const u16 gItemIconPalette_Copperajite[] = INCBIN_U16("graphics/items/icon_palettes/copperajite.gbapal");
+const u16 gItemIconPalette_Duraludonite[] = INCBIN_U16("graphics/items/icon_palettes/duraludonite.gbapal");
+const u16 gItemIconPalette_Rillaboomite[] = INCBIN_U16("graphics/items/icon_palettes/rillaboomite.gbapal");
+const u16 gItemIconPalette_Cinderacite[] = INCBIN_U16("graphics/items/icon_palettes/cinderacite.gbapal");
+const u16 gItemIconPalette_Inteleonite[] = INCBIN_U16("graphics/items/icon_palettes/inteleonite.gbapal");
+const u16 gItemIconPalette_UrshifuiteSingleStrike[] = INCBIN_U16("graphics/items/icon_palettes/urshifuite_single_strike.gbapal");
+const u16 gItemIconPalette_UrshifuiteRapidStrike[] = INCBIN_U16("graphics/items/icon_palettes/urshifuite_rapid_strike.gbapal");
+
 // Gems
 
 const u32 gItemIcon_NormalGem[] = INCBIN_U32("graphics/items/icons/normal_gem.4bpp.smol");

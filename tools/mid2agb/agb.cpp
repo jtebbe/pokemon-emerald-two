@@ -146,7 +146,7 @@ void PrintWord(const char *format, ...)
 void PrintNote(const Event& event)
 {
     int note = event.note;
-    int velocity = g_noteVelocityLUT[event.param1];
+    int velocity = event.param1;
     int duration = -1;
 
     if (event.param2 != -1)

@@ -3,7 +3,6 @@
 
 #include "constants/battle_arena.h"
 
-void CallBattleArenaFunction(void);
 u8 BattleArena_ShowJudgmentWindow(u8 *state);
 void BattleArena_InitPoints(void);
 void BattleArena_AddMindPoints(u8 battler);

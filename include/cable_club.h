@@ -7,6 +7,7 @@
 void CreateTask_EnterCableClubSeat(TaskFunc followupFunc);
 u8 CreateTask_ReestablishCableClubLink(void);
 void CB2_ReturnFromCableClubBattle(void);
+void CopyBattleTowerLinkSpecies(u16 *species);
 bool32 AreBattleTowerLinkSpeciesSame(u16 *speciesList1, u16 *speciesList2);
 void Task_ReconnectWithLinkPlayers(u8 taskId);
 void Task_WaitForLinkPlayerConnection(u8 taskId);

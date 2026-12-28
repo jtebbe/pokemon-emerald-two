@@ -2,6 +2,40 @@
 #define GUARD_BATTLE_ANIM_SCRIPTS_H
 
 // move animations
+extern const u8 gBattleAnimMove_RibbonSnap[];
+extern const u8 gBattleAnimMove_PsyPalm[];
+extern const u8 gBattleAnimMove_SteelGlint[];
+extern const u8 gBattleAnimMove_UnnaturalTorch[];
+extern const u8 gBattleAnimMove_JumpStart[];
+extern const u8 gBattleAnimMove_BubbleShot[];
+extern const u8 gBattleAnimMove_WyrmFang[];
+extern const u8 gBattleAnimMove_Mockery[];
+extern const u8 gBattleAnimMove_Stampede[];
+extern const u8 gBattleAnimMove_KiWave[];
+extern const u8 gBattleAnimMove_WingSweep[];
+extern const u8 gBattleAnimMove_NeedleOnslaught[];
+extern const u8 gBattleAnimMove_DustDevil[];
+extern const u8 gBattleAnimMove_Silkfall[];
+extern const u8 gBattleAnimMove_CinderSweep[];
+extern const u8 gBattleAnimMove_PollenDrift[];
+extern const u8 gBattleAnimMove_SnowballBarrage[];
+extern const u8 gBattleAnimMove_GeodeBurst[];
+extern const u8 gBattleAnimMove_SerratedSlice[];
+extern const u8 gBattleAnimMove_DazzlingDash[];
+extern const u8 gBattleAnimMove_MindCrush[];
+extern const u8 gBattleAnimMove_HauntingShrieks[];
+extern const u8 gBattleAnimMove_VoltaicRush[];
+extern const u8 gBattleAnimMove_StormSacrifice[];
+extern const u8 gBattleAnimMove_Sunbloom[];
+extern const u8 gBattleAnimMove_FrigidClaws[];
+extern const u8 gBattleAnimMove_AuraPulse[];
+extern const u8 gBattleAnimMove_DarkImitation[];
+extern const u8 gBattleAnimMove_Gemshot[];
+extern const u8 gBattleAnimMove_HarshZephyr[];
+extern const u8 gBattleAnimMove_VoidBlast[];
+extern const u8 gBattleAnimMove_SappingVines[];
+extern const u8 gBattleAnimMove_SoultorchSwing[];
+extern const u8 gBattleAnimMove_SeaHorn[];
 extern const u8 gBattleAnimMove_None[];
 extern const u8 gBattleAnimMove_Pound[];
 extern const u8 gBattleAnimMove_KarateChop[];
@@ -1023,6 +1057,7 @@ extern const u8 gBattleAnimGeneral_Gravity[];
 extern const u8 gBattleAnimGeneral_Safeguard[];
 extern const u8 gBattleAnimGeneral_Uproar[];
 extern const u8 gBattleAnimGeneral_GlassArmorSpikes[];
+extern const u8 gBattleAnimGeneral_MeteoricWrathImpact[];
 extern const u8 gBattleAnimGeneral_SwapToSubstitute[];
 extern const u8 gBattleAnimGeneral_SwapFromSubstitute[];
 

@@ -86,9 +86,13 @@ BattleFrontier_BattlePikeThreePathRoom_EventScript_RightRoomWarp::
 
 BattleFrontier_BattlePikeThreePathRoom_EventScript_RoomWarp::
 	clearflag FLAG_SAFE_FOLLOWER_MOVEMENT
+	@ The entrance is unnumbered. Count the five junctions between the six encounter rooms.
+	frontier_get FRONTIER_DATA_BATTLE_NUM
+	goto_if_eq VAR_RESULT, 0, BattleFrontier_BattlePikeRoom_EventScript_EnterNextRoom
 	pike_get PIKE_DATA_WIN_STREAK
 	addvar VAR_RESULT, 1
 	pike_set PIKE_DATA_WIN_STREAK, VAR_RESULT
+BattleFrontier_BattlePikeRoom_EventScript_EnterNextRoom:
 	frontier_get FRONTIER_DATA_BATTLE_NUM
 	addvar VAR_RESULT, 1
 	frontier_set FRONTIER_DATA_BATTLE_NUM, VAR_RESULT

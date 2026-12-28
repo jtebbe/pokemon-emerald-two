@@ -1,0 +1,192 @@
+#include "frontier_pics.h"
+
+static const u32 sFieldPic_JOHTO_ARCHER[] = INCBIN_U32("graphics/trainers/overworld_pics/johto_archer.4bpp");
+static const u16 sFieldPal_JOHTO_ARCHER[16] = INCBIN_U16("graphics/trainers/overworld_pics/johto_archer.gbapal");
+static const u32 sFieldPic_JOHTO_ARIANA[] = INCBIN_U32("graphics/trainers/overworld_pics/johto_ariana.4bpp");
+static const u16 sFieldPal_JOHTO_ARIANA[16] = INCBIN_U16("graphics/trainers/overworld_pics/johto_ariana.gbapal");
+static const u32 sFieldPic_JOHTO_BUGSY[] = INCBIN_U32("graphics/trainers/overworld_pics/johto_bugsy.4bpp");
+static const u16 sFieldPal_JOHTO_BUGSY[16] = INCBIN_U16("graphics/trainers/overworld_pics/johto_bugsy.gbapal");
+static const u32 sFieldPic_JOHTO_CHUCK[] = INCBIN_U32("graphics/trainers/overworld_pics/johto_chuck.4bpp");
+static const u16 sFieldPal_JOHTO_CHUCK[16] = INCBIN_U16("graphics/trainers/overworld_pics/johto_chuck.gbapal");
+static const u32 sFieldPic_JOHTO_CLAIR[] = INCBIN_U32("graphics/trainers/overworld_pics/johto_clair.4bpp");
+static const u16 sFieldPal_JOHTO_CLAIR[16] = INCBIN_U16("graphics/trainers/overworld_pics/johto_clair.gbapal");
+static const u32 sFieldPic_JOHTO_FALKNER[] = INCBIN_U32("graphics/trainers/overworld_pics/johto_falkner.4bpp");
+static const u16 sFieldPal_JOHTO_FALKNER[16] = INCBIN_U16("graphics/trainers/overworld_pics/johto_falkner.gbapal");
+static const u32 sFieldPic_JOHTO_JANINE[] = INCBIN_U32("graphics/trainers/overworld_pics/johto_janine.4bpp");
+static const u16 sFieldPal_JOHTO_JANINE[16] = INCBIN_U16("graphics/trainers/overworld_pics/johto_janine.gbapal");
+static const u32 sFieldPic_JOHTO_JASMINE[] = INCBIN_U32("graphics/trainers/overworld_pics/johto_jasmine.4bpp");
+static const u16 sFieldPal_JOHTO_JASMINE[16] = INCBIN_U16("graphics/trainers/overworld_pics/johto_jasmine.gbapal");
+static const u32 sFieldPic_JOHTO_KAREN[] = INCBIN_U32("graphics/trainers/overworld_pics/johto_karen.4bpp");
+static const u16 sFieldPal_JOHTO_KAREN[16] = INCBIN_U16("graphics/trainers/overworld_pics/johto_karen.gbapal");
+static const u32 sFieldPic_JOHTO_MORTY[] = INCBIN_U32("graphics/trainers/overworld_pics/johto_morty.4bpp");
+static const u16 sFieldPal_JOHTO_MORTY[16] = INCBIN_U16("graphics/trainers/overworld_pics/johto_morty.gbapal");
+static const u32 sFieldPic_JOHTO_PETREL[] = INCBIN_U32("graphics/trainers/overworld_pics/johto_petrel.4bpp");
+static const u16 sFieldPal_JOHTO_PETREL[16] = INCBIN_U16("graphics/trainers/overworld_pics/johto_petrel.gbapal");
+static const u32 sFieldPic_JOHTO_PROTON[] = INCBIN_U32("graphics/trainers/overworld_pics/johto_proton.4bpp");
+static const u16 sFieldPal_JOHTO_PROTON[16] = INCBIN_U16("graphics/trainers/overworld_pics/johto_proton.gbapal");
+static const u32 sFieldPic_JOHTO_PRYCE[] = INCBIN_U32("graphics/trainers/overworld_pics/johto_pryce.4bpp");
+static const u16 sFieldPal_JOHTO_PRYCE[16] = INCBIN_U16("graphics/trainers/overworld_pics/johto_pryce.gbapal");
+static const u32 sFieldPic_JOHTO_WHITNEY[] = INCBIN_U32("graphics/trainers/overworld_pics/johto_whitney.4bpp");
+static const u16 sFieldPal_JOHTO_WHITNEY[16] = INCBIN_U16("graphics/trainers/overworld_pics/johto_whitney.gbapal");
+static const u32 sFieldPic_JOHTO_WILL[] = INCBIN_U32("graphics/trainers/overworld_pics/johto_will.4bpp");
+static const u16 sFieldPal_JOHTO_WILL[16] = INCBIN_U16("graphics/trainers/overworld_pics/johto_will.gbapal");
+static const u32 sFieldPic_DP_ACE_TRAINER_F[] = INCBIN_U32("graphics/trainers/overworld_pics/dp_ace_trainer_f.4bpp");
+static const u16 sFieldPal_DP_ACE_TRAINER_F[16] = INCBIN_U16("graphics/trainers/overworld_pics/dp_ace_trainer_f.gbapal");
+static const u32 sFieldPic_DP_ACE_TRAINER_M[] = INCBIN_U32("graphics/trainers/overworld_pics/dp_ace_trainer_m.4bpp");
+static const u16 sFieldPal_DP_ACE_TRAINER_M[16] = INCBIN_U16("graphics/trainers/overworld_pics/dp_ace_trainer_m.gbapal");
+static const u32 sFieldPic_DP_ACE_TRAINER_SNOW_M[] = INCBIN_U32("graphics/trainers/overworld_pics/dp_ace_trainer_snow_m.4bpp");
+static const u16 sFieldPal_DP_ACE_TRAINER_SNOW_M[16] = INCBIN_U16("graphics/trainers/overworld_pics/dp_ace_trainer_snow_m.gbapal");
+static const u32 sFieldPic_DP_BARRY[] = INCBIN_U32("graphics/trainers/overworld_pics/dp_barry.4bpp");
+static const u16 sFieldPal_DP_BARRY[16] = INCBIN_U16("graphics/trainers/overworld_pics/dp_barry.gbapal");
+static const u32 sFieldPic_DP_BATTLE_GIRL[] = INCBIN_U32("graphics/trainers/overworld_pics/dp_battle_girl.4bpp");
+static const u16 sFieldPal_DP_BATTLE_GIRL[16] = INCBIN_U16("graphics/trainers/overworld_pics/dp_battle_girl.gbapal");
+static const u32 sFieldPic_DP_BEAUTY[] = INCBIN_U32("graphics/trainers/overworld_pics/dp_beauty.4bpp");
+static const u16 sFieldPal_DP_BEAUTY[16] = INCBIN_U16("graphics/trainers/overworld_pics/dp_beauty.gbapal");
+static const u32 sFieldPic_DP_BERTHA[] = INCBIN_U32("graphics/trainers/overworld_pics/dp_bertha.4bpp");
+static const u16 sFieldPal_DP_BERTHA[16] = INCBIN_U16("graphics/trainers/overworld_pics/dp_bertha.gbapal");
+static const u32 sFieldPic_DP_BLACK_BELT[] = INCBIN_U32("graphics/trainers/overworld_pics/dp_black_belt.4bpp");
+static const u16 sFieldPal_DP_BLACK_BELT[16] = INCBIN_U16("graphics/trainers/overworld_pics/dp_black_belt.gbapal");
+static const u32 sFieldPic_DP_BREEDER_F[] = INCBIN_U32("graphics/trainers/overworld_pics/dp_breeder_f.4bpp");
+static const u16 sFieldPal_DP_BREEDER_F[16] = INCBIN_U16("graphics/trainers/overworld_pics/dp_breeder_f.gbapal");
+static const u32 sFieldPic_DP_BUG_CATCHER[] = INCBIN_U32("graphics/trainers/overworld_pics/dp_bug_catcher.4bpp");
+static const u16 sFieldPal_DP_BUG_CATCHER[16] = INCBIN_U16("graphics/trainers/overworld_pics/dp_bug_catcher.gbapal");
+static const u32 sFieldPic_DP_BYRON[] = INCBIN_U32("graphics/trainers/overworld_pics/dp_byron.4bpp");
+static const u16 sFieldPal_DP_BYRON[16] = INCBIN_U16("graphics/trainers/overworld_pics/dp_byron.gbapal");
+static const u32 sFieldPic_DP_CAMPER[] = INCBIN_U32("graphics/trainers/overworld_pics/dp_camper.4bpp");
+static const u16 sFieldPal_DP_CAMPER[16] = INCBIN_U16("graphics/trainers/overworld_pics/dp_camper.gbapal");
+static const u32 sFieldPic_DP_CHERYL[] = INCBIN_U32("graphics/trainers/overworld_pics/dp_cheryl.4bpp");
+static const u16 sFieldPal_DP_CHERYL[16] = INCBIN_U16("graphics/trainers/overworld_pics/dp_cheryl.gbapal");
+static const u32 sFieldPic_DP_COWGIRL[] = INCBIN_U32("graphics/trainers/overworld_pics/dp_cowgirl.4bpp");
+static const u16 sFieldPal_DP_COWGIRL[16] = INCBIN_U16("graphics/trainers/overworld_pics/dp_cowgirl.gbapal");
+static const u32 sFieldPic_DP_CRASHER_WAKE[] = INCBIN_U32("graphics/trainers/overworld_pics/dp_crasher_wake.4bpp");
+static const u16 sFieldPal_DP_CRASHER_WAKE[16] = INCBIN_U16("graphics/trainers/overworld_pics/dp_crasher_wake.gbapal");
+static const u32 sFieldPic_DP_CYNTHIA[] = INCBIN_U32("graphics/trainers/overworld_pics/dp_cynthia.4bpp");
+static const u16 sFieldPal_DP_CYNTHIA[16] = INCBIN_U16("graphics/trainers/overworld_pics/dp_cynthia.gbapal");
+static const u32 sFieldPic_DP_CYRUS[] = INCBIN_U32("graphics/trainers/overworld_pics/dp_cyrus.4bpp");
+static const u16 sFieldPal_DP_CYRUS[16] = INCBIN_U16("graphics/trainers/overworld_pics/dp_cyrus.gbapal");
+static const u32 sFieldPic_DP_DAWN[] = INCBIN_U32("graphics/trainers/overworld_pics/dp_dawn.4bpp");
+static const u16 sFieldPal_DP_DAWN[16] = INCBIN_U16("graphics/trainers/overworld_pics/dp_dawn.gbapal");
+static const u32 sFieldPic_DP_DRAGON_TAMER[] = INCBIN_U32("graphics/trainers/overworld_pics/dp_dragon_tamer.4bpp");
+static const u16 sFieldPal_DP_DRAGON_TAMER[16] = INCBIN_U16("graphics/trainers/overworld_pics/dp_dragon_tamer.gbapal");
+static const u32 sFieldPic_DP_FANTINA[] = INCBIN_U32("graphics/trainers/overworld_pics/dp_fantina.4bpp");
+static const u16 sFieldPal_DP_FANTINA[16] = INCBIN_U16("graphics/trainers/overworld_pics/dp_fantina.gbapal");
+static const u32 sFieldPic_DP_FISHERMAN[] = INCBIN_U32("graphics/trainers/overworld_pics/dp_fisherman.4bpp");
+static const u16 sFieldPal_DP_FISHERMAN[16] = INCBIN_U16("graphics/trainers/overworld_pics/dp_fisherman.gbapal");
+static const u32 sFieldPic_DP_GALACTIC_GRUNT_F[] = INCBIN_U32("graphics/trainers/overworld_pics/dp_galactic_grunt_f.4bpp");
+static const u16 sFieldPal_DP_GALACTIC_GRUNT_F[16] = INCBIN_U16("graphics/trainers/overworld_pics/dp_galactic_grunt_f.gbapal");
+static const u32 sFieldPic_DP_GALACTIC_GRUNT_M[] = INCBIN_U32("graphics/trainers/overworld_pics/dp_galactic_grunt_m.4bpp");
+static const u16 sFieldPal_DP_GALACTIC_GRUNT_M[16] = INCBIN_U16("graphics/trainers/overworld_pics/dp_galactic_grunt_m.gbapal");
+static const u32 sFieldPic_DP_GENTLEMAN[] = INCBIN_U32("graphics/trainers/overworld_pics/dp_gentleman.4bpp");
+static const u16 sFieldPal_DP_GENTLEMAN[16] = INCBIN_U16("graphics/trainers/overworld_pics/dp_gentleman.gbapal");
+static const u32 sFieldPic_DP_HIKER[] = INCBIN_U32("graphics/trainers/overworld_pics/dp_hiker.4bpp");
+static const u16 sFieldPal_DP_HIKER[16] = INCBIN_U16("graphics/trainers/overworld_pics/dp_hiker.gbapal");
+static const u32 sFieldPic_DP_JUPITER[] = INCBIN_U32("graphics/trainers/overworld_pics/dp_jupiter.4bpp");
+static const u16 sFieldPal_DP_JUPITER[16] = INCBIN_U16("graphics/trainers/overworld_pics/dp_jupiter.gbapal");
+static const u32 sFieldPic_DP_LADY[] = INCBIN_U32("graphics/trainers/overworld_pics/dp_lady.4bpp");
+static const u16 sFieldPal_DP_LADY[16] = INCBIN_U16("graphics/trainers/overworld_pics/dp_lady.gbapal");
+static const u32 sFieldPic_DP_LUCAS[] = INCBIN_U32("graphics/trainers/overworld_pics/dp_lucas.4bpp");
+static const u16 sFieldPal_DP_LUCAS[16] = INCBIN_U16("graphics/trainers/overworld_pics/dp_lucas.gbapal");
+static const u32 sFieldPic_DP_LUCIAN[] = INCBIN_U32("graphics/trainers/overworld_pics/dp_lucian.4bpp");
+static const u16 sFieldPal_DP_LUCIAN[16] = INCBIN_U16("graphics/trainers/overworld_pics/dp_lucian.gbapal");
+static const u32 sFieldPic_DP_MARLEY[] = INCBIN_U32("graphics/trainers/overworld_pics/dp_marley.4bpp");
+static const u16 sFieldPal_DP_MARLEY[16] = INCBIN_U16("graphics/trainers/overworld_pics/dp_marley.gbapal");
+static const u32 sFieldPic_DP_MARS[] = INCBIN_U32("graphics/trainers/overworld_pics/dp_mars.4bpp");
+static const u16 sFieldPal_DP_MARS[16] = INCBIN_U16("graphics/trainers/overworld_pics/dp_mars.gbapal");
+static const u32 sFieldPic_DP_MAYLENE[] = INCBIN_U32("graphics/trainers/overworld_pics/dp_maylene.4bpp");
+static const u16 sFieldPal_DP_MAYLENE[16] = INCBIN_U16("graphics/trainers/overworld_pics/dp_maylene.gbapal");
+static const u32 sFieldPic_DP_MIRA[] = INCBIN_U32("graphics/trainers/overworld_pics/dp_mira.4bpp");
+static const u16 sFieldPal_DP_MIRA[16] = INCBIN_U16("graphics/trainers/overworld_pics/dp_mira.gbapal");
+static const u32 sFieldPic_DP_OFFICER[] = INCBIN_U32("graphics/trainers/overworld_pics/dp_officer.4bpp");
+static const u16 sFieldPal_DP_OFFICER[16] = INCBIN_U16("graphics/trainers/overworld_pics/dp_officer.gbapal");
+static const u32 sFieldPic_DP_PAINTER_ARTIST[] = INCBIN_U32("graphics/trainers/overworld_pics/dp_painter_artist.4bpp");
+static const u16 sFieldPal_DP_PAINTER_ARTIST[16] = INCBIN_U16("graphics/trainers/overworld_pics/dp_painter_artist.gbapal");
+static const u32 sFieldPic_DP_PALMER[] = INCBIN_U32("graphics/trainers/overworld_pics/dp_palmer.4bpp");
+static const u16 sFieldPal_DP_PALMER[16] = INCBIN_U16("graphics/trainers/overworld_pics/dp_palmer.gbapal");
+static const u32 sFieldPic_DP_PARASOL_LADY[] = INCBIN_U32("graphics/trainers/overworld_pics/dp_parasol_lady.4bpp");
+static const u16 sFieldPal_DP_PARASOL_LADY[16] = INCBIN_U16("graphics/trainers/overworld_pics/dp_parasol_lady.gbapal");
+static const u32 sFieldPic_DP_PICNICKER[] = INCBIN_U32("graphics/trainers/overworld_pics/dp_picnicker.4bpp");
+static const u16 sFieldPal_DP_PICNICKER[16] = INCBIN_U16("graphics/trainers/overworld_pics/dp_picnicker.gbapal");
+static const u32 sFieldPic_DP_POKEFAN_F[] = INCBIN_U32("graphics/trainers/overworld_pics/dp_pokefan_f.4bpp");
+static const u16 sFieldPal_DP_POKEFAN_F[16] = INCBIN_U16("graphics/trainers/overworld_pics/dp_pokefan_f.gbapal");
+static const u32 sFieldPic_DP_POKEFAN_M[] = INCBIN_U32("graphics/trainers/overworld_pics/dp_pokefan_m.4bpp");
+static const u16 sFieldPal_DP_POKEFAN_M[16] = INCBIN_U16("graphics/trainers/overworld_pics/dp_pokefan_m.gbapal");
+static const u32 sFieldPic_DP_POKEMON_RANGER_F[] = INCBIN_U32("graphics/trainers/overworld_pics/dp_pokemon_ranger_f.4bpp");
+static const u16 sFieldPal_DP_POKEMON_RANGER_F[16] = INCBIN_U16("graphics/trainers/overworld_pics/dp_pokemon_ranger_f.gbapal");
+static const u32 sFieldPic_DP_POKEMON_RANGER_M[] = INCBIN_U32("graphics/trainers/overworld_pics/dp_pokemon_ranger_m.4bpp");
+static const u16 sFieldPal_DP_POKEMON_RANGER_M[16] = INCBIN_U16("graphics/trainers/overworld_pics/dp_pokemon_ranger_m.gbapal");
+static const u32 sFieldPic_DP_POKE_KID[] = INCBIN_U32("graphics/trainers/overworld_pics/dp_poke_kid.4bpp");
+static const u16 sFieldPal_DP_POKE_KID[16] = INCBIN_U16("graphics/trainers/overworld_pics/dp_poke_kid.gbapal");
+static const u32 sFieldPic_DP_PSYCHIC_M[] = INCBIN_U32("graphics/trainers/overworld_pics/dp_psychic_m.4bpp");
+static const u16 sFieldPal_DP_PSYCHIC_M[16] = INCBIN_U16("graphics/trainers/overworld_pics/dp_psychic_m.gbapal");
+static const u32 sFieldPic_DP_RANCHER[] = INCBIN_U32("graphics/trainers/overworld_pics/dp_rancher.4bpp");
+static const u16 sFieldPal_DP_RANCHER[16] = INCBIN_U16("graphics/trainers/overworld_pics/dp_rancher.gbapal");
+static const u32 sFieldPic_DP_RICH_BOY[] = INCBIN_U32("graphics/trainers/overworld_pics/dp_rich_boy.4bpp");
+static const u16 sFieldPal_DP_RICH_BOY[16] = INCBIN_U16("graphics/trainers/overworld_pics/dp_rich_boy.gbapal");
+static const u32 sFieldPic_DP_ROCKER_GUITARIST[] = INCBIN_U32("graphics/trainers/overworld_pics/dp_rocker_guitarist.4bpp");
+static const u16 sFieldPal_DP_ROCKER_GUITARIST[16] = INCBIN_U16("graphics/trainers/overworld_pics/dp_rocker_guitarist.gbapal");
+static const u32 sFieldPic_DP_ROUGHNECK[] = INCBIN_U32("graphics/trainers/overworld_pics/dp_roughneck.4bpp");
+static const u16 sFieldPal_DP_ROUGHNECK[16] = INCBIN_U16("graphics/trainers/overworld_pics/dp_roughneck.gbapal");
+static const u32 sFieldPic_DP_RUIN_MANIAC[] = INCBIN_U32("graphics/trainers/overworld_pics/dp_ruin_maniac.4bpp");
+static const u16 sFieldPal_DP_RUIN_MANIAC[16] = INCBIN_U16("graphics/trainers/overworld_pics/dp_ruin_maniac.gbapal");
+static const u32 sFieldPic_DP_SAILOR[] = INCBIN_U32("graphics/trainers/overworld_pics/dp_sailor.4bpp");
+static const u16 sFieldPal_DP_SAILOR[16] = INCBIN_U16("graphics/trainers/overworld_pics/dp_sailor.gbapal");
+static const u32 sFieldPic_DP_SATURN[] = INCBIN_U32("graphics/trainers/overworld_pics/dp_saturn.4bpp");
+static const u16 sFieldPal_DP_SATURN[16] = INCBIN_U16("graphics/trainers/overworld_pics/dp_saturn.gbapal");
+static const u32 sFieldPic_DP_SCIENTIST[] = INCBIN_U32("graphics/trainers/overworld_pics/dp_scientist.4bpp");
+static const u16 sFieldPal_DP_SCIENTIST[16] = INCBIN_U16("graphics/trainers/overworld_pics/dp_scientist.gbapal");
+static const u32 sFieldPic_DP_SKIER_F[] = INCBIN_U32("graphics/trainers/overworld_pics/dp_skier_f.4bpp");
+static const u16 sFieldPal_DP_SKIER_F[16] = INCBIN_U16("graphics/trainers/overworld_pics/dp_skier_f.gbapal");
+static const u32 sFieldPic_DP_SKIER_M[] = INCBIN_U32("graphics/trainers/overworld_pics/dp_skier_m.4bpp");
+static const u16 sFieldPal_DP_SKIER_M[16] = INCBIN_U16("graphics/trainers/overworld_pics/dp_skier_m.gbapal");
+static const u32 sFieldPic_DP_SOCIALITE[] = INCBIN_U32("graphics/trainers/overworld_pics/dp_socialite.4bpp");
+static const u16 sFieldPal_DP_SOCIALITE[16] = INCBIN_U16("graphics/trainers/overworld_pics/dp_socialite.gbapal");
+static const u32 sFieldPic_DP_SWIMMER_F[] = INCBIN_U32("graphics/trainers/overworld_pics/dp_swimmer_f.4bpp");
+static const u16 sFieldPal_DP_SWIMMER_F[16] = INCBIN_U16("graphics/trainers/overworld_pics/dp_swimmer_f.gbapal");
+static const u32 sFieldPic_DP_SWIMMER_M[] = INCBIN_U32("graphics/trainers/overworld_pics/dp_swimmer_m.4bpp");
+static const u16 sFieldPal_DP_SWIMMER_M[16] = INCBIN_U16("graphics/trainers/overworld_pics/dp_swimmer_m.gbapal");
+static const u32 sFieldPic_DP_VOLKNER[] = INCBIN_U32("graphics/trainers/overworld_pics/dp_volkner.4bpp");
+static const u16 sFieldPal_DP_VOLKNER[16] = INCBIN_U16("graphics/trainers/overworld_pics/dp_volkner.gbapal");
+static const u32 sFieldPic_DP_WAITER[] = INCBIN_U32("graphics/trainers/overworld_pics/dp_waiter.4bpp");
+static const u16 sFieldPal_DP_WAITER[16] = INCBIN_U16("graphics/trainers/overworld_pics/dp_waiter.gbapal");
+static const u32 sFieldPic_DP_WAITRESS[] = INCBIN_U32("graphics/trainers/overworld_pics/dp_waitress.4bpp");
+static const u16 sFieldPal_DP_WAITRESS[16] = INCBIN_U16("graphics/trainers/overworld_pics/dp_waitress.gbapal");
+static const u32 sFieldPic_DP_WORKER[] = INCBIN_U32("graphics/trainers/overworld_pics/dp_worker.4bpp");
+static const u16 sFieldPal_DP_WORKER[16] = INCBIN_U16("graphics/trainers/overworld_pics/dp_worker.gbapal");
+static const u32 sFieldPic_DP_YOUNGSTER[] = INCBIN_U32("graphics/trainers/overworld_pics/dp_youngster.4bpp");
+static const u16 sFieldPal_DP_YOUNGSTER[16] = INCBIN_U16("graphics/trainers/overworld_pics/dp_youngster.gbapal");
+static const u32 sFieldPic_KASEN_MINA[] = INCBIN_U32("graphics/trainers/overworld_pics/kasen_mina.4bpp");
+static const u16 sFieldPal_KASEN_MINA[16] = INCBIN_U16("graphics/trainers/overworld_pics/kasen_mina.gbapal");
+static const u32 sFieldPic_KASEN_ACEROLA[] = INCBIN_U32("graphics/trainers/overworld_pics/kasen_acerola.4bpp");
+static const u16 sFieldPal_KASEN_ACEROLA[16] = INCBIN_U16("graphics/trainers/overworld_pics/kasen_acerola.gbapal");
+static const u32 sFieldPic_KASEN_DRAYDEN[] = INCBIN_U32("graphics/trainers/overworld_pics/kasen_drayden.4bpp");
+static const u16 sFieldPal_KASEN_DRAYDEN[16] = INCBIN_U16("graphics/trainers/overworld_pics/kasen_drayden.gbapal");
+static const u32 sFieldPic_KASEN_IRIS_BW2[] = INCBIN_U32("graphics/trainers/overworld_pics/kasen_iris_bw2.4bpp");
+static const u16 sFieldPal_KASEN_IRIS_BW2[16] = INCBIN_U16("graphics/trainers/overworld_pics/kasen_iris_bw2.gbapal");
+static const u32 sFieldPic_KASEN_CLAY[] = INCBIN_U32("graphics/trainers/overworld_pics/kasen_clay.4bpp");
+static const u16 sFieldPal_KASEN_CLAY[16] = INCBIN_U16("graphics/trainers/overworld_pics/kasen_clay.gbapal");
+static const u32 sFieldPic_KASEN_KORRINA[] = INCBIN_U32("graphics/trainers/overworld_pics/kasen_korrina.4bpp");
+static const u16 sFieldPal_KASEN_KORRINA[16] = INCBIN_U16("graphics/trainers/overworld_pics/kasen_korrina.gbapal");
+
+#define FRONTIER_PAL_TAG(pic) (0x1180 + FRONTIER_GFX_INDEX(pic))
+#define FRONTIER_FIELD_INFO(pic)                                            \
+    [FRONTIER_GFX_INDEX(pic)] = {                                           \
+        .tileTag = TAG_NONE,                                                \
+        .paletteTag = FRONTIER_PAL_TAG(pic),                                \
+        .reflectionPaletteTag = OBJ_EVENT_PAL_TAG_NONE,                      \
+        .size = 256, .width = 16, .height = 32,                             \
+        .paletteSlot = PALSLOT_NPC_1, .shadowSize = SHADOW_SIZE_M,           \
+        .tracks = TRACKS_FOOT, .oam = &gObjectEventBaseOam_16x32,            \
+        .subspriteTables = sOamTables_16x32,                                \
+        .anims = TRAINER_PIC_##pic == TRAINER_PIC_KASEN_KORRINA             \
+               ? sAnimTable_Korrina : sAnimTable_Standard,                  \
+        .images = (const struct SpriteFrameImage[]){                        \
+            overworld_ascending_frames(sFieldPic_##pic, 2, 4)               \
+        },                                                                  \
+        .affineAnims = gDummySpriteAffineAnimTable,                         \
+    },
+static const struct ObjectEventGraphicsInfo sFrontierFieldGraphics[] =
+{
+    FOREACH_FRONTIER_PIC(FRONTIER_FIELD_INFO)
+};
+#undef FRONTIER_FIELD_INFO
+STATIC_ASSERT(ARRAY_COUNT(sFrontierFieldGraphics) == FRONTIER_PIC_LAST - FRONTIER_PIC_FIRST + 1, FrontierPictures);

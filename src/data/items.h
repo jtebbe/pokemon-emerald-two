@@ -2142,14 +2142,10 @@ const struct Item gItemsInfo[] =
         .name = ITEM_NAME("Dynamax Candy"),
         .pluralName = ITEM_PLURAL_NAME("Dynamax Candies"),
         .price = 0,
-        .description = COMPOUND_STRING(
-            "Raises the Dynamax\n"
-            "Level of a single\n"
-            "Pokémon by one."),
-        .pocket = POCKET_MEDICINE,
-        .sortType = ITEM_TYPE_LEVEL_UP_ITEM,
-        .type = ITEM_USE_PARTY_MENU,
-        .fieldUseFunc = ItemUseOutOfBattle_DynamaxCandy,
+        .description = COMPOUND_STRING("A collectible candy."),
+        .pocket = POCKET_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+        .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
         .flingPower = 30,
         .iconPic = gItemIcon_DynamaxCandy,
         .iconPalette = gItemIconPalette_DynamaxCandy,
@@ -7271,6 +7267,474 @@ const struct Item gItemsInfo[] =
         .iconPalette = gItemIconPalette_Glimmoranite,
     },
 
+    [ITEM_BUTTERFRITE] =
+    {
+        .name = ITEM_NAME("Butterfrite"),
+        .price = 8000,
+        .holdEffect = HOLD_EFFECT_MEGA_STONE,
+        .description = COMPOUND_STRING(
+            "This stone enables\n"
+            "Butterfree to Mega\n"
+            "Evolve in battle."),
+        .pocket = POCKET_TRANSFORM_ITEMS,
+        .sortType = ITEM_TYPE_MEGA_STONE,
+        .type = ITEM_USE_BAG_MENU,
+        .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
+        .flingPower = 80,
+        .iconPic = gItemIcon_Sablenite,
+        .iconPalette = gItemIconPalette_Butterfrite,
+    },
+
+    [ITEM_MACHAMPITE] =
+    {
+        .name = ITEM_NAME("Machampite"),
+        .price = 8000,
+        .holdEffect = HOLD_EFFECT_MEGA_STONE,
+        .description = COMPOUND_STRING(
+            "This stone enables\n"
+            "Machamp to Mega\n"
+            "Evolve in battle."),
+        .pocket = POCKET_TRANSFORM_ITEMS,
+        .sortType = ITEM_TYPE_MEGA_STONE,
+        .type = ITEM_USE_BAG_MENU,
+        .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
+        .flingPower = 80,
+        .iconPic = gItemIcon_Sablenite,
+        .iconPalette = gItemIconPalette_Machampite,
+    },
+
+    [ITEM_KINGLERITE] =
+    {
+        .name = ITEM_NAME("Kinglerite"),
+        .price = 8000,
+        .holdEffect = HOLD_EFFECT_MEGA_STONE,
+        .description = COMPOUND_STRING(
+            "This stone enables\n"
+            "Kingler to Mega\n"
+            "Evolve in battle."),
+        .pocket = POCKET_TRANSFORM_ITEMS,
+        .sortType = ITEM_TYPE_MEGA_STONE,
+        .type = ITEM_USE_BAG_MENU,
+        .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
+        .flingPower = 80,
+        .iconPic = gItemIcon_Sablenite,
+        .iconPalette = gItemIconPalette_Kinglerite,
+    },
+
+    [ITEM_LAPRASITE] =
+    {
+        .name = ITEM_NAME("Laprasite"),
+        .price = 8000,
+        .holdEffect = HOLD_EFFECT_MEGA_STONE,
+        .description = COMPOUND_STRING(
+            "This stone enables\n"
+            "Lapras to Mega\n"
+            "Evolve in battle."),
+        .pocket = POCKET_TRANSFORM_ITEMS,
+        .sortType = ITEM_TYPE_MEGA_STONE,
+        .type = ITEM_USE_BAG_MENU,
+        .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
+        .flingPower = 80,
+        .iconPic = gItemIcon_Sablenite,
+        .iconPalette = gItemIconPalette_Laprasite,
+    },
+
+    [ITEM_SNORLAXITE] =
+    {
+        .name = ITEM_NAME("Snorlaxite"),
+        .price = 8000,
+        .holdEffect = HOLD_EFFECT_MEGA_STONE,
+        .description = COMPOUND_STRING(
+            "This stone enables\n"
+            "Snorlax to Mega\n"
+            "Evolve in battle."),
+        .pocket = POCKET_TRANSFORM_ITEMS,
+        .sortType = ITEM_TYPE_MEGA_STONE,
+        .type = ITEM_USE_BAG_MENU,
+        .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
+        .flingPower = 80,
+        .iconPic = gItemIcon_Sablenite,
+        .iconPalette = gItemIconPalette_Snorlaxite,
+    },
+
+    [ITEM_GARBODORITE] =
+    {
+        .name = ITEM_NAME("Garbodorite"),
+        .price = 8000,
+        .holdEffect = HOLD_EFFECT_MEGA_STONE,
+        .description = COMPOUND_STRING(
+            "This stone enables\n"
+            "Garbodor to Mega\n"
+            "Evolve in battle."),
+        .pocket = POCKET_TRANSFORM_ITEMS,
+        .sortType = ITEM_TYPE_MEGA_STONE,
+        .type = ITEM_USE_BAG_MENU,
+        .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
+        .flingPower = 80,
+        .iconPic = gItemIcon_Sablenite,
+        .iconPalette = gItemIconPalette_Garbodorite,
+    },
+
+    [ITEM_MELMETALITE] =
+    {
+        .name = ITEM_NAME("Melmetalite"),
+        .price = 8000,
+        .holdEffect = HOLD_EFFECT_MEGA_STONE,
+        .description = COMPOUND_STRING(
+            "This stone enables\n"
+            "Melmetal to Mega\n"
+            "Evolve in battle."),
+        .pocket = POCKET_TRANSFORM_ITEMS,
+        .sortType = ITEM_TYPE_MEGA_STONE,
+        .type = ITEM_USE_BAG_MENU,
+        .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
+        .flingPower = 80,
+        .iconPic = gItemIcon_Sablenite,
+        .iconPalette = gItemIconPalette_Melmetalite,
+    },
+
+    [ITEM_CORVIKNIGHTITE] =
+    {
+        .name = ITEM_NAME("Corviknightite"),
+        .price = 8000,
+        .holdEffect = HOLD_EFFECT_MEGA_STONE,
+        .description = COMPOUND_STRING(
+            "This stone enables\n"
+            "Corviknight to Mega\n"
+            "Evolve in battle."),
+        .pocket = POCKET_TRANSFORM_ITEMS,
+        .sortType = ITEM_TYPE_MEGA_STONE,
+        .type = ITEM_USE_BAG_MENU,
+        .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
+        .flingPower = 80,
+        .iconPic = gItemIcon_Sablenite,
+        .iconPalette = gItemIconPalette_Corviknightite,
+    },
+
+    [ITEM_ORBEETLITE] =
+    {
+        .name = ITEM_NAME("Orbeetlite"),
+        .price = 8000,
+        .holdEffect = HOLD_EFFECT_MEGA_STONE,
+        .description = COMPOUND_STRING(
+            "This stone enables\n"
+            "Orbeetle to Mega\n"
+            "Evolve in battle."),
+        .pocket = POCKET_TRANSFORM_ITEMS,
+        .sortType = ITEM_TYPE_MEGA_STONE,
+        .type = ITEM_USE_BAG_MENU,
+        .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
+        .flingPower = 80,
+        .iconPic = gItemIcon_Sablenite,
+        .iconPalette = gItemIconPalette_Orbeetlite,
+    },
+
+    [ITEM_DREDNAWITE] =
+    {
+        .name = ITEM_NAME("Drednawite"),
+        .price = 8000,
+        .holdEffect = HOLD_EFFECT_MEGA_STONE,
+        .description = COMPOUND_STRING(
+            "This stone enables\n"
+            "Drednaw to Mega\n"
+            "Evolve in battle."),
+        .pocket = POCKET_TRANSFORM_ITEMS,
+        .sortType = ITEM_TYPE_MEGA_STONE,
+        .type = ITEM_USE_BAG_MENU,
+        .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
+        .flingPower = 80,
+        .iconPic = gItemIcon_Sablenite,
+        .iconPalette = gItemIconPalette_Drednawite,
+    },
+
+    [ITEM_COALOSSALITE] =
+    {
+        .name = ITEM_NAME("Coalossalite"),
+        .price = 8000,
+        .holdEffect = HOLD_EFFECT_MEGA_STONE,
+        .description = COMPOUND_STRING(
+            "This stone enables\n"
+            "Coalossal to Mega\n"
+            "Evolve in battle."),
+        .pocket = POCKET_TRANSFORM_ITEMS,
+        .sortType = ITEM_TYPE_MEGA_STONE,
+        .type = ITEM_USE_BAG_MENU,
+        .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
+        .flingPower = 80,
+        .iconPic = gItemIcon_Sablenite,
+        .iconPalette = gItemIconPalette_Coalossalite,
+    },
+
+    [ITEM_FLAPPLITE] =
+    {
+        .name = ITEM_NAME("Flapplite"),
+        .price = 8000,
+        .holdEffect = HOLD_EFFECT_MEGA_STONE,
+        .description = COMPOUND_STRING(
+            "This stone enables\n"
+            "Flapple to Mega\n"
+            "Evolve in battle."),
+        .pocket = POCKET_TRANSFORM_ITEMS,
+        .sortType = ITEM_TYPE_MEGA_STONE,
+        .type = ITEM_USE_BAG_MENU,
+        .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
+        .flingPower = 80,
+        .iconPic = gItemIcon_Sablenite,
+        .iconPalette = gItemIconPalette_Flapplite,
+    },
+
+    [ITEM_APPLETUNITE] =
+    {
+        .name = ITEM_NAME("Appletunite"),
+        .price = 8000,
+        .holdEffect = HOLD_EFFECT_MEGA_STONE,
+        .description = COMPOUND_STRING(
+            "This stone enables\n"
+            "Appletun to Mega\n"
+            "Evolve in battle."),
+        .pocket = POCKET_TRANSFORM_ITEMS,
+        .sortType = ITEM_TYPE_MEGA_STONE,
+        .type = ITEM_USE_BAG_MENU,
+        .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
+        .flingPower = 80,
+        .iconPic = gItemIcon_Sablenite,
+        .iconPalette = gItemIconPalette_Appletunite,
+    },
+
+    [ITEM_SANDACONDITE] =
+    {
+        .name = ITEM_NAME("Sandacondite"),
+        .price = 8000,
+        .holdEffect = HOLD_EFFECT_MEGA_STONE,
+        .description = COMPOUND_STRING(
+            "This stone enables\n"
+            "Sandaconda to Mega\n"
+            "Evolve in battle."),
+        .pocket = POCKET_TRANSFORM_ITEMS,
+        .sortType = ITEM_TYPE_MEGA_STONE,
+        .type = ITEM_USE_BAG_MENU,
+        .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
+        .flingPower = 80,
+        .iconPic = gItemIcon_Sablenite,
+        .iconPalette = gItemIconPalette_Sandacondite,
+    },
+
+    [ITEM_TOXTRICITITE] =
+    {
+        .name = ITEM_NAME("Toxtricitite"),
+        .price = 8000,
+        .holdEffect = HOLD_EFFECT_MEGA_STONE,
+        .description = COMPOUND_STRING(
+            "This stone enables\n"
+            "Toxtricity to Mega\n"
+            "Evolve in battle."),
+        .pocket = POCKET_TRANSFORM_ITEMS,
+        .sortType = ITEM_TYPE_MEGA_STONE,
+        .type = ITEM_USE_BAG_MENU,
+        .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
+        .flingPower = 80,
+        .iconPic = gItemIcon_Sablenite,
+        .iconPalette = gItemIconPalette_Toxtricitite,
+    },
+
+    [ITEM_CENTISKORCHITE] =
+    {
+        .name = ITEM_NAME("Centiskorchite"),
+        .price = 8000,
+        .holdEffect = HOLD_EFFECT_MEGA_STONE,
+        .description = COMPOUND_STRING(
+            "This stone enables\n"
+            "Centiskorch to Mega\n"
+            "Evolve in battle."),
+        .pocket = POCKET_TRANSFORM_ITEMS,
+        .sortType = ITEM_TYPE_MEGA_STONE,
+        .type = ITEM_USE_BAG_MENU,
+        .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
+        .flingPower = 80,
+        .iconPic = gItemIcon_Sablenite,
+        .iconPalette = gItemIconPalette_Centiskorchite,
+    },
+
+    [ITEM_HATTERENITE] =
+    {
+        .name = ITEM_NAME("Hatterenite"),
+        .price = 8000,
+        .holdEffect = HOLD_EFFECT_MEGA_STONE,
+        .description = COMPOUND_STRING(
+            "This stone enables\n"
+            "Hatterene to Mega\n"
+            "Evolve in battle."),
+        .pocket = POCKET_TRANSFORM_ITEMS,
+        .sortType = ITEM_TYPE_MEGA_STONE,
+        .type = ITEM_USE_BAG_MENU,
+        .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
+        .flingPower = 80,
+        .iconPic = gItemIcon_Sablenite,
+        .iconPalette = gItemIconPalette_Hatterenite,
+    },
+
+    [ITEM_GRIMMSNARLITE] =
+    {
+        .name = ITEM_NAME("Grimmsnarlite"),
+        .price = 8000,
+        .holdEffect = HOLD_EFFECT_MEGA_STONE,
+        .description = COMPOUND_STRING(
+            "This stone enables\n"
+            "Grimmsnarl to Mega\n"
+            "Evolve in battle."),
+        .pocket = POCKET_TRANSFORM_ITEMS,
+        .sortType = ITEM_TYPE_MEGA_STONE,
+        .type = ITEM_USE_BAG_MENU,
+        .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
+        .flingPower = 80,
+        .iconPic = gItemIcon_Sablenite,
+        .iconPalette = gItemIconPalette_Grimmsnarlite,
+    },
+
+    [ITEM_ALCREMITE] =
+    {
+        .name = ITEM_NAME("Alcremite"),
+        .price = 8000,
+        .holdEffect = HOLD_EFFECT_MEGA_STONE,
+        .description = COMPOUND_STRING(
+            "This stone enables\n"
+            "Alcremie to Mega\n"
+            "Evolve in battle."),
+        .pocket = POCKET_TRANSFORM_ITEMS,
+        .sortType = ITEM_TYPE_MEGA_STONE,
+        .type = ITEM_USE_BAG_MENU,
+        .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
+        .flingPower = 80,
+        .iconPic = gItemIcon_Sablenite,
+        .iconPalette = gItemIconPalette_Alcremite,
+    },
+
+    [ITEM_COPPERAJITE] =
+    {
+        .name = ITEM_NAME("Copperajite"),
+        .price = 8000,
+        .holdEffect = HOLD_EFFECT_MEGA_STONE,
+        .description = COMPOUND_STRING(
+            "This stone enables\n"
+            "Copperajah to Mega\n"
+            "Evolve in battle."),
+        .pocket = POCKET_TRANSFORM_ITEMS,
+        .sortType = ITEM_TYPE_MEGA_STONE,
+        .type = ITEM_USE_BAG_MENU,
+        .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
+        .flingPower = 80,
+        .iconPic = gItemIcon_Sablenite,
+        .iconPalette = gItemIconPalette_Copperajite,
+    },
+
+    [ITEM_DURALUDONITE] =
+    {
+        .name = ITEM_NAME("Duraludonite"),
+        .price = 8000,
+        .holdEffect = HOLD_EFFECT_MEGA_STONE,
+        .description = COMPOUND_STRING(
+            "This stone enables\n"
+            "Duraludon to Mega\n"
+            "Evolve in battle."),
+        .pocket = POCKET_TRANSFORM_ITEMS,
+        .sortType = ITEM_TYPE_MEGA_STONE,
+        .type = ITEM_USE_BAG_MENU,
+        .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
+        .flingPower = 80,
+        .iconPic = gItemIcon_Sablenite,
+        .iconPalette = gItemIconPalette_Duraludonite,
+    },
+
+    [ITEM_RILLABOOMITE] =
+    {
+        .name = ITEM_NAME("Rillaboomite"),
+        .price = 8000,
+        .holdEffect = HOLD_EFFECT_MEGA_STONE,
+        .description = COMPOUND_STRING(
+            "This stone enables\n"
+            "Rillaboom to Mega\n"
+            "Evolve in battle."),
+        .pocket = POCKET_TRANSFORM_ITEMS,
+        .sortType = ITEM_TYPE_MEGA_STONE,
+        .type = ITEM_USE_BAG_MENU,
+        .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
+        .flingPower = 80,
+        .iconPic = gItemIcon_Sablenite,
+        .iconPalette = gItemIconPalette_Rillaboomite,
+    },
+
+    [ITEM_CINDERACITE] =
+    {
+        .name = ITEM_NAME("Cinderacite"),
+        .price = 8000,
+        .holdEffect = HOLD_EFFECT_MEGA_STONE,
+        .description = COMPOUND_STRING(
+            "This stone enables\n"
+            "Cinderace to Mega\n"
+            "Evolve in battle."),
+        .pocket = POCKET_TRANSFORM_ITEMS,
+        .sortType = ITEM_TYPE_MEGA_STONE,
+        .type = ITEM_USE_BAG_MENU,
+        .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
+        .flingPower = 80,
+        .iconPic = gItemIcon_Sablenite,
+        .iconPalette = gItemIconPalette_Cinderacite,
+    },
+
+    [ITEM_INTELEONITE] =
+    {
+        .name = ITEM_NAME("Inteleonite"),
+        .price = 8000,
+        .holdEffect = HOLD_EFFECT_MEGA_STONE,
+        .description = COMPOUND_STRING(
+            "This stone enables\n"
+            "Inteleon to Mega\n"
+            "Evolve in battle."),
+        .pocket = POCKET_TRANSFORM_ITEMS,
+        .sortType = ITEM_TYPE_MEGA_STONE,
+        .type = ITEM_USE_BAG_MENU,
+        .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
+        .flingPower = 80,
+        .iconPic = gItemIcon_Sablenite,
+        .iconPalette = gItemIconPalette_Inteleonite,
+    },
+
+    [ITEM_URSHIFUITE_SINGLE_STRIKE] =
+    {
+        .name = ITEM_NAME("Urshifuite-S"),
+        .price = 8000,
+        .holdEffect = HOLD_EFFECT_MEGA_STONE,
+        .description = COMPOUND_STRING(
+            "This stone enables\n"
+            "Urshifu to Mega\n"
+            "Evolve in battle."),
+        .pocket = POCKET_TRANSFORM_ITEMS,
+        .sortType = ITEM_TYPE_MEGA_STONE,
+        .type = ITEM_USE_BAG_MENU,
+        .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
+        .flingPower = 80,
+        .iconPic = gItemIcon_Sablenite,
+        .iconPalette = gItemIconPalette_UrshifuiteSingleStrike,
+    },
+
+    [ITEM_URSHIFUITE_RAPID_STRIKE] =
+    {
+        .name = ITEM_NAME("Urshifuite-R"),
+        .price = 8000,
+        .holdEffect = HOLD_EFFECT_MEGA_STONE,
+        .description = COMPOUND_STRING(
+            "This stone enables\n"
+            "Urshifu to Mega\n"
+            "Evolve in battle."),
+        .pocket = POCKET_TRANSFORM_ITEMS,
+        .sortType = ITEM_TYPE_MEGA_STONE,
+        .type = ITEM_USE_BAG_MENU,
+        .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
+        .flingPower = 80,
+        .iconPic = gItemIcon_Sablenite,
+        .iconPalette = gItemIconPalette_UrshifuiteRapidStrike,
+    },
+
 // Gems
     #if I_PRICE >= GEN_9
         #define GEM_PRICE 15000
@@ -10457,9 +10921,9 @@ const struct Item gItemsInfo[] =
     #endif
         .holdEffect = HOLD_EFFECT_RAZOR_CLAW,
         .description = COMPOUND_STRING(
-            "A hooked claw that\n"
-            "ups the holder's\n"
-            "critical-hit ratio."),
+            "Boosts the damage\n"
+            "of critical hits\n"
+            "by 30%."),
         .pocket = POCKET_BATTLE_ITEMS,
         .sortType = ITEM_TYPE_HELD_ITEM,
         .type = EVO_HELD_ITEM_TYPE,
@@ -10949,9 +11413,9 @@ const struct Item gItemsInfo[] =
         .price = 0,
         .holdEffect = HOLD_EFFECT_BURGLARY_KIT,
         .description = COMPOUND_STRING(
-            "Holder can attack\n"
-            "through protect\n"
-            "and substitute."),
+            "The holder bypasses\n"
+            "Substitute and\n"
+            "defensive screens."),
         .pocket = POCKET_BATTLE_ITEMS,
         .type = ITEM_USE_BAG_MENU,
         .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
@@ -15733,6 +16197,64 @@ const struct Item gItemsInfo[] =
         .secondaryId = MOVE_FRIGID_TOUCH,
     },
 
+#define CUSTOM_TM(move, label, text)                  \
+    [ITEM_TM_##move] =                                \
+    {                                                 \
+        .name = ITEM_NAME(label),                     \
+        .price = 2000,                                \
+        .description = COMPOUND_STRING(text),         \
+        .importance = I_REUSABLE_TMS,                 \
+        .pocket = POCKET_TM_HM,                       \
+        .type = ITEM_USE_PARTY_MENU,                  \
+        .fieldUseFunc = ItemUseOutOfBattle_TMHM,      \
+        .secondaryId = MOVE_##move,                   \
+    }
+
+    CUSTOM_TM(SERRATED_SLICE, "TM232", "High critical-hit\nrate. Steel foes\nshed Spikes."),
+    CUSTOM_TM(DAZZLING_DASH, "TM233", "Crits if faster.\nRaises Speed\nif slower."),
+    CUSTOM_TM(MIND_CRUSH, "TM234", "Uses Sp. Def to\ndeal special\ndamage."),
+    CUSTOM_TM(HAUNTING_SHRIEKS, "TM235", "Fallen allies join\nin. Bypasses\nsubstitutes."),
+    CUSTOM_TM(VOLTAIC_RUSH, "TM236", "May paralyze.\nHits paralyzed\nfoes twice as hard."),
+    CUSTOM_TM(STORM_SACRIFICE, "TM237", "Pays 1/4 HP for\nlasting rain and\nElectric Terrain."),
+    CUSTOM_TM(SUNBLOOM, "TM238", "Sets sun on a hit.\nStronger in\nsunlight."),
+    CUSTOM_TM(INFERNAL_FISTS, "TM239", "Three hits may\nburn. Always crits\nburned foes."),
+    CUSTOM_TM(FRIGID_CLAWS, "TM240", "Icy claws may\ninflict frostbite."),
+    CUSTOM_TM(CREEPING_CUTS, "TM241", "Hits twice. Strong\nagainst Fairy types."),
+    CUSTOM_TM(AURA_PULSE, "TM242", "A pulse of aura\nthat never misses."),
+    CUSTOM_TM(FIERCE_RUSHDOWN, "TM243", "Strikes first if\nthe target has\nhalf HP or less."),
+    CUSTOM_TM(DARK_IMITATION, "TM244", "Copies a move.\nGains priority\nvs. hurt foes."),
+    CUSTOM_TM(SIMPLIFY, "TM245", "Makes foes Normal.\nGains priority vs.\ndual types."),
+    CUSTOM_TM(MUD_BATH, "TM246", "Adds Ground type,\nrestores HP and\ncures status."),
+    CUSTOM_TM(GEMSHOT, "TM247", "Hits both foes.\nHits twice with\nStealth Rock up."),
+    CUSTOM_TM(HARSH_ZEPHYR, "TM248", "Slows the foe.\nHits both foes\nwith Tailwind."),
+    CUSTOM_TM(METEORIC_WRATH, "TM249", "A meteor KOs all\nbattlers after\ntwo turns."),
+    CUSTOM_TM(INVERSION, "TM250", "Reverses type\nmatchups until\nused again."),
+    CUSTOM_TM(CLOTHESLINE, "TM251", "Speed boosts on\neither side raise\nits power."),
+    CUSTOM_TM(ANGSTY_SCREAM, "TM252", "Double power at\nlow HP or with a\nstatus condition."),
+    CUSTOM_TM(VOID_BLAST, "TM253", "A blast that cuts\nall five of the\nuser's stats."),
+    CUSTOM_TM(SAPPING_VINES, "TM254", "Raises one stat\nand lowers it\non the target."),
+    CUSTOM_TM(CORRODE, "TM255", "Lowers defenses\nand strips away\nthe Steel type."),
+
+    CUSTOM_TM(RIBBON_SNAP, "TM256", "Ribbon strike.\nMay lower the\nfoe's Attack."),
+    CUSTOM_TM(PSY_PALM, "TM257", "A physical hit\nagainst the\nfoe's Sp. Def."),
+    CUSTOM_TM(STEEL_GLINT, "TM258", "A flash that\nraises the\nuser's Defense."),
+    CUSTOM_TM(UNNATURAL_TORCH, "TM259", "A flame that\ncan't be\nredirected."),
+    CUSTOM_TM(JUMP_START, "TM260", "Priority on\nthe user's\nfirst turn."),
+    CUSTOM_TM(BUBBLE_SHOT, "TM261", "A bubble that\nlowers the\nfoe's Speed."),
+    CUSTOM_TM(WYRM_FANG, "TM262", "Bites harder\nwhen the foe\nhas full HP."),
+    CUSTOM_TM(MOCKERY, "TM263", "Hits harder if\nthe foe has\nraised stats."),
+    CUSTOM_TM(STAMPEDE, "TM264", "Stronger when\nallies share\na type."),
+    CUSTOM_TM(KI_WAVE, "TM265", "Stronger if\nthe user took\ndamage this turn."),
+    CUSTOM_TM(WING_SWEEP, "TM266", "Blows away the\nfoes' Tailwind."),
+    CUSTOM_TM(NEEDLE_ONSLAUGHT, "TM267", "Hits poisoned\nfoes harder."),
+    CUSTOM_TM(DUST_DEVIL, "TM268", "A whirlwind\nstronger in a\nsandstorm."),
+    CUSTOM_TM(SILKFALL, "TM269", "Grounds foes\nwith a net\nof silk."),
+    CUSTOM_TM(CINDER_SWEEP, "TM270", "Clears Sticky\nWeb and Grassy\nTerrain."),
+    CUSTOM_TM(POLLEN_DRIFT, "TM271", "Each foe hit\nheals the user\nand ally."),
+    CUSTOM_TM(SNOWBALL_BARRAGE, "TM272", "Snowballs may\ninflict\nfrostbite."),
+    CUSTOM_TM(GEODE_BURST, "TM273", "A blast that\ncan't be used\ntwice in a row."),
+#undef CUSTOM_TM
+
     [ITEM_HM_CUT] =
     {
         .name = ITEM_NAME("HM01"),
@@ -15965,8 +16487,8 @@ const struct Item gItemsInfo[] =
 
     [ITEM_DNA_SPLICERS] =
     {
-        .name = ITEM_NAME("DNA Splicers"),
-        .pluralName = ITEM_PLURAL_NAME("DNA Splicers"),
+        .name = ITEM_NAME("Dna Splicers"),
+        .pluralName = ITEM_PLURAL_NAME("Dna Splicers"),
         .price = 10000,
         .importance = 1,
         .description = COMPOUND_STRING(
@@ -16864,7 +17386,7 @@ const struct Item gItemsInfo[] =
         .description = COMPOUND_STRING(
             "Silph Co's scope\n"
             "makes unseeable\n"
-            "POKéMON visible."),
+            "Pokémon visible."),
         .importance = 1,
         .pocket = POCKET_KEY_ITEMS,
         .type = ITEM_USE_BAG_MENU,

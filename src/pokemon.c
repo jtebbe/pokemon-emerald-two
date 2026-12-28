@@ -48,7 +48,6 @@
 #include "task.h"
 #include "test_runner.h"
 #include "text.h"
-#include "trainer_hill.h"
 #include "util.h"
 #include "constants/abilities.h"
 #include "constants/battle_frontier.h"
@@ -78,12 +77,6 @@ struct SpeciesItem
     u16 item;
 };
 
-static u16 CalculateBoxMonChecksum(struct BoxPokemon *boxMon);
-static u16 CalculateBoxMonChecksumDecrypt(struct BoxPokemon *boxMon);
-static u16 CalculateBoxMonChecksumReencrypt(struct BoxPokemon *boxMon);
-static union PokemonSubstruct *GetSubstruct(struct BoxPokemon *boxMon, u32 personality, enum SubstructType substructType);
-static void EncryptBoxMon(struct BoxPokemon *boxMon);
-static void DecryptBoxMon(struct BoxPokemon *boxMon);
 static void Task_PlayMapChosenOrBattleBGM(u8 taskId);
 void TrySpecialOverworldEvo();
 
@@ -691,26 +684,7 @@ const struct NatureInfo gNaturesInfo[NUM_NATURES] =
 #include "data/pokemon/trainer_class_lookups.h"
 #include "data/pokemon/experience_tables.h"
 
-#if P_LVL_UP_LEARNSETS >= GEN_9
-#include "data/pokemon/level_up_learnsets/gen_9.h" // Scarlet/Violet
-#elif P_LVL_UP_LEARNSETS >= GEN_8
-#include "data/pokemon/level_up_learnsets/gen_8.h" // Sword/Shield
-#elif P_LVL_UP_LEARNSETS >= GEN_7
-#include "data/pokemon/level_up_learnsets/gen_7.h" // Ultra Sun/Ultra Moon
-#elif P_LVL_UP_LEARNSETS >= GEN_6
-#include "data/pokemon/level_up_learnsets/gen_6.h" // Omega Ruby/Alpha Sapphire
-#elif P_LVL_UP_LEARNSETS >= GEN_5
-#include "data/pokemon/level_up_learnsets/gen_5.h" // Black 2/White 2
-#elif P_LVL_UP_LEARNSETS >= GEN_4
-#include "data/pokemon/level_up_learnsets/gen_4.h" // HeartGold/SoulSilver
-#elif P_LVL_UP_LEARNSETS >= GEN_3
-#include "data/pokemon/level_up_learnsets/gen_3.h" // Ruby/Sapphire/Emerald
-#elif P_LVL_UP_LEARNSETS >= GEN_2
-#include "data/pokemon/level_up_learnsets/gen_2.h" // Crystal
-#elif P_LVL_UP_LEARNSETS >= GEN_1
-#include "data/pokemon/level_up_learnsets/gen_1.h" // Yellow
-#endif
-
+#include "data/pokemon/level_up_learnsets/gen_9.h"
 #include "data/pokemon/teachable_learnsets.h"
 #include "data/pokemon/egg_moves.h"
 #include "data/pokemon/form_species_tables.h"
@@ -943,7 +917,7 @@ static const u32 sCompressedStatuses[] =
 // - The maximum HP.
 // - The maximum form countdown.
 
-// The following STATIC_ASSERT will prevent developers from compiling the game if the value of the constant on the left does not fit within the number of bits defined in PokemonSubstruct0 (currently located in include/pokemon.h).
+// The following STATIC_ASSERT will prevent developers from compiling the game if the value of the constant on the left does not fit within the number of bits defined in BoxPokemon (currently located in include/pokemon.h).
 
 // To successfully compile, developers will need to do one of the following:
 // 1) Decrease the size of the constant.
@@ -956,17 +930,16 @@ static const u32 sCompressedStatuses[] =
 // 2) change heldItem:10 to heldItem:11 AND change the below assert for ITEMS_COUNT to check for (1 << 11).
 // 3) repurpose IDs from other items that aren't being used, like ITEM_GOLD_TEETH or ITEM_SS_TICKET until ITEMS_COUNT equals 1023, the max value that will fit in 10 bits.
 
-STATIC_ASSERT(NUM_SPECIES < (1 << 11), PokemonSubstruct0_species_TooSmall);
-STATIC_ASSERT(NUMBER_OF_MON_TYPES + 1 <= (1 << 5), PokemonSubstruct0_teraType_TooSmall);
-STATIC_ASSERT(ITEMS_COUNT < (1 << 10), PokemonSubstruct0_heldItem_TooSmall);
-STATIC_ASSERT(MAX_LEVEL <= 100, PokemonSubstruct0_experience_PotentiallTooSmall); // Maximum of ~2 million exp.
-STATIC_ASSERT(POKEBALL_COUNT <= (1 << 6), PokemonSubstruct0_pokeball_TooSmall);
-STATIC_ASSERT(MOVES_COUNT_ALL < (1 << 11), PokemonSubstruct1_moves_TooSmall);
-STATIC_ASSERT(ARRAY_COUNT(sCompressedStatuses) <= (1 << 4), PokemonSubstruct3_compressedStatus_TooSmall);
-STATIC_ASSERT(MAX_LEVEL < (1 << 7), PokemonSubstruct3_metLevel_TooSmall);
-STATIC_ASSERT(NUM_VERSIONS < (1 << 4), PokemonSubstruct3_metGame_TooSmall);
-STATIC_ASSERT(MAX_DYNAMAX_LEVEL < (1 << 4), PokemonSubstruct3_dynamaxLevel_TooSmall);
-STATIC_ASSERT(MAX_PER_STAT_IVS < (1 << 5), PokemonSubstruct3_ivs_TooSmall);
+STATIC_ASSERT(NUM_SPECIES < (1 << 11), BoxPokemon_species_TooSmall);
+STATIC_ASSERT(NUMBER_OF_MON_TYPES + 1 <= (1 << 5), BoxPokemon_teraType_TooSmall);
+STATIC_ASSERT(ITEMS_COUNT < (1 << 11), BoxPokemon_heldItem_TooSmall);
+STATIC_ASSERT(MAX_LEVEL <= 100, BoxPokemon_experience_PotentiallTooSmall); // Maximum of ~2 million exp.
+STATIC_ASSERT(POKEBALL_COUNT <= (1 << 6), BoxPokemon_pokeball_TooSmall);
+STATIC_ASSERT(MOVES_COUNT_ALL < (1 << 11), BoxPokemon_moves_TooSmall);
+STATIC_ASSERT(ARRAY_COUNT(sCompressedStatuses) <= (1 << 4), BoxPokemon_compressedStatus_TooSmall);
+STATIC_ASSERT(MAX_LEVEL < (1 << 7), BoxPokemon_metLevel_TooSmall);
+STATIC_ASSERT(NUM_VERSIONS < (1 << 4), BoxPokemon_metGame_TooSmall);
+STATIC_ASSERT(MAX_PER_STAT_IVS < (1 << 5), BoxPokemon_ivs_TooSmall);
 STATIC_ASSERT(NUM_NATURES <= (1 << 5), BoxPokemon_hiddenNatureModifier_TooSmall);
 
 static u32 CompressStatus(u32 status)
@@ -998,6 +971,9 @@ void ZeroBoxMonData(struct BoxPokemon *boxMon)
 
 void ZeroMonData(struct Pokemon *mon)
 {
+#if TESTING
+    mon->fixedStats = 0;
+#endif
     u32 arg;
     ZeroBoxMonData(&mon->box);
     arg = 0;
@@ -1044,7 +1020,6 @@ void CreateBoxMon(struct BoxPokemon *boxMon, u16 species, u8 level, u8 fixedIV, 
     u8 speciesName[POKEMON_NAME_LENGTH + 1];
     u32 personality = Random32();
     u32 value;
-    u16 checksum;
     u8 i;
     enum Stat availableIVs[NUM_STATS];
     enum Stat selectedIvs[NUM_STATS];
@@ -1113,9 +1088,6 @@ void CreateBoxMon(struct BoxPokemon *boxMon, u16 species, u8 level, u8 fixedIV, 
     SetBoxMonData(boxMon, MON_DATA_PERSONALITY, &personality);
     SetBoxMonData(boxMon, MON_DATA_OT_ID, &value);
 
-    checksum = CalculateBoxMonChecksum(boxMon);
-    SetBoxMonData(boxMon, MON_DATA_CHECKSUM, &checksum);
-    EncryptBoxMon(boxMon);
     SetBoxMonData(boxMon, MON_DATA_IS_SHINY, &isShiny);
     StringCopy(speciesName, GetSpeciesName(species));
     SetBoxMonData(boxMon, MON_DATA_NICKNAME, speciesName);
@@ -1381,74 +1353,12 @@ void CreateMonWithEVSpread(struct Pokemon *mon, u16 species, u8 level, u8 fixedI
     CalculateMonStats(mon);
 }
 
-void CreateBattleTowerMon(struct Pokemon *mon, struct BattleTowerPokemon *src)
+static void CreateTowerMonAtLevel(struct Pokemon *mon, const struct BattleTowerPokemon *src, u8 level)
 {
     s32 i;
-    u8 nickname[max(32, POKEMON_NAME_BUFFER_SIZE)];
+    u8 nickname[POKEMON_NAME_BUFFER_SIZE] = {0};
     u8 language;
     u8 value;
-
-    CreateMon(mon, src->species, src->level, 0, TRUE, src->personality, OT_ID_PRESET, src->otId);
-
-    for (i = 0; i < MAX_MON_MOVES; i++)
-        SetMonMoveSlot(mon, src->moves[i], i);
-
-    SetMonData(mon, MON_DATA_PP_BONUSES, &src->ppBonuses);
-    SetMonData(mon, MON_DATA_HELD_ITEM, &src->heldItem);
-    SetMonData(mon, MON_DATA_FRIENDSHIP, &src->friendship);
-
-    StringCopy(nickname, src->nickname);
-
-    if (nickname[0] == EXT_CTRL_CODE_BEGIN && nickname[1] == EXT_CTRL_CODE_JPN)
-    {
-        language = LANGUAGE_JAPANESE;
-        StripExtCtrlCodes(nickname);
-    }
-    else
-    {
-        language = GAME_LANGUAGE;
-    }
-
-    SetMonData(mon, MON_DATA_LANGUAGE, &language);
-    SetMonData(mon, MON_DATA_NICKNAME, nickname);
-    SetMonData(mon, MON_DATA_HP_EV, &src->hpEV);
-    SetMonData(mon, MON_DATA_ATK_EV, &src->attackEV);
-    SetMonData(mon, MON_DATA_DEF_EV, &src->defenseEV);
-    SetMonData(mon, MON_DATA_SPEED_EV, &src->speedEV);
-    SetMonData(mon, MON_DATA_SPATK_EV, &src->spAttackEV);
-    SetMonData(mon, MON_DATA_SPDEF_EV, &src->spDefenseEV);
-    value = src->abilityNum;
-    SetMonData(mon, MON_DATA_ABILITY_NUM, &value);
-    value = src->hpIV;
-    SetMonData(mon, MON_DATA_HP_IV, &value);
-    value = src->attackIV;
-    SetMonData(mon, MON_DATA_ATK_IV, &value);
-    value = src->defenseIV;
-    SetMonData(mon, MON_DATA_DEF_IV, &value);
-    value = src->speedIV;
-    SetMonData(mon, MON_DATA_SPEED_IV, &value);
-    value = src->spAttackIV;
-    SetMonData(mon, MON_DATA_SPATK_IV, &value);
-    value = src->spDefenseIV;
-    SetMonData(mon, MON_DATA_SPDEF_IV, &value);
-    MonRestorePP(mon);
-    CalculateMonStats(mon);
-}
-
-void CreateBattleTowerMon_HandleLevel(struct Pokemon *mon, struct BattleTowerPokemon *src, bool8 lvl50)
-{
-    s32 i;
-    u8 nickname[max(32, POKEMON_NAME_BUFFER_SIZE)];
-    u8 level;
-    u8 language;
-    u8 value;
-
-    if (gSaveBlock2Ptr->frontier.lvlMode != FRONTIER_LVL_50)
-        level = GetFrontierEnemyMonLevel(gSaveBlock2Ptr->frontier.lvlMode);
-    else if (lvl50)
-        level = FRONTIER_MAX_LEVEL_50;
-    else
-        level = src->level;
 
     CreateMon(mon, src->species, level, 0, TRUE, src->personality, OT_ID_PRESET, src->otId);
 
@@ -1459,7 +1369,8 @@ void CreateBattleTowerMon_HandleLevel(struct Pokemon *mon, struct BattleTowerPok
     SetMonData(mon, MON_DATA_HELD_ITEM, &src->heldItem);
     SetMonData(mon, MON_DATA_FRIENDSHIP, &src->friendship);
 
-    StringCopy(nickname, src->nickname);
+    memcpy(nickname, src->nickname, POKEMON_NAME_LENGTH);
+    nickname[POKEMON_NAME_LENGTH] = EOS;
 
     if (nickname[0] == EXT_CTRL_CODE_BEGIN && nickname[1] == EXT_CTRL_CODE_JPN)
     {
@@ -1493,8 +1404,33 @@ void CreateBattleTowerMon_HandleLevel(struct Pokemon *mon, struct BattleTowerPok
     SetMonData(mon, MON_DATA_SPATK_IV, &value);
     value = src->spDefenseIV;
     SetMonData(mon, MON_DATA_SPDEF_IV, &value);
+    SetMonData(mon, MON_DATA_HIDDEN_NATURE, &src->nature);
+    value = src->teraType;
+    SetMonData(mon, MON_DATA_TERA_TYPE, &value);
+    mon->box.frontierTera = src->frontierTera;
+    mon->box.shinyModifier = src->shinyModifier;
     MonRestorePP(mon);
     CalculateMonStats(mon);
+    mon->hp = mon->maxHP;
+}
+
+void CreateBattleTowerMon(struct Pokemon *mon, struct BattleTowerPokemon *src)
+{
+    CreateTowerMonAtLevel(mon, src, src->level);
+}
+
+void CreateBattleTowerMon_HandleLevel(struct Pokemon *mon, struct BattleTowerPokemon *src, bool8 lvl50)
+{
+    u8 level;
+
+    if (gSaveBlock2Ptr->frontier.lvlMode != FRONTIER_LVL_50)
+        level = GetFrontierEnemyMonLevel(gSaveBlock2Ptr->frontier.lvlMode);
+    else if (lvl50)
+        level = FRONTIER_MAX_LEVEL_50;
+    else
+        level = src->level;
+
+    CreateTowerMonAtLevel(mon, src, level);
 }
 
 void CreateApprenticeMon(struct Pokemon *mon, const struct Apprentice *src, u8 monId)
@@ -1568,6 +1504,7 @@ void ConvertPokemonToBattleTowerPokemon(struct Pokemon *mon, struct BattleTowerP
     s32 i;
     u16 heldItem;
 
+    memset(dest, 0, sizeof(*dest));
     dest->species = GetMonData(mon, MON_DATA_SPECIES, NULL);
     heldItem = GetMonData(mon, MON_DATA_HELD_ITEM, NULL);
 
@@ -1597,7 +1534,11 @@ void ConvertPokemonToBattleTowerPokemon(struct Pokemon *mon, struct BattleTowerP
     dest->spDefenseIV  = GetMonData(mon, MON_DATA_SPDEF_IV, NULL);
     dest->abilityNum = GetMonData(mon, MON_DATA_ABILITY_NUM, NULL);
     dest->personality = GetMonData(mon, MON_DATA_PERSONALITY, NULL);
-    GetMonData(mon, MON_DATA_NICKNAME10, dest->nickname);
+    dest->nature = GetMonData(mon, MON_DATA_HIDDEN_NATURE);
+    dest->teraType = GetMonData(mon, MON_DATA_TERA_TYPE);
+    dest->frontierTera = mon->box.frontierTera;
+    dest->shinyModifier = mon->box.shinyModifier;
+    GetMonData(mon, MON_DATA_NICKNAME, dest->nickname);
 }
 
 static void CreateEventMon(struct Pokemon *mon, u16 species, u8 level, u8 fixedIV, u8 hasFixedPersonality, u32 fixedPersonality, u8 otIdType, u32 fixedOtId)
@@ -1655,42 +1596,6 @@ void CreateEnemyEventMon(void)
     }
 }
 
-static u16 CalculateBoxMonChecksum(struct BoxPokemon *boxMon)
-{
-    u32 checksum = 0;
-
-    for (u32 i = 0; i < ARRAY_COUNT(boxMon->secure.raw); i++)
-        checksum += boxMon->secure.raw[i] + (boxMon->secure.raw[i] >> 16);
-
-    return checksum;
-}
-
-static u16 CalculateBoxMonChecksumDecrypt(struct BoxPokemon *boxMon)
-{
-    u32 checksum = 0;
-
-    for (u32 i = 0; i < ARRAY_COUNT(boxMon->secure.raw); i++)
-    {
-        boxMon->secure.raw[i] ^= (boxMon->otId ^ boxMon->personality);
-        checksum += boxMon->secure.raw[i] + (boxMon->secure.raw[i] >> 16);
-    }
-
-    return checksum;
-}
-
-static u16 CalculateBoxMonChecksumReencrypt(struct BoxPokemon *boxMon)
-{
-    u32 checksum = 0;
-
-    for (u32 i = 0; i < ARRAY_COUNT(boxMon->secure.raw); i++)
-    {
-        checksum += boxMon->secure.raw[i] + (boxMon->secure.raw[i] >> 16);
-        boxMon->secure.raw[i] ^= (boxMon->otId ^ boxMon->personality);
-    }
-
-    return checksum;
-}
-
 void CalculateMonStats(struct Pokemon *mon)
 {
     s32 oldMaxHP = GetMonData(mon, MON_DATA_MAX_HP, NULL);
@@ -1704,24 +1609,17 @@ void CalculateMonStats(struct Pokemon *mon)
 
     SetMonData(mon, MON_DATA_LEVEL, &level);
 
-    bool32 hyperTrained[NUM_STATS]; //In a battle test, hyper training flag indicates a fixed stat
     s32 iv[NUM_STATS];
     s32 ev[NUM_STATS];
     for (u32 i = 0; i < NUM_STATS; i++)
     {
-        hyperTrained[i] = GetMonData(mon, MON_DATA_HYPER_TRAINED_HP + i);
         iv[i] = GetMonData(mon, MON_DATA_HP_IV + i);
         ev[i] = GetMonData(mon, MON_DATA_HP_EV + i);
 
-        if (hyperTrained[i])
-        {
-        #if TESTING
-            if (gMain.inBattle)
-                continue;
-        #endif
-            iv[i] = MAX_PER_STAT_IVS;
-        }
-
+#if TESTING
+        if (gMain.inBattle && (mon->fixedStats & (1u << i)))
+            continue;
+#endif
         if (i == STAT_HP)
             continue;
 
@@ -1734,7 +1632,7 @@ void CalculateMonStats(struct Pokemon *mon)
     }
 
 #if TESTING
-    if (hyperTrained[STAT_HP] && gMain.inBattle)
+    if (gMain.inBattle && (mon->fixedStats & (1u << STAT_HP)))
         return;
 #endif
 
@@ -1772,6 +1670,9 @@ void CalculateMonStats(struct Pokemon *mon)
 
 void BoxMonToMon(const struct BoxPokemon *src, struct Pokemon *dest)
 {
+#if TESTING
+    dest->fixedStats = 0;
+#endif
     u32 value = 0;
     dest->box = *src;
     dest->status = GetBoxMonData(&dest->box, MON_DATA_STATUS, NULL);
@@ -2210,39 +2111,6 @@ void SetMultiuseSpriteTemplateToTrainerFront(u16 trainerPicId, u8 battlerPositio
     gMultiuseSpriteTemplate.anims = gAnims_Trainer;
 }
 
-static void EncryptBoxMon(struct BoxPokemon *boxMon)
-{
-    for (u32 i = 0; i < ARRAY_COUNT(boxMon->secure.raw); i++)
-    {
-        boxMon->secure.raw[i] ^= boxMon->personality;
-        boxMon->secure.raw[i] ^= boxMon->otId;
-    }
-}
-
-static void DecryptBoxMon(struct BoxPokemon *boxMon)
-{
-    for (u32 i = 0; i < ARRAY_COUNT(boxMon->secure.raw); i++)
-    {
-        boxMon->secure.raw[i] ^= boxMon->otId;
-        boxMon->secure.raw[i] ^= boxMon->personality;
-    }
-}
-
-static const u8 sSubstructOffsets[4][24] =
-{
-    [SUBSTRUCT_TYPE_0] = {0, 0, 0, 0, 0, 0, 1, 1, 2, 3, 2, 3, 1, 1, 2, 3, 2, 3, 1, 1, 2, 3, 2, 3},
-    [SUBSTRUCT_TYPE_1] = {1, 1, 2, 3, 2, 3, 0, 0, 0, 0, 0, 0, 2, 3, 1, 1, 3, 2, 2, 3, 1, 1, 3, 2},
-    [SUBSTRUCT_TYPE_2] = {2, 3, 1, 1, 3, 2, 2, 3, 1, 1, 3, 2, 0, 0, 0, 0, 0, 0, 3, 2, 3, 2, 1, 1},
-    [SUBSTRUCT_TYPE_3] = {3, 2, 3, 2, 1, 1, 3, 2, 3, 2, 1, 1, 3, 2, 3, 2, 1, 1, 0, 0, 0, 0, 0, 0},
-};
-
-ARM_FUNC NOINLINE static u32 ConstantMod24(u32 a) { return a % 24; }
-
-static union PokemonSubstruct *GetSubstruct(struct BoxPokemon *boxMon, u32 personality, enum SubstructType substructType)
-{
-    return &boxMon->secure.substructs[sSubstructOffsets[substructType][ConstantMod24(personality)]];
-}
-
 /* GameFreak called GetMonData with either 2 or 3 arguments, for type
  * safety we have a GetMonData macro (in include/pokemon.h) which
  * dispatches to either GetMonData2 or GetMonData3 based on the number
@@ -2320,46 +2188,14 @@ union EvolutionTracker
     };
 };
 
-static ALWAYS_INLINE struct PokemonSubstruct0 *GetSubstruct0(struct BoxPokemon *boxMon)
-{
-    return &(GetSubstruct(boxMon, boxMon->personality, SUBSTRUCT_TYPE_0)->type0);
-}
-
-static ALWAYS_INLINE struct PokemonSubstruct1 *GetSubstruct1(struct BoxPokemon *boxMon)
-{
-    return &(GetSubstruct(boxMon, boxMon->personality, SUBSTRUCT_TYPE_1)->type1);
-}
-
-static ALWAYS_INLINE struct PokemonSubstruct2 *GetSubstruct2(struct BoxPokemon *boxMon)
-{
-    return &(GetSubstruct(boxMon, boxMon->personality, SUBSTRUCT_TYPE_2)->type2);
-}
-
-static ALWAYS_INLINE struct PokemonSubstruct3 *GetSubstruct3(struct BoxPokemon *boxMon)
-{
-    return &(GetSubstruct(boxMon, boxMon->personality, SUBSTRUCT_TYPE_3)->type3);
-}
-
 static bool32 IsBadEgg(struct BoxPokemon *boxMon)
 {
-    if (boxMon->isBadEgg)
-        return TRUE;
-
-    if (CalculateBoxMonChecksum(boxMon) != boxMon->checksum)
-    {
-        boxMon->isBadEgg = TRUE;
-        boxMon->isEgg = TRUE;
-        GetSubstruct3(boxMon)->isEgg = TRUE;
-
-        return TRUE;
-    }
-
-    return FALSE;
+    return boxMon->isBadEgg;
 }
 
 static ALWAYS_INLINE bool32 IsEggOrBadEgg(struct BoxPokemon *boxMon)
 {
-    return GetSubstruct3(boxMon)->isEgg || IsBadEgg(boxMon);
+    return boxMon->isEgg || IsBadEgg(boxMon);
 }
 
 /* GameFreak called GetBoxMonData with either 2 or 3 arguments, for type
@@ -2371,465 +2207,373 @@ u32 GetBoxMonData3(struct BoxPokemon *boxMon, s32 field, u8 *data)
     s32 i;
     u32 retVal = 0;
 
-    // Any field greater than MON_DATA_ENCRYPT_SEPARATOR is encrypted and must be treated as such
-    if (field > MON_DATA_ENCRYPT_SEPARATOR)
+    switch (field)
     {
-        DecryptBoxMon(boxMon);
-
-        switch (field)
-        {
-        case MON_DATA_NICKNAME:
-        case MON_DATA_NICKNAME10:
-        {
-            if (IsBadEgg(boxMon))
-            {
-                for (retVal = 0;
-                    retVal < POKEMON_NAME_LENGTH && gText_BadEgg[retVal] != EOS;
-                    data[retVal] = gText_BadEgg[retVal], retVal++) {}
-
-                data[retVal] = EOS;
-            }
-            else if (boxMon->isEgg)
-            {
-                StringCopy(data, gText_EggNickname);
-                retVal = StringLength(data);
-            }
-            else if (boxMon->language == LANGUAGE_JAPANESE)
-            {
-                data[0] = EXT_CTRL_CODE_BEGIN;
-                data[1] = EXT_CTRL_CODE_JPN;
-
-                for (retVal = 2, i = 0;
-                    i < 5 && boxMon->nickname[i] != EOS;
-                    data[retVal] = boxMon->nickname[i], retVal++, i++) {}
-
-                data[retVal++] = EXT_CTRL_CODE_BEGIN;
-                data[retVal++] = EXT_CTRL_CODE_ENG;
-                data[retVal] = EOS;
-            }
-            else
-            {
-                retVal = 0;
-                while (retVal < min(sizeof(boxMon->nickname), POKEMON_NAME_LENGTH))
-                {
-                    data[retVal] = boxMon->nickname[retVal];
-                    retVal++;
-                }
-
-                // Vanilla Pokémon have 0s in nickname11 and nickname12
-                // so if both are 0 we assume that this is a vanilla
-                // Pokémon and replace them with EOS. This means that
-                // two CHAR_SPACE at the end of a nickname are trimmed.
-                struct PokemonSubstruct0 *substruct0 = GetSubstruct0(boxMon);
-                if (field != MON_DATA_NICKNAME10 && POKEMON_NAME_LENGTH >= 12)
-                {
-                    if (substruct0->nickname11 == 0 && substruct0->nickname12 == 0)
-                    {
-                        data[retVal++] = EOS;
-                        data[retVal++] = EOS;
-                    }
-                    else
-                    {
-                        data[retVal++] = substruct0->nickname11;
-                        data[retVal++] = substruct0->nickname12;
-                    }
-                }
-                else if (field != MON_DATA_NICKNAME10 && POKEMON_NAME_LENGTH >= 11)
-                {
-                    if (substruct0->nickname11 == 0)
-                    {
-                        data[retVal++] = EOS;
-                    }
-                    else
-                    {
-                        data[retVal++] = substruct0->nickname11;
-                    }
-                }
-
-                data[retVal] = EOS;
-            }
-            break;
-        }
-        case MON_DATA_SPECIES:
-            retVal = IsBadEgg(boxMon) ? SPECIES_EGG : GetSubstruct0(boxMon)->species;
-            break;
-        case MON_DATA_HELD_ITEM:
-            retVal = GetSubstruct0(boxMon)->heldItem;
-            break;
-        case MON_DATA_EXP:
-            retVal = GetSubstruct0(boxMon)->experience;
-            break;
-        case MON_DATA_PP_BONUSES:
-            retVal = GetSubstruct0(boxMon)->ppBonuses;
-            break;
-        case MON_DATA_FRIENDSHIP:
-            retVal = GetSubstruct0(boxMon)->friendship;
-            break;
-        case MON_DATA_MOVE1:
-            retVal = GetSubstruct1(boxMon)->move1;
-            break;
-        case MON_DATA_MOVE2:
-            retVal = GetSubstruct1(boxMon)->move2;
-            break;
-        case MON_DATA_MOVE3:
-            retVal = GetSubstruct1(boxMon)->move3;
-            break;
-        case MON_DATA_MOVE4:
-            retVal = GetSubstruct1(boxMon)->move4;
-            break;
-        case MON_DATA_PP1:
-            retVal = GetSubstruct1(boxMon)->pp1;
-            break;
-        case MON_DATA_PP2:
-            retVal = GetSubstruct1(boxMon)->pp2;
-            break;
-        case MON_DATA_PP3:
-            retVal = GetSubstruct1(boxMon)->pp3;
-            break;
-        case MON_DATA_PP4:
-            retVal = GetSubstruct1(boxMon)->pp4;
-            break;
-        case MON_DATA_HP_EV:
-            retVal = GetSubstruct2(boxMon)->hpEV;
-            break;
-        case MON_DATA_ATK_EV:
-            retVal = GetSubstruct2(boxMon)->attackEV;
-            break;
-        case MON_DATA_DEF_EV:
-            retVal = GetSubstruct2(boxMon)->defenseEV;
-            break;
-        case MON_DATA_SPEED_EV:
-            retVal = GetSubstruct2(boxMon)->speedEV;
-            break;
-        case MON_DATA_SPATK_EV:
-            retVal = GetSubstruct2(boxMon)->spAttackEV;
-            break;
-        case MON_DATA_SPDEF_EV:
-            retVal = GetSubstruct2(boxMon)->spDefenseEV;
-            break;
-        case MON_DATA_COOL:
-            retVal = GetSubstruct2(boxMon)->cool;
-            break;
-        case MON_DATA_BEAUTY:
-            retVal = GetSubstruct2(boxMon)->beauty;
-            break;
-        case MON_DATA_CUTE:
-            retVal = GetSubstruct2(boxMon)->cute;
-            break;
-        case MON_DATA_SMART:
-            retVal = GetSubstruct2(boxMon)->smart;
-            break;
-        case MON_DATA_TOUGH:
-            retVal = GetSubstruct2(boxMon)->tough;
-            break;
-        case MON_DATA_SHEEN:
-            retVal = GetSubstruct2(boxMon)->sheen;
-            break;
-        case MON_DATA_POKERUS:
-            retVal = GetSubstruct3(boxMon)->pokerus;
-            break;
-        case MON_DATA_MET_LOCATION:
-            retVal = GetSubstruct3(boxMon)->metLocation;
-            break;
-        case MON_DATA_MET_LEVEL:
-            retVal = GetSubstruct3(boxMon)->metLevel;
-            break;
-        case MON_DATA_MET_GAME:
-            retVal = GetSubstruct3(boxMon)->metGame;
-            break;
-        case MON_DATA_POKEBALL:
-            retVal = GetSubstruct0(boxMon)->pokeball;
-            break;
-        case MON_DATA_OT_GENDER:
-            retVal = GetSubstruct3(boxMon)->otGender;
-            break;
-        case MON_DATA_HP_IV:
-            retVal = GetSubstruct3(boxMon)->hpIV;
-            break;
-        case MON_DATA_ATK_IV:
-            retVal = GetSubstruct3(boxMon)->attackIV;
-            break;
-        case MON_DATA_DEF_IV:
-            retVal = GetSubstruct3(boxMon)->defenseIV;
-            break;
-        case MON_DATA_SPEED_IV:
-            retVal = GetSubstruct3(boxMon)->speedIV;
-            break;
-        case MON_DATA_SPATK_IV:
-            retVal = GetSubstruct3(boxMon)->spAttackIV;
-            break;
-        case MON_DATA_SPDEF_IV:
-            retVal = GetSubstruct3(boxMon)->spDefenseIV;
-            break;
-        case MON_DATA_IS_EGG:
-            retVal = IsEggOrBadEgg(boxMon);
-            break;
-        case MON_DATA_ABILITY_NUM:
-            retVal = GetSubstruct3(boxMon)->abilityNum;
-            break;
-        case MON_DATA_COOL_RIBBON:
-            retVal = GetSubstruct3(boxMon)->coolRibbon;
-            break;
-        case MON_DATA_BEAUTY_RIBBON:
-            retVal = GetSubstruct3(boxMon)->beautyRibbon;
-            break;
-        case MON_DATA_CUTE_RIBBON:
-            retVal = GetSubstruct3(boxMon)->cuteRibbon;
-            break;
-        case MON_DATA_SMART_RIBBON:
-            retVal = GetSubstruct3(boxMon)->smartRibbon;
-            break;
-        case MON_DATA_TOUGH_RIBBON:
-            retVal = GetSubstruct3(boxMon)->toughRibbon;
-            break;
-        case MON_DATA_CHAMPION_RIBBON:
-            retVal = GetSubstruct3(boxMon)->championRibbon;
-            break;
-        case MON_DATA_WINNING_RIBBON:
-            retVal = GetSubstruct3(boxMon)->winningRibbon;
-            break;
-        case MON_DATA_VICTORY_RIBBON:
-            retVal = GetSubstruct3(boxMon)->victoryRibbon;
-            break;
-        case MON_DATA_ARTIST_RIBBON:
-            retVal = GetSubstruct3(boxMon)->artistRibbon;
-            break;
-        case MON_DATA_EFFORT_RIBBON:
-            retVal = GetSubstruct3(boxMon)->effortRibbon;
-            break;
-        case MON_DATA_MARINE_RIBBON:
-            retVal = GetSubstruct3(boxMon)->marineRibbon;
-            break;
-        case MON_DATA_LAND_RIBBON:
-            retVal = GetSubstruct3(boxMon)->landRibbon;
-            break;
-        case MON_DATA_SKY_RIBBON:
-            retVal = GetSubstruct3(boxMon)->skyRibbon;
-            break;
-        case MON_DATA_COUNTRY_RIBBON:
-            retVal = GetSubstruct3(boxMon)->countryRibbon;
-            break;
-        case MON_DATA_NATIONAL_RIBBON:
-            retVal = GetSubstruct3(boxMon)->nationalRibbon;
-            break;
-        case MON_DATA_EARTH_RIBBON:
-            retVal = GetSubstruct3(boxMon)->earthRibbon;
-            break;
-        case MON_DATA_WORLD_RIBBON:
-            retVal = GetSubstruct3(boxMon)->worldRibbon;
-            break;
-        case MON_DATA_MODERN_FATEFUL_ENCOUNTER:
-            retVal = GetSubstruct3(boxMon)->modernFatefulEncounter;
-            break;
-        case MON_DATA_SPECIES_OR_EGG:
-            retVal = GetSubstruct0(boxMon)->species;
-            if (retVal && IsEggOrBadEgg(boxMon))
-                retVal = SPECIES_EGG;
-            break;
-        case MON_DATA_IVS:
-        {
-            struct PokemonSubstruct3 *substruct3 = GetSubstruct3(boxMon);
-            retVal = substruct3->hpIV
-                    | (substruct3->attackIV << 5)
-                    | (substruct3->defenseIV << 10)
-                    | (substruct3->speedIV << 15)
-                    | (substruct3->spAttackIV << 20)
-                    | (substruct3->spDefenseIV << 25);
-            break;
-        }
-        case MON_DATA_KNOWN_MOVES:
-            if (GetSubstruct0(boxMon)->species && !IsEggOrBadEgg(boxMon))
-            {
-                struct PokemonSubstruct1 *substruct1 = GetSubstruct1(boxMon);
-                u16 *moves = (u16 *)data;
-                s32 i = 0;
-
-                while (moves[i] != MOVES_COUNT)
-                {
-                    u16 move = moves[i];
-                    if (substruct1->move1 == move
-                        || substruct1->move2 == move
-                        || substruct1->move3 == move
-                        || substruct1->move4 == move)
-                        retVal |= (1u << i);
-                    i++;
-                }
-            }
-            break;
-        case MON_DATA_RIBBON_COUNT:
-            if (GetSubstruct0(boxMon)->species && !IsEggOrBadEgg(boxMon))
-            {
-                struct PokemonSubstruct3 *substruct3 = GetSubstruct3(boxMon);
-                retVal = 0;
-                retVal += substruct3->coolRibbon;
-                retVal += substruct3->beautyRibbon;
-                retVal += substruct3->cuteRibbon;
-                retVal += substruct3->smartRibbon;
-                retVal += substruct3->toughRibbon;
-                retVal += substruct3->championRibbon;
-                retVal += substruct3->winningRibbon;
-                retVal += substruct3->victoryRibbon;
-                retVal += substruct3->artistRibbon;
-                retVal += substruct3->effortRibbon;
-                retVal += substruct3->marineRibbon;
-                retVal += substruct3->landRibbon;
-                retVal += substruct3->skyRibbon;
-                retVal += substruct3->countryRibbon;
-                retVal += substruct3->nationalRibbon;
-                retVal += substruct3->earthRibbon;
-                retVal += substruct3->worldRibbon;
-            }
-            break;
-        case MON_DATA_RIBBONS:
-            if (GetSubstruct0(boxMon)->species && !IsEggOrBadEgg(boxMon))
-            {
-                struct PokemonSubstruct3 *substruct3 = GetSubstruct3(boxMon);
-                retVal = substruct3->championRibbon
-                       | (substruct3->coolRibbon << 1)
-                       | (substruct3->beautyRibbon << 4)
-                       | (substruct3->cuteRibbon << 7)
-                       | (substruct3->smartRibbon << 10)
-                       | (substruct3->toughRibbon << 13)
-                       | (substruct3->winningRibbon << 16)
-                       | (substruct3->victoryRibbon << 17)
-                       | (substruct3->artistRibbon << 18)
-                       | (substruct3->effortRibbon << 19)
-                       | (substruct3->marineRibbon << 20)
-                       | (substruct3->landRibbon << 21)
-                       | (substruct3->skyRibbon << 22)
-                       | (substruct3->countryRibbon << 23)
-                       | (substruct3->nationalRibbon << 24)
-                       | (substruct3->earthRibbon << 25)
-                       | (substruct3->worldRibbon << 26);
-            }
-            break;
-        case MON_DATA_HYPER_TRAINED_HP:
-            retVal = GetSubstruct1(boxMon)->hyperTrainedHP;
-            break;
-        case MON_DATA_HYPER_TRAINED_ATK:
-            retVal = GetSubstruct1(boxMon)->hyperTrainedAttack;
-            break;
-        case MON_DATA_HYPER_TRAINED_DEF:
-            retVal = GetSubstruct1(boxMon)->hyperTrainedDefense;
-            break;
-        case MON_DATA_HYPER_TRAINED_SPEED:
-            retVal = GetSubstruct1(boxMon)->hyperTrainedSpeed;
-            break;
-        case MON_DATA_HYPER_TRAINED_SPATK:
-            retVal = GetSubstruct1(boxMon)->hyperTrainedSpAttack;
-            break;
-        case MON_DATA_HYPER_TRAINED_SPDEF:
-            retVal = GetSubstruct1(boxMon)->hyperTrainedSpDefense;
-            break;
-        case MON_DATA_IS_SHADOW:
-            retVal = GetSubstruct3(boxMon)->isShadow;
-            break;
-        case MON_DATA_DYNAMAX_LEVEL:
-            retVal = GetSubstruct3(boxMon)->dynamaxLevel;
-            break;
-        case MON_DATA_GIGANTAMAX_FACTOR:
-            retVal = GetSubstruct3(boxMon)->gigantamaxFactor;
-            break;
-        case MON_DATA_TERA_TYPE:
-            {
-                struct PokemonSubstruct0 *substruct0 = GetSubstruct0(boxMon);
-                if (gSpeciesInfo[substruct0->species].forceTeraType)
-                {
-                    retVal = gSpeciesInfo[substruct0->species].forceTeraType;
-                }
-                else if (substruct0->teraType == TYPE_NONE) // Tera Type hasn't been modified so we can just use the personality
-                {
-                    const enum Type *types = gSpeciesInfo[substruct0->species].types;
-                    retVal = (boxMon->personality & 0x1) == 0 ? types[0] : types[1];
-                }
-                else
-                {
-                    retVal = substruct0->teraType;
-                }
-            }
-            break;
-        case MON_DATA_EVOLUTION_TRACKER:
-            {
-                struct PokemonSubstruct1 *substruct1 = GetSubstruct1(boxMon);
-                retVal = (union EvolutionTracker) {
-                    .tracker1 = substruct1->evolutionTracker1,
-                    .tracker2 = substruct1->evolutionTracker2,
-                }.combinedValue;
-            }
-            break;
-        default:
-            break;
-        }
-    }
-    else
+    case MON_DATA_NICKNAME:
+    case MON_DATA_NICKNAME10:
     {
-        switch (field)
+        if (IsBadEgg(boxMon))
         {
-        case MON_DATA_STATUS:
-            retVal = UncompressStatus(boxMon->compressedStatus);
-            break;
-        case MON_DATA_HP_LOST:
-            retVal = boxMon->hpLost;
-            break;
-        case MON_DATA_PERSONALITY:
-            retVal = boxMon->personality;
-            break;
-        case MON_DATA_OT_ID:
-            retVal = boxMon->otId;
-            break;
-        case MON_DATA_LANGUAGE:
-            retVal = boxMon->language;
-            break;
-        case MON_DATA_SANITY_IS_BAD_EGG:
-            retVal = boxMon->isBadEgg;
-            break;
-        case MON_DATA_SANITY_HAS_SPECIES:
-            retVal = boxMon->hasSpecies;
-            break;
-        case MON_DATA_SANITY_IS_EGG:
-            retVal = boxMon->isEgg;
-            break;
-        case MON_DATA_OT_NAME:
+            for (retVal = 0;
+                retVal < POKEMON_NAME_LENGTH && gText_BadEgg[retVal] != EOS;
+                data[retVal] = gText_BadEgg[retVal], retVal++) {}
+
+            data[retVal] = EOS;
+        }
+        else if (boxMon->isEgg)
+        {
+            StringCopy(data, gText_EggNickname);
+            retVal = StringLength(data);
+        }
+        else if (boxMon->language == LANGUAGE_JAPANESE)
+        {
+            data[0] = EXT_CTRL_CODE_BEGIN;
+            data[1] = EXT_CTRL_CODE_JPN;
+
+            for (retVal = 2, i = 0;
+                i < 5 && boxMon->nickname[i] != EOS;
+                data[retVal] = boxMon->nickname[i], retVal++, i++) {}
+
+            data[retVal++] = EXT_CTRL_CODE_BEGIN;
+            data[retVal++] = EXT_CTRL_CODE_ENG;
+            data[retVal] = EOS;
+        }
+        else
         {
             retVal = 0;
-
-            while (retVal < PLAYER_NAME_LENGTH)
+            while (retVal < min(sizeof(boxMon->nickname), POKEMON_NAME_LENGTH))
             {
-                data[retVal] = boxMon->otName[retVal];
+                data[retVal] = boxMon->nickname[retVal];
                 retVal++;
             }
 
-            data[retVal] = EOS;
-            break;
-        }
-        case MON_DATA_MARKINGS:
-            retVal = boxMon->markings;
-            break;
-        case MON_DATA_CHECKSUM:
-            retVal = boxMon->checksum;
-            break;
-        case MON_DATA_IS_SHINY:
-        {
-            u32 shinyValue = GET_SHINY_VALUE(boxMon->otId, boxMon->personality);
-            retVal = (shinyValue < SHINY_ODDS) ^ boxMon->shinyModifier;
-            break;
-        }
-        case MON_DATA_HIDDEN_NATURE:
-        {
-            u32 nature = GetNatureFromPersonality(boxMon->personality);
-            retVal = nature ^ boxMon->hiddenNatureModifier;
-            break;
-        }
-        case MON_DATA_DAYS_SINCE_FORM_CHANGE:
-            retVal = boxMon->daysSinceFormChange;
-            break;
-        default:
-            break;
-        }
-    }
+            // Vanilla Pokémon have 0s in nickname11 and nickname12
+            // so if both are 0 we assume that this is a vanilla
+            // Pokémon and replace them with EOS. This means that
+            // two CHAR_SPACE at the end of a nickname are trimmed.
+            if (field != MON_DATA_NICKNAME10 && POKEMON_NAME_LENGTH >= 12)
+            {
+                if (boxMon->nickname11 == 0 && boxMon->nickname12 == 0)
+                {
+                    data[retVal++] = EOS;
+                    data[retVal++] = EOS;
+                }
+                else
+                {
+                    data[retVal++] = boxMon->nickname11;
+                    data[retVal++] = boxMon->nickname12;
+                }
+            }
+            else if (field != MON_DATA_NICKNAME10 && POKEMON_NAME_LENGTH >= 11)
+            {
+                if (boxMon->nickname11 == 0)
+                {
+                    data[retVal++] = EOS;
+                }
+                else
+                {
+                    data[retVal++] = boxMon->nickname11;
+                }
+            }
 
-    if (field > MON_DATA_ENCRYPT_SEPARATOR)
-        EncryptBoxMon(boxMon);
+            data[retVal] = EOS;
+        }
+        break;
+    }
+    case MON_DATA_SPECIES:
+        retVal = IsBadEgg(boxMon) ? SPECIES_EGG : boxMon->species;
+        break;
+    case MON_DATA_HELD_ITEM:
+        retVal = boxMon->heldItem;
+        break;
+    case MON_DATA_EXP:
+        retVal = boxMon->experience;
+        break;
+    case MON_DATA_PP_BONUSES:
+        retVal = boxMon->ppBonuses;
+        break;
+    case MON_DATA_FRIENDSHIP:
+        retVal = boxMon->friendship;
+        break;
+    case MON_DATA_MOVE1:
+        retVal = boxMon->move1;
+        break;
+    case MON_DATA_MOVE2:
+        retVal = boxMon->move2;
+        break;
+    case MON_DATA_MOVE3:
+        retVal = boxMon->move3;
+        break;
+    case MON_DATA_MOVE4:
+        retVal = boxMon->move4;
+        break;
+    case MON_DATA_PP1:
+        retVal = boxMon->pp1;
+        break;
+    case MON_DATA_PP2:
+        retVal = boxMon->pp2;
+        break;
+    case MON_DATA_PP3:
+        retVal = boxMon->pp3;
+        break;
+    case MON_DATA_PP4:
+        retVal = boxMon->pp4;
+        break;
+    case MON_DATA_HP_EV:
+        retVal = boxMon->hpEV;
+        break;
+    case MON_DATA_ATK_EV:
+        retVal = boxMon->attackEV;
+        break;
+    case MON_DATA_DEF_EV:
+        retVal = boxMon->defenseEV;
+        break;
+    case MON_DATA_SPEED_EV:
+        retVal = boxMon->speedEV;
+        break;
+    case MON_DATA_SPATK_EV:
+        retVal = boxMon->spAttackEV;
+        break;
+    case MON_DATA_SPDEF_EV:
+        retVal = boxMon->spDefenseEV;
+        break;
+    case MON_DATA_COOL:
+        retVal = boxMon->cool;
+        break;
+    case MON_DATA_BEAUTY:
+        retVal = boxMon->beauty;
+        break;
+    case MON_DATA_CUTE:
+        retVal = boxMon->cute;
+        break;
+    case MON_DATA_SMART:
+        retVal = boxMon->smart;
+        break;
+    case MON_DATA_TOUGH:
+        retVal = boxMon->tough;
+        break;
+    case MON_DATA_SHEEN:
+        retVal = boxMon->sheen;
+        break;
+    case MON_DATA_MET_LOCATION:
+        retVal = boxMon->metLocation;
+        break;
+    case MON_DATA_MET_LEVEL:
+        retVal = boxMon->metLevel;
+        break;
+    case MON_DATA_MET_GAME:
+        retVal = boxMon->metGame;
+        break;
+    case MON_DATA_POKEBALL:
+        retVal = boxMon->pokeball;
+        break;
+    case MON_DATA_OT_GENDER:
+        retVal = boxMon->otGender;
+        break;
+    case MON_DATA_HP_IV:
+        retVal = boxMon->hpIV;
+        break;
+    case MON_DATA_ATK_IV:
+        retVal = boxMon->attackIV;
+        break;
+    case MON_DATA_DEF_IV:
+        retVal = boxMon->defenseIV;
+        break;
+    case MON_DATA_SPEED_IV:
+        retVal = boxMon->speedIV;
+        break;
+    case MON_DATA_SPATK_IV:
+        retVal = boxMon->spAttackIV;
+        break;
+    case MON_DATA_SPDEF_IV:
+        retVal = boxMon->spDefenseIV;
+        break;
+    case MON_DATA_IS_EGG:
+        retVal = IsEggOrBadEgg(boxMon);
+        break;
+    case MON_DATA_ABILITY_NUM:
+        retVal = boxMon->abilityNum;
+        break;
+    case MON_DATA_COOL_RIBBON:
+        retVal = boxMon->coolRibbon;
+        break;
+    case MON_DATA_BEAUTY_RIBBON:
+        retVal = boxMon->beautyRibbon;
+        break;
+    case MON_DATA_CUTE_RIBBON:
+        retVal = boxMon->cuteRibbon;
+        break;
+    case MON_DATA_SMART_RIBBON:
+        retVal = boxMon->smartRibbon;
+        break;
+    case MON_DATA_TOUGH_RIBBON:
+        retVal = boxMon->toughRibbon;
+        break;
+    case MON_DATA_CHAMPION_RIBBON:
+        retVal = boxMon->championRibbon;
+        break;
+    case MON_DATA_WINNING_RIBBON:
+        retVal = boxMon->winningRibbon;
+        break;
+    case MON_DATA_VICTORY_RIBBON:
+        retVal = boxMon->victoryRibbon;
+        break;
+    case MON_DATA_ARTIST_RIBBON:
+        retVal = boxMon->artistRibbon;
+        break;
+    case MON_DATA_EFFORT_RIBBON:
+        retVal = boxMon->effortRibbon;
+        break;
+    case MON_DATA_MODERN_FATEFUL_ENCOUNTER:
+        retVal = boxMon->modernFatefulEncounter;
+        break;
+    case MON_DATA_SPECIES_OR_EGG:
+        retVal = boxMon->species;
+        if (retVal && IsEggOrBadEgg(boxMon))
+            retVal = SPECIES_EGG;
+        break;
+    case MON_DATA_IVS:
+    {
+        retVal = boxMon->hpIV
+                | (boxMon->attackIV << 5)
+                | (boxMon->defenseIV << 10)
+                | (boxMon->speedIV << 15)
+                | (boxMon->spAttackIV << 20)
+                | (boxMon->spDefenseIV << 25);
+        break;
+    }
+    case MON_DATA_KNOWN_MOVES:
+        if (boxMon->species && !IsEggOrBadEgg(boxMon))
+        {
+            u16 *moves = (u16 *)data;
+            s32 i = 0;
+
+            while (moves[i] != MOVES_COUNT)
+            {
+                u16 move = moves[i];
+                if (boxMon->move1 == move
+                    || boxMon->move2 == move
+                    || boxMon->move3 == move
+                    || boxMon->move4 == move)
+                    retVal |= (1u << i);
+                i++;
+            }
+        }
+        break;
+    case MON_DATA_RIBBON_COUNT:
+        if (boxMon->species && !IsEggOrBadEgg(boxMon))
+        {
+            retVal = 0;
+            retVal += boxMon->coolRibbon;
+            retVal += boxMon->beautyRibbon;
+            retVal += boxMon->cuteRibbon;
+            retVal += boxMon->smartRibbon;
+            retVal += boxMon->toughRibbon;
+            retVal += boxMon->championRibbon;
+            retVal += boxMon->winningRibbon;
+            retVal += boxMon->victoryRibbon;
+            retVal += boxMon->artistRibbon;
+            retVal += boxMon->effortRibbon;
+        }
+        break;
+    case MON_DATA_RIBBONS:
+        if (boxMon->species && !IsEggOrBadEgg(boxMon))
+        {
+            retVal = boxMon->championRibbon
+                   | (boxMon->coolRibbon << 1)
+                   | (boxMon->beautyRibbon << 4)
+                   | (boxMon->cuteRibbon << 7)
+                   | (boxMon->smartRibbon << 10)
+                   | (boxMon->toughRibbon << 13)
+                   | (boxMon->winningRibbon << 16)
+                   | (boxMon->victoryRibbon << 17)
+                   | (boxMon->artistRibbon << 18)
+                   | (boxMon->effortRibbon << 19);
+        }
+        break;
+    case MON_DATA_TERA_TYPE:
+        {
+            if (!boxMon->frontierTera && gSpeciesInfo[boxMon->species].forceTeraType)
+            {
+                retVal = gSpeciesInfo[boxMon->species].forceTeraType;
+            }
+            else if (boxMon->teraType == TYPE_NONE) // Tera Type hasn't been modified so we can just use the personality
+            {
+                const enum Type *types = gSpeciesInfo[boxMon->species].types;
+                retVal = (boxMon->personality & 0x1) == 0 ? types[0] : types[1];
+            }
+            else
+            {
+                retVal = boxMon->teraType;
+            }
+        }
+        break;
+    case MON_DATA_EVOLUTION_TRACKER:
+        {
+            retVal = (union EvolutionTracker) {
+                .tracker1 = boxMon->evolutionTracker1,
+                .tracker2 = boxMon->evolutionTracker2,
+            }.combinedValue;
+        }
+        break;
+    case MON_DATA_STATUS:
+        retVal = UncompressStatus(boxMon->compressedStatus);
+        break;
+    case MON_DATA_HP_LOST:
+        retVal = boxMon->hpLost;
+        break;
+    case MON_DATA_PERSONALITY:
+        retVal = boxMon->personality;
+        break;
+    case MON_DATA_OT_ID:
+        retVal = boxMon->otId;
+        break;
+    case MON_DATA_LANGUAGE:
+        retVal = boxMon->language;
+        break;
+    case MON_DATA_SANITY_IS_BAD_EGG:
+        retVal = boxMon->isBadEgg;
+        break;
+    case MON_DATA_SANITY_HAS_SPECIES:
+        retVal = boxMon->hasSpecies;
+        break;
+    case MON_DATA_SANITY_IS_EGG:
+        retVal = boxMon->isEgg;
+        break;
+    case MON_DATA_OT_NAME:
+    {
+        retVal = 0;
+
+        while (retVal < PLAYER_NAME_LENGTH)
+        {
+            data[retVal] = boxMon->otName[retVal];
+            retVal++;
+        }
+
+        data[retVal] = EOS;
+        break;
+    }
+    case MON_DATA_MARKINGS:
+        retVal = boxMon->markings;
+        break;
+    case MON_DATA_IS_SHINY:
+    {
+        u32 shinyValue = GET_SHINY_VALUE(boxMon->otId, boxMon->personality);
+        retVal = (shinyValue < SHINY_ODDS) ^ boxMon->shinyModifier;
+        break;
+    }
+    case MON_DATA_HIDDEN_NATURE:
+    {
+        u32 nature = GetNatureFromPersonality(boxMon->personality);
+        retVal = nature ^ boxMon->hiddenNatureModifier;
+        break;
+    }
+    case MON_DATA_DAYS_SINCE_FORM_CHANGE:
+        retVal = boxMon->daysSinceFormChange;
+        break;
+    default:
+        break;
+    }
 
     return retVal;
 }
@@ -2918,344 +2662,262 @@ void SetBoxMonData(struct BoxPokemon *boxMon, s32 field, const void *dataArg)
 {
     const u8 *data = dataArg;
 
-    if (field > MON_DATA_ENCRYPT_SEPARATOR)
+    switch (field)
     {
-        if (CalculateBoxMonChecksumDecrypt(boxMon) != boxMon->checksum)
-        {
-            boxMon->isBadEgg = TRUE;
-            boxMon->isEgg = TRUE;
-            GetSubstruct3(boxMon)->isEgg = TRUE;
-            EncryptBoxMon(boxMon);
-            return;
-        }
-
-        switch (field)
-        {
-        case MON_DATA_NICKNAME:
-        case MON_DATA_NICKNAME10:
-        {
-            s32 i;
-            struct PokemonSubstruct0 *substruct0 = GetSubstruct0(boxMon);
-            for (i = 0; i < min(sizeof(boxMon->nickname), POKEMON_NAME_LENGTH); i++)
-                boxMon->nickname[i] = data[i];
-            if (field != MON_DATA_NICKNAME10)
-            {
-                if (POKEMON_NAME_LENGTH >= 11)
-                    substruct0->nickname11 = data[10];
-                if (POKEMON_NAME_LENGTH >= 12)
-                    substruct0->nickname12 = data[11];
-            }
-            else
-            {
-                substruct0->nickname11 = EOS;
-                substruct0->nickname12 = EOS;
-            }
-            break;
-        }
-        case MON_DATA_SPECIES:
-        {
-            struct PokemonSubstruct0 *substruct0 = GetSubstruct0(boxMon);
-            SET16(substruct0->species);
-            if (substruct0->species)
-                boxMon->hasSpecies = TRUE;
-            else
-                boxMon->hasSpecies = FALSE;
-            break;
-        }
-        case MON_DATA_HELD_ITEM:
-            SET16(GetSubstruct0(boxMon)->heldItem);
-            break;
-        case MON_DATA_EXP:
-            SET32(GetSubstruct0(boxMon)->experience);
-            break;
-        case MON_DATA_PP_BONUSES:
-            SET8(GetSubstruct0(boxMon)->ppBonuses);
-            break;
-        case MON_DATA_FRIENDSHIP:
-            SET8(GetSubstruct0(boxMon)->friendship);
-            break;
-        case MON_DATA_MOVE1:
-            SET16(GetSubstruct1(boxMon)->move1);
-            break;
-        case MON_DATA_MOVE2:
-            SET16(GetSubstruct1(boxMon)->move2);
-            break;
-        case MON_DATA_MOVE3:
-            SET16(GetSubstruct1(boxMon)->move3);
-            break;
-        case MON_DATA_MOVE4:
-            SET16(GetSubstruct1(boxMon)->move4);
-            break;
-        case MON_DATA_PP1:
-            SET8(GetSubstruct1(boxMon)->pp1);
-            break;
-        case MON_DATA_PP2:
-            SET8(GetSubstruct1(boxMon)->pp2);
-            break;
-        case MON_DATA_PP3:
-            SET8(GetSubstruct1(boxMon)->pp3);
-            break;
-        case MON_DATA_PP4:
-            SET8(GetSubstruct1(boxMon)->pp4);
-            break;
-        case MON_DATA_HP_EV:
-            SET8(GetSubstruct2(boxMon)->hpEV);
-            break;
-        case MON_DATA_ATK_EV:
-            SET8(GetSubstruct2(boxMon)->attackEV);
-            break;
-        case MON_DATA_DEF_EV:
-            SET8(GetSubstruct2(boxMon)->defenseEV);
-            break;
-        case MON_DATA_SPEED_EV:
-            SET8(GetSubstruct2(boxMon)->speedEV);
-            break;
-        case MON_DATA_SPATK_EV:
-            SET8(GetSubstruct2(boxMon)->spAttackEV);
-            break;
-        case MON_DATA_SPDEF_EV:
-            SET8(GetSubstruct2(boxMon)->spDefenseEV);
-            break;
-        case MON_DATA_COOL:
-            SET8(GetSubstruct2(boxMon)->cool);
-            break;
-        case MON_DATA_BEAUTY:
-            SET8(GetSubstruct2(boxMon)->beauty);
-            break;
-        case MON_DATA_CUTE:
-            SET8(GetSubstruct2(boxMon)->cute);
-            break;
-        case MON_DATA_SMART:
-            SET8(GetSubstruct2(boxMon)->smart);
-            break;
-        case MON_DATA_TOUGH:
-            SET8(GetSubstruct2(boxMon)->tough);
-            break;
-        case MON_DATA_SHEEN:
-            SET8(GetSubstruct2(boxMon)->sheen);
-            break;
-        case MON_DATA_POKERUS:
-            SET8(GetSubstruct3(boxMon)->pokerus);
-            break;
-        case MON_DATA_MET_LOCATION:
-            SET8(GetSubstruct3(boxMon)->metLocation);
-            break;
-        case MON_DATA_MET_LEVEL:
-            SET8(GetSubstruct3(boxMon)->metLevel);
-            break;
-        case MON_DATA_MET_GAME:
-            SET8(GetSubstruct3(boxMon)->metGame);
-            break;
-        case MON_DATA_POKEBALL:
-            SET8(GetSubstruct0(boxMon)->pokeball);
-            break;
-        case MON_DATA_OT_GENDER:
-            SET8(GetSubstruct3(boxMon)->otGender);
-            break;
-        case MON_DATA_HP_IV:
-            SET8(GetSubstruct3(boxMon)->hpIV);
-            break;
-        case MON_DATA_ATK_IV:
-            SET8(GetSubstruct3(boxMon)->attackIV);
-            break;
-        case MON_DATA_DEF_IV:
-            SET8(GetSubstruct3(boxMon)->defenseIV);
-            break;
-        case MON_DATA_SPEED_IV:
-            SET8(GetSubstruct3(boxMon)->speedIV);
-            break;
-        case MON_DATA_SPATK_IV:
-            SET8(GetSubstruct3(boxMon)->spAttackIV);
-            break;
-        case MON_DATA_SPDEF_IV:
-            SET8(GetSubstruct3(boxMon)->spDefenseIV);
-            break;
-        case MON_DATA_IS_EGG:
-            SET8(GetSubstruct3(boxMon)->isEgg);
-            SET8(boxMon->isEgg);
-            break;
-        case MON_DATA_ABILITY_NUM:
-            SET8(GetSubstruct3(boxMon)->abilityNum);
-            break;
-        case MON_DATA_COOL_RIBBON:
-            SET8(GetSubstruct3(boxMon)->coolRibbon);
-            break;
-        case MON_DATA_BEAUTY_RIBBON:
-            SET8(GetSubstruct3(boxMon)->beautyRibbon);
-            break;
-        case MON_DATA_CUTE_RIBBON:
-            SET8(GetSubstruct3(boxMon)->cuteRibbon);
-            break;
-        case MON_DATA_SMART_RIBBON:
-            SET8(GetSubstruct3(boxMon)->smartRibbon);
-            break;
-        case MON_DATA_TOUGH_RIBBON:
-            SET8(GetSubstruct3(boxMon)->toughRibbon);
-            break;
-        case MON_DATA_CHAMPION_RIBBON:
-            SET8(GetSubstruct3(boxMon)->championRibbon);
-            break;
-        case MON_DATA_WINNING_RIBBON:
-            SET8(GetSubstruct3(boxMon)->winningRibbon);
-            break;
-        case MON_DATA_VICTORY_RIBBON:
-            SET8(GetSubstruct3(boxMon)->victoryRibbon);
-            break;
-        case MON_DATA_ARTIST_RIBBON:
-            SET8(GetSubstruct3(boxMon)->artistRibbon);
-            break;
-        case MON_DATA_EFFORT_RIBBON:
-            SET8(GetSubstruct3(boxMon)->effortRibbon);
-            break;
-        case MON_DATA_MARINE_RIBBON:
-            SET8(GetSubstruct3(boxMon)->marineRibbon);
-            break;
-        case MON_DATA_LAND_RIBBON:
-            SET8(GetSubstruct3(boxMon)->landRibbon);
-            break;
-        case MON_DATA_SKY_RIBBON:
-            SET8(GetSubstruct3(boxMon)->skyRibbon);
-            break;
-        case MON_DATA_COUNTRY_RIBBON:
-            SET8(GetSubstruct3(boxMon)->countryRibbon);
-            break;
-        case MON_DATA_NATIONAL_RIBBON:
-            SET8(GetSubstruct3(boxMon)->nationalRibbon);
-            break;
-        case MON_DATA_EARTH_RIBBON:
-            SET8(GetSubstruct3(boxMon)->earthRibbon);
-            break;
-        case MON_DATA_WORLD_RIBBON:
-            SET8(GetSubstruct3(boxMon)->worldRibbon);
-            break;
-        case MON_DATA_MODERN_FATEFUL_ENCOUNTER:
-            SET8(GetSubstruct3(boxMon)->modernFatefulEncounter);
-            break;
-        case MON_DATA_IVS:
-        {
-            u32 ivs;
-            struct PokemonSubstruct3 *substruct3 = GetSubstruct3(boxMon);
-            SET32(ivs);
-            substruct3->hpIV = ivs & MAX_IV_MASK;
-            substruct3->attackIV = (ivs >> 5) & MAX_IV_MASK;
-            substruct3->defenseIV = (ivs >> 10) & MAX_IV_MASK;
-            substruct3->speedIV = (ivs >> 15) & MAX_IV_MASK;
-            substruct3->spAttackIV = (ivs >> 20) & MAX_IV_MASK;
-            substruct3->spDefenseIV = (ivs >> 25) & MAX_IV_MASK;
-            break;
-        }
-        case MON_DATA_HYPER_TRAINED_HP:
-            SET8(GetSubstruct1(boxMon)->hyperTrainedHP);
-            break;
-        case MON_DATA_HYPER_TRAINED_ATK:
-            SET8(GetSubstruct1(boxMon)->hyperTrainedAttack);
-            break;
-        case MON_DATA_HYPER_TRAINED_DEF:
-            SET8(GetSubstruct1(boxMon)->hyperTrainedDefense);
-            break;
-        case MON_DATA_HYPER_TRAINED_SPEED:
-            SET8(GetSubstruct1(boxMon)->hyperTrainedSpeed);
-            break;
-        case MON_DATA_HYPER_TRAINED_SPATK:
-            SET8(GetSubstruct1(boxMon)->hyperTrainedSpAttack);
-            break;
-        case MON_DATA_HYPER_TRAINED_SPDEF:
-            SET8(GetSubstruct1(boxMon)->hyperTrainedSpDefense);
-            break;
-        case MON_DATA_IS_SHADOW:
-            SET8(GetSubstruct3(boxMon)->isShadow);
-            break;
-        case MON_DATA_DYNAMAX_LEVEL:
-            SET8(GetSubstruct3(boxMon)->dynamaxLevel);
-            break;
-        case MON_DATA_GIGANTAMAX_FACTOR:
-            SET8(GetSubstruct3(boxMon)->gigantamaxFactor);
-            break;
-        case MON_DATA_TERA_TYPE:
-            SET8(GetSubstruct0(boxMon)->teraType);
-            break;
-        case MON_DATA_EVOLUTION_TRACKER:
-        {
-            union EvolutionTracker evoTracker;
-            struct PokemonSubstruct1 *substruct1 = GetSubstruct1(boxMon);
-            SET32(evoTracker.combinedValue);
-            substruct1->evolutionTracker1 = evoTracker.tracker1;
-            substruct1->evolutionTracker2 = evoTracker.tracker2;
-            break;
-        }
-        default:
-            break;
-        }
-    }
-    else
+    case MON_DATA_NICKNAME:
+    case MON_DATA_NICKNAME10:
     {
-        switch (field)
+        s32 i;
+        for (i = 0; i < min(sizeof(boxMon->nickname), POKEMON_NAME_LENGTH); i++)
+            boxMon->nickname[i] = data[i];
+        if (field != MON_DATA_NICKNAME10)
         {
-        case MON_DATA_STATUS:
+            if (POKEMON_NAME_LENGTH >= 11)
+                boxMon->nickname11 = data[10];
+            if (POKEMON_NAME_LENGTH >= 12)
+                boxMon->nickname12 = data[11];
+        }
+        else
         {
-            u32 status;
-            SET32(status);
-            boxMon->compressedStatus = CompressStatus(status);
-            break;
+            boxMon->nickname11 = EOS;
+            boxMon->nickname12 = EOS;
         }
-        case MON_DATA_HP_LOST:
-            SET16(boxMon->hpLost);
-            break;
-        case MON_DATA_PERSONALITY:
-            SET32(boxMon->personality);
-            break;
-        case MON_DATA_OT_ID:
-            SET32(boxMon->otId);
-            break;
-        case MON_DATA_LANGUAGE:
-            SET8(boxMon->language);
-            break;
-        case MON_DATA_SANITY_IS_BAD_EGG:
-            SET8(boxMon->isBadEgg);
-            break;
-        case MON_DATA_SANITY_HAS_SPECIES:
-            SET8(boxMon->hasSpecies);
-            break;
-        case MON_DATA_SANITY_IS_EGG:
-            SET8(boxMon->isEgg);
-            break;
-        case MON_DATA_OT_NAME:
-        {
-            s32 i;
-            for (i = 0; i < PLAYER_NAME_LENGTH; i++)
-                boxMon->otName[i] = data[i];
-            break;
-        }
-        case MON_DATA_MARKINGS:
-            SET8(boxMon->markings);
-            break;
-        case MON_DATA_CHECKSUM:
-            SET16(boxMon->checksum);
-            break;
-        case MON_DATA_IS_SHINY:
-        {
-            u32 shinyValue = GET_SHINY_VALUE(boxMon->otId, boxMon->personality);
-            bool32 isShiny;
-            SET8(isShiny);
-            boxMon->shinyModifier = (shinyValue < SHINY_ODDS) ^ isShiny;
-            break;
-        }
-        case MON_DATA_HIDDEN_NATURE:
-        {
-            u32 nature = GetNatureFromPersonality(boxMon->personality);
-            u32 hiddenNature;
-            SET8(hiddenNature);
-            boxMon->hiddenNatureModifier = nature ^ hiddenNature;
-            break;
-        }
-        case MON_DATA_DAYS_SINCE_FORM_CHANGE:
-            SET8(boxMon->daysSinceFormChange);
-            break;
-        }
+        break;
     }
-
-    if (field > MON_DATA_ENCRYPT_SEPARATOR)
-        boxMon->checksum = CalculateBoxMonChecksumReencrypt(boxMon);
+    case MON_DATA_SPECIES:
+    {
+        SET16(boxMon->species);
+        if (boxMon->species)
+            boxMon->hasSpecies = TRUE;
+        else
+            boxMon->hasSpecies = FALSE;
+        break;
+    }
+    case MON_DATA_HELD_ITEM:
+        SET16(boxMon->heldItem);
+        break;
+    case MON_DATA_EXP:
+        SET32(boxMon->experience);
+        break;
+    case MON_DATA_PP_BONUSES:
+        SET8(boxMon->ppBonuses);
+        break;
+    case MON_DATA_FRIENDSHIP:
+        SET8(boxMon->friendship);
+        break;
+    case MON_DATA_MOVE1:
+        SET16(boxMon->move1);
+        break;
+    case MON_DATA_MOVE2:
+        SET16(boxMon->move2);
+        break;
+    case MON_DATA_MOVE3:
+        SET16(boxMon->move3);
+        break;
+    case MON_DATA_MOVE4:
+        SET16(boxMon->move4);
+        break;
+    case MON_DATA_PP1:
+        SET8(boxMon->pp1);
+        break;
+    case MON_DATA_PP2:
+        SET8(boxMon->pp2);
+        break;
+    case MON_DATA_PP3:
+        SET8(boxMon->pp3);
+        break;
+    case MON_DATA_PP4:
+        SET8(boxMon->pp4);
+        break;
+    case MON_DATA_HP_EV:
+        SET8(boxMon->hpEV);
+        break;
+    case MON_DATA_ATK_EV:
+        SET8(boxMon->attackEV);
+        break;
+    case MON_DATA_DEF_EV:
+        SET8(boxMon->defenseEV);
+        break;
+    case MON_DATA_SPEED_EV:
+        SET8(boxMon->speedEV);
+        break;
+    case MON_DATA_SPATK_EV:
+        SET8(boxMon->spAttackEV);
+        break;
+    case MON_DATA_SPDEF_EV:
+        SET8(boxMon->spDefenseEV);
+        break;
+    case MON_DATA_COOL:
+        SET8(boxMon->cool);
+        break;
+    case MON_DATA_BEAUTY:
+        SET8(boxMon->beauty);
+        break;
+    case MON_DATA_CUTE:
+        SET8(boxMon->cute);
+        break;
+    case MON_DATA_SMART:
+        SET8(boxMon->smart);
+        break;
+    case MON_DATA_TOUGH:
+        SET8(boxMon->tough);
+        break;
+    case MON_DATA_SHEEN:
+        SET8(boxMon->sheen);
+        break;
+    case MON_DATA_MET_LOCATION:
+        SET8(boxMon->metLocation);
+        break;
+    case MON_DATA_MET_LEVEL:
+        SET8(boxMon->metLevel);
+        break;
+    case MON_DATA_MET_GAME:
+        SET8(boxMon->metGame);
+        break;
+    case MON_DATA_POKEBALL:
+        SET8(boxMon->pokeball);
+        break;
+    case MON_DATA_OT_GENDER:
+        SET8(boxMon->otGender);
+        break;
+    case MON_DATA_HP_IV:
+        SET8(boxMon->hpIV);
+        break;
+    case MON_DATA_ATK_IV:
+        SET8(boxMon->attackIV);
+        break;
+    case MON_DATA_DEF_IV:
+        SET8(boxMon->defenseIV);
+        break;
+    case MON_DATA_SPEED_IV:
+        SET8(boxMon->speedIV);
+        break;
+    case MON_DATA_SPATK_IV:
+        SET8(boxMon->spAttackIV);
+        break;
+    case MON_DATA_SPDEF_IV:
+        SET8(boxMon->spDefenseIV);
+        break;
+    case MON_DATA_IS_EGG:
+        SET8(boxMon->isEgg);
+        break;
+    case MON_DATA_ABILITY_NUM:
+        SET8(boxMon->abilityNum);
+        break;
+    case MON_DATA_COOL_RIBBON:
+        SET8(boxMon->coolRibbon);
+        break;
+    case MON_DATA_BEAUTY_RIBBON:
+        SET8(boxMon->beautyRibbon);
+        break;
+    case MON_DATA_CUTE_RIBBON:
+        SET8(boxMon->cuteRibbon);
+        break;
+    case MON_DATA_SMART_RIBBON:
+        SET8(boxMon->smartRibbon);
+        break;
+    case MON_DATA_TOUGH_RIBBON:
+        SET8(boxMon->toughRibbon);
+        break;
+    case MON_DATA_CHAMPION_RIBBON:
+        SET8(boxMon->championRibbon);
+        break;
+    case MON_DATA_WINNING_RIBBON:
+        SET8(boxMon->winningRibbon);
+        break;
+    case MON_DATA_VICTORY_RIBBON:
+        SET8(boxMon->victoryRibbon);
+        break;
+    case MON_DATA_ARTIST_RIBBON:
+        SET8(boxMon->artistRibbon);
+        break;
+    case MON_DATA_EFFORT_RIBBON:
+        SET8(boxMon->effortRibbon);
+        break;
+    case MON_DATA_MODERN_FATEFUL_ENCOUNTER:
+        SET8(boxMon->modernFatefulEncounter);
+        break;
+    case MON_DATA_IVS:
+    {
+        u32 ivs;
+        SET32(ivs);
+        boxMon->hpIV = ivs & MAX_IV_MASK;
+        boxMon->attackIV = (ivs >> 5) & MAX_IV_MASK;
+        boxMon->defenseIV = (ivs >> 10) & MAX_IV_MASK;
+        boxMon->speedIV = (ivs >> 15) & MAX_IV_MASK;
+        boxMon->spAttackIV = (ivs >> 20) & MAX_IV_MASK;
+        boxMon->spDefenseIV = (ivs >> 25) & MAX_IV_MASK;
+        break;
+    }
+    case MON_DATA_TERA_TYPE:
+        SET8(boxMon->teraType);
+        break;
+    case MON_DATA_EVOLUTION_TRACKER:
+    {
+        union EvolutionTracker evoTracker;
+        SET32(evoTracker.combinedValue);
+        boxMon->evolutionTracker1 = evoTracker.tracker1;
+        boxMon->evolutionTracker2 = evoTracker.tracker2;
+        break;
+    }
+    case MON_DATA_STATUS:
+    {
+        u32 status;
+        SET32(status);
+        boxMon->compressedStatus = CompressStatus(status);
+        break;
+    }
+    case MON_DATA_HP_LOST:
+        SET16(boxMon->hpLost);
+        break;
+    case MON_DATA_PERSONALITY:
+        SET32(boxMon->personality);
+        break;
+    case MON_DATA_OT_ID:
+        SET32(boxMon->otId);
+        break;
+    case MON_DATA_LANGUAGE:
+        SET8(boxMon->language);
+        break;
+    case MON_DATA_SANITY_IS_BAD_EGG:
+        SET8(boxMon->isBadEgg);
+        break;
+    case MON_DATA_SANITY_HAS_SPECIES:
+        SET8(boxMon->hasSpecies);
+        break;
+    case MON_DATA_SANITY_IS_EGG:
+        SET8(boxMon->isEgg);
+        break;
+    case MON_DATA_OT_NAME:
+    {
+        s32 i;
+        for (i = 0; i < PLAYER_NAME_LENGTH; i++)
+            boxMon->otName[i] = data[i];
+        break;
+    }
+    case MON_DATA_MARKINGS:
+        SET8(boxMon->markings);
+        break;
+    case MON_DATA_IS_SHINY:
+    {
+        u32 shinyValue = GET_SHINY_VALUE(boxMon->otId, boxMon->personality);
+        bool32 isShiny;
+        SET8(isShiny);
+        boxMon->shinyModifier = (shinyValue < SHINY_ODDS) ^ isShiny;
+        break;
+    }
+    case MON_DATA_HIDDEN_NATURE:
+    {
+        u32 nature = GetNatureFromPersonality(boxMon->personality);
+        u32 hiddenNature;
+        SET8(hiddenNature);
+        boxMon->hiddenNatureModifier = nature ^ hiddenNature;
+        break;
+    }
+    case MON_DATA_DAYS_SINCE_FORM_CHANGE:
+        SET8(boxMon->daysSinceFormChange);
+        break;
+    }
 }
 
 void CopyMon(void *dest, void *src, size_t size)
@@ -4954,16 +4616,6 @@ u32 GetEvolutionTargetSpecies(struct Pokemon *mon, enum EvolutionMode mode, u16 
         break;
     }
 
-    // Pikachu, Meowth, Eevee and Duraludon cannot evolve if they have the
-    // Gigantamax Factor. We assume that is because their evolutions
-    // do not have a Gigantamax Form.
-    if (GetMonData(mon, MON_DATA_GIGANTAMAX_FACTOR, NULL)
-     && GetGMaxTargetSpecies(species) != species
-     && GetGMaxTargetSpecies(targetSpecies) == targetSpecies)
-    {
-        return SPECIES_NONE;
-    }
-
     return targetSpecies;
 }
 
@@ -5210,15 +4862,9 @@ s32 GetBattlerMultiplayerId(u16 id)
 
 u8 GetTrainerEncounterMusicId(u16 trainerOpponentId)
 {
-    u32 sanitizedTrainerId = SanitizeTrainerId(trainerOpponentId);
-    enum DifficultyLevel difficulty = GetTrainerDifficultyLevel(sanitizedTrainerId);
-
     if (CurrentBattlePyramidLocation() != PYRAMID_LOCATION_NONE)
         return GetTrainerEncounterMusicIdInBattlePyramid(trainerOpponentId);
-    else if (InTrainerHillChallenge())
-        return GetTrainerEncounterMusicIdInTrainerHill(trainerOpponentId);
-    else
-        return gTrainers[difficulty][sanitizedTrainerId].encounterMusic_gender & (F_TRAINER_FEMALE - 1);
+    return GetTrainerStructFromId(trainerOpponentId)->encounterMusic_gender & (F_TRAINER_FEMALE - 1);
 }
 
 u16 ModifyStatByNature(u8 nature, u16 stat, enum Stat statIndex)
@@ -5370,10 +5016,7 @@ void MonGainEVs(struct Pokemon *mon, u16 defeatedSpecies)
         if (FlagGet(FLAG_NO_EVS_MODE))
             break;
 
-        if (CheckPartyHasHadPokerus(mon, 0))
-            multiplier = 2;
-        else
-            multiplier = 1;
+        multiplier = 1;
 
         switch (i)
         {
@@ -5445,152 +5088,6 @@ u16 GetMonEVCount(struct Pokemon *mon)
         count += GetMonData(mon, MON_DATA_HP_EV + i, 0);
 
     return count;
-}
-
-void RandomlyGivePartyPokerus(struct Pokemon *party)
-{
-    u16 rnd = Random();
-    if (rnd == 0x4000 || rnd == 0x8000 || rnd == 0xC000)
-    {
-        struct Pokemon *mon;
-
-        do
-        {
-            rnd = Random() % PARTY_SIZE;
-            mon = &party[rnd];
-        }
-        while (!GetMonData(mon, MON_DATA_SPECIES, 0) || GetMonData(mon, MON_DATA_IS_EGG, 0));
-
-        if (!(CheckPartyHasHadPokerus(party, 1u << rnd)))
-        {
-            u8 rnd2;
-
-            do
-            {
-                rnd2 = Random();
-            }
-            while ((rnd2 & 0x7) == 0);
-
-            if (rnd2 & 0xF0)
-                rnd2 &= 0x7;
-
-            rnd2 |= (rnd2 << 4);
-            rnd2 &= 0xF3;
-            rnd2++;
-
-            SetMonData(&party[rnd], MON_DATA_POKERUS, &rnd2);
-        }
-    }
-}
-
-u8 CheckPartyPokerus(struct Pokemon *party, u8 selection)
-{
-    u8 retVal;
-
-    int partyIndex = 0;
-    unsigned curBit = 1;
-    retVal = 0;
-
-    if (selection)
-    {
-        do
-        {
-            if ((selection & 1) && (GetMonData(&party[partyIndex], MON_DATA_POKERUS, 0) & 0xF))
-                retVal |= curBit;
-            partyIndex++;
-            curBit <<= 1;
-            selection >>= 1;
-        }
-        while (selection);
-    }
-    else if (GetMonData(&party[0], MON_DATA_POKERUS, 0) & 0xF)
-    {
-        retVal = 1;
-    }
-
-    return retVal;
-}
-
-u8 CheckPartyHasHadPokerus(struct Pokemon *party, u8 selection)
-{
-    u8 retVal;
-
-    int partyIndex = 0;
-    unsigned curBit = 1;
-    retVal = 0;
-
-    if (selection)
-    {
-        do
-        {
-            if ((selection & 1) && GetMonData(&party[partyIndex], MON_DATA_POKERUS, 0))
-                retVal |= curBit;
-            partyIndex++;
-            curBit <<= 1;
-            selection >>= 1;
-        }
-        while (selection);
-    }
-    else if (GetMonData(&party[0], MON_DATA_POKERUS, 0))
-    {
-        retVal = 1;
-    }
-
-    return retVal;
-}
-
-void UpdatePartyPokerusTime(u16 days)
-{
-    int i;
-    for (i = 0; i < PARTY_SIZE; i++)
-    {
-        if (GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, 0))
-        {
-            u8 pokerus = GetMonData(&gPlayerParty[i], MON_DATA_POKERUS, 0);
-            if (pokerus & 0xF)
-            {
-                if ((pokerus & 0xF) < days || days > 4)
-                    pokerus &= 0xF0;
-                else
-                    pokerus -= days;
-
-                if (pokerus == 0)
-                    pokerus = 0x10;
-
-                SetMonData(&gPlayerParty[i], MON_DATA_POKERUS, &pokerus);
-            }
-        }
-    }
-}
-
-void PartySpreadPokerus(struct Pokemon *party)
-{
-    if ((Random() % 3) == 0)
-    {
-        int i;
-        for (i = 0; i < PARTY_SIZE; i++)
-        {
-            if (GetMonData(&party[i], MON_DATA_SPECIES, 0))
-            {
-                u8 pokerus = GetMonData(&party[i], MON_DATA_POKERUS, 0);
-                u8 curPokerus = pokerus;
-                if (pokerus)
-                {
-                    if (pokerus & 0xF)
-                    {
-                        // Spread to adjacent party members.
-                        if (i != 0 && !(GetMonData(&party[i - 1], MON_DATA_POKERUS, 0) & 0xF0))
-                            SetMonData(&party[i - 1], MON_DATA_POKERUS, &curPokerus);
-                        if (i != (PARTY_SIZE - 1) && !(GetMonData(&party[i + 1], MON_DATA_POKERUS, 0) & 0xF0))
-                        {
-                            SetMonData(&party[i + 1], MON_DATA_POKERUS, &curPokerus);
-                            i++;
-                        }
-                    }
-                }
-            }
-        }
-    }
 }
 
 bool8 TryIncrementMonLevel(struct Pokemon *mon)
@@ -5830,52 +5327,86 @@ u32 GetRelearnerEggMoves(struct Pokemon *mon, u16 *moves)
     return numMoves;
 }
 
+static bool32 IsTMRelearnerEnabledForCurrentMode(void)
+{
+    return P_TM_MOVES_RELEARNER;
+}
+
+static bool32 ShouldTMRelearnerUseAllMoves(void)
+{
+    return P_ENABLE_ALL_TM_MOVES || (gRelearnMode == RELEARN_MODE_SCRIPT && FlagGet(FLAG_IS_CHAMPION));
+}
+
+static inline bool32 DoesMonHaveMove(const u16 *moves, u16 move)
+{
+    for (u32 i = 0; i < MAX_MON_MOVES; i++)
+    {
+        if (moves[i] == move)
+            return TRUE;
+    }
+    return FALSE;
+}
+
+static bool32 DoesMoveAppearInList(const u16 *moves, u32 numMoves, u16 move)
+{
+    for (u32 i = 0; i < numMoves; i++)
+    {
+        if (moves[i] == move)
+            return TRUE;
+    }
+    return FALSE;
+}
+
+static bool32 CanAddRelearnerTMMove(u32 species, const u16 *learnedMoves, const u16 *moves, u32 numMoves, u16 move)
+{
+    if (move == MOVE_NONE)
+        return FALSE;
+
+    if (!CanLearnTeachableMove(species, move))
+        return FALSE;
+
+    if (DoesMonHaveMove(learnedMoves, move))
+        return FALSE;
+
+    return !DoesMoveAppearInList(moves, numMoves, move);
+}
+
 u32 GetRelearnerTMMoves(struct Pokemon *mon, u16 *moves)
 {
-    if (!FlagGet(FLAG_TM_IN_MENU) || !P_TM_MOVES_RELEARNER || gSpeciesInfo[GetMonData(mon, MON_DATA_SPECIES)].tmIlliterate)
+    if (!IsTMRelearnerEnabledForCurrentMode() || gSpeciesInfo[GetMonData(mon, MON_DATA_SPECIES)].tmIlliterate)
         return 0;
 
-    u32 learnedMoves[MAX_MON_MOVES] = {0};
+    bool32 useAllTMMoves = ShouldTMRelearnerUseAllMoves();
+    u16 learnedMoves[MAX_MON_MOVES] = {0};
     u32 numMoves = 0;
     u32 species = GetMonData(mon, MON_DATA_SPECIES);
-    u16 allMoves[NUM_ALL_MACHINES];
-    u32 totalMoveCount = 0;
 
-    for (u32 i = 0; i < NUM_ALL_MACHINES; i++)
-    {
-        enum TMHMItemId item = GetTMHMItemId(i + 1);
-        u32 move = GetTMHMMoveId(i + 1);
-
-        if (move == MOVE_NONE)
-            continue;
-
-        if ((P_ENABLE_ALL_TM_MOVES || CheckBagHasItem(item, 1)) && CanLearnTeachableMove(species, move) && move != MOVE_NONE)
-            allMoves[totalMoveCount++] = move;
-    }
+    if (species == SPECIES_EGG)
+        return 0;
 
     for (u32 i = 0; i < MAX_MON_MOVES; i++)
         learnedMoves[i] = GetMonData(mon, MON_DATA_MOVE1 + i, 0);
 
-    for (u32 i = 0; i < totalMoveCount; i++)
+    if (useAllTMMoves)
     {
-        u32 j;
-        for (j = 0; j < MAX_MON_MOVES; j++)
+        for (u32 i = 0; i < NUM_ALL_MACHINES; i++)
         {
-            if (learnedMoves[j] == allMoves[i])
-                break;
-        }
-        if (j < MAX_MON_MOVES)
-            continue;
+            u32 move = GetTMHMMoveId(i + 1);
 
-        for (j = 0; j < numMoves; j++)
+            if (CanAddRelearnerTMMove(species, learnedMoves, moves, numMoves, move) && numMoves < MAX_RELEARNER_MOVES)
+                moves[numMoves++] = move;
+        }
+    }
+    else
+    {
+        for (u32 i = 0; i < gBagPockets[POCKET_TM_HM].capacity; i++)
         {
-            if (moves[j] == allMoves[i])
-                break;
-        }
-        if (j < numMoves)
-            continue;
+            u16 item = GetBagItemId(POCKET_TM_HM, i);
+            u32 move = GetItemTMHMMoveId(item);
 
-        moves[numMoves++] = allMoves[i];
+            if (CanAddRelearnerTMMove(species, learnedMoves, moves, numMoves, move) && numMoves < MAX_RELEARNER_MOVES)
+                moves[numMoves++] = move;
+        }
     }
 
     if (P_SORT_MOVES)
@@ -5931,16 +5462,6 @@ u32 GetRelearnerTutorMoves(struct Pokemon *mon, u16 *moves)
 #else
     return 0;
 #endif // P_TUTOR_MOVES_ARRAY
-}
-
-static inline bool32 DoesMonHaveMove(const u16 *moves, u16 move)
-{
-    for (u32 i = 0; i < MAX_MON_MOVES; i++)
-    {
-        if (moves[i] == move)
-            return TRUE;
-    }
-    return FALSE;
 }
 
 bool32 HasRelearnerLevelUpMoves(struct Pokemon *mon)
@@ -6010,9 +5531,10 @@ bool32 HasRelearnerEggMoves(struct Pokemon *mon)
 
 bool32 HasRelearnerTMMoves(struct Pokemon *mon)
 {
-    if (!FlagGet(FLAG_TM_IN_MENU) || !P_TM_MOVES_RELEARNER || gSpeciesInfo[GetMonData(mon, MON_DATA_SPECIES)].tmIlliterate)
+    if (!IsTMRelearnerEnabledForCurrentMode() || gSpeciesInfo[GetMonData(mon, MON_DATA_SPECIES)].tmIlliterate)
         return FALSE;
 
+    bool32 useAllTMMoves = ShouldTMRelearnerUseAllMoves();
     u32 species = GetMonData(mon, MON_DATA_SPECIES_OR_EGG, 0);
 
     if (species == SPECIES_EGG)
@@ -6023,22 +5545,38 @@ bool32 HasRelearnerTMMoves(struct Pokemon *mon)
     for (u32 i = 0; i < MAX_MON_MOVES; i++)
         learnedMoves[i] = GetMonData(mon, MON_DATA_MOVE1 + i, 0);
 
-    for (u32 i = 0; i < NUM_ALL_MACHINES; i++)
+    if (useAllTMMoves)
     {
-        enum TMHMItemId item = GetTMHMItemId(i + 1);
-        u32 move = GetTMHMMoveId(i + 1);
+        for (u32 i = 0; i < NUM_ALL_MACHINES; i++)
+        {
+            u32 move = GetTMHMMoveId(i + 1);
 
-        if (move == MOVE_NONE)
-            continue;
+            if (move == MOVE_NONE)
+                continue;
 
-        if (!P_ENABLE_ALL_TM_MOVES && !CheckBagHasItem(item, 1))
-            continue;
+            if (!CanLearnTeachableMove(species, move))
+                continue;
 
-        if (!CanLearnTeachableMove(species, move))
-            continue;
+            if (!DoesMonHaveMove(learnedMoves, move))
+                return TRUE;
+        }
+    }
+    else
+    {
+        for (u32 i = 0; i < gBagPockets[POCKET_TM_HM].capacity; i++)
+        {
+            u16 item = GetBagItemId(POCKET_TM_HM, i);
+            u32 move = GetItemTMHMMoveId(item);
 
-        if (!DoesMonHaveMove(learnedMoves, move))
-            return TRUE;
+            if (move == MOVE_NONE)
+                continue;
+
+            if (!CanLearnTeachableMove(species, move))
+                continue;
+
+            if (!DoesMonHaveMove(learnedMoves, move))
+                return TRUE;
+        }
     }
 
     return FALSE;
@@ -6141,8 +5679,6 @@ u16 GetBattleBGM(void)
 
         if (gBattleTypeFlags & BATTLE_TYPE_FRONTIER)
             trainerClass = GetFrontierOpponentClass(TRAINER_BATTLE_PARAM.opponentA);
-        else if (gBattleTypeFlags & BATTLE_TYPE_TRAINER_HILL)
-            trainerClass = TRAINER_CLASS_EXPERT;
         else
             trainerClass = GetTrainerClassFromId(TRAINER_BATTLE_PARAM.opponentA);
 
@@ -6481,7 +6017,7 @@ const u8 *GetTrainerPartnerName(void)
 {
     if (gBattleTypeFlags & BATTLE_TYPE_INGAME_PARTNER)
     {
-        GetFrontierTrainerName(gStringVar1, gPartnerTrainerId);
+        GetFrontierTrainerDisplayName(gStringVar1, gPartnerTrainerId);
         return gStringVar1;
     }
     else
@@ -7315,34 +6851,11 @@ u32 GetMonAffectionHearts(struct Pokemon *pokemon)
 
 void UpdateMonPersonality(struct BoxPokemon *boxMon, u32 personality)
 {
-    struct PokemonSubstruct0 *old0, *new0;
-    struct PokemonSubstruct1 *old1, *new1;
-    struct PokemonSubstruct2 *old2, *new2;
-    struct PokemonSubstruct3 *old3, *new3;
-    struct BoxPokemon old;
-
     bool32 isShiny = GetBoxMonData(boxMon, MON_DATA_IS_SHINY, NULL);
     u32 hiddenNature = GetBoxMonData(boxMon, MON_DATA_HIDDEN_NATURE, NULL);
     enum Type teraType = GetBoxMonData(boxMon, MON_DATA_TERA_TYPE, NULL);
 
-    old = *boxMon;
-    old0 = &(GetSubstruct(&old, old.personality, SUBSTRUCT_TYPE_0)->type0);
-    old1 = &(GetSubstruct(&old, old.personality, SUBSTRUCT_TYPE_1)->type1);
-    old2 = &(GetSubstruct(&old, old.personality, SUBSTRUCT_TYPE_2)->type2);
-    old3 = &(GetSubstruct(&old, old.personality, SUBSTRUCT_TYPE_3)->type3);
-
-    new0 = &(GetSubstruct(boxMon, personality, SUBSTRUCT_TYPE_0)->type0);
-    new1 = &(GetSubstruct(boxMon, personality, SUBSTRUCT_TYPE_1)->type1);
-    new2 = &(GetSubstruct(boxMon, personality, SUBSTRUCT_TYPE_2)->type2);
-    new3 = &(GetSubstruct(boxMon, personality, SUBSTRUCT_TYPE_3)->type3);
-
-    DecryptBoxMon(&old);
     boxMon->personality = personality;
-    *new0 = *old0;
-    *new1 = *old1;
-    *new2 = *old2;
-    *new3 = *old3;
-    boxMon->checksum = CalculateBoxMonChecksumReencrypt(boxMon);
 
     SetBoxMonData(boxMon, MON_DATA_IS_SHINY, &isShiny);
     SetBoxMonData(boxMon, MON_DATA_HIDDEN_NATURE, &hiddenNature);
@@ -7446,12 +6959,6 @@ enum Type CheckDynamicMoveType(struct Pokemon *mon, u32 move, u32 battler, enum 
     return GetMoveType(move);
 }
 
-uq4_12_t GetDynamaxLevelHPMultiplier(u32 dynamaxLevel, bool32 inverseMultiplier)
-{
-    if (inverseMultiplier)
-        return UQ_4_12(1.0/(1.5 + 0.05 * dynamaxLevel));
-    return UQ_4_12(1.5 + 0.05 * dynamaxLevel);
-}
 
 bool32 IsSpeciesRegionalForm(u32 species)
 {

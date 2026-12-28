@@ -39,13 +39,13 @@ MoveRelearner_Text_LevelUpMoveLWR::
 	.string "level up move$"
 
 MoveRelearner_Text_EggMoveLWR::
-	.string "egg move$"
+	.string "Egg move$"
 
 MoveRelearner_Text_TMMoveLWR::
 	.string "TM move$"
 
 MoveRelearner_Text_TutorMoveLWR::
-	.string "tutor move$"
+	.string "Tutor move$"
 
 MoveRelearner_Text_WhichXmoveShouldTeach:
 	.string "Which {STR_VAR_3} should I teach?$"
@@ -53,3 +53,6 @@ MoveRelearner_Text_WhichXmoveShouldTeach:
 MoveRelearner_Text_ThankYouComeAgain:
 	.string "Thank you for using our services.\n"
 	.string "Please come again!$"
+
+MoveRelearner_Text_ChooseFromPC:
+	.string "Choose a Pokémon from your PC?$"

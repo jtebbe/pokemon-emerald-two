@@ -1,0 +1,350 @@
+{
+  "fixture": "36be321b5aa43ecf7bcb413be7756d1cf2a831690f0cdaa8c36df0cd139e3449",
+  "flash": {
+    "IN_BOX_COUNT": 30,
+    "NUM_CORE_SAVE_SECTORS": 5,
+    "NUM_PC_SAVE_SECTORS": 22,
+    "SAVE_FORMAT_VERSION": 2,
+    "SECTOR_DATA_SIZE": 4084,
+    "SECTOR_ID_HOF_1": 28,
+    "SECTOR_ID_HOF_2": 29,
+    "SECTOR_LOG_FIRST": 27,
+    "SECTOR_LOG_LAST": 30,
+    "SECTOR_SCRATCH": 31,
+    "SECTOR_SIGNATURE": 1346712066,
+    "SECTOR_SIZE": 4096,
+    "TOTAL_BOXES_COUNT": 40
+  },
+  "frontier": [
+    2836,
+    "81a2c48e50475d1fcae5c2742eed3edd813386faa0f7ebde34482fb81d6812c8"
+  ],
+  "ids": {
+    "battle_frontier": [
+      16,
+      "a9f8def86ae5ce1eb759d1fb797c9fb8bf5d30ba6ad111c2a224ed2d6c3cc8dd"
+    ],
+    "battle_frontier_trainers": [
+      300,
+      "c6764542d58873e67cb56963cbbd5b8441d6cc8d08c6e281b71b3075bfb6b80c"
+    ],
+    "battle_partner": [
+      3,
+      "42eba48b9fddd67ffde993660d4879736e6cf21bb6b558c58117820e5f7efe52"
+    ],
+    "flags": [
+      1541,
+      "e7b0efff4e27eb82756efa34fc7dd0f868570ab35100c7ea7ced95babb50ca5c"
+    ],
+    "frontier_util": [
+      4,
+      "3713281ee3966f3cae1dc73ef38df0be0731aaacbc81cc075434d006d43a09fe"
+    ],
+    "game_stat": [
+      53,
+      "771c3e20e076e3864126b8905117dc06cd6822504bd830e0428715504b202a84"
+    ],
+    "items": [
+      1136,
+      "27eb0576e355c3c7b1a24146771a909e2e1737eef8e221d7e1e7b547e1f35f0e"
+    ],
+    "map_groups": [
+      538,
+      "c5e3595227ca4334054e19b8462c633a636b75280138242dcd52d782ce457e8f"
+    ],
+    "moves": [
+      1019,
+      "4d822ef108fd3964d4356c9df9110f9309f39ec881ac2027c9d032dfea04b33c"
+    ],
+    "opponents": [
+      861,
+      "568ebc0293a9d5de03084d67a88ea6826a4f713db0905241b3e6d60da719589b"
+    ],
+    "pokeball": [
+      32,
+      "9405fd13c7831fe8f9249d6b209556f32b3ed064696ce8df3e90157013aca8ec"
+    ],
+    "pokedex": [
+      1026,
+      "d4d59bcdf536458f5b8a38f914e1a729c5d8a46e023535ffc13f78039e0bc1b0"
+    ],
+    "pokemon": [
+      46,
+      "509fc5340c49466099cafac860e6e7cf405f2b915ad22901b026e1eea58126f6"
+    ],
+    "region_map_sections": [
+      224,
+      "ffec1c1ca9b98e6527667c57bb4d0cecf553b145a3b8292331900bd432221eb8"
+    ],
+    "species": [
+      1699,
+      "f4c78311eda74217ec1327a43bec295231f8afd7dc521f7fc1ccb1cc7b35c6fe"
+    ],
+    "trainers": [
+      89,
+      "99d0584e1d34ec5374e6abe4a0d63bca751c41a1904260e0b85e172eb00abd46"
+    ],
+    "vars": [
+      285,
+      "9c33b7086046b0c08d078de2995244ee42fb4dc927ed7027f470102f6433d48a"
+    ]
+  },
+  "machine_extension": [
+    40,
+    "0ac8694969f246669a85fc3a78aac2ece7f4f669db2e2bafec7c29e05171233c"
+  ],
+  "records": {
+    "Apprentice": [
+      68,
+      "bc01e6b88774f250aa1e8e5f15a6193d79a06857ca8c7986f206cb57ac76a728"
+    ],
+    "ApprenticeMon": [
+      12,
+      "c01619fb6bee33329ac9f48afec44a344137e0cfc41ad85a7466bc28a963cdd1"
+    ],
+    "ApprenticeQuestion": [
+      4,
+      "158c6412da9bc86b660bb5e75052cf67650eebae7a1481670032db06f02d1670"
+    ],
+    "Bag": [
+      3460,
+      "226df71fde0daefa6b91abc59069e6157819a6c9f69a6f6a4762c47c58638f67"
+    ],
+    "BattleDomeTrainer": [
+      4,
+      "b19edbf6d696b6f9e54a51cf3f1fb3e1dfa26f7b4a147c075765316c17966d47"
+    ],
+    "BattleFrontier": [
+      3276,
+      "89f78eed9352928ef1dec3bf0a749e20507d94848241ae92a3e6faeb3a989cf2"
+    ],
+    "BattleTowerInterview": [
+      24,
+      "574a2df821fb0b223bf9b93c39ae29bc3de885cbc243e6c45eaff861d793e5d3"
+    ],
+    "BattleTowerPokemon": [
+      48,
+      "da1c8e4cb0ad4414e34a6b4618e5e926e9359a20f04fbe164a67ae5738897bb8"
+    ],
+    "BerryCrush": [
+      16,
+      "e59bb09a2bde39979ca6f6e3ae957b116edece0b77c7cacd4c33f47407242d18"
+    ],
+    "BerryPickingResults": [
+      16,
+      "11ffa9b476bbd50b7cb5bf094e07e2387624f06eebd0a4db6f94b4da8e1a4c7a"
+    ],
+    "BerryTree": [
+      8,
+      "6e66b1ef27ab7c5801de4018fe912551bff0edc9ae983222a7537bef0cdc6b52"
+    ],
+    "BoxPokemon": [
+      72,
+      "1d8aea9991d0d3dc6058d8119436bcfe06daa53620cff5987a461601d863e982"
+    ],
+    "ContestWinner": [
+      32,
+      "ac5ca257d0f2ede980ce330073f0f157088bd7fd3d6c15cab5e2ec13918bb120"
+    ],
+    "Coords16": [
+      4,
+      "6c22bd0f6f473021cbb9e385e0ab6d357a04bf6cbce0754284b45ddf42075ae4"
+    ],
+    "DayCare": [
+      272,
+      "c8c5cf2552c643376a43707532644279b9c21ac7dca824cab8d6f6b107b56ee6"
+    ],
+    "DaycareMail": [
+      56,
+      "21946b261b818971fc26d3cacd905331a8e36bd74edf70061d1dc3d050bf08b7"
+    ],
+    "DaycareMon": [
+      132,
+      "deb116789d6c1a8b185d3c8827c6e423af1db68a94f1debcef28001350fea53b"
+    ],
+    "DewfordTrend": [
+      8,
+      "966923122153563fbe79ff28269596f755bd0569c35d11d80330f8d0b65d7ab9"
+    ],
+    "DomeMonData": [
+      16,
+      "03668822e6614c9510c62e84f846813e6396c500b7157520a1b5a71e3015de91"
+    ],
+    "EmeraldBattleTowerRecord": [
+      348,
+      "6586a2b6d84d536f725d4211b733e827c8114684feb4520bd0ef899166f9f032"
+    ],
+    "ExternalEventData": [
+      20,
+      "e90bcd7a987b4f5b7d9022e21cc2ad8053f229a1dfae0ef027725dfec8ea37ec"
+    ],
+    "ExternalEventFlags": [
+      21,
+      "c14bec9351d3278feb09444b9771ac3a578dfe89323e930f41c5ec2421dd656c"
+    ],
+    "FrontierProgress": [
+      24,
+      "0ee8debf9fa022217f67a654d9b0bcebe831fe309c80ad6b80721cf8ad83d64a"
+    ],
+    "GabbyAndTyData": [
+      12,
+      "bd43cd93dae712bd7eec7d91cce6ed59ecc0a032b354ea40ada2cb6ede500874"
+    ],
+    "HallofFameMon": [
+      24,
+      "6a46e1e4aa8afa4ef02f60813d1b16a2496a753d94d581635b0a7c9457c643e8"
+    ],
+    "HallofFameTeam": [
+      144,
+      "676de224918bee643d4053d679778f5c5d76847bbb3cf76b9f1ac3e6b0faebdf"
+    ],
+    "ItemSlot": [
+      4,
+      "7b49746d19b0e1a75ea94297bb77b398da22ff29f269255f47e22903e58c6900"
+    ],
+    "LilycoveLadyContest": [
+      16,
+      "739bd881b0010955c8cd502964d5fcade67ba9961c519e913863a39948664690"
+    ],
+    "LilycoveLadyFavor": [
+      20,
+      "093009cfb8a16962275f51af6b1e37b3bf71ae1e2c9db2073da8b073954f6bf7"
+    ],
+    "LilycoveLadyQuiz": [
+      48,
+      "4778c1ccc60931275412bb4e705d7f67665a1f77626f7c55cf42827f9ae0c071"
+    ],
+    "Mail": [
+      36,
+      "5e2721496d75ca6ed003783c194f3274a40a790d3481f8ecc467233aa804a260"
+    ],
+    "MauvilleManBard": [
+      44,
+      "215351ebf92ac41bbc03f23ce0fd66ead6369dbe4854c78f8770f358dbae5842"
+    ],
+    "MauvilleManCommon": [
+      4,
+      "b7df6da9fa482c29873fe068689083424b1545ffaca405940355372ebfff4dcf"
+    ],
+    "MauvilleManGiddy": [
+      36,
+      "67eb4484288b682dfea03c2b322a3b8e60532467c40022c4e89693be3b44fdef"
+    ],
+    "MauvilleManHipster": [
+      4,
+      "d5e11a47a9fe3b308b83ca4105f1d03768ce1353343c28ee994ecfbcc0c623e7"
+    ],
+    "MauvilleManStoryteller": [
+      56,
+      "7fb38aa6157d5f91b640f91a9747a3672ec6b3808668b3ed7f49d5d275d54c21"
+    ],
+    "MauvilleOldManTrader": [
+      56,
+      "db0d2dddf1e84e116983d92e1dd349ca4a1849da92e92c501486f9b3b919ee76"
+    ],
+    "ObjectEvent": [
+      36,
+      "7d3f18fcec64313d16247662c8254c0adb8c47c2146a843f0a722393034d76bc"
+    ],
+    "ObjectEventTemplate": [
+      24,
+      "25eefd210d8dce60c177e6d4a64704fd4dc94698452cc6f86282b5e166bb91b4"
+    ],
+    "OldMan": [
+      64,
+      "1d690df9aa617d3d4fcb7ecc6312d50197a96a6208077ae0dc1e200689da79a2"
+    ],
+    "PlayersApprentice": [
+      44,
+      "556d711c9e338c94312632404abb8a40c147e0bb139e7211c941f41522c29b04"
+    ],
+    "Pokeblock": [
+      8,
+      "de6759e8dd4aa89a214811bf1ec5779e6d6e0f2351137c53430a6e907132f2c6"
+    ],
+    "Pokedex": [
+      16,
+      "1d1ca563fd53808245763c692e400bd6c89d2abe033ed77fad6a17c69a7406ec"
+    ],
+    "Pokemon": [
+      92,
+      "5243565c00a6a19506ed57c006a4d64ec3ed5d8ff2b3109c3bca7b2a88b34540"
+    ],
+    "PokemonStorage": [
+      772,
+      "88c508a532bc1ee84c863f6bcdf10ec443719419cc620a844975a2ca171b9b26"
+    ],
+    "Pokevial": [
+      4,
+      "1b4b28229bc5d94aa1f27d2ef43766dae119b0e9d6fd48b6a4411c9d9d428aaa"
+    ],
+    "PyramidBag": [
+      60,
+      "3e7213907adbb7569eb7cd866067ef83259c732bc17b29f2fb2bbc8171918d92"
+    ],
+    "RecordMixingGift": [
+      16,
+      "73b3cc0c3018375c813868f197d03a5b927917d76f16f6fcf77d74c1c24cf3cb"
+    ],
+    "RecordMixingGiftData": [
+      12,
+      "7ada242b0b262c31e6b6dbf43f09f8ff87600cb849c05923d0ae4f312e7de00c"
+    ],
+    "RentalMon": [
+      52,
+      "eba4fa54689f0edf223c30d2c2518d57c16b7505ce6ff1526f3040fdc2e5bdb4"
+    ],
+    "Roamer": [
+      28,
+      "6179bb9eb4d17376e7ea3b05f8effc299274a1291ac08d3e12c42f060203edba"
+    ],
+    "SaveBlock1": [
+      15520,
+      "71a61a48b2f94112a428d8f050e41c9eb1b064fae8f85e76abed5b5f8a465735"
+    ],
+    "SaveBlock2": [
+      3728,
+      "7858b8e4d28dbc002fa90e15c590ce7007945a9c54b2ea7ff98578fb8635f3e1"
+    ],
+    "SaveBlock3": [
+      304,
+      "134aa14eb041fb0b5e25f73b0e862b582669e97c0fb790fcfa489fb5d139f34b"
+    ],
+    "SaveLayout": [
+      16,
+      "d4bc1cc32fb0fdfa590d197028413f03ff2b79a941019b6edd78d0209594201a"
+    ],
+    "SaveSector": [
+      4096,
+      "46c0dcccd6c78adb4fcac0e945edf854b2b3eb3bc780602a0be5e586628f8b41"
+    ],
+    "SecretBase": [
+      136,
+      "cb1938de6781bbbd53a44e6e973062de1561d96a91471141c05cf9f95566a913"
+    ],
+    "SecretBaseParty": [
+      108,
+      "6c99ffef6bc78298791670221d6ac4093690f0c413ef3a10220eba1cd743254f"
+    ],
+    "SiiRtcInfo": [
+      12,
+      "c6060cc95c12aad306be60bd7f91549db9cb07c356b95c1d9d49886db3d666a4"
+    ],
+    "Time": [
+      8,
+      "9b1c8c1dc384c388ad8a4bffebc3db781a87e0dd5103020a79632e20ad634cb9"
+    ],
+    "TrainerNameRecord": [
+      12,
+      "3892e6075ddfacd1e74e216b92a8dac43883940b58b06f878d68013aded73067"
+    ],
+    "WaldaPhrase": [
+      24,
+      "1eedb2a4193e2f76f3f9dc8b60d6b833787643149c988795ed2b30b375835c08"
+    ],
+    "WarpData": [
+      8,
+      "5da9d5d1d42022e53e4b794c13ba5c12deff733d563179574d89a811746ff42d"
+    ]
+  }
+}

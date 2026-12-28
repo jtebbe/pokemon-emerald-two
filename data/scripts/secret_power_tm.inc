@@ -2,9 +2,9 @@ Route111_Text_MakingRoomUseTMToMakeYourOwn:
 	.string "What's that?\n"
 	.string "What am I doing?\p"
 	.string "I'm thinking about making my own room\n"
-	.string "here using a POKéMON move.\p"
-	.string "I know! I'll give you this TM.\n"
-	.string "Will you use it to make your own room?$"
+	.string "here using a Pokémon move.\p"
+	.string "Want a TM and a tip on making your\n"
+	.string "own secret room?$"
 
 Route111_Text_ExplainSecretPower:
 	.string "Find a big tree that looks like it might\n"
@@ -15,12 +15,15 @@ Route111_Text_ExplainSecretPower:
 	.string "You'll find a lot of space for putting\n"
 	.string "your favorite things.\p"
 	.string "It'll be your own secret room…\n"
-	.string "A SECRET BASE!\p"
+	.string "A Secret Base!\p"
 	.string "You should make one, too.\p"
 	.string "Another thing, you don't always have\n"
 	.string "to make your secret base in a tree.\p"
-	.string "Try using secret power on rock walls\n"
+	.string "Try using Secret Power on rock walls\n"
 	.string "that have small indents in them.\p"
+	.string "…Oops! I gave you TM41, Stored Power!\p"
+	.string "That one's for battles. The more you\n"
+	.string "raise your stats, the harder it hits!\p"
 	.string "I'm going to look for other places, too.\n"
 	.string "Okay, bye!$"
 
@@ -32,10 +35,6 @@ Route111_Text_DontHaveAnyRoom:
 	.string "Oh, you don't have any room for this.\p"
 	.string "I'll hold on to it, so come back for it\n"
 	.string "another time, okay?$"
-
-Route111_Text_Dyslexia:
-	.string "Was that guy dyslexic? This isn't...\n"
-	.string "This is Stored Power. Dumbass.$"
 
 Route111_EventScript_SecretPowerMan::
 	lock
@@ -56,8 +55,6 @@ Route111_EventScript_GiveSecretPower::
 	call_if_eq VAR_FACING, DIR_WEST, Route111_EventScript_SecretPowerManExit
 	call_if_eq VAR_FACING, DIR_EAST, Route111_EventScript_SecretPowerManExit
 	call_if_eq VAR_FACING, DIR_NORTH, Route111_EventScript_SecretPowerManExitNorth
-	msgbox Route111_Text_Dyslexia, MSGBOX_DEFAULT
-	closemessage
 	removeobject VAR_LAST_TALKED
 	release
 	end

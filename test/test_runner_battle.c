@@ -2052,8 +2052,7 @@ void MaxHP_(u32 sourceLine, u32 maxHP)
     INVALID_IF(!DATA.currentMon, "MaxHP outside of PLAYER/OPPONENT");
     INVALID_IF(maxHP == 0, "Illegal max HP: %d", maxHP);
     SetMonData(DATA.currentMon, MON_DATA_MAX_HP, &maxHP);
-    bool32 hyperTrainingFlag = TRUE;
-    SetMonData(DATA.currentMon, MON_DATA_HYPER_TRAINED_HP, &hyperTrainingFlag);
+    DATA.currentMon->fixedStats |= 1u << STAT_HP;
 }
 
 void HP_(u32 sourceLine, u32 hp)
@@ -2069,8 +2068,7 @@ void Attack_(u32 sourceLine, u32 attack)
     INVALID_IF(!DATA.currentMon, "Attack outside of PLAYER/OPPONENT");
     INVALID_IF(attack == 0, "Illegal attack: %d", attack);
     SetMonData(DATA.currentMon, MON_DATA_ATK, &attack);
-    bool32 hyperTrainingFlag = TRUE;
-    SetMonData(DATA.currentMon, MON_DATA_HYPER_TRAINED_ATK, &hyperTrainingFlag);
+    DATA.currentMon->fixedStats |= 1u << STAT_ATK;
 }
 
 void Defense_(u32 sourceLine, u32 defense)
@@ -2078,8 +2076,7 @@ void Defense_(u32 sourceLine, u32 defense)
     INVALID_IF(!DATA.currentMon, "Defense outside of PLAYER/OPPONENT");
     INVALID_IF(defense == 0, "Illegal defense: %d", defense);
     SetMonData(DATA.currentMon, MON_DATA_DEF, &defense);
-    bool32 hyperTrainingFlag = TRUE;
-    SetMonData(DATA.currentMon, MON_DATA_HYPER_TRAINED_DEF, &hyperTrainingFlag);
+    DATA.currentMon->fixedStats |= 1u << STAT_DEF;
 }
 
 void SpAttack_(u32 sourceLine, u32 spAttack)
@@ -2087,8 +2084,7 @@ void SpAttack_(u32 sourceLine, u32 spAttack)
     INVALID_IF(!DATA.currentMon, "SpAttack outside of PLAYER/OPPONENT");
     INVALID_IF(spAttack == 0, "Illegal special attack: %d", spAttack);
     SetMonData(DATA.currentMon, MON_DATA_SPATK, &spAttack);
-    bool32 hyperTrainingFlag = TRUE;
-    SetMonData(DATA.currentMon, MON_DATA_HYPER_TRAINED_SPATK, &hyperTrainingFlag);
+    DATA.currentMon->fixedStats |= 1u << STAT_SPATK;
 }
 
 void SpDefense_(u32 sourceLine, u32 spDefense)
@@ -2096,8 +2092,7 @@ void SpDefense_(u32 sourceLine, u32 spDefense)
     INVALID_IF(!DATA.currentMon, "SpDefense outside of PLAYER/OPPONENT");
     INVALID_IF(spDefense == 0, "Illegal special defense: %d", spDefense);
     SetMonData(DATA.currentMon, MON_DATA_SPDEF, &spDefense);
-    bool32 hyperTrainingFlag = TRUE;
-    SetMonData(DATA.currentMon, MON_DATA_HYPER_TRAINED_SPDEF, &hyperTrainingFlag);
+    DATA.currentMon->fixedStats |= 1u << STAT_SPDEF;
 }
 
 void Speed_(u32 sourceLine, u32 speed)
@@ -2105,8 +2100,7 @@ void Speed_(u32 sourceLine, u32 speed)
     INVALID_IF(!DATA.currentMon, "Speed outside of PLAYER/OPPONENT");
     INVALID_IF(speed == 0, "Illegal speed: %d", speed);
     SetMonData(DATA.currentMon, MON_DATA_SPEED, &speed);
-    bool32 hyperTrainingFlag = TRUE;
-    SetMonData(DATA.currentMon, MON_DATA_HYPER_TRAINED_SPEED, &hyperTrainingFlag);
+    DATA.currentMon->fixedStats |= 1u << STAT_SPEED;
     DATA.hasExplicitSpeeds = TRUE;
     DATA.explicitSpeeds[DATA.currentPosition] |= 1 << DATA.currentPartyIndex;
 }
@@ -2202,6 +2196,12 @@ void MovesWithPP_(u32 sourceLine, struct moveWithPP moveWithPP[MAX_MON_MOVES])
     DATA.explicitMoves[DATA.currentPosition] |= 1 << DATA.currentPartyIndex;
 }
 
+void Ball_(u32 sourceLine, u32 ball)
+{
+    INVALID_IF(!DATA.currentMon, "Ball outside of PLAYER/OPPONENT");
+    SetMonData(DATA.currentMon, MON_DATA_POKEBALL, &ball);
+}
+
 void Friendship_(u32 sourceLine, u32 friendship)
 {
     INVALID_IF(!DATA.currentMon, "Friendship outside of PLAYER/OPPONENT");
@@ -2221,19 +2221,7 @@ void OTName_(u32 sourceLine, const u8 *otName)
     SetMonData(DATA.currentMon, MON_DATA_OT_NAME, &otName);
 }
 
-void DynamaxLevel_(u32 sourceLine, u32 dynamaxLevel)
-{
-    INVALID_IF(!DATA.currentMon, "DynamaxLevel outside of PLAYER/OPPONENT");
-    SetMonData(DATA.currentMon, MON_DATA_DYNAMAX_LEVEL, &dynamaxLevel);
-    SetGimmick(sourceLine, DATA.currentPosition, DATA.currentPartyIndex, GIMMICK_DYNAMAX);
-}
 
-void GigantamaxFactor_(u32 sourceLine, bool32 gigantamaxFactor)
-{
-    INVALID_IF(!DATA.currentMon, "GigantamaxFactor outside of PLAYER/OPPONENT");
-    SetMonData(DATA.currentMon, MON_DATA_GIGANTAMAX_FACTOR, &gigantamaxFactor);
-    SetGimmick(sourceLine, DATA.currentPosition, DATA.currentPartyIndex, GIMMICK_DYNAMAX);
-}
 
 void TeraType_(u32 sourceLine, enum Type teraType)
 {
@@ -2242,11 +2230,6 @@ void TeraType_(u32 sourceLine, enum Type teraType)
     SetGimmick(sourceLine, DATA.currentPosition, DATA.currentPartyIndex, GIMMICK_TERA);
 }
 
-void Shadow_(u32 sourceLine, bool32 isShadow)
-{
-    INVALID_IF(!DATA.currentMon, "Shadow outside of PLAYER/OPPONENT");
-    SetMonData(DATA.currentMon, MON_DATA_IS_SHADOW, &isShadow);
-}
 
 void Shiny_(u32 sourceLine, bool32 isShiny)
 {

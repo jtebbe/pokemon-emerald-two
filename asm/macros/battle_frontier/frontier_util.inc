@@ -38,12 +38,6 @@
 	special CallFrontierUtilFunc
 	.endm
 
-	@ Loads gBattleFrontierTrainers into gFacilityTrainers
-	.macro frontier_settrainers
-	setvar VAR_0x8004, FRONTIER_UTIL_FUNC_SET_TRAINERS
-	special CallFrontierUtilFunc
-	.endm
-
 	@ Sets the selected party mons in the saveblock
 	.macro frontier_saveparty
 	setvar VAR_0x8004, FRONTIER_UTIL_FUNC_SAVE_PARTY
@@ -128,10 +122,6 @@
 	.endm
 
 	@ Move the recorded battle to save data
-	.macro frontier_savebattle
-	setvar VAR_0x8004, FRONTIER_UTIL_FUNC_SAVE_BATTLE
-	special CallFrontierUtilFunc
-	.endm
 
 	@ Buffer the name of gTrainerBattleParameter.params.opponentA in STR_VAR_1 (0) or STR_VAR_2 (1)
 	.macro frontier_gettrainername stringVar:req
@@ -156,4 +146,11 @@
 	.macro frontier_setbrainobj
 	setvar VAR_0x8004, FRONTIER_UTIL_FUNC_SET_BRAIN_OBJECT
 	special CallFrontierUtilFunc
+	.endm
+
+	@ VAR_TEMP_4 holds the speaker across a prepared match.
+	.macro frontier_speak which:req
+	setvar VAR_0x8004, \which
+	special BufferPreparedFrontierSpeech
+	msgbox gStringVar4, MSGBOX_DEFAULT
 	.endm

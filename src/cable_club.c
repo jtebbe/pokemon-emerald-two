@@ -372,8 +372,8 @@ static void Task_LinkupExchangeDataWithLeader(u8 taskId)
         SaveLinkPlayers(gFieldLinkPlayerCount);
         card = (struct TrainerCard *)gBlockSendBuffer;
         TrainerCard_GenerateCardForLinkPlayer(card);
-        card->monSpecies[0] = GetMonData(&gPlayerParty[gSelectedOrderFromParty[0] - 1], MON_DATA_SPECIES, NULL);
-        card->monSpecies[1] = GetMonData(&gPlayerParty[gSelectedOrderFromParty[1] - 1], MON_DATA_SPECIES, NULL);
+        if (gLinkType == LINKTYPE_BATTLE_TOWER_50 || gLinkType == LINKTYPE_BATTLE_TOWER_OPEN)
+            CopyBattleTowerLinkSpecies(card->monSpecies);
         gTasks[taskId].func = Task_LinkupAwaitTrainerCardData;
     }
 }
@@ -420,50 +420,44 @@ static void Task_LinkupCheckStatusAfterConfirm(u8 taskId)
         SaveLinkPlayers(gFieldLinkPlayerCount);
         card = (struct TrainerCard *)gBlockSendBuffer;
         TrainerCard_GenerateCardForLinkPlayer(card);
-        card->monSpecies[0] = GetMonData(&gPlayerParty[gSelectedOrderFromParty[0] - 1], MON_DATA_SPECIES, NULL);
-        card->monSpecies[1] = GetMonData(&gPlayerParty[gSelectedOrderFromParty[1] - 1], MON_DATA_SPECIES, NULL);
+        if (gLinkType == LINKTYPE_BATTLE_TOWER_50 || gLinkType == LINKTYPE_BATTLE_TOWER_OPEN)
+            CopyBattleTowerLinkSpecies(card->monSpecies);
         gTasks[taskId].func = Task_LinkupAwaitTrainerCardData;
         SendBlockRequest(BLOCK_REQ_SIZE_100);
     }
 }
 
+void CopyBattleTowerLinkSpecies(u16 *species)
+{
+    memset(species, 0, PARTY_SIZE * sizeof(*species));
+    for (u32 i = 0; i < MULTI_PARTY_SIZE; i++)
+    {
+        u32 slot = gSelectedOrderFromParty[i] - 1;
+        species[i] = slot < PARTY_SIZE ? GetMonData(&gPlayerParty[slot], MON_DATA_SPECIES) : SPECIES_NONE;
+    }
+}
+
 bool32 AreBattleTowerLinkSpeciesSame(u16 *speciesList1, u16 *speciesList2)
 {
-    int i;
-    int j;
-    bool32 haveSameSpecies = FALSE;
-    int numSameSpecies = 0;
-
+    // The lobby has messages for one or two conflicts. Value 3 is reserved
+    // for a different level selection, so only report the first two names.
+    gSpecialVar_0x8005 = 0;
     gStringVar1[0] = EOS;
     gStringVar2[0] = EOS;
-
-    for (i = 0; i < FRONTIER_MULTI_PARTY_SIZE; i++)
+    for (u32 i = 0; i < MULTI_PARTY_SIZE; i++)
     {
-        for (j = 0; j < FRONTIER_MULTI_PARTY_SIZE; j++)
+        for (u32 j = 0; j < MULTI_PARTY_SIZE; j++)
         {
-            if (speciesList1[i] == speciesList2[j])
+            if (speciesList1[i] != SPECIES_NONE && speciesList1[i] == speciesList2[j])
             {
-                if (numSameSpecies == 0)
-                {
-                    StringCopy(gStringVar1, GetSpeciesName(speciesList1[i]));
-                    haveSameSpecies = TRUE;
-                }
-
-                if (numSameSpecies == 1)
-                {
-                    StringCopy(gStringVar2, GetSpeciesName(speciesList1[i]));
-                    haveSameSpecies = TRUE;
-                }
-
-                numSameSpecies++;
+                StringCopy(gSpecialVar_0x8005 ? gStringVar2 : gStringVar1, GetSpeciesName(speciesList1[i]));
+                if (++gSpecialVar_0x8005 == 2)
+                    return TRUE;
+                break;
             }
         }
     }
-
-    // var below is read by BattleFrontier_BattleTowerLobby_EventScript_AbortLink
-    gSpecialVar_0x8005 = numSameSpecies;
-
-    return haveSameSpecies;
+    return gSpecialVar_0x8005 != 0;
 }
 
 static void FinishLinkup(u16 *linkupStatus, u32 taskId)

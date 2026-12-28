@@ -2,6 +2,7 @@
 #include "bg.h"
 #include "data.h"
 #include "decompress.h"
+#include "encounter_randomizer.h"
 #include "event_data.h"
 #include "gpu_regs.h"
 #include "international_string_util.h"
@@ -388,8 +389,20 @@ static const struct SpriteTemplate sSpriteTemplate_StarterCircle =
 
 u16 GetStarterPokemon(u16 chosenStarterId)
 {
-    if (chosenStarterId > STARTER_MON_COUNT)
+    u16 species;
+    u16 savedStarterSpecies = VarGet(VAR_STARTER_SPECIES);
+    static const u8 sBriefcaseGiftSlots[STARTER_MON_COUNT] =
+    {
+        GIFT_RANDOMIZER_STARTER_BRIEFCASE_GRASS,
+        GIFT_RANDOMIZER_STARTER_BRIEFCASE_FIRE,
+        GIFT_RANDOMIZER_STARTER_BRIEFCASE_WATER,
+    };
+
+    if (chosenStarterId >= STARTER_MON_COUNT)
         chosenStarterId = 0;
+
+    if (savedStarterSpecies != SPECIES_NONE && chosenStarterId == VarGet(VAR_STARTER_MON))
+        return savedStarterSpecies;
 
     if (grassChoice == 0) {
         grassChoice = RandomUniform(RNG_NONE, 1, 9);
@@ -402,11 +415,14 @@ u16 GetStarterPokemon(u16 chosenStarterId)
     }
     
     if (chosenStarterId == 0) {
-        return grassStarterMon[grassChoice - 1];
+        species = grassStarterMon[grassChoice - 1];
     } else if (chosenStarterId == 1) {
-        return fireStarterMon[fireChoice - 1];
+        species = fireStarterMon[fireChoice - 1];
+    } else {
+        species = waterStarterMon[waterChoice - 1];
     }
-    return waterStarterMon[waterChoice - 1];
+
+    return GetRandomizedGiftSpecies(species, sBriefcaseGiftSlots[chosenStarterId]);
 }
 
 static void VblankCB_StarterChoose(void)

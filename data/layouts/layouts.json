@@ -3422,26 +3422,6 @@
       "blockdata_filepath": "data/layouts/BattleFrontier_BattlePalaceLobby/map.bin"
     },
     {
-      "id": "LAYOUT_BATTLE_FRONTIER_BATTLE_PALACE_CORRIDOR",
-      "name": "BattleFrontier_BattlePalaceCorridor_Layout",
-      "width": 17,
-      "height": 14,
-      "primary_tileset": "gTileset_General",
-      "secondary_tileset": "gTileset_BattlePalace",
-      "border_filepath": "data/layouts/BattleFrontier_BattlePalaceCorridor/border.bin",
-      "blockdata_filepath": "data/layouts/BattleFrontier_BattlePalaceCorridor/map.bin"
-    },
-    {
-      "id": "LAYOUT_BATTLE_FRONTIER_BATTLE_PALACE_BATTLE_ROOM",
-      "name": "BattleFrontier_BattlePalaceBattleRoom_Layout",
-      "width": 15,
-      "height": 10,
-      "primary_tileset": "gTileset_General",
-      "secondary_tileset": "gTileset_BattlePalace",
-      "border_filepath": "data/layouts/BattleFrontier_BattlePalaceBattleRoom/border.bin",
-      "blockdata_filepath": "data/layouts/BattleFrontier_BattlePalaceBattleRoom/map.bin"
-    },
-    {
       "id": "LAYOUT_BATTLE_FRONTIER_OUTSIDE_EAST",
       "name": "BattleFrontier_OutsideEast_Layout",
       "width": 72,
@@ -3540,26 +3520,6 @@
       "secondary_tileset": "gTileset_BattleArena",
       "border_filepath": "data/layouts/BattleFrontier_BattleArenaLobby/border.bin",
       "blockdata_filepath": "data/layouts/BattleFrontier_BattleArenaLobby/map.bin"
-    },
-    {
-      "id": "LAYOUT_BATTLE_FRONTIER_BATTLE_ARENA_CORRIDOR",
-      "name": "BattleFrontier_BattleArenaCorridor_Layout",
-      "width": 18,
-      "height": 14,
-      "primary_tileset": "gTileset_Building",
-      "secondary_tileset": "gTileset_BattleArena",
-      "border_filepath": "data/layouts/BattleFrontier_BattleArenaCorridor/border.bin",
-      "blockdata_filepath": "data/layouts/BattleFrontier_BattleArenaCorridor/map.bin"
-    },
-    {
-      "id": "LAYOUT_BATTLE_FRONTIER_BATTLE_ARENA_BATTLE_ROOM",
-      "name": "BattleFrontier_BattleArenaBattleRoom_Layout",
-      "width": 16,
-      "height": 11,
-      "primary_tileset": "gTileset_Building",
-      "secondary_tileset": "gTileset_BattleArena",
-      "border_filepath": "data/layouts/BattleFrontier_BattleArenaBattleRoom/border.bin",
-      "blockdata_filepath": "data/layouts/BattleFrontier_BattleArenaBattleRoom/map.bin"
     },
     {
       "id": "LAYOUT_SOOTOPOLIS_CITY_LEGENDS_BATTLE",
@@ -4600,6 +4560,46 @@
       "secondary_tileset": "gTileset_Cave",
       "border_filepath": "data/layouts/SealedChamber_RegigigasRoom/border.bin",
       "blockdata_filepath": "data/layouts/SealedChamber_RegigigasRoom/map.bin"
+    },
+    {
+      "id": "LAYOUT_BATTLE_FRONTIER_BATTLE_ARENA_BATTLE_ROOM",
+      "name": "BattleFrontier_BattleArenaBattleRoom_Layout",
+      "width": 16,
+      "height": 11,
+      "primary_tileset": "gTileset_Building",
+      "secondary_tileset": "gTileset_BattleArena",
+      "border_filepath": "data/layouts/BattleFrontier_BattleArenaBattleRoom/border.bin",
+      "blockdata_filepath": "data/layouts/BattleFrontier_BattleArenaBattleRoom/map.bin"
+    },
+    {
+      "id": "LAYOUT_BATTLE_FRONTIER_BATTLE_PALACE_BATTLE_ROOM",
+      "name": "BattleFrontier_BattlePalaceBattleRoom_Layout",
+      "width": 15,
+      "height": 10,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_BattlePalace",
+      "border_filepath": "data/layouts/BattleFrontier_BattlePalaceBattleRoom/border.bin",
+      "blockdata_filepath": "data/layouts/BattleFrontier_BattlePalaceBattleRoom/map.bin"
+    },
+    {
+      "id": "LAYOUT_BATTLE_FRONTIER_BATTLE_ARENA_CORRIDOR",
+      "name": "BattleFrontier_BattleArenaCorridor_Layout",
+      "width": 18,
+      "height": 14,
+      "primary_tileset": "gTileset_Building",
+      "secondary_tileset": "gTileset_BattleArena",
+      "border_filepath": "data/layouts/BattleFrontier_BattleArenaCorridor/border.bin",
+      "blockdata_filepath": "data/layouts/BattleFrontier_BattleArenaCorridor/map.bin"
+    },
+    {
+      "id": "LAYOUT_BATTLE_FRONTIER_BATTLE_PALACE_CORRIDOR",
+      "name": "BattleFrontier_BattlePalaceCorridor_Layout",
+      "width": 17,
+      "height": 14,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_BattlePalace",
+      "border_filepath": "data/layouts/BattleFrontier_BattlePalaceCorridor/border.bin",
+      "blockdata_filepath": "data/layouts/BattleFrontier_BattlePalaceCorridor/map.bin"
     }
   ]
 }

@@ -6,6 +6,7 @@
 // Therefore the maximum error is 8*3584, or 28672.
 #define SHUFFLE_TEST_IMPL \
     u32 i, j, error; \
+    rng_value_t previous = PushRandomSeed(0); \
     u16 indexSum[8]; \
     memset(indexSum, 0, sizeof(indexSum)); \
     for (i = 0; i < 1024; i++) \
@@ -14,6 +15,7 @@
         for (j = 0; j < ARRAY_COUNT(array); j++) \
             indexSum[array[j]] += j; \
     } \
+    PopRandomSeed(previous); \
     error = 0; \
     for (i = 0; i < ARRAY_COUNT(indexSum); i++) \
         error += abs(3584 - indexSum[i]); \
@@ -41,6 +43,29 @@ TEST("Shuffle randomizes the array [Shuffle64]")
 {
     u64 array[8] = { 0, 1, 2, 3, 4, 5, 6, 7 };
     SHUFFLE_TEST_IMPL;
+}
+
+TEST("Shuffle handles empty arrays and can exchange the final two elements")
+{
+    u32 size = 0;
+    for (u32 s = 1; s <= 8; s *= 2)
+        PARAMETRIZE { size = s; }
+    u64 data[2] = {0};
+    u8 *bytes = (u8 *)data;
+    bytes[size] = 1;
+    Shuffle(data, 0, size);
+    Shuffle(data, 1, size);
+    EXPECT_EQ(bytes[0], 0);
+    EXPECT_EQ(bytes[size], 1);
+    rng_value_t previous = PushRandomSeed(0);
+    bool32 exchanged = FALSE;
+    for (u32 i = 0; i < 16; i++)
+    {
+        Shuffle(data, 2, size);
+        exchanged |= bytes[0] == 1 && bytes[size] == 0;
+    }
+    PopRandomSeed(previous);
+    EXPECT(exchanged);
 }
 
 TEST("RandomUniform generates lo..hi")

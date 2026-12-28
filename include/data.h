@@ -1,6 +1,8 @@
 #ifndef GUARD_DATA_H
 #define GUARD_DATA_H
 
+#include "constants/weather.h"
+
 #include "constants/moves.h"
 #include "constants/trainers.h"
 #include "constants/battle.h"
@@ -72,12 +74,15 @@ struct TrainerMon
     bool8 gender:2;
     bool8 isShiny:1;
     enum Type teraType:5;
-    bool8 gigantamaxFactor:1;
     u8 shouldUseDynamax:1;
-    u8 padding1:1;
-    u8 dynamaxLevel:4;
+    bool8 hasFixedIv:1;
     u8 padding2:4;
     u32 tags;
+    enum Type teraDefense:5;
+    enum Type teraFlex:5;
+    u8 draftPoints:6;
+    u64 draftRolesAdd;
+    u64 draftRolesRemove;
 };
 
 #define TRAINER_PARTY(partyArray) partyArray, .partySize = ARRAY_COUNT(partyArray)
@@ -107,6 +112,7 @@ struct Trainer
     /*0x24*/ u8 poolPruneIndex;
     /*0x25*/ u16 overrideTrainer;
     /*0x26*/ u8 trainerBackPic;
+    /*0x27*/ u8 startingWeather;
 };
 
 struct TrainerClass
@@ -212,17 +218,19 @@ static inline u16 SanitizeTrainerId(u16 trainerId)
     return trainerId;
 }
 
+const struct Trainer *GetPreparedFrontierTrainer(void);
+
 static inline const struct Trainer *GetTrainerStructFromId(u16 trainerId)
 {
-    u32 sanitizedTrainerId = 0;
+    if (trainerId == TRAINER_PREPARED_FACILITY)
+        return GetPreparedFrontierTrainer();
     if (gIsDebugBattle) return GetDebugAiTrainer();
-    sanitizedTrainerId = SanitizeTrainerId(trainerId);
-    enum DifficultyLevel difficulty = GetTrainerDifficultyLevel(sanitizedTrainerId);
 
     if (IsPartnerTrainerId(trainerId))
-        return &gBattlePartners[difficulty][sanitizedTrainerId - TRAINER_PARTNER(PARTNER_NONE)];
-    else
-        return &gTrainers[difficulty][sanitizedTrainerId];
+        return &gBattlePartners[GetBattlePartnerDifficultyLevel(trainerId)][trainerId - TRAINER_PARTNER(PARTNER_NONE)];
+
+    trainerId = SanitizeTrainerId(trainerId);
+    return &gTrainers[GetTrainerDifficultyLevel(trainerId)][trainerId];
 }
 
 static inline const enum TrainerClassID GetTrainerClassFromId(u16 trainerId)
@@ -234,16 +242,17 @@ static inline const enum TrainerClassID GetTrainerClassFromId(u16 trainerId)
 
 static inline const u8 *GetTrainerClassNameFromId(u16 trainerId)
 {
-    enum DifficultyLevel difficulty = GetBattlePartnerDifficultyLevel(trainerId);
-
-    if (trainerId > TRAINER_PARTNER(PARTNER_NONE))
+    if (IsPartnerTrainerId(trainerId))
+    {
+        enum DifficultyLevel difficulty = GetBattlePartnerDifficultyLevel(trainerId);
         return gTrainerClasses[gBattlePartners[difficulty][trainerId - TRAINER_PARTNER(PARTNER_NONE)].trainerClass].name;
+    }
     return gTrainerClasses[GetTrainerClassFromId(trainerId)].name;
 }
 
 static inline const u8 *GetTrainerNameFromId(u16 trainerId)
 {
-    if (trainerId > TRAINER_PARTNER(PARTNER_NONE))
+    if (IsPartnerTrainerId(trainerId))
     {
         enum DifficultyLevel partnerDifficulty = GetBattlePartnerDifficultyLevel(trainerId);
         return gBattlePartners[partnerDifficulty][trainerId - TRAINER_PARTNER(PARTNER_NONE)].trainerName;
@@ -253,20 +262,22 @@ static inline const u8 *GetTrainerNameFromId(u16 trainerId)
 
 static inline const u8 GetTrainerPicFromId(u16 trainerId)
 {
-    enum DifficultyLevel partnerDifficulty = GetBattlePartnerDifficultyLevel(trainerId);
-
-    if (trainerId > TRAINER_PARTNER(PARTNER_NONE))
+    if (IsPartnerTrainerId(trainerId))
+    {
+        enum DifficultyLevel partnerDifficulty = GetBattlePartnerDifficultyLevel(trainerId);
         return gBattlePartners[partnerDifficulty][trainerId - TRAINER_PARTNER(PARTNER_NONE)].trainerPic;
+    }
 
     return GetTrainerStructFromId(trainerId)->trainerPic;
 }
 
 static inline const u8 GetTrainerBackPicFromId(u16 trainerId)
 {
-    enum DifficultyLevel partnerDifficulty = GetBattlePartnerDifficultyLevel(trainerId);
-
-    if (trainerId > TRAINER_PARTNER(PARTNER_NONE))
+    if (IsPartnerTrainerId(trainerId))
+    {
+        enum DifficultyLevel partnerDifficulty = GetBattlePartnerDifficultyLevel(trainerId);
         return gBattlePartners[partnerDifficulty][trainerId - TRAINER_PARTNER(PARTNER_NONE)].trainerBackPic;
+    }
 
     return GetTrainerStructFromId(trainerId)->trainerBackPic;
 }
@@ -305,10 +316,5 @@ static inline const struct TrainerMon *GetTrainerPartyFromId(u16 trainerId)
 {
     return GetTrainerStructFromId(trainerId)->party;
 }
-
-/*static inline const u64 GetTrainerAIFlagsFromId(u16 trainerId)
-{
-    return GetTrainerStructFromId(trainerId)->aiFlags;
-}*/
 
 #endif // GUARD_DATA_H

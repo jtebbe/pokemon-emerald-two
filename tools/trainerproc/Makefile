@@ -13,7 +13,7 @@ endif
 all: trainerproc$(EXE)
 	@:
 
-trainerproc$(EXE): $(SRCS)
+trainerproc$(EXE): $(SRCS) ../../src/data/frontiertrainers_data.h
 	$(CC) $(CFLAGS) $(SRCS) -o $@ $(LDFLAGS)
 
 clean:

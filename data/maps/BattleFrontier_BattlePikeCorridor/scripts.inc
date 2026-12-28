@@ -9,7 +9,7 @@ BattleFrontier_BattlePikeCorridor_OnFrame:
 
 BattleFrontier_BattlePikeCorridor_EventScript_EnterCorridor::
 	delay 16
-	frontier_set FRONTIER_DATA_BATTLE_NUM, 1
+	frontier_set FRONTIER_DATA_BATTLE_NUM, 0
 	pike_cleartrainerids
 	pike_nohealing TRUE
 	applymovement LOCALID_PLAYER, BattleFrontier_BattlePikeCorridor_Movement_PlayerEnterCorridor

@@ -9817,7 +9817,7 @@ const struct SpeciesInfo gSpeciesInfoGen5[] =
         .description = COMPOUND_STRING(
             "It psychically squeezes the brain of\n"
             "its foe, causing unendurable headaches.\n"
-            "Rumors of its origin are linked to a UFO\n"
+            "Rumors of its origin are linked to a Ufo\n"
             "crash site in the desert 50 years ago."),
         .pokemonScale = 432,
         .pokemonOffset = 13,

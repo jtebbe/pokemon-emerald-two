@@ -354,11 +354,11 @@ DewfordTown_Gym_EventScript_SecondQuestionAnswerFiveSign::
 
 DewfordTown_Gym_Text_GymGuideAdvice:
 	.string "Oh... hey {PLAYER}.\p"
-	.string "DEWFORD's GYM LEADER BRAWLY uh...\p"
+	.string "Dewford's Gym Leader Brawly uh...\p"
 	.string "Well there's no sugarcoating it.\n"
 	.string "He's gone a bit crazy.\p"
 	.string "All because he lost to some kid using\n"
-	.string "PSYCHIC POKéMON.\p"
+	.string "Psychic Pokémon.\p"
 	.string "Now, he's all about mental health\n"
 	.string "and calls this the Gym of the Mind?\p"
 	.string "I need to give Wallace a call and\n"
@@ -386,7 +386,7 @@ DewfordTown_Gym_Text_TakaoPostBattle:
 
 DewfordTown_Gym_Text_JocelynIntro:
 	.string "There's no need for that pansy\n"
-	.string "BRAWLY to be involved!\p"
+	.string "Brawly to be involved!\p"
 	.string "I'll crush you!$"
 
 DewfordTown_Gym_Text_JocelynDefeat:
@@ -412,7 +412,7 @@ DewfordTown_Gym_Text_LauraPostBattle:
 	.string "I battle in the dark to please my\n"
 	.string "emo teenage heart.\p"
 	.string "But because it's so dark, I can never\n"
-	.string "see BRAWLY's stupid sexy face…$"
+	.string "see Brawly's stupid sexy face…$"
 
 DewfordTown_Gym_Text_LilithIntro:
 	.string "Yeah... I thought that it was\n"
@@ -436,7 +436,7 @@ DewfordTown_Gym_Text_BrendenDefeat:
 
 DewfordTown_Gym_Text_BrendenPostBattle:
 	.string "Oh, aye! You're worthy of seeing\n"
-	.string "our GYM LEADER.\p"
+	.string "our Gym Leader.\p"
 	.string "Fix him, and our gym will recover.$"
 
 DewfordTown_Gym_Text_CristianIntro:
@@ -453,7 +453,7 @@ DewfordTown_Gym_Text_CristianIntro:
 
 DewfordTown_Gym_Text_CristianDefeat:
 	.string "Was... was Kanye right?\n"
-	.string "Sike, oh HELL nah.$"
+	.string "Sike, oh Hell nah.$"
 
 DewfordTown_Gym_Text_CristianPostBattle:
 	.string "Sigh... what has our world\n"
@@ -461,8 +461,8 @@ DewfordTown_Gym_Text_CristianPostBattle:
 
 DewfordTown_Gym_Text_BrawlyIntro:
 	.string "Namaste!\p"
-	.string "I'm BRAWLY!\n"
-	.string "DEWFORD's GYM LEADER!\p"
+	.string "I'm Brawly!\n"
+	.string "Dewford's Gym Leader!\p"
 	.string "I've learned from my mistakes, and\n"
 	.string "have trained my mind in addition\l"
 	.string "to my well-honed body!\p"
@@ -472,34 +472,34 @@ DewfordTown_Gym_Text_BrawlyIntro:
 
 DewfordTown_Gym_Text_BrawlyDefeat:
 	.string "Alright fuck this stupid, mumbo-jumbo\n"
-	.string "mind shit. A GYM LEADER is only a\l"
+	.string "mind shit. A Gym Leader is only a\l"
 	.string "stepping stone to the league!\p"
 	.string "May as well do what I do best, and\n"
 	.string "pummel my opponents.\p" 
-	.string "Here, my GYM BADGE.$"
+	.string "Here, my Gym Badge.$"
 
 DewfordTown_Gym_Text_ReceivedKnuckleBadge:
-	.string "{PLAYER} received the KNUCKLE BADGE\n"
-	.string "from BRAWLY.$"
+	.string "{PLAYER} received the Knuckle Badge\n"
+	.string "from Brawly.$"
 
 DewfordTown_Gym_Text_KnuckleBadgeInfoTakeThis:
-	.string "The KNUCKLE BADGE makes all POKéMON\n"
+	.string "The Knuckle Badge makes all Pokémon\n"
 	.string "up to Level 30, even those you get in\l"
 	.string "trades, obey without question.\p"
 	.string "And, you'll be able to use the HM move\n"
-	.string "FLASH outside of battle.\p"
-	.string "If you'd like, use this TECHNICAL\n"
-	.string "MACHINE, too.$"
+	.string "Flash outside of battle.\p"
+	.string "If you'd like, use this Technical\n"
+	.string "Machine, too.$"
 
 DewfordTown_Gym_Text_ExplainBulkUp:
-	.string "That TM08 contains BULK UP.\p"
-	.string "It's a move that raises both ATTACK\n"
-	.string "and DEFENSE stats.\p"
+	.string "That TM64 contains Bulk Up.\p"
+	.string "It's a move that raises both Attack\n"
+	.string "and Defense stats.\p"
 	.string "… … … … … …$"
 
 DewfordTown_Gym_Text_RegisteredBrawly:
-	.string "Registered GYM LEADER BRAWLY\n"
-	.string "in the POKéNAV.$"
+	.string "Registered Gym Leader Brawly\n"
+	.string "in the Pokénav.$"
 
 DewfordTown_Gym_Text_BrawlyPostBattle:
 	.string "Keep moving forward, I will too.\p"
@@ -507,15 +507,15 @@ DewfordTown_Gym_Text_BrawlyPostBattle:
 	.string "reversing this battle's outcome!$"
 
 DewfordTown_Gym_Text_GymStatue:
-	.string "DEWFORD TOWN MENTAL RETREAT$"
+	.string "Dewford Town Mental Retreat$"
 
 DewfordTown_Gym_Text_GymStatueCertified:
-	.string "DEWFORD TOWN MENTAL RETREAT\p"
-	.string "BRAWLY'S REHABILITATED INMATES:\n"
+	.string "Dewford Town Mental Retreat\p"
+	.string "Brawly's Rehabilitated Inmates:\n"
 	.string "{PLAYER}$"
 
 DewfordTown_Gym_Text_BrawlyPreRematch:
-	.string "BRAWLY: A wave may draw back, but it\n"
+	.string "Brawly: A wave may draw back, but it\n"
 	.string "always returns to the shore.\p"
 	.string "A giant wave of a talent like you…\n"
 	.string "I knew you would return!\p"
@@ -527,19 +527,19 @@ DewfordTown_Gym_Text_BrawlyRematchDefeat:
 	.string "Swamped again!$"
 
 DewfordTown_Gym_Text_BrawlyPostRematch:
-	.string "BRAWLY: Battling is vast and it's deep.\n"
+	.string "Brawly: Battling is vast and it's deep.\n"
 	.string "You can't see the bottom.\l"
-	.string "It's just like the sea of HOENN!$"
+	.string "It's just like the sea of Hoenn!$"
 
 DewfordTown_Gym_Text_BrawlyRematchNeedTwoMons:
-	.string "BRAWLY: A wave may draw back, but it\n"
+	.string "Brawly: A wave may draw back, but it\n"
 	.string "always returns to the shore.\p"
 	.string "A giant wave of a talent like you…\n"
 	.string "I knew you would return!\p"
-	.string "Oh? You only have one POKéMON\n"
+	.string "Oh? You only have one Pokémon\n"
 	.string "that can battle.\p"
 	.string "I'm sorry, but I'd like you to come back\n"
-	.string "with at least two POKéMON.$"
+	.string "with at least two Pokémon.$"
 
 DewfordTown_Gym_Text_FirstQuestion:
 	.string "Which of the body's chakras holds\n"

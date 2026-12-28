@@ -1,7 +1,13 @@
 #ifndef GUARD_POKEMON_STORAGE_SYSTEM_H
 #define GUARD_POKEMON_STORAGE_SYSTEM_H
 
-#define TOTAL_BOXES_COUNT       14
+#include "main.h"
+void ShowPokemonPCFromParty(void);
+void CB2_ShowPokemonPCFromParty(void);
+void PokemonPC_SetReturnToPartyCallback(MainCallback cb);
+MainCallback GetPokemonPCExitFieldCallback(MainCallback defaultCallback);
+
+#define TOTAL_BOXES_COUNT       40
 #define IN_BOX_ROWS             5 // Number of rows, 6 Pokémon per row
 #define IN_BOX_COLUMNS          6 // Number of columns, 5 Pokémon per column
 #define IN_BOX_COUNT            (IN_BOX_ROWS * IN_BOX_COLUMNS)
@@ -19,11 +25,10 @@ ROWS        0   1   2   3   4   5
 
 struct PokemonStorage
 {
-    /*0x0000*/ u8 currentBox;
-    /*0x0001*/ struct BoxPokemon boxes[TOTAL_BOXES_COUNT][IN_BOX_COUNT];
-    /*0x8344*/ u8 boxNames[TOTAL_BOXES_COUNT][BOX_NAME_LENGTH + 1];
-    /*0x83C2*/ u8 boxWallpapers[TOTAL_BOXES_COUNT];
-    /*0x8432*/ struct Pokemon fusions[MAX_FUSION_STORAGE];
+    u8 currentBox;
+    u8 boxNames[TOTAL_BOXES_COUNT][BOX_NAME_LENGTH + 1];
+    u8 boxWallpapers[TOTAL_BOXES_COUNT];
+    struct Pokemon fusions[MAX_FUSION_STORAGE];
 };
 
 extern struct PokemonStorage *gPokemonStoragePtr;
@@ -60,6 +65,7 @@ bool32 CheckBoxMonSanityAt(u32 boxId, u32 boxPosition);
 u32 CountStorageNonEggMons(void);
 u32 CountAllStorageMons(void);
 bool32 AnyStorageMonWithMove(u16 move);
+bool32 AnyOtherStorageMonWithMove(u16 move, const struct BoxPokemon *skip);
 
 void ResetWaldaWallpaper(void);
 void SetWaldaWallpaperLockedOrUnlocked(bool32 unlocked);

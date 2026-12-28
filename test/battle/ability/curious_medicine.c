@@ -38,3 +38,17 @@ DOUBLE_BATTLE_TEST("Curious Medicine resets ally's stat stages upon entering bat
         EXPECT_EQ(opponentLeft->statStages[STAT_EVASION], DEFAULT_STAT_STAGE);
     }
 }
+
+DOUBLE_BATTLE_TEST("Curious Medicine cures an ally even with unchanged stat stages")
+{
+    GIVEN {
+        PLAYER(SPECIES_SLOWKING_GALAR) { Ability(ABILITY_CURIOUS_MEDICINE); }
+        PLAYER(SPECIES_WOBBUFFET) { Status1(STATUS1_BURN); }
+        OPPONENT(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN {}
+    } THEN {
+        EXPECT_EQ(playerRight->status1, 0);
+    }
+}

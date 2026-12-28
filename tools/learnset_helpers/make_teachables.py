@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 
 """
-Usage: python3 make_teachable.py SOURCE_LEARNSETS_JSON
+Usage: python3 make_teachables.py SOURCE_LEARNSETS_JSON
 
 Build a C-header defining the set of teachable moves for each configured-on
 species-family based on the learnable moves defined in SOURCE_LEARNSETS_JSON.
@@ -17,8 +17,7 @@ A move is "teachable" if it is:
 For a given species, a move is considered teachable to that species if:
     1. The species is not NONE -- which learns nothing -- nor MEW -- which
        learns everything.
-    2. The species can learn the move via *any* method within any Expansion-
-       supported game.
+    2. The move belongs to the compatibility pool in porymoves_files/sv.json.
 """
 
 from itertools import chain
@@ -34,10 +33,11 @@ import typing
 
 CONFIG_ENABLED_PAT = re.compile(r"#define P_LEARNSET_HELPER_TEACHABLE\s+(?P<cfg_val>[^ ]*)")
 INCFILE_HAS_TUTOR_PAT = re.compile(r"special ChooseMonForMoveTutor")
+INCFILE_HAS_BP_TUTOR_PAT = re.compile(r"call MoveTutor_EventScript_PickTarget")
 INCFILE_MOVE_PAT = re.compile(r"setvar VAR_0x8005, (MOVE_.*)")
 TMHM_MACRO_PAT = re.compile(r"F\((\w+)\)")
 UNIVERSAL_MOVES_PAT = re.compile(r"static const u16 sUniversalMoves\[\]\s*=\s*{((.|\n)*?)\n};")
-TEACHABLE_ARRAY_DECL_PAT = re.compile(r"(?P<decl>static const u16 s(?P<name>\w+)TeachableLearnset\[\]) = {[\s\S]*?};")
+TEACHABLE_ARRAY_DECL_PAT = re.compile(r"^TEACHABLE\((\w+)\)$", re.MULTILINE)
 SNAKIFY_PAT = re.compile(r"(?!^)([A-Z]+)")
 TUTOR_ARRAY_ENABLED_PAT = re.compile(r"#define\s+P_TUTOR_MOVES_ARRAY\s+(?P<cfg_val>[^ ]*)")
 
@@ -52,7 +52,7 @@ def enabled() -> bool:
         return cfg_defined is not None and cfg_defined.group("cfg_val") in ("TRUE", "1")
 
 
-def extract_repo_tutors() -> typing.Generator[str, None, None]:
+def extract_repo_tutors(*, paid=False) -> typing.Generator[str, None, None]:
     """
     Yield MOVE constants which are *likely* assigned to a move tutor. This isn't
     foolproof, but it's suitable.
@@ -60,7 +60,13 @@ def extract_repo_tutors() -> typing.Generator[str, None, None]:
     for inc_fname in chain(glob.glob("./data/scripts/*.inc"), glob.glob("./data/maps/*/scripts.inc")):
         with open(inc_fname, "r") as inc_fp:
             incfile = inc_fp.read()
-            if not INCFILE_HAS_TUTOR_PAT.search(incfile):
+            # The BP counter calls the shared party/PC selector. Direct tutors
+            # (including that selector's own script) also feed the relearner.
+            direct = INCFILE_HAS_TUTOR_PAT.search(incfile)
+            if paid:
+                if direct or not INCFILE_HAS_BP_TUTOR_PAT.search(incfile):
+                    continue
+            elif not direct:
                 continue
 
             for move in INCFILE_MOVE_PAT.finditer(incfile):
@@ -92,47 +98,21 @@ def extract_repo_universals() -> list[str]:
         return list()
 
 
-def prepare_output(all_learnables: dict[str, set[str]], repo_teachables: set[str], header: str) -> str:
-    """
-    Build the file content for teachable_learnsets.h.
-    """
-    with open("./src/data/pokemon/teachable_learnsets.h", "r") as teachables_fp:
-        old = teachables_fp.read()
+def prepare_output(all_learnables: dict[str, list[str]], repo_teachables: set[str], header: str) -> str:
+    """Expand the family/form guards without reading a previous generated header."""
+    layout = pathlib.Path(__file__).with_name("teachable_layout.inc").read_text(encoding="utf-8")
 
-    cursor = 0
-    new = header + dedent("""
-    static const u16 sNoneTeachableLearnset[] = {
-        MOVE_UNAVAILABLE,
-    };
-    """)
+    def expand(match):
+        name = match.group(1)
+        species = SNAKIFY_PAT.sub(r"_\1", name).upper()
+        # Mew uses CanLearnTeachableMove's universal rule and exceptions.
+        moves = [] if species in ("NONE", "MEW") else [
+            m for m in all_learnables[species] if m in repo_teachables
+        ]
+        body = "".join(f"    {move},\n" for move in moves)
+        return f"static const u16 s{name}TeachableLearnset[] = {{\n{body}    MOVE_UNAVAILABLE,\n}};"
 
-    joinpat = ",\n    "
-    for species in TEACHABLE_ARRAY_DECL_PAT.finditer(old):
-        match_b, match_e = species.span()
-        species_upper = SNAKIFY_PAT.sub(r"_\1", species.group("name")).upper()
-        if species_upper == "NONE":
-            # NONE is hard-coded to be at the start of the file to keep this code simple.
-            cursor = match_e + 1
-            continue
-
-        if species_upper == "MEW":
-            new += old[cursor:match_e + 1] # copy the original content and skip.
-            cursor = match_e + 1
-            continue
-
-        repo_species_teachables = filter(lambda m: m in repo_teachables, all_learnables[species_upper])
-
-        new += old[cursor:match_b]
-        new += "\n".join([
-            f"{species.group('decl')} = {{",
-            f"    {joinpat.join(chain(repo_species_teachables, ('MOVE_UNAVAILABLE',)))},",
-            "};\n",
-        ])
-        cursor = match_e + 1
-
-    new += old[cursor:]
-
-    return new
+    return header + "\n" + TEACHABLE_ARRAY_DECL_PAT.sub(expand, layout)
 
 
 def create_tutor_moves_array(tutors: list[str]) -> None:
@@ -212,20 +192,26 @@ def main():
     repo_universals = extract_repo_universals()
     repo_tms = list(extract_repo_tms())
     repo_tutors = list(extract_repo_tutors())
+    # Paid-only moves use SV compatibility without granting free relearning.
+    paid_tutors = list(extract_repo_tutors(paid=True))
+    # Retired BP lessons still count for authored movesets, but belong to
+    # neither the current sales menu nor the free relearner.
+    retired_lessons = ("MOVE_DREAM_EATER", "MOVE_MEGA_PUNCH", "MOVE_MEGA_KICK",
+                       "MOVE_DEFENSE_CURL", "MOVE_SNORE")
     repo_teachables = set(filter(
         lambda move: move not in set(repo_universals),
-        chain(repo_tms, repo_tutors)
+        chain(repo_tms, repo_tutors, paid_tutors, retired_lessons)
     ))
 
-    create_tutor_moves_array(repo_tutors)
 
     h_align = max(map(lambda move: len(move), chain(repo_universals, repo_teachables))) + 2
-    header = prepare_header(h_align, repo_tms, repo_tutors, repo_universals)
+    header = prepare_header(h_align, repo_tms, sorted(set(repo_tutors + paid_tutors)), repo_universals)
 
     with open(SOURCE_LEARNSETS_JSON, "r") as source_fp:
         all_learnables = json.load(source_fp)
 
     content = prepare_output(all_learnables, repo_teachables, header)
+    create_tutor_moves_array(repo_tutors)
     with open("./src/data/pokemon/teachable_learnsets.h", "w") as teachables_fp:
         teachables_fp.write(content)
 

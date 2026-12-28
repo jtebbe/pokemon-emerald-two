@@ -1,5 +1,6 @@
 #include "global.h"
 #include "test/battle.h"
+#include "pokedex.h"
 
 TO_DO_BATTLE_TEST("TODO: Write Power Construct (Ability) test titles")
 
@@ -34,6 +35,8 @@ WILD_BATTLE_TEST("Power Construct Zygarde reverts to its original form upon catc
     PARAMETRIZE { baseSpecies = SPECIES_ZYGARDE_50_POWER_CONSTRUCT; }
 
     GIVEN {
+        // Both forms share a Dex entry. Each case expects the first-catch animation.
+        ResetPokedex();
         PLAYER(SPECIES_WOBBUFFET);
         OPPONENT(baseSpecies)
         {

@@ -20,7 +20,13 @@
 #define WEATHER_ROUTE119_CYCLE          20
 #define WEATHER_ROUTE123_CYCLE          21
 #define WEATHER_FOG                     22  // Aggregate of WEATHER_FOG_HORIZONTAL and WEATHER_FOG_DIAGONAL 
-#define WEATHER_COUNT                   23
+#define WEATHER_DYNAMIC                 23
+#define WEATHER_COUNT                   24
+
+// Trainer weather is independent of the generation used for overworld snow.
+#define WEATHER_TRAINER_HAIL            WEATHER_COUNT
+#define WEATHER_TRAINER_SNOW            (WEATHER_COUNT + 1)
+#define WEATHER_TRAINER_TEMPORARY       0x80
 
 // These are used in maps' coord_weather_event entries.
 // They are not a one-to-one mapping with the engine's

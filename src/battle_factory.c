@@ -1,4 +1,5 @@
 #include "global.h"
+#include "frontier_facility.h"
 #include "battle.h"
 #include "battle_factory.h"
 #include "battle_factory_screen.h"
@@ -12,8 +13,6 @@
 #include "constants/battle_factory.h"
 #include "constants/battle_frontier.h"
 #include "constants/battle_frontier_custom_mons.h"
-#include "constants/battle_frontier_mons.h"
-#include "constants/battle_tent.h"
 #include "constants/frontier_util.h"
 #include "constants/layouts.h"
 #include "constants/trainers.h"
@@ -39,7 +38,6 @@ static void GenerateInitialRentalMons(void);
 static void GetOpponentMostCommonMonType(void);
 static void GetOpponentBattleStyle(void);
 static void RestorePlayerPartyHeldItems(void);
-static u16 GetFactoryMonId(u8 lvlMode, u8 challengeNum, bool8 useBetterRange);
 static u8 GetMoveBattleStyle(u16 move);
 
 // Number of moves needed on the team to be considered using a certain battle style
@@ -210,28 +208,6 @@ static const u8 sFixedIVTable[][2] =
     {31, 31},
 };
 
-static const u16 sInitialRentalMonRanges[][2] =
-{
-    // Level 50
-    {FRONTIER_MON_GRIMER,     FRONTIER_MON_FURRET_1},   // 110 - 199
-    {FRONTIER_MON_DELCATTY_1, FRONTIER_MON_CLOYSTER_1}, // 162 - 266
-    {FRONTIER_MON_DELCATTY_2, FRONTIER_MON_CLOYSTER_2}, // 267 - 371
-    {FRONTIER_MON_DUGTRIO_1,  FRONTIER_MON_SLAKING_1},  // 372 - 467
-    {FRONTIER_MON_DUGTRIO_2,  FRONTIER_MON_SLAKING_2},  // 468 - 563
-    {FRONTIER_MON_DUGTRIO_3,  FRONTIER_MON_SLAKING_3},  // 564 - 659
-    {FRONTIER_MON_DUGTRIO_4,  FRONTIER_MON_SLAKING_4},  // 660 - 755
-    {FRONTIER_MON_DUGTRIO_1,  FRONTIER_MONS_HIGH_TIER}, // 372 - 849
-
-    // Open level
-    {FRONTIER_MON_DUGTRIO_1, FRONTIER_MON_SLAKING_1}, // 372 - 467
-    {FRONTIER_MON_DUGTRIO_2, FRONTIER_MON_SLAKING_2}, // 468 - 563
-    {FRONTIER_MON_DUGTRIO_3, FRONTIER_MON_SLAKING_3}, // 564 - 659
-    {FRONTIER_MON_DUGTRIO_4, FRONTIER_MON_SLAKING_4}, // 660 - 755
-    {FRONTIER_MON_DUGTRIO_1, NUM_FRONTIER_MONS - 1},  // 372 - 881
-    {FRONTIER_MON_DUGTRIO_1, NUM_FRONTIER_MONS - 1},  // 372 - 881
-    {FRONTIER_MON_DUGTRIO_1, NUM_FRONTIER_MONS - 1},  // 372 - 881
-    {FRONTIER_MON_DUGTRIO_1, NUM_FRONTIER_MONS - 1},  // 372 - 881
-};
 
 // code
 void CallBattleFactoryFunction(void)
@@ -247,8 +223,7 @@ static void InitFactoryChallenge(void)
 
     gSaveBlock2Ptr->frontier.challengeStatus = 0;
     gSaveBlock2Ptr->frontier.curChallengeBattleNum = 0;
-    gSaveBlock2Ptr->frontier.challengePaused = FALSE;
-    gSaveBlock2Ptr->frontier.disableRecordBattle = FALSE;
+    gSaveBlock2Ptr->frontier.progress[FRONTIER_FACILITY_FACTORY].stage = 0;
     if (!(gSaveBlock2Ptr->frontier.winStreakActiveFlags & sWinStreakFlags[battleMode][lvlMode]))
     {
         gSaveBlock2Ptr->frontier.factoryWinStreaks[battleMode][lvlMode] = 0;
@@ -258,7 +233,7 @@ static void InitFactoryChallenge(void)
     sPerformedRentalSwap = FALSE;
     for (i = 0; i < ARRAY_COUNT(gSaveBlock2Ptr->frontier.rentalMons); i++)
         gSaveBlock2Ptr->frontier.rentalMons[i].monId = 0xFFFF;
-    for (i = 0; i < FRONTIER_PARTY_SIZE; i++)
+    for (i = 0; i < FACTORY_TEAM_SIZE; i++)
         gFrontierTempParty[i] = 0xFFFF;
 
     SetDynamicWarp(0, gSaveBlock1Ptr->location.mapGroup, gSaveBlock1Ptr->location.mapNum, WARP_ID_NONE);
@@ -315,7 +290,6 @@ static void SaveFactoryChallenge(void)
     ClearEnemyPartyAfterChallenge();
     gSaveBlock2Ptr->frontier.challengeStatus = gSpecialVar_0x8005;
     VarSet(VAR_TEMP_CHALLENGE_STATUS, 0);
-    gSaveBlock2Ptr->frontier.challengePaused = TRUE;
     SaveGameFrontier();
 }
 
@@ -347,21 +321,13 @@ static void SetPerformedRentalSwap(void)
 
 static void GenerateOpponentMons(void)
 {
-    int i, j, k;
-    u16 species[FRONTIER_PARTY_SIZE];
-    u16 heldItems[FRONTIER_PARTY_SIZE];
-    int firstMonId = 0;
+    int i;
     u16 trainerId = 0;
-    u32 lvlMode = gSaveBlock2Ptr->frontier.lvlMode;
-    u32 battleMode = VarGet(VAR_FRONTIER_BATTLE_MODE);
-    u32 winStreak = gSaveBlock2Ptr->frontier.factoryWinStreaks[battleMode][lvlMode];
-    u32 challengeNum = winStreak / FRONTIER_STAGES_PER_CHALLENGE;
-    gFacilityTrainers = gBattleFrontierTrainers;
 
     do
     {
         // Choose a random trainer, ensuring no repeats in this challenge
-        trainerId = GetRandomScaledFrontierTrainerId(challengeNum, gSaveBlock2Ptr->frontier.curChallengeBattleNum);
+        trainerId = GetRandomFrontierTrainerId();
         for (i = 0; i < gSaveBlock2Ptr->frontier.curChallengeBattleNum; i++)
         {
             if (gSaveBlock2Ptr->frontier.trainerIds[i] == trainerId)
@@ -370,55 +336,11 @@ static void GenerateOpponentMons(void)
     } while (i != gSaveBlock2Ptr->frontier.curChallengeBattleNum);
 
     TRAINER_BATTLE_PARAM.opponentA = trainerId;
-    if (gSaveBlock2Ptr->frontier.curChallengeBattleNum < FRONTIER_STAGES_PER_CHALLENGE - 1)
+    if (gSaveBlock2Ptr->frontier.curChallengeBattleNum < FACTORY_MATCHES_PER_CHALLENGE - 1)
         gSaveBlock2Ptr->frontier.trainerIds[gSaveBlock2Ptr->frontier.curChallengeBattleNum] = trainerId;
 
-    i = 0;
-    while (i != FRONTIER_PARTY_SIZE)
-    {
-        u16 monId = GetFactoryMonId(lvlMode, challengeNum, FALSE);
-
-        // Unown (FRONTIER_MON_UNOWN) is forbidden on opponent Factory teams.
-        if (gFacilityTrainerMons[monId].species == SPECIES_UNOWN)
-            continue;
-
-        // Ensure none of the opponent's Pokémon are the same as the potential rental Pokémon for the player
-        for (j = 0; j < (int)ARRAY_COUNT(gSaveBlock2Ptr->frontier.rentalMons); j++)
-        {
-            if (gFacilityTrainerMons[monId].species == gFacilityTrainerMons[gSaveBlock2Ptr->frontier.rentalMons[j].monId].species)
-                break;
-        }
-        if (j != (int)ARRAY_COUNT(gSaveBlock2Ptr->frontier.rentalMons))
-            continue;
-
-        // "High tier" Pokémon are only allowed on open level mode
-        if (lvlMode == FRONTIER_LVL_50 && monId > FRONTIER_MONS_HIGH_TIER)
-            continue;
-
-        // Ensure this species hasn't already been chosen for the opponent
-        for (k = firstMonId; k < firstMonId + i; k++)
-        {
-            if (species[k] == gFacilityTrainerMons[monId].species)
-                break;
-        }
-        if (k != firstMonId + i)
-            continue;
-
-        // Ensure held items don't repeat on the opponent's team
-        for (k = firstMonId; k < firstMonId + i; k++)
-        {
-            if (heldItems[k] != ITEM_NONE && heldItems[k] == gFacilityTrainerMons[monId].heldItem)
-                break;
-        }
-        if (k != firstMonId + i)
-            continue;
-
-        // Successful selection
-        species[i] = gFacilityTrainerMons[monId].species;
-        heldItems[i] = gFacilityTrainerMons[monId].heldItem;
-        gFrontierTempParty[i] = monId;
-        i++;
-    }
+    for (i = 0; i < FACTORY_TEAM_SIZE; i++)
+        gFrontierTempParty[i] = ChooseFrontierTrainerSet(trainerId, gFrontierTempParty, i);
 }
 
 static void SetOpponentGfxVar(void)
@@ -426,163 +348,96 @@ static void SetOpponentGfxVar(void)
     SetBattleFacilityTrainerGfxId(TRAINER_BATTLE_PARAM.opponentA, 0);
 }
 
+void StoreFactoryRental(struct RentalMon *rental, u16 monId, struct Pokemon *mon)
+{
+    rental->monId = monId;
+    rental->ball = GetMonData(mon, MON_DATA_POKEBALL);
+    ConvertPokemonToBattleTowerPokemon(mon, &rental->mon);
+}
+
+void RestoreFactoryRental(struct RentalMon *rental, struct Pokemon *mon)
+{
+    CreateBattleTowerMon(mon, &rental->mon);
+    SetMonData(mon, MON_DATA_POKEBALL, &rental->ball);
+}
+
+// Player rentals occupy the first four full snapshots. The Factory only
+// needs seven trainer IDs. Use the remaining schedule words for the previous
+// opponent's IV tier and four (set, seed) tuples, including across a rest.
+STATIC_ASSERT(FACTORY_SET_INDEX(FACTORY_TEAM_SIZE) <= ARRAY_COUNT(gSaveBlock2Ptr->frontier.trainerIds), FactoryScheduleFits);
+
+static void RestoreFactoryOpponent(u32 slot)
+{
+    const u16 *schedule = gSaveBlock2Ptr->frontier.trainerIds;
+    const u16 *data = &schedule[FACTORY_SET_INDEX(slot)];
+    u32 seed = data[1] | ((u32)data[2] << 16);
+    rng_value_t old = PushRandomSeed(seed);
+    CreateFacilityMon(&gCustomBattleFrontierMons[data[0]], FRONTIER_MAX_LEVEL_50, schedule[FACTORY_IV_INDEX],
+                      T1_READ_32(gSaveBlock2Ptr->playerTrainerId), FLAG_FRONTIER_MON_FACTORY, &gEnemyParty[slot]);
+    PopRandomSeed(old);
+}
+
+void CreateFactoryOpponent(u32 slot, u16 setId, u8 iv)
+{
+    u16 *schedule = gSaveBlock2Ptr->frontier.trainerIds;
+    u16 *data = &schedule[FACTORY_SET_INDEX(slot)];
+    u32 seed = Random32();
+    schedule[FACTORY_IV_INDEX] = iv;
+    data[0] = setId;
+    data[1] = seed;
+    data[2] = seed >> 16;
+    SetFrontierPreviewSet(slot, setId);
+    RestoreFactoryOpponent(slot);
+}
+
+void SwapFactoryRental(u32 player, u32 opponent)
+{
+    if (player >= FACTORY_TEAM_SIZE || opponent >= FACTORY_TEAM_SIZE)
+        return;
+    u16 id = gSaveBlock2Ptr->frontier.trainerIds[FACTORY_SET_INDEX(opponent)];
+    struct RentalMon *rental = &gSaveBlock2Ptr->frontier.rentalMons[player];
+    StoreFactoryRental(rental, id, &gEnemyParty[opponent]);
+    RestoreFactoryRental(rental, &gPlayerParty[player]);
+}
+
 static void SetRentalsToOpponentParty(void)
 {
-    u8 i;
-
-    if (gSaveBlock2Ptr->frontier.lvlMode != FRONTIER_LVL_TENT)
-        gFacilityTrainerMons = gCustomBattleFrontierMons;
-    else
-        gFacilityTrainerMons = gSlateportBattleTentMons;
-
-    for (i = 0; i < FRONTIER_PARTY_SIZE; i++)
-    {
-        gSaveBlock2Ptr->frontier.rentalMons[i + FRONTIER_PARTY_SIZE].monId = gFrontierTempParty[i];
-        gSaveBlock2Ptr->frontier.rentalMons[i + FRONTIER_PARTY_SIZE].ivs = GetBoxMonData(&gEnemyParty[i].box, MON_DATA_ATK_IV, NULL);
-        gSaveBlock2Ptr->frontier.rentalMons[i + FRONTIER_PARTY_SIZE].personality = GetMonData(&gEnemyParty[i], MON_DATA_PERSONALITY, NULL);
-        gSaveBlock2Ptr->frontier.rentalMons[i + FRONTIER_PARTY_SIZE].abilityNum = GetBoxMonData(&gEnemyParty[i].box, MON_DATA_ABILITY_NUM, NULL);
-        SetMonData(&gEnemyParty[i], MON_DATA_HELD_ITEM, &gFacilityTrainerMons[gFrontierTempParty[i]].heldItem);
-    }
+    ZeroEnemyPartyMons();
+    for (u32 i = 0; i < FACTORY_TEAM_SIZE; i++)
+        RestoreFactoryOpponent(i);
+    CalculateEnemyPartyCount();
 }
 
 static void SetPlayerAndOpponentParties(void)
 {
-    int i;
-    u8 monLevel;
-    u16 monId;
-    u8 ivs;
-
-    if (gSaveBlock2Ptr->frontier.lvlMode == FRONTIER_LVL_TENT)
-    {
-        gFacilityTrainerMons = gSlateportBattleTentMons;
-        monLevel = TENT_MIN_LEVEL;
-    }
-    else
-    {
-        gFacilityTrainerMons = gCustomBattleFrontierMons;
-        if (gSaveBlock2Ptr->frontier.lvlMode != FRONTIER_LVL_50)
-            monLevel = FRONTIER_MAX_LEVEL_OPEN;
-        else
-            monLevel = FRONTIER_MAX_LEVEL_50;
-    }
-
+    struct RentalMon *rentals = gSaveBlock2Ptr->frontier.rentalMons;
     if (gSpecialVar_0x8005 < 2)
     {
         ZeroPlayerPartyMons();
-        for (i = 0; i < FRONTIER_PARTY_SIZE; i++)
-        {
-            monId = gSaveBlock2Ptr->frontier.rentalMons[i].monId;
-            ivs = gSaveBlock2Ptr->frontier.rentalMons[i].ivs;
-
-            CreateFacilityMon(&gFacilityTrainerMons[monId], monLevel, ivs, OT_ID_PLAYER_ID, FLAG_FRONTIER_MON_FACTORY, &gPlayerParty[i]);
-        }
+        for (u32 i = 0; i < FACTORY_TEAM_SIZE; i++)
+            RestoreFactoryRental(&rentals[i], &gPlayerParty[i]);
+        CalculatePlayerPartyCount();
     }
 
-    switch (gSpecialVar_0x8005)
+    if (gSpecialVar_0x8005 == 0 || gSpecialVar_0x8005 == 2)
     {
-    case 0:
-    case 2:
-        for (i = 0; i < FRONTIER_PARTY_SIZE; i++)
-        {
-            monId = gSaveBlock2Ptr->frontier.rentalMons[i + FRONTIER_PARTY_SIZE].monId;
-            ivs = gSaveBlock2Ptr->frontier.rentalMons[i + FRONTIER_PARTY_SIZE].ivs;
-            CreateFacilityMon(&gFacilityTrainerMons[monId], monLevel, ivs, OT_ID_PLAYER_ID, FLAG_FRONTIER_MON_FACTORY, &gEnemyParty[i]);
-        }
-        break;
+        SetRentalsToOpponentParty();
     }
 }
 
 static void GenerateInitialRentalMons(void)
 {
-    int i, j;
-    u8 firstMonId;
-    u8 battleMode;
-    u8 lvlMode;
-    u8 challengeNum;
-    u8 factoryLvlMode;
-    u8 factoryBattleMode;
-    u8 rentalRank;
-    u16 monId;
-    u16 currSpecies;
-    u16 species[PARTY_SIZE];
-    u16 monIds[PARTY_SIZE];
-    u16 heldItems[PARTY_SIZE];
+    u32 mode = VarGet(VAR_FRONTIER_BATTLE_MODE);
+    u32 points = FrontierPointTarget(FRONTIER_FACILITY_FACTORY, GetCurrentFacilityWinStreak());
+    u16 offers[PARTY_SIZE];
 
-    gFacilityTrainers = gBattleFrontierTrainers;
-    for (i = 0; i < PARTY_SIZE; i++)
+    // Give both sides the same progression. Leave room for one higher-priced
+    // pick and a cheaper alternative, without imposing an AI style on rentals.
+    for (u32 i = 0; i < PARTY_SIZE; i++)
     {
-        species[i] = SPECIES_NONE;
-        monIds[i] = 0;
-        heldItems[i] = ITEM_NONE;
-    }
-    lvlMode = gSaveBlock2Ptr->frontier.lvlMode;
-    battleMode = VarGet(VAR_FRONTIER_BATTLE_MODE);
-    challengeNum = gSaveBlock2Ptr->frontier.factoryWinStreaks[battleMode][lvlMode] / FRONTIER_STAGES_PER_CHALLENGE;
-    if (VarGet(VAR_FRONTIER_BATTLE_MODE) == FRONTIER_MODE_DOUBLES)
-        factoryBattleMode = FRONTIER_MODE_DOUBLES;
-    else
-        factoryBattleMode = FRONTIER_MODE_SINGLES;
-
-    gFacilityTrainerMons = gCustomBattleFrontierMons;
-    if (gSaveBlock2Ptr->frontier.lvlMode != FRONTIER_LVL_50)
-    {
-        factoryLvlMode = FRONTIER_LVL_OPEN;
-        firstMonId = 0;
-    }
-    else
-    {
-        factoryLvlMode = FRONTIER_LVL_50;
-        firstMonId = 0;
-    }
-    rentalRank = GetNumPastRentalsRank(factoryBattleMode, factoryLvlMode);
-
-    currSpecies = SPECIES_NONE;
-    i = 0;
-    while (i != PARTY_SIZE)
-    {
-        if (i < rentalRank) // The more times the player has rented, the more initial rentals are generated from a better set of Pokémon
-            monId = GetFactoryMonId(factoryLvlMode, challengeNum, TRUE);
-        else
-            monId = GetFactoryMonId(factoryLvlMode, challengeNum, FALSE);
-
-        if (gFacilityTrainerMons[monId].species == SPECIES_UNOWN)
-            continue;
-
-        // Cannot have two Pokémon of the same species.
-        for (j = firstMonId; j < firstMonId + i; j++)
-        {
-            u16 existingMonId = monIds[j];
-            if (existingMonId == monId)
-                break;
-            if (species[j] == gFacilityTrainerMons[monId].species)
-            {
-                if (currSpecies == SPECIES_NONE)
-                    currSpecies = gFacilityTrainerMons[monId].species;
-                else
-                    break;
-            }
-        }
-        if (j != firstMonId + i)
-            continue;
-
-        // Cannot have two same held items.
-        for (j = firstMonId; j < firstMonId + i; j++)
-        {
-            if (heldItems[j] != ITEM_NONE && heldItems[j] == gFacilityTrainerMons[monId].heldItem)
-            {
-                if (gFacilityTrainerMons[monId].species == currSpecies)
-                    currSpecies = SPECIES_NONE;
-                break;
-            }
-        }
-        if (j != firstMonId + i)
-            continue;
-
-        gSaveBlock2Ptr->frontier.rentalMons[i].monId = monId;
-        species[i] = gFacilityTrainerMons[monId].species;
-        heldItems[i] = gFacilityTrainerMons[monId].heldItem;
-        monIds[i] = monId;
-        i++;
+        u32 target = i == 0 ? points + 6 : i == 1 ? points - 6 : points;
+        offers[i] = ChooseFactoryRentalSet(mode, offers, i, target);
+        gSaveBlock2Ptr->frontier.rentalMons[i].monId = offers[i];
     }
 }
 
@@ -596,14 +451,13 @@ static void GetOpponentMostCommonMonType(void)
     u8 typeCounts[NUMBER_OF_MON_TYPES];
     u8 mostCommonTypes[2];
 
-    gFacilityTrainerMons = gCustomBattleFrontierMons;
 
     // Count the number of times each type occurs in the opponent's party.
     for (i = TYPE_NORMAL; i < NUMBER_OF_MON_TYPES; i++)
         typeCounts[i] = 0;
-    for (i = 0; i < FRONTIER_PARTY_SIZE; i++)
+    for (i = 0; i < FACTORY_TEAM_SIZE; i++)
     {
-        u32 species = gFacilityTrainerMons[gFrontierTempParty[i]].species;
+        u32 species = gCustomBattleFrontierMons[gFrontierTempParty[i]].species;
         typeCounts[GetSpeciesType(species, 0)]++;
         if (GetSpeciesType(species, 0) != GetSpeciesType(species, 1))
             typeCounts[GetSpeciesType(species, 1)]++;
@@ -646,16 +500,15 @@ static void GetOpponentBattleStyle(void)
     u8 stylePoints[FACTORY_NUM_STYLES];
 
     count = 0;
-    gFacilityTrainerMons = gCustomBattleFrontierMons;
     for (i = 0; i < FACTORY_NUM_STYLES; i++)
         stylePoints[i] = 0;
 
-    for (i = 0; i < FRONTIER_PARTY_SIZE; i++)
+    for (i = 0; i < FACTORY_TEAM_SIZE; i++)
     {
         u16 monId = gFrontierTempParty[i];
         for (j = 0; j < MAX_MON_MOVES; j++)
         {
-            u8 battleStyle = GetMoveBattleStyle(gFacilityTrainerMons[monId].moves[j]);
+            u8 battleStyle = GetMoveBattleStyle(gCustomBattleFrontierMons[monId].moves[j]);
             stylePoints[battleStyle]++;
         }
     }
@@ -699,19 +552,8 @@ bool8 InBattleFactory(void)
 
 static void RestorePlayerPartyHeldItems(void)
 {
-    u8 i;
-
-    if (gSaveBlock2Ptr->frontier.lvlMode != FRONTIER_LVL_TENT)
-        gFacilityTrainerMons = gCustomBattleFrontierMons;
-    else
-        gFacilityTrainerMons = gSlateportBattleTentMons;
-
-    for (i = 0; i < FRONTIER_PARTY_SIZE; i++)
-    {
-        SetMonData(&gPlayerParty[i],
-                   MON_DATA_HELD_ITEM,
-                   &gFacilityTrainerMons[gSaveBlock2Ptr->frontier.rentalMons[i].monId].heldItem);
-    }
+    for (u32 i = 0; i < FACTORY_TEAM_SIZE; i++)
+        SetMonData(&gPlayerParty[i], MON_DATA_HELD_ITEM, &gSaveBlock2Ptr->frontier.rentalMons[i].mon.heldItem);
 }
 
 // Get the IV to use for the opponent's pokémon.
@@ -719,124 +561,26 @@ static void RestorePlayerPartyHeldItems(void)
 // the last trainer in each challenge. Noland is an exception
 // to this, as he uses the IVs that would be used by the regular
 // trainers 2 challenges ahead of the current one.
-// Due to a mistake in FillFactoryFrontierTrainerParty, the
-// challenge number used to determine the IVs for regular trainers
-// is Battle Tower's instead of Battle Factory's.
 u8 GetFactoryMonFixedIV(u8 challengeNum, bool8 isLastBattle)
 {
-    u8 ivSet;
-    bool8 useHigherIV = isLastBattle ? TRUE : FALSE;
-
-// The Factory has an out-of-bounds access when generating the rental draft for round 9 (challengeNum==8),
-// or the "elevated" rentals from round 8 (challengeNum+1==8)
-// This happens to land on a number higher than 31, which is interpreted as "random IVs"
-#ifdef BUGFIX
-    if (challengeNum >= ARRAY_COUNT(sFixedIVTable))
-#else
-    if (challengeNum > ARRAY_COUNT(sFixedIVTable))
-#endif
-        ivSet = ARRAY_COUNT(sFixedIVTable) - 1;
-    else
-        ivSet = challengeNum;
-
-    return sFixedIVTable[ivSet][useHigherIV];
+    u32 tier = min(challengeNum, ARRAY_COUNT(sFixedIVTable) - 1);
+    return sFixedIVTable[tier][isLastBattle != FALSE];
 }
 
 void FillFactoryBrainParty(void)
 {
-    gFacilityTrainerMons = gCustomBattleFrontierMons;
-
-    int i, j, k;
-    u16 species[FRONTIER_PARTY_SIZE];
-    u16 heldItems[FRONTIER_PARTY_SIZE];
-    int monLevel;
-    u8 fixedIV;
-    u32 otId;
 
     u8 lvlMode = gSaveBlock2Ptr->frontier.lvlMode;
     u8 battleMode = VarGet(VAR_FRONTIER_BATTLE_MODE);
-    u8 challengeNum = gSaveBlock2Ptr->frontier.factoryWinStreaks[battleMode][lvlMode] / FRONTIER_STAGES_PER_CHALLENGE;
-    fixedIV = GetFactoryMonFixedIV(challengeNum + 2, FALSE);
-    monLevel = SetFacilityPtrsGetLevel();
-    i = 0;
-    otId = T1_READ_32(gSaveBlock2Ptr->playerTrainerId);
+    u8 challengeNum = gSaveBlock2Ptr->frontier.factoryWinStreaks[battleMode][lvlMode] / FACTORY_MATCHES_PER_CHALLENGE;
+    u8 fixedIV = GetFactoryMonFixedIV(challengeNum + 2, FALSE);
 
-    while (i != FRONTIER_PARTY_SIZE)
+    for (u32 i = 0; i < FACTORY_TEAM_SIZE; i++)
     {
-        u16 monId = GetFactoryMonId(lvlMode, challengeNum, FALSE);
-
-        for (j = 0; j < (int)ARRAY_COUNT(gSaveBlock2Ptr->frontier.rentalMons); j++)
-        {
-            if (monId == gSaveBlock2Ptr->frontier.rentalMons[j].monId)
-                break;
-        }
-        if (j != (int)ARRAY_COUNT(gSaveBlock2Ptr->frontier.rentalMons))
-            continue;
-
-        for (k = 0; k < i; k++)
-        {
-            if (species[k] == gFacilityTrainerMons[monId].species)
-                break;
-        }
-        if (k != i)
-            continue;
-
-        for (k = 0; k < i; k++)
-        {
-            if (heldItems[k] != ITEM_NONE && heldItems[k] == gFacilityTrainerMons[monId].heldItem)
-                break;
-        }
-        if (k != i)
-            continue;
-
-        species[i] = gFacilityTrainerMons[monId].species;
-        heldItems[i] = gFacilityTrainerMons[monId].heldItem;
-        CreateFacilityMon(&gFacilityTrainerMons[monId],
-                monLevel, fixedIV, otId, FLAG_FRONTIER_MON_FACTORY,
-                &gEnemyParty[i]);
-        i++;
+        u16 monId = ChooseFrontierTrainerSet(TRAINER_FRONTIER_BRAIN, gFrontierTempParty, i);
+        gFrontierTempParty[i] = monId;
+        CreateFactoryOpponent(i, monId, fixedIV);
     }
-}
-
-static u16 GetFactoryMonId(u8 lvlMode, u8 challengeNum, bool8 useBetterRange)
-{
-    u16 numMons, monId;
-    u16 adder; // Used to skip past early mons for open level
-
-    if (lvlMode == FRONTIER_LVL_50)
-        adder = 0;
-    else
-        adder = 8;
-
-    if (challengeNum < 7)
-    {
-        if (useBetterRange)
-        {
-            numMons = (sInitialRentalMonRanges[adder + challengeNum + 1][1] - sInitialRentalMonRanges[adder + challengeNum + 1][0]) + 1;
-            monId = Random() % numMons;
-            monId += sInitialRentalMonRanges[adder + challengeNum + 1][0];
-        }
-        else
-        {
-            numMons = (sInitialRentalMonRanges[adder + challengeNum][1] - sInitialRentalMonRanges[adder + challengeNum][0]) + 1;
-            monId = Random() % numMons;
-            monId += sInitialRentalMonRanges[adder + challengeNum][0];
-        }
-    }
-    else
-    {
-        u16 challenge = challengeNum;
-        if (challenge != 7)
-            challenge = 7; // why bother assigning it above at all
-
-        numMons = (sInitialRentalMonRanges[adder + challenge][1] - sInitialRentalMonRanges[adder + challenge][0]) + 1;
-        monId = Random() % numMons;
-        monId += sInitialRentalMonRanges[adder + challenge][0];
-    }
-
-    monId = RandomUniform(RNG_NONE, CUSTOM_FRONTIER_MON_GENERIC_START, CUSTOM_FRONTIER_MON_GENERIC_END);
-
-    return monId;
 }
 
 u8 GetNumPastRentalsRank(u8 battleMode, u8 lvlMode)
@@ -864,24 +608,17 @@ u64 GetAiScriptsInBattleFactory(void)
 {
     int lvlMode = gSaveBlock2Ptr->frontier.lvlMode;
 
-    if (lvlMode == FRONTIER_LVL_TENT)
-    {
-        return AI_FLAG_SMART_TRAINER;
-    }
-    else
-    {
-        int battleMode = VarGet(VAR_FRONTIER_BATTLE_MODE);
-        int challengeNum = gSaveBlock2Ptr->frontier.factoryWinStreaks[battleMode][lvlMode] / FRONTIER_STAGES_PER_CHALLENGE;
+    int battleMode = VarGet(VAR_FRONTIER_BATTLE_MODE);
+    int challengeNum = gSaveBlock2Ptr->frontier.factoryWinStreaks[battleMode][lvlMode] / FACTORY_MATCHES_PER_CHALLENGE;
 
-        if (TRAINER_BATTLE_PARAM.opponentA == TRAINER_FRONTIER_BRAIN)
-            return AI_FLAG_SMART_TRAINER;
-        else if (challengeNum < 2)
-            return AI_FLAG_SMART_TRAINER;
-        else if (challengeNum < 4)
-            return AI_FLAG_SMART_TRAINER;
-        else
-            return AI_FLAG_SMART_TRAINER;
-    }
+    if (TRAINER_BATTLE_PARAM.opponentA == TRAINER_FRONTIER_BRAIN)
+        return AI_FLAG_SMART_TRAINER | AI_FLAG_OMNISCIENT;
+    else if (challengeNum < 2)
+        return AI_FLAG_SMART_TRAINER;
+    else if (challengeNum < 4)
+        return AI_FLAG_SMART_TRAINER;
+    else
+        return AI_FLAG_SMART_TRAINER;
 }
 
 void SetMonMoveAvoidReturn(struct Pokemon *mon, u16 moveArg, u8 moveSlot)

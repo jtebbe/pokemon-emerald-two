@@ -654,6 +654,50 @@ const union AnimCmd *const gExplosionAnimTable[] =
     gExplosionAnimCmds,
 };
 
+static void AnimMeteoricWrathMeteor(struct Sprite *sprite)
+{
+    sprite->x = 40;
+    sprite->y = -32;
+    sprite->hFlip = TRUE;
+    sprite->vFlip = TRUE;
+    sprite->data[0] = 28;
+    sprite->data[1] = sprite->x;
+    sprite->data[2] = 120;
+    sprite->data[3] = sprite->y;
+    sprite->data[4] = 72;
+    InitAnimLinearTranslation(sprite);
+    StoreSpriteCallbackInData6(sprite, DestroyAnimSprite);
+    sprite->callback = AnimTranslateLinear_WithFollowup;
+}
+
+static void AnimMeteoricWrathExplosion(struct Sprite *sprite)
+{
+    sprite->x = 120 + gBattleAnimArgs[0];
+    sprite->y = 72 + gBattleAnimArgs[1];
+    StoreSpriteCallbackInData6(sprite, DestroyAnimSprite);
+    sprite->callback = RunStoredCallbackWhenAnimEnds;
+}
+
+const struct SpriteTemplate gMeteoricWrathMeteorSpriteTemplate =
+{
+    .tileTag = ANIM_TAG_METEOR,
+    .paletteTag = ANIM_TAG_METEOR,
+    .oam = &gOamData_AffineOff_ObjNormal_64x64,
+    .anims = gDummySpriteAnimTable,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = AnimMeteoricWrathMeteor,
+};
+
+const struct SpriteTemplate gMeteoricWrathExplosionSpriteTemplate =
+{
+    .tileTag = ANIM_TAG_EXPLOSION,
+    .paletteTag = ANIM_TAG_EXPLOSION,
+    .oam = &gOamData_AffineOff_ObjNormal_32x32,
+    .anims = gExplosionAnimTable,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = AnimMeteoricWrathExplosion,
+};
+
 const struct SpriteTemplate gExplosionSpriteTemplate =
 {
     .tileTag = ANIM_TAG_EXPLOSION,

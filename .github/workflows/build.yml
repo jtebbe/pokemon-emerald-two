@@ -32,6 +32,13 @@ jobs:
           COMPARE: 0
         run: make -j${nproc} -O all
 
+      - name: Frontier and PC regression tests
+        run: |
+          python3 tools/trainerproc/test_frontiermons.py
+          make save-check
+          make -j${nproc} frontier-check
+          make -j${nproc} pc-check
+
       - name: Release
         run: |
           make tidy

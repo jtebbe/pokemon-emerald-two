@@ -3,6 +3,14 @@
 
 #include "data.h"
 
+// Ruby/Sapphire still transfer 44-byte mons with a one-bit ability slot.
+struct RSBattleTowerPokemon
+{
+    u32 data[8];
+    u8 nickname[VANILLA_POKEMON_NAME_LENGTH + 1];
+    u8 friendship;
+};
+
 struct RSBattleTowerRecord
 {
     /*0x00*/ u8 lvlMode; // 0 = level 50, 1 = level 100
@@ -11,50 +19,35 @@ struct RSBattleTowerRecord
     /*0x04*/ u8 name[PLAYER_NAME_LENGTH + 1];
     /*0x0C*/ u8 trainerId[TRAINER_ID_LENGTH];
     /*0x10*/ u16 greeting[EASY_CHAT_BATTLE_WORDS_COUNT];
-    /*0x1C*/ struct BattleTowerPokemon party[FRONTIER_PARTY_SIZE];
+    /*0x1C*/ struct RSBattleTowerPokemon party[FRONTIER_PARTY_SIZE];
     /*0xA0*/ u32 checksum;
 };
 
-struct BattleFrontierTrainer
-{
-    u8 facilityClass;
-    u8 filler1[3];
-    u8 trainerName[PLAYER_NAME_LENGTH + 1];
-    u16 speechBefore[EASY_CHAT_BATTLE_WORDS_COUNT];
-    u16 speechWin[EASY_CHAT_BATTLE_WORDS_COUNT];
-    u16 speechLose[EASY_CHAT_BATTLE_WORDS_COUNT];
-    const u16 *monSet;
-};
-
+u8 GetFrontierTrainerFacilityClass(u16 trainerId);
 extern const u8 gTowerMaleFacilityClasses[30];
 extern const u16 gTowerMaleTrainerGfxIds[30];
 extern const u8 gTowerFemaleFacilityClasses[20];
 extern const u16 gTowerFemaleTrainerGfxIds[20];
-extern const struct TrainerMon gBattleFrontierMons[];
 extern const struct TrainerMon gCustomBattleFrontierMons[];
-extern const struct BattleFrontierTrainer gBattleFrontierTrainers[];
-extern const struct TrainerMon gSlateportBattleTentMons[];
-extern const struct BattleFrontierTrainer gSlateportBattleTentTrainers[];
 
 // Temporary storage for monIds of the opponent team
 // during team generation in battle factory and similar facilities.
 extern u16 gFrontierTempParty[];
 
-extern const struct BattleFrontierTrainer *gFacilityTrainers;
-extern const struct TrainerMon *gFacilityTrainerMons;
 
 void CallBattleTowerFunc(void);
-u16 GetRandomScaledFrontierTrainerId(u8 challengeNum, u8 battleNum);
+u16 GetRandomFrontierTrainerId(void);
 void SetBattleFacilityTrainerGfxId(u16 trainerId, u8 tempVarId);
 void SetEReaderTrainerGfxId(void);
 u16 GetBattleFacilityTrainerGfxId(u16 trainerId);
 void PutNewBattleTowerRecord(struct EmeraldBattleTowerRecord *newRecordEm);
 u8 GetFrontierTrainerFrontSpriteId(u16 trainerId);
 enum TrainerClassID GetFrontierOpponentClass(u16 trainerId);
+// Fixed-width link, OT and interview buffers use the short name.
 void GetFrontierTrainerName(u8 *dst, u16 trainerId);
+void GetFrontierTrainerDisplayName(u8 *dst, u16 trainerId);
 void FillFrontierTrainerParty(u8 monsCount);
 void FillFrontierTrainersParties(u8 monsCount);
-u16 GetRandomFrontierMonFromSet(u16 trainerId);
 void FrontierSpeechToString(const u16 *words);
 void DoSpecialTrainerBattle(void);
 void CalcEmeraldBattleTowerChecksum(struct EmeraldBattleTowerRecord *record);
@@ -71,7 +64,6 @@ bool32 RubyBattleTowerRecordToEmerald(struct RSBattleTowerRecord *src, struct Em
 bool32 EmeraldBattleTowerRecordToRuby(struct EmeraldBattleTowerRecord *src, struct RSBattleTowerRecord *dst);
 void CalcApprenticeChecksum(struct Apprentice *apprentice);
 void GetBattleTowerTrainerLanguage(u8 *dst, u16 trainerId);
-u8 SetFacilityPtrsGetLevel(void);
 u8 GetFrontierEnemyMonLevel(u8 lvlMode);
 s32 GetHighestLevelInPlayerParty(void);
 u16 FacilityClassToGraphicsId(u8 facilityClass);

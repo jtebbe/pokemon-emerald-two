@@ -2,6 +2,7 @@
 #include "battle.h"
 #include "battle_factory_screen.h"
 #include "battle_factory.h"
+#include "frontier_facility.h"
 #include "sprite.h"
 #include "event_data.h"
 #include "overworld.h"
@@ -28,11 +29,10 @@
 #include "strings.h"
 #include "graphics.h"
 #include "constants/battle_frontier.h"
-#include "constants/battle_tent.h"
 #include "constants/songs.h"
 #include "constants/rgb.h"
 
-// Select_ refers to the first Pokémon selection screen where you choose your initial 3 rental Pokémon.
+// Select_ refers to the first Pokémon selection screen where you choose your initial 4 rental Pokémon.
 // Swap_   refers to the subsequent selection screens where you can swap a Pokémon with one from the beaten trainer
 
 // Note that, generally, "Action" will refer to the immediate actions that can be taken on each screen,
@@ -89,7 +89,7 @@ struct FactorySelectableMon
 {
     u16 monId;
     u16 ballSpriteId;
-    u8 selectedId; // 0 - not selected, 1 - first Pokémon, 2 - second Pokémon, 3 - third Pokémon
+    u8 selectedId; // 0 - not selected, 1 - first Pokémon, 2 - second Pokémon, 3 - third, 4 - fourth
     struct Pokemon monData;
 };
 
@@ -111,7 +111,7 @@ struct FactorySelectScreen
     u8 yesNoCursorPos;
     u8 unused;
     struct FactorySelectableMon mons[SELECTABLE_MONS_COUNT];
-    struct FactoryMonPic monPics[FRONTIER_PARTY_SIZE]; // Array so all chosen mons can be shown at once
+    struct FactoryMonPic monPics[FACTORY_TEAM_SIZE]; // Array so all chosen mons can be shown at once
     bool8 monPicAnimating;
     u8 fadeSpeciesNameTaskId;
     bool8 fadeSpeciesNameActive;
@@ -135,7 +135,7 @@ struct FactorySwapScreen
     u8 menuCursor2SpriteId;
     u8 cursorPos;
     u8 cursorSpriteId;
-    u8 ballSpriteIds[FRONTIER_PARTY_SIZE];
+    u8 ballSpriteIds[FACTORY_TEAM_SIZE];
     u8 pkmnForSwapButtonSpriteIds[2][3]; // For this and sprite ID array below, [0][i] is the button background, [1][i] is the button highlight
     u8 cancelButtonSpriteIds[2][2];
     u8 playerMonId;
@@ -188,7 +188,6 @@ static void Select_Task_OpenChosenMonPics(u8);
 static void Select_Task_HandleChooseMons(u8);
 static void Select_Task_HandleMenu(u8);
 static void CreateFrontierFactorySelectableMons(u8);
-static void CreateSlateportTentSelectableMons(u8);
 static void Select_SetBallSpritePaletteNum(u8);
 static void Select_ErasePopupMenu(u8);
 static u8 Select_RunMenuOptionFunc(void);
@@ -1044,11 +1043,13 @@ static const struct SwapScreenAction sSwap_PlayerScreenActions[] =
     {.id = SWAPACTION_MON, .func = Swap_ActionMon},
     {.id = SWAPACTION_MON, .func = Swap_ActionMon},
     {.id = SWAPACTION_MON, .func = Swap_ActionMon},
+    {.id = SWAPACTION_MON, .func = Swap_ActionMon},
     {.id = SWAPACTION_CANCEL, .func = Swap_ActionCancel},
 };
 
 static const struct SwapScreenAction sSwap_EnemyScreenActions[] =
 {
+    {.id = SWAPACTION_MON, .func = Swap_ActionMon},
     {.id = SWAPACTION_MON, .func = Swap_ActionMon},
     {.id = SWAPACTION_MON, .func = Swap_ActionMon},
     {.id = SWAPACTION_MON, .func = Swap_ActionMon},
@@ -1202,8 +1203,6 @@ static void CB2_InitSelectScreen(void)
     case 3:
         SetBgTilemapBuffer(3, sSelectMonPicBgTilemapBuffer);
         CopyToBgTilemapBufferRect(3, sMonPicBg_Tilemap, 11, 4, 8, 8);
-        CopyToBgTilemapBufferRect(3, sMonPicBg_Tilemap,  2, 4, 8, 8);
-        CopyToBgTilemapBufferRect(3, sMonPicBg_Tilemap, 20, 4, 8, 8);
         CopyBgTilemapBufferToVram(3);
         gMain.state++;
         break;
@@ -1300,10 +1299,7 @@ static void Select_InitMonsData(void)
     for (i = 0; i < SELECTABLE_MONS_COUNT; i++)
         sFactorySelectScreen->mons[i].selectedId = 0;
 
-    if (gSaveBlock2Ptr->frontier.lvlMode != FRONTIER_LVL_TENT)
-        CreateFrontierFactorySelectableMons(0);
-    else
-        CreateSlateportTentSelectableMons(0);
+    CreateFrontierFactorySelectableMons(0);
 }
 
 static void Select_InitAllSprites(void)
@@ -1415,19 +1411,11 @@ static void Select_HandleMonSelectionChange(void)
     if (sFactorySelectScreen->mons[cursorPos].selectedId) // Deselect a mon.
     {
         paletteNum = IndexOfSpritePaletteTag(PALTAG_BALL_GRAY);
-        if (sFactorySelectScreen->selectingMonsState == FRONTIER_PARTY_SIZE
-         && sFactorySelectScreen->mons[cursorPos].selectedId == 1)
-        {
-            for (i = 0; i < SELECTABLE_MONS_COUNT; i++)
-            {
-                if (sFactorySelectScreen->mons[i].selectedId == FRONTIER_PARTY_SIZE - 1)
-                    break;
-            }
-            if (i == SELECTABLE_MONS_COUNT)
-                return;
-            else
-                sFactorySelectScreen->mons[i].selectedId = 1;
-        }
+        // Keep the selected order contiguous after removing any earlier pick.
+        u8 removed = sFactorySelectScreen->mons[cursorPos].selectedId;
+        for (i = 0; i < SELECTABLE_MONS_COUNT; i++)
+            if (sFactorySelectScreen->mons[i].selectedId > removed)
+                sFactorySelectScreen->mons[i].selectedId--;
         sFactorySelectScreen->mons[cursorPos].selectedId = 0;
         sFactorySelectScreen->selectingMonsState--;
     }
@@ -1521,7 +1509,7 @@ static void Select_Task_Exit(u8 taskId)
     }
 }
 
-// Handles the Yes/No prompt when confirming the 3 selected rental Pokémon
+// Handles the Yes/No prompt when confirming the 4 selected rental Pokémon
 static void Select_Task_HandleYesNo(u8 taskId)
 {
     if (sFactorySelectScreen->monPicAnimating == TRUE)
@@ -1741,14 +1729,10 @@ static void CreateFrontierFactorySelectableMons(u8 firstMonId)
     u32 otId = 0;
     u8 battleMode = VarGet(VAR_FRONTIER_BATTLE_MODE);
     u8 lvlMode = gSaveBlock2Ptr->frontier.lvlMode;
-    u8 challengeNum = gSaveBlock2Ptr->frontier.factoryWinStreaks[battleMode][lvlMode] / 7;
+    u8 challengeNum = gSaveBlock2Ptr->frontier.factoryWinStreaks[battleMode][lvlMode] / FACTORY_MATCHES_PER_CHALLENGE;
     u8 rentalRank = 0;
 
-    gFacilityTrainerMons = gCustomBattleFrontierMons;
-    if (gSaveBlock2Ptr->frontier.lvlMode != FRONTIER_LVL_50)
-        level = FRONTIER_MAX_LEVEL_OPEN;
-    else
-        level = FRONTIER_MAX_LEVEL_50;
+    level = FRONTIER_MAX_LEVEL_50;
 
     rentalRank = GetNumPastRentalsRank(battleMode, lvlMode);
     otId = T1_READ_32(gSaveBlock2Ptr->playerTrainerId);
@@ -1762,45 +1746,27 @@ static void CreateFrontierFactorySelectableMons(u8 firstMonId)
         else
             ivs = GetFactoryMonFixedIV(challengeNum, FALSE);
 
-        CreateFacilityMon(&gFacilityTrainerMons[monId],
+        CreateFacilityMon(&gCustomBattleFrontierMons[monId],
                 level, ivs, otId, FLAG_FRONTIER_MON_FACTORY,
                 &sFactorySelectScreen->mons[i + firstMonId].monData);
     }
 }
 
-static void CreateSlateportTentSelectableMons(u8 firstMonId)
-{
-    u8 i;
-    u8 ivs = 0;
-    u8 level = TENT_MIN_LEVEL;
-    u32 otId = 0;
-
-    gFacilityTrainerMons = gSlateportBattleTentMons;
-    otId = T1_READ_32(gSaveBlock2Ptr->playerTrainerId);
-
-    for (i = 0; i < SELECTABLE_MONS_COUNT; i++)
-    {
-        u16 monId = gSaveBlock2Ptr->frontier.rentalMons[i].monId;
-        sFactorySelectScreen->mons[i + firstMonId].monId = monId;
-        CreateFacilityMon(&gFacilityTrainerMons[monId], level, ivs, otId, 0, &sFactorySelectScreen->mons[i + firstMonId].monData);
-    }
-}
 
 static void Select_CopyMonsToPlayerParty(void)
 {
     u8 i, j;
 
-    for (i = 0; i < FRONTIER_PARTY_SIZE; i++)
+    ZeroPlayerPartyMons();
+    for (i = 0; i < FACTORY_TEAM_SIZE; i++)
     {
         for (j = 0; j < SELECTABLE_MONS_COUNT; j++)
         {
             if (sFactorySelectScreen->mons[j].selectedId == i + 1)
             {
                 gPlayerParty[i] = sFactorySelectScreen->mons[j].monData;
-                gSaveBlock2Ptr->frontier.rentalMons[i].monId = sFactorySelectScreen->mons[j].monId;
-                gSaveBlock2Ptr->frontier.rentalMons[i].personality = GetMonData(&gPlayerParty[i], MON_DATA_PERSONALITY, NULL);
-                gSaveBlock2Ptr->frontier.rentalMons[i].abilityNum = GetBoxMonData(&gPlayerParty[i].box, MON_DATA_ABILITY_NUM, NULL);
-                gSaveBlock2Ptr->frontier.rentalMons[i].ivs = GetBoxMonData(&gPlayerParty[i].box, MON_DATA_ATK_IV, NULL);
+                StoreFactoryRental(&gSaveBlock2Ptr->frontier.rentalMons[i],
+                                   sFactorySelectScreen->mons[j].monId, &gPlayerParty[i]);
                 break;
             }
         }
@@ -1880,8 +1846,16 @@ static void Select_PrintSelectMonString(void)
         str = gText_SelectSecondPkmn;
     else if (sFactorySelectScreen->selectingMonsState == 3)
         str = gText_SelectThirdPkmn;
+    else if (sFactorySelectScreen->selectingMonsState == 4)
+    {
+        static const u8 sSelectTheFourthPokMon[] = _("Select the fourth Pokémon.");
+        str = sSelectTheFourthPokMon;
+    }
     else
-        str = gText_TheseThreePkmnOkay;
+    {
+        static const u8 sAreTheseFourPokMonOk[] = _("Are these four Pokémon OK?");
+        str = sAreTheseFourPokMonOk;
+    }
 
     AddTextPrinterParameterized(SELECT_WIN_INFO, FONT_NORMAL, str, 2, 5, 0, NULL);
     CopyWindowToVram(SELECT_WIN_INFO, COPYWIN_GFX);
@@ -1941,7 +1915,7 @@ static u8 Select_OptionRentDeselect(void)
         Select_HandleMonSelectionChange();
         Select_PrintSelectMonString();
         Select_ErasePopupMenu(SELECT_WIN_OPTIONS);
-        if (sFactorySelectScreen->selectingMonsState > FRONTIER_PARTY_SIZE)
+        if (sFactorySelectScreen->selectingMonsState > FACTORY_TEAM_SIZE)
             return SELECT_CONFIRM_MONS;
         else
             return SELECT_CONTINUE_CHOOSING;
@@ -1954,7 +1928,7 @@ static u8 Select_DeclineChosenMons(void)
     Select_HandleMonSelectionChange();
     Select_PrintSelectMonString();
     Select_ErasePopupMenu(SELECT_WIN_OPTIONS);
-    if (sFactorySelectScreen->selectingMonsState > FRONTIER_PARTY_SIZE)
+    if (sFactorySelectScreen->selectingMonsState > FACTORY_TEAM_SIZE)
         return 2;
     else
         return 1;
@@ -2036,7 +2010,7 @@ static void Select_CreateChosenMonsSprites(void)
 {
     u8 i, j;
 
-    for (i = 0; i < FRONTIER_PARTY_SIZE; i++)
+    for (i = 0; i < FACTORY_TEAM_SIZE; i++)
     {
         for (j = 0; j < SELECTABLE_MONS_COUNT; j++)
         {
@@ -2047,7 +2021,7 @@ static void Select_CreateChosenMonsSprites(void)
                 u32 personality = GetMonData(mon, MON_DATA_PERSONALITY, NULL);
                 bool8 isShiny = GetMonData(mon, MON_DATA_IS_SHINY, NULL);
 
-                sFactorySelectScreen->monPics[i].monSpriteId = CreateMonPicSprite(species, isShiny, personality, TRUE, (i * 72) + 16, 32, i + 13, TAG_NONE);
+                sFactorySelectScreen->monPics[i].monSpriteId = CreateMonPicSprite(species, isShiny, personality, TRUE, (i * 56) + 4, 32, i + 12, TAG_NONE);
                 gSprites[sFactorySelectScreen->monPics[i].monSpriteId].centerToCornerVecX = 0;
                 gSprites[sFactorySelectScreen->monPics[i].monSpriteId].centerToCornerVecY = 0;
                 break;
@@ -2059,41 +2033,28 @@ static void Select_CreateChosenMonsSprites(void)
 
 static void SpriteCB_OpenChosenMonPics(struct Sprite *sprite)
 {
-    u8 taskId;
-
-    // Current sprite is monPics[1]
-    if (sprite->affineAnimEnded
-        && gSprites[sFactorySelectScreen->monPics[0].bgSpriteId].affineAnimEnded
-        && gSprites[sFactorySelectScreen->monPics[2].bgSpriteId].affineAnimEnded)
-    {
-        sprite->invisible = TRUE;
-        gSprites[sFactorySelectScreen->monPics[0].bgSpriteId].invisible = TRUE;
-        gSprites[sFactorySelectScreen->monPics[2].bgSpriteId].invisible = TRUE;
-
-        taskId = CreateTask(Select_Task_OpenChosenMonPics, 1);
-        gTasks[taskId].func(taskId);
-
-        sprite->callback = SpriteCallbackDummy;
-    }
+    for (u32 i = 0; i < FACTORY_TEAM_SIZE; i++)
+        if (!gSprites[sFactorySelectScreen->monPics[i].bgSpriteId].affineAnimEnded)
+            return;
+    for (u32 i = 0; i < FACTORY_TEAM_SIZE; i++)
+        gSprites[sFactorySelectScreen->monPics[i].bgSpriteId].invisible = TRUE;
+    u8 taskId = CreateTask(Select_Task_OpenChosenMonPics, 1);
+    gTasks[taskId].func(taskId);
+    sprite->callback = SpriteCallbackDummy;
 }
 
 static void SpriteCB_CloseChosenMonPics(struct Sprite *sprite)
 {
-    // Current sprite is monPics[1]
-    if (sprite->affineAnimEnded
-        && gSprites[sFactorySelectScreen->monPics[0].bgSpriteId].affineAnimEnded
-        && gSprites[sFactorySelectScreen->monPics[2].bgSpriteId].affineAnimEnded)
+    for (u32 i = 0; i < FACTORY_TEAM_SIZE; i++)
+        if (!gSprites[sFactorySelectScreen->monPics[i].bgSpriteId].affineAnimEnded)
+            return;
+    for (u32 i = 0; i < FACTORY_TEAM_SIZE; i++)
     {
-        FreeOamMatrix(sprite->oam.matrixNum);
-        FreeOamMatrix(gSprites[sFactorySelectScreen->monPics[0].bgSpriteId].oam.matrixNum);
-        FreeOamMatrix(gSprites[sFactorySelectScreen->monPics[2].bgSpriteId].oam.matrixNum);
-
-        sFactorySelectScreen->monPicAnimating = FALSE;
-
-        DestroySprite(&gSprites[sFactorySelectScreen->monPics[0].bgSpriteId]);
-        DestroySprite(&gSprites[sFactorySelectScreen->monPics[2].bgSpriteId]);
-        DestroySprite(sprite);
+        struct Sprite *bg = &gSprites[sFactorySelectScreen->monPics[i].bgSpriteId];
+        FreeOamMatrix(bg->oam.matrixNum);
+        DestroySprite(bg);
     }
+    sFactorySelectScreen->monPicAnimating = FALSE;
 }
 
 // Task data for Select_Task_OpenChosenMonPics, Select_Task_CloseChosenMonPics, Task_CloseMonPic, and Task_OpenMonPic
@@ -2114,8 +2075,8 @@ static void Select_Task_OpenChosenMonPics(u8 taskId)
     switch (task->tState)
     {
     case 0:
-        task->tWinLeft = 16;
-        task->tWinRight = DISPLAY_WIDTH - 16;
+        task->tWinLeft = 8;
+        task->tWinRight = DISPLAY_WIDTH - 8;
         task->tWinTop = 64;
         task->tWinBottom = 65;
         SetGpuRegBits(REG_OFFSET_DISPCNT, DISPCNT_WIN0_ON);
@@ -2156,8 +2117,8 @@ static void Select_Task_CloseChosenMonPics(u8 taskId)
     switch (task->tState)
     {
     case 0:
-        task->tWinLeft = 16;
-        task->tWinRight = DISPLAY_WIDTH - 16;
+        task->tWinLeft = 8;
+        task->tWinRight = DISPLAY_WIDTH - 8;
         task->tWinTop = 32;
         task->tWinBottom = 96;
         SetGpuRegBits(REG_OFFSET_DISPCNT, DISPCNT_WIN0_ON);
@@ -2181,16 +2142,16 @@ static void Select_Task_CloseChosenMonPics(u8 taskId)
         break;
     default:
         HideBg(3);
-        gSprites[sFactorySelectScreen->monPics[1].bgSpriteId].invisible = FALSE;
-        gSprites[sFactorySelectScreen->monPics[1].bgSpriteId].callback = SpriteCB_CloseChosenMonPics;
-        gSprites[sFactorySelectScreen->monPics[0].bgSpriteId].invisible = FALSE;
-        gSprites[sFactorySelectScreen->monPics[0].bgSpriteId].callback = SpriteCallbackDummy;
-        gSprites[sFactorySelectScreen->monPics[2].bgSpriteId].invisible = FALSE;
-        gSprites[sFactorySelectScreen->monPics[2].bgSpriteId].callback = SpriteCallbackDummy;
-        StartSpriteAffineAnim(&gSprites[sFactorySelectScreen->monPics[1].bgSpriteId], 1);
-        StartSpriteAffineAnim(&gSprites[sFactorySelectScreen->monPics[0].bgSpriteId], 1);
-        StartSpriteAffineAnim(&gSprites[sFactorySelectScreen->monPics[2].bgSpriteId], 1);
-        ClearGpuRegBits(REG_OFFSET_DISPCNT, DISPCNT_WIN0_ON);
+        memset(sSelectMonPicBgTilemapBuffer, 0, BG_SCREEN_SIZE);
+        CopyToBgTilemapBufferRect(3, sMonPicBg_Tilemap, 11, 4, 8, 8);
+        CopyBgTilemapBufferToVram(3);
+        for (u32 i = 0; i < FACTORY_TEAM_SIZE; i++)
+        {
+            struct Sprite *bg = &gSprites[sFactorySelectScreen->monPics[i].bgSpriteId];
+            bg->invisible = FALSE;
+            bg->callback = i ? SpriteCallbackDummy : SpriteCB_CloseChosenMonPics;
+            StartSpriteAffineAnim(bg, 1);
+        }
         DestroyTask(taskId);
         break;
     }
@@ -2198,14 +2159,22 @@ static void Select_Task_CloseChosenMonPics(u8 taskId)
 
 static void Select_ShowChosenMons(void)
 {
-    sFactorySelectScreen->monPics[1].bgSpriteId = CreateSprite(&sSpriteTemplate_Select_MonPicBgAnim, 120, 64, 1);
-    sFactorySelectScreen->monPics[0].bgSpriteId = CreateSprite(&sSpriteTemplate_Select_MonPicBgAnim,  44, 64, 1);
-    sFactorySelectScreen->monPics[2].bgSpriteId = CreateSprite(&sSpriteTemplate_Select_MonPicBgAnim, 196, 64, 1);
-
-    gSprites[sFactorySelectScreen->monPics[1].bgSpriteId].callback = SpriteCB_OpenChosenMonPics;
-    gSprites[sFactorySelectScreen->monPics[0].bgSpriteId].callback = SpriteCallbackDummy;
-    gSprites[sFactorySelectScreen->monPics[2].bgSpriteId].callback = SpriteCallbackDummy;
-
+    // Each portrait gets a seven-tile frame. Omit one interior column
+    // from the original eight-tile card while retaining both borders.
+    u16 *map = (u16 *)sSelectMonPicBgTilemapBuffer;
+    for (u32 i = 0; i < FACTORY_TEAM_SIZE; i++)
+    {
+        for (u32 y = 0; y < 8; y++)
+        {
+            u16 *dest = &map[(y + 4) * 32 + 1 + i * 7];
+            memcpy(dest, sMonPicBg_Tilemap + y * 16, 8);
+            memcpy(dest + 4, sMonPicBg_Tilemap + y * 16 + 10, 6);
+        }
+        u8 id = CreateSprite(&sSpriteTemplate_Select_MonPicBgAnim, 36 + i * 56, 64, 1);
+        sFactorySelectScreen->monPics[i].bgSpriteId = id;
+        gSprites[id].callback = i ? SpriteCallbackDummy : SpriteCB_OpenChosenMonPics;
+    }
+    CopyBgTilemapBufferToVram(3);
     sFactorySelectScreen->monPicAnimating = TRUE;
 }
 
@@ -2213,9 +2182,8 @@ static void Select_HideChosenMons(void)
 {
     u8 taskId;
 
-    FreeAndDestroyMonPicSprite(sFactorySelectScreen->monPics[0].monSpriteId);
-    FreeAndDestroyMonPicSprite(sFactorySelectScreen->monPics[1].monSpriteId);
-    FreeAndDestroyMonPicSprite(sFactorySelectScreen->monPics[2].monSpriteId);
+    for (u32 i = 0; i < FACTORY_TEAM_SIZE; i++)
+        FreeAndDestroyMonPicSprite(sFactorySelectScreen->monPics[i].monSpriteId);
 
     taskId = CreateTask(Select_Task_CloseChosenMonPics, 1);
     gTasks[taskId].func(taskId);
@@ -2235,7 +2203,7 @@ static void Select_SetWinRegs(s16 mWin0H, s16 nWin0H, s16 mWin0V, s16 nWin0V)
 static bool32 Select_AreSpeciesValid(u16 monId)
 {
     u8 i, j;
-    u32 species = gFacilityTrainerMons[monId].species;
+    u32 species = gCustomBattleFrontierMons[monId].species;
     u8 selectState = sFactorySelectScreen->selectingMonsState;
 
     for (i = 1; i < selectState; i++)
@@ -2244,7 +2212,7 @@ static bool32 Select_AreSpeciesValid(u16 monId)
         {
             if (sFactorySelectScreen->mons[j].selectedId == i)
             {
-                if (gFacilityTrainerMons[sFactorySelectScreen->mons[j].monId].species == species)
+                if (gCustomBattleFrontierMons[sFactorySelectScreen->mons[j].monId].species == species)
                     return FALSE;
 
                 break;
@@ -2329,15 +2297,7 @@ static void Swap_VblankCb(void)
 
 static void CopySwappedMonData(void)
 {
-    u8 friendship;
-
-    gPlayerParty[sFactorySwapScreen->playerMonId] = gEnemyParty[sFactorySwapScreen->enemyMonId];
-    friendship = 0;
-    SetMonData(&gPlayerParty[sFactorySwapScreen->playerMonId], MON_DATA_FRIENDSHIP, &friendship);
-    gSaveBlock2Ptr->frontier.rentalMons[sFactorySwapScreen->playerMonId].monId = gSaveBlock2Ptr->frontier.rentalMons[sFactorySwapScreen->enemyMonId + FRONTIER_PARTY_SIZE].monId;
-    gSaveBlock2Ptr->frontier.rentalMons[sFactorySwapScreen->playerMonId].ivs = gSaveBlock2Ptr->frontier.rentalMons[sFactorySwapScreen->enemyMonId + FRONTIER_PARTY_SIZE].ivs;
-    gSaveBlock2Ptr->frontier.rentalMons[sFactorySwapScreen->playerMonId].personality = GetMonData(&gEnemyParty[sFactorySwapScreen->enemyMonId], MON_DATA_PERSONALITY, NULL);
-    gSaveBlock2Ptr->frontier.rentalMons[sFactorySwapScreen->playerMonId].abilityNum = GetBoxMonData(&gEnemyParty[sFactorySwapScreen->enemyMonId].box, MON_DATA_ABILITY_NUM, NULL);
+    SwapFactoryRental(sFactorySwapScreen->playerMonId, sFactorySwapScreen->enemyMonId);
 }
 
 // Main swap states
@@ -2381,7 +2341,7 @@ static void Swap_Task_OpenSummaryScreen(u8 taskId)
         DestroyTask(taskId);
         sFactorySwapScreen->fromSummaryScreen = TRUE;
         sFactorySwapScreen->speciesNameColorBackup = gPlttBufferUnfaded[BG_PLTT_ID(PALNUM_TEXT) + 4];
-        ShowPokemonSummaryScreen(SUMMARY_MODE_NORMAL, gPlayerParty, sFactorySwapScreen->cursorPos, FRONTIER_PARTY_SIZE - 1, CB2_InitSwapScreen);
+        ShowPokemonSummaryScreen(SUMMARY_MODE_NORMAL, gPlayerParty, sFactorySwapScreen->cursorPos, FACTORY_TEAM_SIZE - 1, CB2_InitSwapScreen);
         break;
     }
 }
@@ -2773,16 +2733,15 @@ static void Swap_Task_SlideCycleBalls(u8 taskId)
     switch (gTasks[taskId].tState)
     {
     case 0:
-        gTasks[taskId].tBallCycled(0) = FALSE;
-        gTasks[taskId].tBallCycled(1) = FALSE;
-        gTasks[taskId].tBallCycled(2) = FALSE;
+        for (i = 0; i < FACTORY_TEAM_SIZE; i++)
+            gTasks[taskId].tBallCycled(i) = FALSE;
         gTasks[taskId].tState = 1;
         break;
     case 1:
         lastX = 0;
-        for (i = FRONTIER_PARTY_SIZE - 1; i >= 0; i--)
+        for (i = FACTORY_TEAM_SIZE - 1; i >= 0; i--)
         {
-            if (i != FRONTIER_PARTY_SIZE - 1)
+            if (i != FACTORY_TEAM_SIZE - 1)
             {
                 u8 posX = lastX - gSprites[sFactorySwapScreen->ballSpriteIds[i]].x;
                 if (posX == 16 || gTasks[taskId].tBallCycled(i + 1) == TRUE)
@@ -2804,13 +2763,13 @@ static void Swap_Task_SlideCycleBalls(u8 taskId)
             if (gTasks[taskId].tBallCycled(i) == TRUE)
             {
                 // New ball coming in from left, check if it has reached dest
-                if (gSprites[sFactorySwapScreen->ballSpriteIds[i]].x > (i * 48) + 72)
+                if (gSprites[sFactorySwapScreen->ballSpriteIds[i]].x > (i * 48) + 48)
                 {
                     // Overshot dest, set x and finish
-                    gSprites[sFactorySwapScreen->ballSpriteIds[i]].x = (i * 48) + 72;
+                    gSprites[sFactorySwapScreen->ballSpriteIds[i]].x = (i * 48) + 48;
                     finished = TRUE;
                 }
-                else if (gSprites[sFactorySwapScreen->ballSpriteIds[i]].x == (i * 48) + 72)
+                else if (gSprites[sFactorySwapScreen->ballSpriteIds[i]].x == (i * 48) + 48)
                 {
                     finished = TRUE;
                 }
@@ -3149,7 +3108,7 @@ static void Swap_Task_ScreenInfoTransitionIn(u8 taskId)
             Swap_PrintOnInfoWindow(gText_SelectPkmnToSwap);
         else
             Swap_PrintOnInfoWindow(gText_SelectPkmnToAccept);
-        if (sFactorySwapScreen->cursorPos < FRONTIER_PARTY_SIZE)
+        if (sFactorySwapScreen->cursorPos < FACTORY_TEAM_SIZE)
             gSprites[sFactorySwapScreen->cursorSpriteId].invisible = FALSE;
         Swap_PrintMonCategory();
         gTasks[taskId].tState++;
@@ -3423,9 +3382,9 @@ static void Swap_InitAllSprites(void)
     spriteTemplate = sSpriteTemplate_Swap_Pokeball;
     spriteTemplate.paletteTag = PALTAG_BALL_SELECTED;
 
-    for (i = 0; i < FRONTIER_PARTY_SIZE; i++)
+    for (i = 0; i < FACTORY_TEAM_SIZE; i++)
     {
-        sFactorySwapScreen->ballSpriteIds[i] = CreateSprite(&spriteTemplate, (48 * i) + 72, 64, 1);
+        sFactorySwapScreen->ballSpriteIds[i] = CreateSprite(&spriteTemplate, (48 * i) + 48, 64, 1);
         gSprites[sFactorySwapScreen->ballSpriteIds[i]].data[0] = 0;
     }
     sFactorySwapScreen->cursorSpriteId = CreateSprite(&sSpriteTemplate_Swap_Arrow, gSprites[sFactorySwapScreen->ballSpriteIds[sFactorySwapScreen->cursorPos]].x, 88, 0);
@@ -3512,7 +3471,7 @@ static void Swap_DestroyAllSprites(void)
 {
     u8 i, j;
 
-    for (i = 0; i < FRONTIER_PARTY_SIZE; i++)
+    for (i = 0; i < FACTORY_TEAM_SIZE; i++)
         DestroySprite(&gSprites[sFactorySwapScreen->ballSpriteIds[i]]);
     DestroySprite(&gSprites[sFactorySwapScreen->cursorSpriteId]);
     DestroySprite(&gSprites[sFactorySwapScreen->menuCursor1SpriteId]);
@@ -3531,7 +3490,7 @@ static void Swap_DestroyAllSprites(void)
 
 static void Swap_HandleActionCursorChange(u8 cursorId)
 {
-    if (cursorId < FRONTIER_PARTY_SIZE)
+    if (cursorId < FACTORY_TEAM_SIZE)
     {
         // Cursor is on one of the Pokémon
         gSprites[sFactorySwapScreen->cursorSpriteId].invisible = FALSE;
@@ -3575,8 +3534,8 @@ static void Swap_UpdateActionCursorPosition(s8 direction)
     PlaySE(SE_SELECT);
     if (direction > 0) // Move cursor down.
     {
-        if (sFactorySwapScreen->cursorPos < FRONTIER_PARTY_SIZE)
-            sFactorySwapScreen->cursorPos = FRONTIER_PARTY_SIZE;
+        if (sFactorySwapScreen->cursorPos < FACTORY_TEAM_SIZE)
+            sFactorySwapScreen->cursorPos = FACTORY_TEAM_SIZE;
         else if (sFactorySwapScreen->cursorPos + 1 != sFactorySwapScreen->actionsCount)
             sFactorySwapScreen->cursorPos++;
         else
@@ -3584,7 +3543,7 @@ static void Swap_UpdateActionCursorPosition(s8 direction)
     }
     else // Move cursor up.
     {
-        if (sFactorySwapScreen->cursorPos < FRONTIER_PARTY_SIZE)
+        if (sFactorySwapScreen->cursorPos < FACTORY_TEAM_SIZE)
             sFactorySwapScreen->cursorPos = sFactorySwapScreen->actionsCount - 1;
         else if (sFactorySwapScreen->cursorPos != 0)
             sFactorySwapScreen->cursorPos--;
@@ -3758,7 +3717,7 @@ static void Swap_PrintMonSpecies(void)
     u8 x;
 
     FillWindowPixelBuffer(SWAP_WIN_SPECIES, PIXEL_FILL(0));
-    if (sFactorySwapScreen->cursorPos >= FRONTIER_PARTY_SIZE)
+    if (sFactorySwapScreen->cursorPos >= FACTORY_TEAM_SIZE)
     {
         CopyWindowToVram(SWAP_WIN_SPECIES, COPYWIN_GFX);
     }
@@ -3867,7 +3826,7 @@ static void Swap_PrintMonSpeciesAtFade(void)
 
     PutWindowTilemap(SWAP_WIN_SPECIES_AT_FADE);
     FillWindowPixelBuffer(SWAP_WIN_SPECIES_AT_FADE, PIXEL_FILL(0));
-    if (sFactorySwapScreen->cursorPos >= FRONTIER_PARTY_SIZE)
+    if (sFactorySwapScreen->cursorPos >= FACTORY_TEAM_SIZE)
     {
         CopyWindowToVram(SWAP_WIN_SPECIES_AT_FADE, COPYWIN_FULL);
     }
@@ -3894,7 +3853,7 @@ static void Swap_PrintMonSpeciesForTransition(void)
     LoadPalette(sSwapText_Pal, BG_PLTT_ID(PALNUM_FADE_TEXT), sizeof(sSwapText_Pal));
     CpuCopy16(&gPlttBufferUnfaded[BG_PLTT_ID(PALNUM_TEXT)], &gPlttBufferFaded[BG_PLTT_ID(PALNUM_FADE_TEXT)], PLTT_SIZEOF(5));
 
-    if (sFactorySwapScreen->cursorPos >= FRONTIER_PARTY_SIZE)
+    if (sFactorySwapScreen->cursorPos >= FACTORY_TEAM_SIZE)
     {
         CopyWindowToVram(SWAP_WIN_SPECIES, COPYWIN_GFX);
     }
@@ -3920,7 +3879,7 @@ static void Swap_PrintMonCategory(void)
     u8 monId = sFactorySwapScreen->cursorPos;
 
     FillWindowPixelBuffer(SWAP_WIN_MON_CATEGORY, PIXEL_FILL(0));
-    if (monId >= FRONTIER_PARTY_SIZE)
+    if (monId >= FACTORY_TEAM_SIZE)
     {
         CopyWindowToVram(SWAP_WIN_MON_CATEGORY, COPYWIN_GFX);
     }
@@ -4141,7 +4100,7 @@ static bool8 Swap_AlreadyHasSameSpecies(u8 monId)
     u8 i;
     u16 species = GetMonData(&gEnemyParty[monId], MON_DATA_SPECIES, NULL);
 
-    for (i = 0; i < FRONTIER_PARTY_SIZE; i++)
+    for (i = 0; i < FACTORY_TEAM_SIZE; i++)
     {
         if (i != sFactorySwapScreen->playerMonId && (u16)(GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL)) == species)
             return TRUE;

@@ -327,16 +327,16 @@ static const u8 sRegionMapSectionId_To_PopUpThemeIdMapping_BW[] =
     [MAPSEC_TRAINER_HILL - KANTO_MAPSEC_COUNT] = MAPPOPUP_THEME_BW_DEFAULT,
 };
 
-static const u8 sText_PyramidFloor1[] = _("PYRAMID FLOOR 1");
-static const u8 sText_PyramidFloor2[] = _("PYRAMID FLOOR 2");
-static const u8 sText_PyramidFloor3[] = _("PYRAMID FLOOR 3");
-static const u8 sText_PyramidFloor4[] = _("PYRAMID FLOOR 4");
-static const u8 sText_PyramidFloor5[] = _("PYRAMID FLOOR 5");
-static const u8 sText_PyramidFloor6[] = _("PYRAMID FLOOR 6");
-static const u8 sText_PyramidFloor7[] = _("PYRAMID FLOOR 7");
-static const u8 sText_Pyramid[] = _("PYRAMID");
+static const u8 sText_PyramidFloor1[] = _("Pyramid Floor 1");
+static const u8 sText_PyramidFloor2[] = _("Pyramid Floor 2");
+static const u8 sText_PyramidFloor3[] = _("Pyramid Floor 3");
+static const u8 sText_PyramidFloor4[] = _("Pyramid Floor 4");
+static const u8 sText_PyramidFloor5[] = _("Pyramid Floor 5");
+static const u8 sText_PyramidFloor6[] = _("Pyramid Floor 6");
+static const u8 sText_PyramidFloor7[] = _("Pyramid Floor 7");
+static const u8 sText_Pyramid[] = _("Pyramid");
 
-static const u8 *const sBattlePyramid_MapHeaderStrings[FRONTIER_STAGES_PER_CHALLENGE + 1] =
+static const u8 *const sBattlePyramid_MapHeaderStrings[PYRAMID_FLOORS_PER_CHALLENGE + 1] =
 {
     sText_PyramidFloor1,
     sText_PyramidFloor2,
@@ -368,12 +368,20 @@ enum {
 
 #define POPUP_OFFSCREEN_Y  ((OW_POPUP_GENERATION == GEN_5) ? 24 : 40)
 #define POPUP_SLIDE_SPEED  2
+#define POPUP_SWSH_OFFSCREEN (MAP_POPUP_SWSH_WIDTH_TILES * 8)
+#define POPUP_SWSH_SLIDE_SPEED 8
+
+static const u8 sMapPopUpSwShTiles[] = INCBIN_U8("graphics/map_popup/swsh.4bpp");
+static const u16 sMapPopUpSwShPalette[] = INCBIN_U16("graphics/map_popup/swsh.gbapal");
 
 #define tState         data[0]
 #define tOnscreenTimer data[1]
 #define tYOffset       data[2]
 #define tIncomingPopUp data[3]
 #define tPrintTimer    data[4]
+#define tWindowHorizontal data[5]
+#define tWindowOutside data[6]
+#define tWindowEnabled data[7]
 
 void ShowMapNamePopup(void)
 {
@@ -392,11 +400,26 @@ void ShowMapNamePopup(void)
             else
             {
                 gPopupTaskId = CreateTask(Task_MapNamePopUpWindow, 90);
-                SetGpuReg(REG_OFFSET_BG0VOFS, POPUP_OFFSCREEN_Y);
+                if (OW_POPUP_GENERATION == GEN_8)
+                {
+                    struct Task *task = &gTasks[gPopupTaskId];
+                    task->tWindowHorizontal = GetGpuReg(REG_OFFSET_WIN0H);
+                    task->tWindowOutside = GetGpuReg(REG_OFFSET_WINOUT);
+                    task->tWindowEnabled = (GetGpuReg(REG_OFFSET_DISPCNT) & DISPCNT_WIN0_ON) != 0;
+                    SetGpuReg(REG_OFFSET_BG0HOFS, -POPUP_SWSH_OFFSCREEN);
+                    SetGpuReg(REG_OFFSET_WIN0H, WIN_RANGE(128, DISPLAY_WIDTH));
+                    SetGpuReg(REG_OFFSET_WINOUT, (task->tWindowOutside & ~WINOUT_WIN01_BG0)
+                              | WINOUT_WIN01_BG1 | WINOUT_WIN01_BG2 | WINOUT_WIN01_BG3 | WINOUT_WIN01_OBJ);
+                    SetGpuRegBits(REG_OFFSET_DISPCNT, DISPCNT_WIN0_ON);
+                }
+                else
+                {
+                    SetGpuReg(REG_OFFSET_BG0VOFS, POPUP_OFFSCREEN_Y);
+                }
             }
 
             gTasks[gPopupTaskId].tState = STATE_PRINT;
-            gTasks[gPopupTaskId].tYOffset = POPUP_OFFSCREEN_Y;
+            gTasks[gPopupTaskId].tYOffset = OW_POPUP_GENERATION == GEN_8 ? POPUP_SWSH_OFFSCREEN : POPUP_OFFSCREEN_Y;
         }
         else
         {
@@ -412,6 +435,8 @@ void ShowMapNamePopup(void)
 static void Task_MapNamePopUpWindow(u8 taskId)
 {
     struct Task *task = &gTasks[taskId];
+    s16 distance = OW_POPUP_GENERATION == GEN_8 ? POPUP_SWSH_OFFSCREEN : POPUP_OFFSCREEN_Y;
+    s16 speed = OW_POPUP_GENERATION == GEN_8 ? POPUP_SWSH_SLIDE_SPEED : POPUP_SLIDE_SPEED;
 
     switch (task->tState)
     {
@@ -431,7 +456,7 @@ static void Task_MapNamePopUpWindow(u8 taskId)
         break;
     case STATE_SLIDE_IN:
         // Slide the window onscreen.
-        task->tYOffset -= POPUP_SLIDE_SPEED;
+        task->tYOffset -= speed;
         if (task->tYOffset <= 0 )
         {
             task->tYOffset = 0;
@@ -449,10 +474,10 @@ static void Task_MapNamePopUpWindow(u8 taskId)
         break;
     case STATE_SLIDE_OUT:
         // Slide the window offscreen.
-        task->tYOffset += POPUP_SLIDE_SPEED;
-        if (task->tYOffset >= POPUP_OFFSCREEN_Y)
+        task->tYOffset += speed;
+        if (task->tYOffset >= distance)
         {
-            task->tYOffset = POPUP_OFFSCREEN_Y;
+            task->tYOffset = distance;
             if (task->tIncomingPopUp)
             {
                 // A new pop up window is incoming,
@@ -478,7 +503,9 @@ static void Task_MapNamePopUpWindow(u8 taskId)
         HideMapNamePopUpWindow();
         return;
     }
-    if (OW_POPUP_GENERATION != GEN_5)
+    if (OW_POPUP_GENERATION == GEN_8)
+        SetGpuReg(REG_OFFSET_BG0HOFS, -task->tYOffset);
+    else if (OW_POPUP_GENERATION != GEN_5)
         SetGpuReg(REG_OFFSET_BG0VOFS, task->tYOffset);
 }
 
@@ -513,6 +540,15 @@ void HideMapNamePopUpWindow(void)
             }
         }
 
+        if (OW_POPUP_GENERATION == GEN_8)
+        {
+            struct Task *task = &gTasks[gPopupTaskId];
+            SetGpuReg(REG_OFFSET_WIN0H, task->tWindowHorizontal);
+            SetGpuReg(REG_OFFSET_WINOUT, task->tWindowOutside);
+            if (!task->tWindowEnabled)
+                ClearGpuRegBits(REG_OFFSET_DISPCNT, DISPCNT_WIN0_ON);
+            SetGpuReg_ForcedBlank(REG_OFFSET_BG0HOFS, 0);
+        }
         SetGpuReg_ForcedBlank(REG_OFFSET_BG0VOFS, 0);
         DestroyTask(gPopupTaskId);
     }
@@ -545,7 +581,7 @@ static void ShowMapNamePopUpWindow(void)
         if (gMapHeader.mapLayoutId == LAYOUT_BATTLE_FRONTIER_BATTLE_PYRAMID_TOP)
         {
             withoutPrefixPtr = &(mapDisplayHeader[3]);
-            mapDisplayHeaderSource = sBattlePyramid_MapHeaderStrings[FRONTIER_STAGES_PER_CHALLENGE];
+            mapDisplayHeaderSource = sBattlePyramid_MapHeaderStrings[PYRAMID_FLOORS_PER_CHALLENGE];
         }
         else
         {
@@ -584,6 +620,15 @@ static void ShowMapNamePopUpWindow(void)
         AddTextPrinterParameterized(mapNamePopUpWindowId, FONT_SHORT, mapDisplayHeader, 8, 2, TEXT_SKIP_DRAW, NULL);
         CopyWindowToVram(mapNamePopUpWindowId, COPYWIN_FULL);
         UpdateSecondaryPopUpWindow(secondaryPopUpWindowId);
+    }
+    else if (OW_POPUP_GENERATION == GEN_8)
+    {
+        u8 window = GetMapNamePopUpWindowId();
+        u32 width = POPUP_SWSH_OFFSCREEN - 8;
+        u32 font = GetStringWidth(FONT_NARROW, withoutPrefixPtr, 0) > width ? FONT_SMALL_NARROWER : FONT_NARROW;
+        x = 8 + GetStringCenterAlignXOffset(font, withoutPrefixPtr, width);
+        AddTextPrinterParameterized(window, font, mapDisplayHeader, x, 6, TEXT_SKIP_DRAW, NULL);
+        CopyWindowToVram(window, COPYWIN_FULL);
     }
     else
     {
@@ -662,6 +707,12 @@ static void LoadMapNamePopUpWindowBg(void)
 
         PutWindowTilemap(popupWindowId);
         PutWindowTilemap(secondaryPopUpWindowId);
+    }
+    else if (OW_POPUP_GENERATION == GEN_8)
+    {
+        PutWindowTilemap(popupWindowId);
+        LoadPalette(sMapPopUpSwShPalette, BG_PLTT_ID(14), sizeof(sMapPopUpSwShPalette));
+        BlitBitmapToWindow(popupWindowId, sMapPopUpSwShTiles, 0, 0, POPUP_SWSH_OFFSCREEN, MAP_POPUP_SWSH_HEIGHT_TILES * 8);
     }
     else
     {

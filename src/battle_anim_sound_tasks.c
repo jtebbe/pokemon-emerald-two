@@ -1,6 +1,7 @@
 #include "global.h"
 #include "battle.h"
 #include "battle_anim.h"
+#include "battle_util.h"
 #include "contest.h"
 #include "m4a.h"
 #include "sound.h"
@@ -309,6 +310,21 @@ void SoundTask_PlayCryWithEcho(u8 taskId)
         gTasks[taskId].func = SoundTask_PlayCryWithEcho_Step;
     else
         DestroyAnimVisualTask(taskId);
+}
+
+void AnimTask_HauntingShrieksBackground(u8 taskId)
+{
+    gBattleAnimArgs[ARG_RET_ID] = gBattleStruct->hauntingShrieksBgActive;
+    gBattleStruct->hauntingShrieksBgActive = TRUE;
+    DestroyAnimVisualTask(taskId);
+}
+
+void SoundTask_PlayHauntingCry(u8 taskId)
+{
+    struct Pokemon *contributor = GetHauntingShrieksContributor(gBattleAnimAttacker, gBattleScripting.multihitString[4]);
+    SoundTask_PlayCryWithEcho(taskId);
+    if (contributor != NULL)
+        gTasks[taskId].tSpecies = GetMonData(contributor, MON_DATA_SPECIES);
 }
 
 void SoundTask_PlayDynamaxCry(u8 taskId)

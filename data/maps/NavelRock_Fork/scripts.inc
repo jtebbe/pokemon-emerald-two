@@ -23,7 +23,7 @@ NavelRock_Fork_EventScript_AgarthanAccepted::
 NavelRock_Fork_Text_AgarthanIntro:
 	.string "Hmph. You're here. That means...\n"
 	.string "You're strong.\p"
-	.string "Shall we see HOW strong?$"
+	.string "Shall we see How strong?$"
 
 NavelRock_Fork_Text_AgarthanAccepted:
 	.string "Come then, show me!$"
@@ -38,6 +38,6 @@ NavelRock_Fork_Text_AgarthanPostBattle:
 	.string "Well, there it is. The pinnacle.\n"
 	.string "You're strong enough to beat the\l"
 	.string "elite four once mor, and...\p"
-	.string ".... maybe, MAYBE, take on the\n"
+	.string ".... maybe, Maybe, take on the\n"
 	.string "frontier. Do it, I'm curious.\l"
 	.string "How strong can one become?$"

@@ -2,6 +2,7 @@
 #define GUARD_CONSTANTS_PARTY_MENU_H
 
 #define PARTY_NOTHING_CHOSEN 0xFF
+#define PC_MON_CHOSEN 0xFE
 
 #define AILMENT_NONE  0
 #define AILMENT_PSN   1
@@ -9,7 +10,6 @@
 #define AILMENT_SLP   3
 #define AILMENT_FRZ   4
 #define AILMENT_BRN   5
-#define AILMENT_PKRS  6
 #define AILMENT_FNT   7
 #define AILMENT_FRB   8
 
@@ -17,7 +17,11 @@
 #define PARTY_LAYOUT_DOUBLE          1
 #define PARTY_LAYOUT_MULTI           2
 #define PARTY_LAYOUT_MULTI_SHOWCASE  3  // The layout during the screen that appears just before a multi battle
-#define PARTY_LAYOUT_COUNT           4
+#define PARTY_LAYOUT_MULTI_FULL 4
+#define PARTY_LAYOUT_MULTI_FULL_PARTNER 5
+#define PARTY_LAYOUT_MULTI_FULL_SHOWCASE 6
+#define PARTY_LAYOUT_MULTI_FULL_SHOWCASE_PARTNER 7
+#define PARTY_LAYOUT_COUNT 8
 #define KEEP_PARTY_LAYOUT            0xFF
 
 #define PARTY_MENU_TYPE_FIELD                     0
@@ -33,6 +37,11 @@
 #define PARTY_MENU_TYPE_SPIN_TRADE                10 // Unused beta for Gen IV's Spin Trade
 #define PARTY_MENU_TYPE_MINIGAME                  11
 #define PARTY_MENU_TYPE_STORE_PYRAMID_HELD_ITEMS  12
+
+#include "config/swsh_party_menu.h"
+#define PARTY_ACTION_MOVE_ITEM 16
+#define PARTY_ACTION_FUSION 17
+#define PARTY_MSG_SEND_MON_TO_BOX 32
 
 #define PARTY_ACTION_CHOOSE_MON         0
 #define PARTY_ACTION_SEND_OUT           1
@@ -72,7 +81,7 @@
 #define PARTY_MSG_X_MONS_ARE_NEEDED         17
 #define PARTY_MSG_MONS_CANT_BE_SAME         18
 #define PARTY_MSG_NO_SAME_HOLD_ITEMS        19
-#define PARTY_MSG_UNUSED                    20
+#define PARTY_MSG_RESTRICTED_LIMIT          20
 #define PARTY_MSG_DO_WHAT_WITH_MON          21
 #define PARTY_MSG_RESTORE_WHICH_MOVE        22
 #define PARTY_MSG_BOOST_PP_WHICH_MOVE       23
@@ -94,13 +103,15 @@
 #define PARTYBOX_DESC_SECOND      3
 #define PARTYBOX_DESC_THIRD       4
 #define PARTYBOX_DESC_FOURTH      5
-#define PARTYBOX_DESC_ABLE        6
-#define PARTYBOX_DESC_NOT_ABLE    7
-#define PARTYBOX_DESC_ABLE_2      8
-#define PARTYBOX_DESC_NOT_ABLE_2  9
-#define PARTYBOX_DESC_LEARNED     10
-#define PARTYBOX_DESC_HAVE        11
-#define PARTYBOX_DESC_DONT_HAVE   12
+#define PARTYBOX_DESC_FIFTH       6
+#define PARTYBOX_DESC_SIXTH       7
+#define PARTYBOX_DESC_ABLE        8
+#define PARTYBOX_DESC_NOT_ABLE    9
+#define PARTYBOX_DESC_ABLE_2      10
+#define PARTYBOX_DESC_NOT_ABLE_2  11
+#define PARTYBOX_DESC_LEARNED     12
+#define PARTYBOX_DESC_HAVE        13
+#define PARTYBOX_DESC_DONT_HAVE   14
 
 #define SELECTWINDOW_ACTIONS     0
 #define SELECTWINDOW_ITEM        1

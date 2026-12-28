@@ -28,13 +28,13 @@ BattleFrontier_RankingHall_EventScript_TowerLinkRecords::
 BattleFrontier_RankingHall_EventScript_ArenaRecords::
 	lockall
 	setvar VAR_0x8005, RANKING_HALL_ARENA
-	goto BattleFrontier_RankingHall_EventScript_ShowRecords
+	goto BattleFrontier_RankingHall_EventScript_ShowPreparedRecord
 	end
 
 BattleFrontier_RankingHall_EventScript_PalaceRecords::
 	lockall
 	setvar VAR_0x8005, RANKING_HALL_PALACE
-	goto BattleFrontier_RankingHall_EventScript_ShowRecords
+	goto BattleFrontier_RankingHall_EventScript_ShowPreparedRecord
 	end
 
 BattleFrontier_RankingHall_EventScript_FactoryRecords::
@@ -61,10 +61,15 @@ BattleFrontier_RankingHall_EventScript_PyramidRecords::
 	goto BattleFrontier_RankingHall_EventScript_ShowRecords
 	end
 
-BattleFrontier_RankingHall_EventScript_ShowRecords::
+BattleFrontier_RankingHall_EventScript_ShowPreparedRecord:
 	special ShowRankingHallRecordsWindow
 	waitbuttonpress
-	special ScrollRankingHallRecordsWindow
+	special RemoveRecordsWindow
+	releaseall
+	end
+
+BattleFrontier_RankingHall_EventScript_ShowRecords::
+	special ShowRankingHallRecordsWindow
 	waitbuttonpress
 	special RemoveRecordsWindow
 	releaseall
@@ -101,18 +106,18 @@ BattleFrontier_RankingHall_EventScript_Boy::
 	end
 
 BattleFrontier_RankingHall_Text_ExplainRankingHall:
-	.string "This is the RANKING HALL.\p"
+	.string "This is the Ranking Hall.\p"
 	.string "This is where we recognize the immortal\n"
-	.string "TRAINERS who left great records in\l"
-	.string "BATTLE FRONTIER events.$"
+	.string "Trainers who left great records in\l"
+	.string "Battle Frontier events.$"
 
 BattleFrontier_RankingHall_Text_DomePikeFactoryRecords:
-	.string "BATTLE DOME, BATTLE PIKE,\n"
-	.string "and BATTLE FACTORY Records$"
+	.string "Battle Dome, Battle Pike,\n"
+	.string "and Battle Factory Records$"
 
 BattleFrontier_RankingHall_Text_PalaceArenaPyramidRecords:
-	.string "BATTLE PALACE, BATTLE ARENA,\n"
-	.string "and BATTLE PYRAMID Records$"
+	.string "Battle Palace, Battle Casino,\n"
+	.string "and Battle Pyramid Records$"
 
 BattleFrontier_RankingHall_Text_IsYourNameOnThisList:
 	.string "Hi, is your name on this list?$"

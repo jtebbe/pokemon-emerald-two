@@ -1,4 +1,23 @@
 === PARTNER_NONE ===
+Difficulty: Easy
+Name:
+Class: Pkmn Trainer 1
+Pic: Brendan
+Gender: Male
+Music: Male
+Back Pic: Brendan
+
+=== PARTNER_NONE ===
+Difficulty: Norm
+Name:
+Class: Pkmn Trainer 1
+Pic: Brendan
+Gender: Male
+Music: Male
+Back Pic: Brendan
+
+=== PARTNER_NONE ===
+Difficulty: Hell
 Name:
 Class: Pkmn Trainer 1
 Pic: Brendan
@@ -7,7 +26,8 @@ Music: Male
 Back Pic: Brendan
 
 === PARTNER_STEVEN ===
-Name: STEVEN
+Difficulty: Easy
+Name: Steven
 Class: Rival
 Pic: Steven
 Gender: Male
@@ -15,34 +35,118 @@ Music: Male
 Back Pic: Steven
 AI: Basic Trainer
 
-Metagross @ Assault Vest  
-Ability: Clear Body  
+Metagross @ Assault Vest
+Ability: Clear Body
 Level: 70
 Tera Type: Water
-EVs: 252 HP / 252 Atk / 4 SpD  
-Adamant Nature  
-- Heavy Slam  
-- Psychic Fangs  
-- Hammer Arm  
+EVs: 252 HP / 252 Atk / 4 SpD
+Adamant Nature
+- Heavy Slam
+- Psychic Fangs
+- Hammer Arm
 - Knock Off
 
-Archaludon @ Power Herb  
-Ability: Stamina   
+Archaludon @ Power Herb
+Ability: Stamina
 Level: 70
-EVs: 252 HP / 252 SpA / 4 SpD  
-Modest Nature  
-IVs: 0 Atk  
-- Electro Shot  
-- Protect  
-- Draco Meteor  
+EVs: 252 HP / 252 SpA / 4 SpD
+Modest Nature
+IVs: 0 Atk
+- Electro Shot
+- Protect
+- Draco Meteor
 - Body Press
 
-Aggron @ Air Balloon  
-Ability: Sturdy   
+Aggron @ Air Balloon
+Ability: Sturdy
 Level: 70
-EVs: 252 HP / 252 Atk / 4 SpD  
-Adamant Nature  
-- Heavy Slam  
-- Stone Edge  
-- Protect  
+EVs: 252 HP / 252 Atk / 4 SpD
+Adamant Nature
+- Heavy Slam
+- Stone Edge
+- Protect
+- Ice Punch
+
+=== PARTNER_STEVEN ===
+Difficulty: Norm
+Name: Steven
+Class: Rival
+Pic: Steven
+Gender: Male
+Music: Male
+Back Pic: Steven
+AI: Basic Trainer
+
+Metagross @ Assault Vest
+Ability: Clear Body
+Level: 70
+Tera Type: Water
+EVs: 252 HP / 252 Atk / 4 SpD
+Adamant Nature
+- Heavy Slam
+- Psychic Fangs
+- Hammer Arm
+- Knock Off
+
+Archaludon @ Power Herb
+Ability: Stamina
+Level: 70
+EVs: 252 HP / 252 SpA / 4 SpD
+Modest Nature
+IVs: 0 Atk
+- Electro Shot
+- Protect
+- Draco Meteor
+- Body Press
+
+Aggron @ Air Balloon
+Ability: Sturdy
+Level: 70
+EVs: 252 HP / 252 Atk / 4 SpD
+Adamant Nature
+- Heavy Slam
+- Stone Edge
+- Protect
+- Ice Punch
+
+=== PARTNER_STEVEN ===
+Difficulty: Hell
+Name: Steven
+Class: Rival
+Pic: Steven
+Gender: Male
+Music: Male
+Back Pic: Steven
+AI: Basic Trainer
+
+Metagross @ Assault Vest
+Ability: Clear Body
+Level: 70
+Tera Type: Water
+EVs: 252 HP / 252 Atk / 4 SpD
+Adamant Nature
+- Heavy Slam
+- Psychic Fangs
+- Hammer Arm
+- Knock Off
+
+Archaludon @ Power Herb
+Ability: Stamina
+Level: 70
+EVs: 252 HP / 252 SpA / 4 SpD
+Modest Nature
+IVs: 0 Atk
+- Electro Shot
+- Protect
+- Draco Meteor
+- Body Press
+
+Aggron @ Air Balloon
+Ability: Sturdy
+Level: 70
+EVs: 252 HP / 252 Atk / 4 SpD
+Adamant Nature
+- Heavy Slam
+- Stone Edge
+- Protect
 - Ice Punch

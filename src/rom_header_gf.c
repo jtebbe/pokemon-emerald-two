@@ -168,14 +168,14 @@ __attribute__((section(".text.header_gf"))) USED static const struct GFRomHeader
     .bagCountItems = BAG_ITEMS_COUNT,
     .bagCountKeyItems = BAG_KEYITEMS_COUNT,
     .bagCountPokeballs = BAG_POKEBALLS_COUNT,
-    .bagCountTMHMs = BAG_TMHM_COUNT,
+    .bagCountTMHMs = BAG_TMHM_BASE_COUNT, // Only the slots inside SaveBlock1.
     .bagCountBattleItems = BAG_BATTLE_ITEMS_COUNT,
-    .bagCountTransformItems = BAG_TRANSFORM_ITEMS_COUNT,
+    .bagCountTransformItems = BAG_TRANSFORM_ITEMS_BASE_COUNT,
     .bagCountMedicine = BAG_MEDICINE_COUNT,
     .bagCountBerries = BAG_BERRIES_COUNT,
     .pcItemsCount = PC_ITEMS_COUNT,
     .pcItemsOffset = offsetof(struct SaveBlock1, pcItems),
-    .giftRibbonsOffset = offsetof(struct SaveBlock1, giftRibbons),
+    .giftRibbonsOffset = 0,
 #if FREE_ENIGMA_BERRY == FALSE
     .enigmaBerryOffset = offsetof(struct SaveBlock1, enigmaBerry),
     .enigmaBerrySize = sizeof(struct EnigmaBerry),

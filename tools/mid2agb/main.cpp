@@ -40,6 +40,7 @@ int g_priority = 0;
 int g_reverb = -1;
 int g_clocksPerBeat = 1;
 bool g_exactGateTime = false;
+bool g_exactVelocity = false;
 bool g_compressionEnabled = true;
 
 [[noreturn]] static void PrintUsage()
@@ -57,6 +58,7 @@ bool g_compressionEnabled = true;
         "         -R???  reverb (default:off)\n"
         "            -X  48 clocks/beat (default:24 clocks/beat)\n"
         "            -E  exact gate-time\n"
+        "            -U  preserve MIDI note velocity\n"
         "            -N  no compression\n"
     );
     std::exit(1);
@@ -171,6 +173,9 @@ int main(int argc, char** argv)
                 if (arg == nullptr)
                     PrintUsage();
                 g_reverb = std::stoi(arg);
+                break;
+            case 'U':
+                g_exactVelocity = true;
                 break;
             case 'V':
                 arg = GetArgument(argc, argv, i);

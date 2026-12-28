@@ -1,0 +1,1200 @@
+#include "global.h"
+#include "battle.h"
+#include "battle_tower.h"
+#include "constants/battle_dome.h"
+#include "constants/battle_tower.h"
+#include "field_message_box.h"
+extern void CallBattleDomeFunction(void);
+extern void ChoosePartyForBattleFrontier(void);
+#include "bxpy.h"
+#include "bxpy_ai.h"
+extern struct BXPYState *sBXPYState;
+extern void Task_BXPY_PartySelection(u8);
+extern void Task_HandleMonMenu(u8);
+#include "battle_controllers.h"
+#include "data.h"
+#include "battle_main.h"
+#include "battle_util.h"
+#include "battle_setup.h"
+#include "event_data.h"
+#include "party_menu.h"
+#include "frontier_facility.h"
+#include "frontier_pics.h"
+#include "task.h"
+#include "event_object_movement.h"
+#include "field_screen_effect.h"
+#include "grand_casino.h"
+#include "load_save.h"
+#include "main.h"
+#include "menu.h"
+#include "new_game.h"
+#include "overworld.h"
+#include "palette.h"
+#include "constants/rgb.h"
+#include "pokemon.h"
+#include "random.h"
+#include "script.h"
+#include "string_util.h"
+#include "constants/maps.h"
+#include "constants/layouts.h"
+#include "wild_encounter.h"
+#include "constants/battle_script_commands.h"
+
+// Drive the real board without duplicating its private layout.
+#include "../src/draft_house.c"
+#include "link.h"
+#include "daycare.h"
+#include "pokemon_storage_system.h"
+#include "swsh_storage_system.h"
+
+extern const u8 RustboroCity_House1_EventScript_Trader[];
+extern const u8 MauvilleCity_EventScript_RolloutTutor[];
+extern const u8 LilycoveCity_MoveDeletersHouse_EventScript_ChooseMonAndMoveToForget[];
+extern const u8 Route117_PokemonDayCare_EventScript_GiveMonToRaise[];
+
+extern void HandleTurnActionSelectionState(void);
+extern void HandleInputChooseAction(u32);
+extern void PlayerHandleYesNoInput(u32);
+extern void HandleEndTurn_BattleLost(void);
+extern bool16 IsGrandCasinoActive(void);
+
+enum
+{
+    CASINO_REGULAR_WIN,
+    CASINO_WIN,
+    CASINO_FORFEIT,
+    DRAFT_CANCEL,
+    DRAFT_LOSS,
+    DRAFT_REGULAR_WIN,
+    DRAFT_WIN,
+    TOWER_SIGNUP,
+    MULTI_SIGNUP,
+    PYRAMID_SIGNUP,
+    TOWER_MATCH,
+    DOME_MATCH,
+    TOWER_MULTI,
+    TOWER_RESTRICTED_MULTI,
+    PIKE_INJURED,
+    PIKE_DOUBLE,
+    PIKE_BRAIN,
+    FACTORY_MATCH,
+    PYRAMID_MATCH,
+    PIKE_WILD,
+    PYRAMID_WILD,
+    PC_TRADE,
+    PC_TUTOR,
+    PC_TUTOR_REPLACE,
+    PC_TUTOR_DUPLICATE,
+    PC_DELETE,
+    PC_DAYCARE,
+    PC_EVOLVE,
+    CASE_COUNT,
+};
+
+static struct
+{
+    u32 ready, frame, age, boardVisits, summaryLeft;
+    struct FrontierProgress beforeMatch;
+    u16 lastMap;
+    u8 caseId, checked, bouts;
+    bool8 entered, active, summaryDone, runChosen;
+    bool8 visitedCorridor, visitedBattleRoom;
+    struct Pokemon playerParty[PARTY_SIZE];
+} probe;
+#define MMIO16(addr) (*(volatile u16 *)(addr))
+
+static void Log(const char *s)
+{
+    volatile char *out = (volatile char *)0x4fff600;
+    while (*s) *out++ = *s++;
+    *out = 0;
+    MMIO16(0x4fff700) = 0x103;
+}
+
+static void Hex(unsigned value)
+{
+    char str[9];
+    for (int i = 7; i >= 0; i--)
+    {
+        str[i] = "0123456789ABCDEF"[value & 15];
+        value >>= 4;
+    }
+    str[8] = 0;
+    Log(str);
+}
+
+static void Done(unsigned status)
+{
+    static const char *const failures[] =
+    {
+        [10] = "Facility timeout",
+        [11] = "Expected level 50 prepared doubles with four per side",
+        [12] = "Party changed after battle",
+        [13] = "Casino quit did not register as a forfeit",
+        [14] = "Party changed after facility exit",
+        [15] = "Casino record or symbol missing",
+        [16] = "Draft record, payout or symbol missing",
+        [17] = "Incorrect Frontier corridor, battle room or return desk",
+        [20] = "Storage timeout",
+        [21] = "Evolution stone was not consumed",
+        [22] = "PC action changed the party",
+        [23] = "NPC trade failed",
+        [24] = "Tutor did not fill empty slot",
+        [25] = "Move Deleter did not compact moves",
+        [26] = "Day Care deposit failed",
+        [27] = "Tutor replacement failed",
+        [28] = "Tutor taught a duplicate move",
+        [29] = "PC buffered navigation failed",
+        [30] = "Incomplete preview roster",
+        [31] = "Wrong selected party or lead",
+        [32] = "Wrong game count or match result",
+        [33] = "Expected six visible Pokémon on the Dome card",
+        [34] = "Could not register Frontier roster",
+        [35] = "Pike damage or original slots not preserved",
+        [36] = "Tower Multi partner or opponent preview mismatch",
+        [37] = "Frontier wild encounter did not send out a pair with the full party",
+        [38] = "Incorrect Frontier match or Brain counters",
+        [39] = "Wrong final opponent or drafted roster",
+        [40] = "Wager did not settle on the final result",
+        [41] = "Specialist generated an illegal team",
+        [42] = "Salon visitor, dialogue or team mismatch",
+    };
+    if (status == 0)
+#ifdef FRONTIER_AUDIT
+        Log("Specialist audit passed");
+#else
+        Log("Frontier playthrough passed");
+#endif
+    else
+    {
+        Log(status < ARRAY_COUNT(failures) ? failures[status] : "Wrong preview weather or field status");
+        Log("Failed case and status");
+        Hex(probe.caseId);
+        Hex(status);
+    }
+    register unsigned r0 asm("r0") = status;
+    asm volatile("swi 3" : : "r"(r0) : "memory");
+    for (;;) {}
+}
+
+static bool32 IsCasino(void)
+{
+    return probe.caseId <= CASINO_FORFEIT;
+}
+
+static s16 LobbyDeskX(void)
+{
+    return IsCasino() ? 7 : probe.caseId == DRAFT_WIN ? 19 : 5;
+}
+
+static void GoToLobby(void)
+{
+    u16 map = IsCasino() ? MAP_BATTLE_FRONTIER_BATTLE_ARENA_LOBBY : MAP_BATTLE_FRONTIER_BATTLE_PALACE_LOBBY;
+    probe.visitedCorridor = probe.visitedBattleRoom = FALSE;
+    SetWarpDestination(MAP_GROUP(map), MAP_NUM(map), -1, LobbyDeskX(), IsCasino() ? 8 : 7);
+    WarpIntoMap();
+    ResetInitialPlayerAvatarState();
+    gFieldCallback = FieldCB_DefaultWarpExit;
+    SetMainCallback2(CB2_LoadMap);
+}
+
+// Linker wrapping supplies fixtures only during this startup check.
+extern const struct Trainer *__real_GetPreparedFrontierTrainer(void);
+static const struct Trainer *sWeatherTrainer;
+
+const struct Trainer *__wrap_GetPreparedFrontierTrainer(void)
+{
+    return sWeatherTrainer ? sWeatherTrainer : __real_GetPreparedFrontierTrainer();
+}
+
+static void CheckPreviewWeather(void)
+{
+    static const u8 weather[] = { WEATHER_RAIN, WEATHER_DROUGHT, WEATHER_SANDSTORM, WEATHER_TRAINER_SNOW, WEATHER_TRAINER_HAIL, WEATHER_FOG_HORIZONTAL };
+    static const u32 expected[] = { B_WEATHER_RAIN_NORMAL, B_WEATHER_SUN_NORMAL, B_WEATHER_SANDSTORM, B_WEATHER_SNOW, B_WEATHER_HAIL, B_WEATHER_FOG };
+    struct Trainer trainer = { .startingStatus = STARTING_STATUS_TRICK_ROOM };
+    u32 flags = gBattleTypeFlags;
+    u16 opponent = TRAINER_BATTLE_PARAM.opponentA;
+    gBattleTypeFlags = BATTLE_TYPE_TRAINER | BATTLE_TYPE_DOUBLE;
+    TRAINER_BATTLE_PARAM.opponentA = TRAINER_PREPARED_FACILITY;
+    sWeatherTrainer = &trainer;
+    for (u32 i = 0; i < ARRAY_COUNT(weather) * 2; i++)
+    {
+        u32 index = i / 2;
+        trainer.startingWeather = weather[index] | ((i % 2) ? WEATHER_TRAINER_TEMPORARY : 0);
+        if (!BXPY_SetupAIData() || gBattleWeather != expected[index] || !(gFieldStatuses & STATUS_FIELD_TRICK_ROOM))
+            Done(30 + i);
+        gBattleWeather = B_WEATHER_NONE;
+        if (!ApplyStartingWeather(FALSE) || gBattleWeather != expected[index]
+         || gWishFutureKnock.weatherDuration != ((i % 2) ? 5 : 0)
+         || gBattleCommunication[MULTISTRING_CHOOSER] != weather[index])
+            Done(50 + i);
+        gWishFutureKnock.weatherDuration = 0;
+        BXPY_ClearAIData();
+    }
+    sWeatherTrainer = NULL;
+    TRAINER_BATTLE_PARAM.opponentA = opponent;
+    gBattleTypeFlags = flags;
+    Log("Trainer preview weather passed");
+}
+
+
+#ifdef FRONTIER_AUDIT
+// Run the production picker in the emulator. Report counts, not simulated wins.
+// Each line is one six-mon team, keyed by profile and point target.
+static void AuditSpecialists(void)
+{
+    const u32 tower = FRONTIER_FACILITY_TOWER;
+    SeedRng(444);
+    VarSet(VAR_FRONTIER_FACILITY, tower);
+    VarSet(VAR_FRONTIER_BATTLE_MODE, FRONTIER_MODE_SINGLES);
+    gSaveBlock2Ptr->frontier.lvlMode = FRONTIER_LVL_50;
+    u32 count = GetFrontierOpponentCount(tower);
+    for (u32 i = 0; i < count; i++)
+    {
+        u16 trainer = GetFrontierOpponentId(tower, i);
+        u32 profile = GetFrontierTrainerProfileId(trainer);
+        u32 specialty = gFrontierTrainers[profile].specialty;
+        if (!specialty)
+            continue;
+        for (u32 run = 0; run < 12; run++)
+        {
+            u16 picks[PARTY_SIZE];
+            u32 points = 0, matches = 0, supports = 0, needs = 0, fields = 0;
+            u32 benefits = 0, repeated = 0;
+            u32 streak = run % 3 == 0 ? 0 : run % 3 == 1 ? 8 : 15;
+            gSaveBlock2Ptr->frontier.towerWinStreaks[FRONTIER_MODE_SINGLES][FRONTIER_LVL_50] = streak;
+            for (u32 n = 0; n < PARTY_SIZE; n++)
+            {
+                u16 id = ChooseFrontierTrainerSet(trainer, picks, n);
+                const struct TrainerMon *mon = &gCustomBattleFrontierMons[id];
+                if (!IsFrontierSetUnique(id, picks, n) || !FrontierSpeciesAllowed(tower, FRONTIER_MODE_SINGLES, mon->species))
+                    Done(41);
+                picks[n] = id;
+                struct DraftHouseMonProfile member = GetDraftHouseMonProfile(mon);
+                matches += (member.types & specialty) != 0;
+                points += mon->draftPoints;
+                supports |= CoreEnabler(mon->species, mon->ability);
+                needs |= CorePayoff(mon->species, mon->ability);
+                fields |= member.pairs.enablers;
+                repeated |= benefits & WeatherBenefit(mon);
+                benefits |= WeatherBenefit(mon);
+            }
+            Log("Specialist");
+            Hex((profile << 16) | (FrontierPointTarget(tower, streak) << 8) | matches);
+            Hex((points << 16) | ((needs & ~supports) != 0)
+                | ((__builtin_popcount(fields & DRAFT_WEATHER_STYLES) > 1) << 1)
+                | ((__builtin_popcount(fields & DRAFT_TERRAIN_STYLES) > 1) << 2)
+                | (((repeated & ~fields) != 0) << 3));
+            for (u32 n = 0; n < PARTY_SIZE; n += 2)
+                Hex((picks[n] << 16) | picks[n + 1]);
+        }
+    }
+    Done(0);
+}
+#endif
+
+void FrontierTestInit(void)
+{
+    MMIO16(0x4fff780) = 0xc0de;
+    memset(&probe, 0, sizeof(probe));
+    probe.ready = 0xFACE0812;
+    SetSaveBlocksPointers(0);
+    Sav2_ClearSetDefault();
+    NewGameInitData();
+    gSaveBlock2Ptr->optionsTextSpeed = OPTIONS_TEXT_SPEED_FAST;
+    gSaveBlock2Ptr->playerName[0] = 0xBB;
+    gSaveBlock2Ptr->playerName[1] = EOS;
+    const u16 roster[] = {SPECIES_PIKACHU, SPECIES_WAILORD, SPECIES_KINGDRA, SPECIES_ARMALDO, SPECIES_SWAMPERT, SPECIES_TORKOAL};
+    const u16 items[] = {ITEM_LIGHT_BALL, ITEM_LEFTOVERS, ITEM_CHOICE_SPECS, ITEM_ASSAULT_VEST, ITEM_SITRUS_BERRY, ITEM_CHARCOAL};
+    for (unsigned i = 0; i < PARTY_SIZE; i++)
+    {
+        CreateMon(&gPlayerParty[i], roster[i], 64, 20, FALSE, 0, OT_ID_PRESET, 1);
+        SetMonData(&gPlayerParty[i], MON_DATA_HELD_ITEM, &items[i]);
+    }
+    gPlayerPartyCount = PARTY_SIZE;
+    memcpy(probe.playerParty, gPlayerParty, sizeof(probe.playerParty));
+#ifdef FRONTIER_AUDIT
+    AuditSpecialists();
+#endif
+    Log("Begin facility playthrough");
+    CheckPreviewWeather();
+    GoToLobby();
+}
+
+static unsigned InputDraft(void)
+{
+    if (gPaletteFade.active || sDraftHouse->transition != DRAFT_HOUSE_STAY)
+        return 0;
+    if (probe.caseId == DRAFT_CANCEL)
+        return B_BUTTON;
+    unsigned pick = sDraftHouse->pickCount % DRAFT_HOUSE_ORDER_SLOTS;
+    if (sDraftHouse->pickCount / DRAFT_HOUSE_ORDER_SLOTS % 2)
+        pick = DRAFT_HOUSE_ORDER_SLOTS - 1 - pick;
+    if (pick != sDraftHouse->playerDraftSlot)
+        return 0;
+    if (sDraftHouse->menuOpen)
+    {
+        if (!probe.summaryDone && probe.caseId == DRAFT_WIN)
+        {
+            probe.summaryDone = 1;
+            probe.summaryLeft = 0;
+            Log("Draft opens set summary");
+            return A_BUTTON;
+        }
+        return Menu_GetCursorPos() == 0 ? DPAD_DOWN : A_BUTTON;
+    }
+    unsigned cursor = sDraftHouse->cursorSlot;
+    unsigned pageOffset = sDraftHouse->page * DRAFT_HOUSE_MONS_PER_PAGE;
+    if (!sDraftHouse->picked[pageOffset + cursor])
+        return A_BUTTON;
+    for (unsigned slot = 0; slot < DRAFT_HOUSE_MONS_PER_PAGE; slot++)
+    {
+        if (sDraftHouse->picked[pageOffset + slot])
+            continue;
+        if (cursor / DRAFT_HOUSE_GRID_COLUMNS < slot / DRAFT_HOUSE_GRID_COLUMNS)
+            return DPAD_DOWN;
+        if (cursor / DRAFT_HOUSE_GRID_COLUMNS > slot / DRAFT_HOUSE_GRID_COLUMNS)
+            return DPAD_UP;
+        return cursor < slot ? DPAD_RIGHT : DPAD_LEFT;
+    }
+    return sDraftHouse->page == 0 ? R_BUTTON : L_BUTTON;
+}
+
+// Run the NPC scripts against a full party and verify the changes in box 1.
+static u16 RunStorageCase(bool32 readyField)
+{
+    u8 slot = probe.caseId == PC_EVOLVE ? 2 : 0;
+    struct BoxPokemon *box = GetBoxedMonPtr(0, slot);
+    if (!probe.entered)
+    {
+        if (!readyField || probe.age < 100)
+            return 0;
+        probe.entered = TRUE;
+        probe.summaryLeft = 0;
+        probe.age = 0;
+        Log("Begin storage case");
+        Hex(probe.caseId);
+        struct Pokemon mon;
+        CreateMon(&mon, probe.caseId == PC_TRADE ? SPECIES_RALTS : SPECIES_PIKACHU, 64, 20, FALSE, 0, OT_ID_PLAYER_ID, 0);
+        SetMonMoveSlot(&mon, MOVE_GROWL, 0);
+        SetMonMoveSlot(&mon, MOVE_THUNDER_SHOCK, 1);
+        SetMonMoveSlot(&mon, MOVE_QUICK_ATTACK, 2);
+        SetMonMoveSlot(&mon, probe.caseId == PC_TUTOR_REPLACE ? MOVE_THUNDER_WAVE : MOVE_NONE, 3);
+        if (probe.caseId == PC_TUTOR_DUPLICATE)
+            SetMonMoveSlot(&mon, MOVE_COUNTER, 0);
+        if (probe.caseId == PC_EVOLVE)
+        {
+            // Exercise both directions of the full-box scroll, then move
+            // across the info panel boundary to the only eligible Pikachu.
+            gSaveBlock2Ptr->optionsButtonMode = OPTIONS_BUTTON_MODE_LR;
+            for (u32 i = 0; i < IN_BOX_COUNT; i++)
+            {
+                SetBoxMonAt(0, i, &gPlayerParty[1].box);
+                SetBoxMonAt(1, i, &gPlayerParty[2].box);
+            }
+            u16 stone = ITEM_THUNDER_STONE;
+            SetMonData(&mon, MON_DATA_HELD_ITEM, &stone);
+        }
+        SetBoxMonAt(0, slot, &mon.box);
+        switch (probe.caseId)
+        {
+        case PC_TRADE:
+            ScriptContext_SetupScript(RustboroCity_House1_EventScript_Trader);
+            break;
+        case PC_TUTOR:
+        case PC_TUTOR_REPLACE:
+        case PC_TUTOR_DUPLICATE:
+            ScriptContext_SetupScript(MauvilleCity_EventScript_RolloutTutor);
+            break;
+        case PC_DELETE:
+            ScriptContext_SetupScript(LilycoveCity_MoveDeletersHouse_EventScript_ChooseMonAndMoveToForget);
+            break;
+        case PC_DAYCARE:
+            ScriptContext_SetupScript(Route117_PokemonDayCare_EventScript_GiveMonToRaise);
+            break;
+        case PC_EVOLVE:
+            CleanupOverworldWindowsAndTilemaps();
+            EnterPokeStorage_SwSh(0); // Move Pokemon
+            break;
+        }
+        return 0;
+    }
+    if (probe.age > 5000)
+    {
+        Log("Storage timeout");
+        Hex((uintptr_t)gMain.callback2);
+        Hex(gSpecialVar_0x8004);
+        Hex(gSpecialVar_0x8005);
+        Done(20);
+    }
+    if (probe.caseId == PC_EVOLVE)
+    {
+        // Tap the next direction before each first animation completes.
+        if (probe.age == 100)
+            return START_BUTTON;
+        if (probe.age == 110)
+            return R_BUTTON;
+        if (probe.age == 112)
+            return L_BUTTON;
+        if ((probe.age == 128 && StorageGetCurrentBox() != 1)
+         || (probe.age == 142 && StorageGetCurrentBox() != 0))
+            Done(29);
+        if (probe.age == 145 || probe.age == 147)
+            return DPAD_RIGHT;
+        // Open the context menu, go past Summary, then choose Evolve.
+        if (probe.age == 190 || probe.age == 210)
+            return DPAD_DOWN;
+        if (probe.age == 160 || (probe.age >= 230 && probe.age % 12 == 0 && GetBoxMonData(box, MON_DATA_SPECIES) != SPECIES_RAICHU))
+            return A_BUTTON;
+        if (GetBoxMonData(box, MON_DATA_SPECIES) != SPECIES_RAICHU || gPaletteFade.active || ++probe.summaryLeft < 60)
+            return 0;
+        if (GetBoxMonData(box, MON_DATA_HELD_ITEM) != ITEM_NONE)
+            Done(21);
+    }
+    else if (!readyField || probe.age < (probe.caseId == PC_TRADE ? 2600 : 1500) || ScriptContext_IsEnabled())
+    {
+        // The NPC may finish before the observation window ends. Don't press
+        // A again at an idle desk and accidentally start a second challenge.
+        if ((readyField && !ArePlayerFieldControlsLocked()) || probe.age % 12)
+            return 0;
+        if (probe.caseId == PC_DAYCARE && CountPokemonInDaycare(&gSaveBlock1Ptr->daycare))
+            return B_BUTTON;
+        return A_BUTTON;
+    }
+    if (memcmp(probe.playerParty, gPlayerParty, sizeof(probe.playerParty)) || gPlayerPartyCount != PARTY_SIZE)
+        Done(22);
+    if (probe.caseId == PC_TRADE && (!FlagGet(FLAG_RUSTBORO_NPC_TRADE_COMPLETED) || GetBoxMonData(box, MON_DATA_SPECIES) != SPECIES_SEEDOT))
+    {
+        Hex(FlagGet(FLAG_RUSTBORO_NPC_TRADE_COMPLETED));
+        Hex(GetBoxMonData(box, MON_DATA_SPECIES));
+        Hex(gSpecialVar_0x800A);
+        Hex(gSpecialVar_0x800B);
+        Done(23);
+    }
+    if (probe.caseId == PC_TUTOR && GetBoxMonData(box, MON_DATA_MOVE4) != MOVE_COUNTER)
+        Done(24);
+    if (probe.caseId == PC_TUTOR_REPLACE && (GetBoxMonData(box, MON_DATA_MOVE1) != MOVE_COUNTER || GetBoxMonData(box, MON_DATA_MOVE4) != MOVE_THUNDER_WAVE))
+        Done(27);
+    if (probe.caseId == PC_TUTOR_DUPLICATE && (GetBoxMonData(box, MON_DATA_MOVE4) != MOVE_NONE || GetBoxMonData(box, MON_DATA_MOVE1) != MOVE_COUNTER))
+        Done(28);
+    if (probe.caseId == PC_DELETE && (GetBoxMonData(box, MON_DATA_MOVE1) != MOVE_THUNDER_SHOCK || GetBoxMonData(box, MON_DATA_MOVE3) != MOVE_NONE))
+        Done(25);
+    if (probe.caseId == PC_DAYCARE && (GetBoxMonData(box, MON_DATA_SPECIES) || CountPokemonInDaycare(&gSaveBlock1Ptr->daycare) != 1))
+        Done(26);
+    Log("Storage case passed");
+    probe.entered = probe.age = 0;
+    if (++probe.caseId == CASE_COUNT)
+        Done(0);
+    return 0;
+}
+
+static u16 RunRegistrationCase(bool32 readyField)
+{
+    bool32 pyramid = probe.caseId == PYRAMID_SIGNUP;
+    u32 facility = pyramid ? FRONTIER_FACILITY_PYRAMID : FRONTIER_FACILITY_TOWER;
+    bool32 multi = probe.caseId == MULTI_SIGNUP;
+    u32 mode = multi ? FRONTIER_MODE_MULTIS : FRONTIER_MODE_SINGLES;
+    u32 size = FrontierBringSize(facility, mode);
+    if (probe.age > 1600)
+    {
+        Hex(gPartyMenu.slotId);
+        Hex(gSpecialVar_0x8005);
+        for (unsigned i = 0; i < PARTY_SIZE; i++)
+            Hex(gSelectedOrderFromParty[i]);
+        Done(34);
+    }
+    if (!probe.entered)
+    {
+        if (!readyField || probe.age < 60)
+            return 0;
+        VarSet(VAR_FRONTIER_FACILITY, facility);
+        VarSet(VAR_FRONTIER_BATTLE_MODE, mode);
+        gSaveBlock2Ptr->frontier.lvlMode = FRONTIER_LVL_50;
+        gSpecialVar_0x8004 = FRONTIER_LVL_50;
+        gSpecialVar_0x8005 = size;
+        probe.entered = TRUE;
+        ChoosePartyForBattleFrontier();
+        return 0;
+    }
+    if (readyField && probe.age > 100)
+    {
+        for (unsigned i = 0; i < PARTY_SIZE; i++)
+            if (gSelectedOrderFromParty[i] != (i < size ? i + 1 : 0))
+                Done(34);
+        Log(pyramid ? "Registered four for the Pyramid" : multi ? "Registered three for Tower Multis" : "Registered six for the Tower");
+        probe.entered = probe.age = 0;
+        probe.caseId++;
+        return 0;
+    }
+    if (probe.age < 100 || probe.frame % 12 || gPaletteFade.active)
+        return 0;
+    unsigned selected = 0;
+    while (selected < size && gSelectedOrderFromParty[selected])
+        selected++;
+    if (selected == size)
+        return START_BUTTON;
+    return gPartyMenu.slotId == selected ? A_BUTTON : DPAD_DOWN;
+}
+
+// Exercise the same entry point as the room scripts. Force results only after
+// the battle engine has accepted the real BXPY choices and opened the turn.
+static u16 RunMatchCase(bool32 readyField)
+{
+    bool32 dome = probe.caseId == DOME_MATCH;
+    bool32 restrictedMulti = probe.caseId == TOWER_RESTRICTED_MULTI;
+    bool32 multi = probe.caseId == TOWER_MULTI || restrictedMulti;
+    bool32 tower = probe.caseId == TOWER_MATCH || multi;
+    bool32 factory = probe.caseId == FACTORY_MATCH;
+    bool32 summit = probe.caseId == PYRAMID_MATCH;
+    bool32 injured = probe.caseId == PIKE_INJURED;
+    bool32 lucy = probe.caseId == PIKE_BRAIN;
+    unsigned pick = multi ? 2 : (injured || probe.caseId == PIKE_DOUBLE) ? 3 : 4;
+    unsigned bring = multi ? 3 : factory || summit ? 4 : 6;
+    if (probe.age > 8500)
+    {
+        Hex(probe.bouts);
+        Hex((uintptr_t)gMain.callback2);
+        Hex((uintptr_t)gBattleMainFunc);
+        Done(10);
+    }
+    if (dome && probe.entered && probe.summaryDone)
+    {
+        if (probe.age < 165)
+            return 0;
+        if (probe.age == 165)
+        {
+            unsigned icons = 0;
+            for (u32 i = 0; i < MAX_SPRITES; ++i)
+            {
+                const struct Sprite *sprite = &gSprites[i];
+                if (sprite->inUse && !sprite->invisible && sprite->x >= 96 && sprite->x <= 208
+                 && sprite->y >= 34 && sprite->y <= 86)
+                    icons++;
+            }
+            if (icons != 6)
+                Done(33);
+            Log("Dome card shows six icons");
+        }
+        if (!readyField)
+            return probe.frame % 12 == 0 ? B_BUTTON : 0;
+        probe.summaryDone = FALSE;
+        gSpecialVar_0x8004 = BATTLE_DOME_FUNC_INIT_OPPONENT_PARTY;
+        CallBattleDomeFunction();
+        gSpecialVar_0x8004 = SPECIAL_BATTLE_DOME;
+        DoSpecialTrainerBattle();
+        return 0;
+    }
+    if (!probe.entered)
+    {
+        if (!readyField || probe.age < 60)
+            return 0;
+        Log("Starting Frontier match");
+        Hex(probe.caseId);
+        VarSet(VAR_FRONTIER_FACILITY, tower ? FRONTIER_FACILITY_TOWER : dome ? FRONTIER_FACILITY_DOME
+            : factory ? FRONTIER_FACILITY_FACTORY : summit ? FRONTIER_FACILITY_PYRAMID : FRONTIER_FACILITY_PIKE);
+        VarSet(VAR_FRONTIER_BATTLE_MODE, restrictedMulti ? FRONTIER_MULTI_RESTRICTED : multi ? FRONTIER_MODE_MULTIS : dome ? FRONTIER_MODE_DOUBLES : FRONTIER_MODE_SINGLES);
+        gSaveBlock2Ptr->frontier.curChallengeBattleNum = 0;
+        gSaveBlock2Ptr->frontier.lvlMode = FRONTIER_LVL_50;
+        ZeroPlayerPartyMons();
+        for (unsigned i = 0; i < bring; ++i)
+        {
+            gPlayerParty[i] = probe.playerParty[i];
+            gSaveBlock2Ptr->frontier.selectedPartyMons[i] = i + 1;
+        }
+        CalculatePlayerPartyCount();
+        FrontierNormalizeParty();
+        if (injured)
+        {
+            // The first slot must stay fainted while the second becomes a
+            // selectable lead. Check that neither moves on return to the Pike.
+            u16 hp = 0;
+            SetMonData(&gPlayerParty[0], MON_DATA_HP, &hp);
+            hp = 42;
+            SetMonData(&gPlayerParty[1], MON_DATA_HP, &hp);
+        }
+        TRAINER_BATTLE_PARAM.opponentA = summit || lucy ? TRAINER_FRONTIER_BRAIN : 0;
+        TRAINER_BATTLE_PARAM.opponentB = 1;
+        if (dome)
+        {
+            gSpecialVar_0x8004 = BATTLE_DOME_FUNC_INIT;
+            CallBattleDomeFunction();
+            gSpecialVar_0x8004 = BATTLE_DOME_FUNC_INIT_TRAINERS;
+            CallBattleDomeFunction();
+            gSpecialVar_0x8004 = BATTLE_DOME_FUNC_SET_TRAINERS;
+            CallBattleDomeFunction();
+            gSpecialVar_0x8004 = BATTLE_DOME_FUNC_SET_OPPONENT_ID;
+            CallBattleDomeFunction();
+        }
+        if (multi)
+        {
+            // Find an imported trainer using the real draw, not a forced ID.
+            // Decline, return, inspect all three mons and play with that partner.
+            u16 *ids = gSaveBlock2Ptr->frontier.trainerIds;
+            u16 partner = TRAINER_NONE;
+            for (u32 roll = 0; roll < 24 && partner == TRAINER_NONE; roll++)
+            {
+                gSpecialVar_0x8004 = BATTLE_TOWER_FUNC_LOAD_PARTNERS;
+                CallBattleTowerFunc();
+                for (u32 i = 0; i < 6; i++)
+                {
+                    u32 pic = GetFrontierTrainerFrontSpriteId(ids[i]);
+                    for (u32 j = 0; j < i; j++)
+                        if (ids[i] == ids[j] || GetBattleFacilityTrainerGfxId(ids[i]) == GetBattleFacilityTrainerGfxId(ids[j]))
+                            Done(42);
+                    if (pic >= FRONTIER_PIC_FIRST && pic <= FRONTIER_PIC_LAST)
+                    {
+                        partner = ids[i];
+                        gSpecialVar_LastTalked = i + 2;
+                    }
+                }
+            }
+            const struct FrontierDialogue *dialogue = GetFrontierDialogue(partner);
+            if (!dialogue)
+                Done(42);
+            gSpecialVar_0x8004 = BATTLE_TOWER_FUNC_PARTNER_MSG;
+            const u8 messages[] = {PARTNER_MSGID_INTRO, PARTNER_MSGID_MON1, PARTNER_MSGID_MON2, PARTNER_MSGID_MON3_ASK,
+                                   PARTNER_MSGID_REJECT, PARTNER_MSGID_INTRO, PARTNER_MSGID_MON1, PARTNER_MSGID_MON2,
+                                   PARTNER_MSGID_MON3_ASK, PARTNER_MSGID_ACCEPT};
+            for (u32 i = 0; i < ARRAY_COUNT(messages); i++)
+            {
+                gSpecialVar_0x8005 = messages[i];
+                CallBattleTowerFunc();
+                if (gStringVar4[0] == EOS
+                 || (messages[i] == PARTNER_MSGID_REJECT && StringCompare(gStringVar4, dialogue->decline))
+                 || (messages[i] == PARTNER_MSGID_ACCEPT && StringCompare(gStringVar4, dialogue->accept)))
+                    Done(42);
+                HideFieldMessageBox();
+            }
+            if (ids[TOWER_PARTNER_ID] != partner || gPartnerTrainerId != partner)
+                Done(42);
+            for (u32 i = 0; i < 2 * TOWER_MATCHES_PER_CHALLENGE; i++)
+            {
+                if (ids[i] == partner)
+                    Done(42);
+                for (u32 j = 0; j < i; j++)
+                    if (ids[i] == ids[j])
+                        Done(42);
+            }
+            u32 restricted = 0;
+            for (u32 i = 0; i < MULTI_PARTY_SIZE; i++)
+            {
+                u16 species = gCustomBattleFrontierMons[ids[TOWER_PARTNER_MONS + i]].species;
+                restricted += FrontierIsRestricted(species);
+                for (u32 j = 0; j < MULTI_PARTY_SIZE; j++)
+                    if (SpeciesToNationalPokedexNum(species) == SpeciesToNationalPokedexNum(GetMonData(&gPlayerParty[j], MON_DATA_SPECIES)))
+                        Done(42);
+            }
+            if (restricted != restrictedMulti)
+                Done(42);
+            Log("Salon visitor declined, accepted and validated");
+            if (restrictedMulti)
+            {
+                gSaveBlock2Ptr->frontier.towerWinStreaks[FRONTIER_MULTI_RESTRICTED][FRONTIER_LVL_50] = 7;
+                gSaveBlock2Ptr->frontier.curChallengeBattleNum = TOWER_MATCHES_PER_CHALLENGE - 1;
+            }
+            gSpecialVar_0x8004 = BATTLE_TOWER_FUNC_SET_OPPONENT;
+            CallBattleTowerFunc();
+            if (restrictedMulti != (TRAINER_BATTLE_PARAM.opponentA == TRAINER_FRONTIER_BRAIN))
+                Done(39);
+            probe.checked = 0;
+        }
+        if (factory)
+            for (unsigned i = 0; i < FACTORY_TEAM_SIZE; ++i)
+                gFrontierTempParty[i] = ChooseFrontierTrainerSet(0, gFrontierTempParty, i);
+        probe.bouts = probe.active = 0;
+        probe.entered = TRUE;
+        probe.boardVisits = gSaveBlock2Ptr->frontier.battlesCount;
+        probe.beforeMatch = gSaveBlock2Ptr->frontier.progress[VarGet(VAR_FRONTIER_FACILITY)];
+        if (dome)
+        {
+            probe.summaryDone = TRUE;
+            gSpecialVar_0x8004 = BATTLE_DOME_FUNC_SHOW_OPPONENT_INFO;
+            CallBattleDomeFunction();
+            return 0;
+        }
+        gSpecialVar_0x8004 = tower ? SPECIAL_BATTLE_TOWER
+            : factory ? SPECIAL_BATTLE_FACTORY : summit ? SPECIAL_BATTLE_PYRAMID
+            : probe.caseId == PIKE_DOUBLE ? SPECIAL_BATTLE_PIKE_DOUBLE : SPECIAL_BATTLE_PIKE_SINGLE;
+        DoSpecialTrainerBattle();
+        return 0;
+    }
+    if (sBXPYState)
+    {
+        probe.active = FALSE;
+        if (gPaletteFade.active || probe.frame % 10)
+            return 0;
+        if (FindTaskIdByFunc(Task_HandleMonMenu) != TASK_NONE)
+            return A_BUTTON;
+        if (FindTaskIdByFunc(Task_BXPY_PartySelection) == TASK_NONE)
+            return B_BUTTON;
+        if (sBXPYState->bringSize != bring || sBXPYState->pickSize != pick || gPlayerPartyCount != (multi ? 6 : bring - injured)
+         || gEnemyPartyCount != (factory || summit || lucy ? 4 : 6))
+            Done(30);
+        if (multi)
+        {
+            for (u32 trainer = 0; trainer < 3; trainer++)
+            {
+                struct Pokemon *party = trainer == 2 ? &gPlayerParty[MULTI_PARTY_SIZE] : &gEnemyParty[trainer * MULTI_PARTY_SIZE];
+                u32 restricted = 0;
+                for (u32 j = 0; j < MULTI_PARTY_SIZE; j++)
+                    restricted += FrontierIsRestricted(party[j].box.species);
+                if (restricted != restrictedMulti)
+                    Done(36);
+            }
+            if (BXPY_PartySize(B_TRAINER_PLAYER) != 3
+             || BXPY_PartySize(B_TRAINER_PARTNER) != 3 || BXPY_PartySize(B_TRAINER_OPPONENT_A) != 3
+             || BXPY_PartySize(B_TRAINER_OPPONENT_B) != 3)
+                Done(36);
+            for (u32 i = 0; i < MULTI_PARTY_SIZE; i++)
+            {
+                u16 set = gSaveBlock2Ptr->frontier.trainerIds[TOWER_PARTNER_MONS + i];
+                if (GetMonData(&gPlayerParty[MULTI_PARTY_SIZE + i], MON_DATA_SPECIES) != gCustomBattleFrontierMons[set].species)
+                    Done(36);
+            }
+            if (probe.checked < 2)
+            {
+                if (probe.checked == 1 && sBXPYState->page != BXPY_PAGE_OPPONENT_B)
+                    Done(36);
+                probe.checked++;
+                return SELECT_BUTTON;
+            }
+        }
+        unsigned selected = 0;
+        while (selected < pick && sBXPYState->selectedMons[selected] < PARTY_SIZE)
+            selected++;
+        if (selected == pick)
+            return START_BUTTON;
+        return sBXPYState->position == (selected + probe.bouts) % bring ? A_BUTTON : DPAD_DOWN;
+    }
+    if (gMain.callback2 == BattleMainCB2)
+    {
+        if (!probe.active && gBattleMainFunc == HandleTurnActionSelectionState)
+        {
+            // Two trainers occupy disjoint three-slot halves with a gap.
+            if (!(gBattleTypeFlags & BATTLE_TYPE_DOUBLE) || (gBattleTypeFlags & BATTLE_TYPE_LINK)
+             || GetMonData(&gPlayerParty[0], MON_DATA_LEVEL) != 50
+             || GetMonData(&gEnemyParty[0], MON_DATA_LEVEL) != 50
+             || gPlayerPartyCount != pick
+             || (gBattleTypeFlags & BATTLE_TYPE_TWO_OPPONENTS
+                 ? CalculatePartyCount(gEnemyParty) != 2 || !BXPY_IsValid(&gEnemyParty[3])
+                   || BXPY_IsValid(&gEnemyParty[4]) != multi || BXPY_IsValid(&gEnemyParty[5])
+                 : gEnemyPartyCount != pick)
+             || (multi && (!BXPY_IsValid(&gPlayerParty[3]) || !BXPY_IsValid(&gPlayerParty[4]) || BXPY_IsValid(&gPlayerParty[5])))
+             || GetMonData(&gPlayerParty[0], MON_DATA_SPECIES) != GetMonData(&probe.playerParty[probe.bouts + injured], MON_DATA_SPECIES))
+                Done(31);
+            if (injured && GetMonData(&gPlayerParty[0], MON_DATA_HP) != 42)
+                Done(35);
+            probe.active = TRUE;
+            probe.bouts++;
+            Log("Frontier team selection entered battle");
+            if (tower && probe.bouts == 2)
+            {
+                gBattleOutcome = B_OUTCOME_LOST;
+                gBattleMainFunc = HandleEndTurn_BattleLost;
+            }
+            else
+                BattleDebug_WonBattle();
+        }
+        return probe.frame % 8 ? 0 : A_BUTTON;
+    }
+    if (readyField && probe.age > 90)
+    {
+        const struct FrontierProgress *progress = &gSaveBlock2Ptr->frontier.progress[VarGet(VAR_FRONTIER_FACILITY)];
+        if (progress->matchesWon != probe.beforeMatch.matchesWon + 1
+         || progress->matchesLost != probe.beforeMatch.matchesLost
+         || progress->brainWins != probe.beforeMatch.brainWins + (lucy || summit || restrictedMulti))
+            Done(38);
+        if (probe.bouts != (tower ? 3 : dome ? 2 : 1) || gBattleOutcome != B_OUTCOME_WON
+         || gSaveBlock2Ptr->frontier.battlesCount != probe.boardVisits + 1)
+            Done(32);
+        if (gPlayerPartyCount != bring)
+            Done(12);
+        for (unsigned i = 0; i < bring; i++)
+            if (GetMonData(&gPlayerParty[i], MON_DATA_SPECIES) != GetMonData(&probe.playerParty[i], MON_DATA_SPECIES))
+                Done(12);
+        if (injured && (GetMonData(&gPlayerParty[0], MON_DATA_HP) != 0 || GetMonData(&gPlayerParty[1], MON_DATA_HP) != 42))
+            Done(35);
+        if (multi)
+            Log("All four Tower trainers brought three and picked two");
+        if (lucy)
+            Log("Pike Queen faced four picks");
+        Log("Frontier match returned complete roster and one result");
+        probe.entered = probe.age = 0;
+        probe.caseId++;
+    }
+    return 0;
+}
+
+static u16 RunWildCase(bool32 readyField)
+{
+    bool32 pike = probe.caseId == PIKE_WILD;
+    u32 size = pike ? FRONTIER_ROSTER_SIZE : PYRAMID_ROSTER_SIZE;
+    if (sBXPYState || probe.age > 1800)
+    {
+        Log("Unexpected preview or timeout");
+        Hex(probe.age);
+        Hex((uintptr_t)gMain.callback2);
+        Hex((uintptr_t)gBattleMainFunc);
+        Done(37);
+    }
+    if (!probe.entered)
+    {
+        if (!readyField || probe.age < 60)
+            return 0;
+        ZeroPlayerPartyMons();
+        memcpy(gPlayerParty, probe.playerParty, size * sizeof(*gPlayerParty));
+        CalculatePlayerPartyCount();
+        FrontierNormalizeParty();
+        VarSet(VAR_FRONTIER_FACILITY, pike ? FRONTIER_FACILITY_PIKE : FRONTIER_FACILITY_PYRAMID);
+        gSaveBlock2Ptr->frontier.curChallengeBattleNum = 0;
+        // Drive the facility encounter tables from the test lobby.
+        u16 layout = gMapHeader.mapLayoutId;
+        gMapHeader.mapLayoutId = pike ? LAYOUT_BATTLE_FRONTIER_BATTLE_PIKE_ROOM_WILD_MONS : LAYOUT_BATTLE_FRONTIER_BATTLE_PYRAMID_FLOOR;
+        if (!SweetScentWildEncounter())
+        {
+            Log("No Sweet Scent encounter");
+            Done(37);
+        }
+        gMapHeader.mapLayoutId = layout;
+        probe.entered = TRUE;
+        probe.active = FALSE;
+        return 0;
+    }
+    if (gMain.callback2 == BattleMainCB2)
+    {
+        if (!probe.active && gBattleMainFunc == HandleTurnActionSelectionState)
+        {
+            if (!(gBattleTypeFlags & BATTLE_TYPE_DOUBLE) || (gBattleTypeFlags & BATTLE_TYPE_TRAINER)
+             || gPlayerPartyCount != size || gEnemyPartyCount != 2 || gBattlersCount != 4
+             || !BXPY_IsValid(&gEnemyParty[0]) || !BXPY_IsValid(&gEnemyParty[1]))
+            {
+                Hex(gBattleTypeFlags);
+                Hex(gPlayerPartyCount);
+                Hex(gEnemyPartyCount);
+                Hex(gBattlersCount);
+                Hex(gEnemyParty[0].box.species);
+                Hex(gEnemyParty[1].box.species);
+                Hex(gEnemyParty[0].hp);
+                Hex(gEnemyParty[1].hp);
+                Done(37);
+            }
+            Log(pike ? "Pike wild doubles with all six" : "Pyramid wild doubles with all four");
+            probe.active = TRUE;
+            BattleDebug_WonBattle();
+        }
+        return probe.frame % 8 ? 0 : A_BUTTON;
+    }
+    if (readyField && probe.active && probe.age > 90)
+    {
+        probe.entered = probe.active = probe.age = 0;
+        if (++probe.caseId == PC_TRADE)
+        {
+            memcpy(gPlayerParty, probe.playerParty, sizeof(probe.playerParty));
+            CalculatePlayerPartyCount();
+            GoToLobby();
+        }
+    }
+    return 0;
+}
+
+static u16 Run(void)
+{
+    probe.frame++;
+    probe.age++;
+    u16 map = (u8)gSaveBlock1Ptr->location.mapGroup << 8 | (u8)gSaveBlock1Ptr->location.mapNum;
+    bool32 readyField = gMain.callback2 == CB2_Overworld && !gPaletteFade.active;
+    if (probe.caseId >= TOWER_SIGNUP && probe.caseId <= PYRAMID_SIGNUP)
+        return RunRegistrationCase(readyField);
+    if (probe.caseId >= TOWER_MATCH && probe.caseId < PIKE_WILD)
+        return RunMatchCase(readyField);
+    if (probe.caseId == PIKE_WILD || probe.caseId == PYRAMID_WILD)
+        return RunWildCase(readyField);
+    if (probe.caseId >= PC_TRADE)
+        return RunStorageCase(readyField);
+    bool32 isActive = IsCasino() ? IsGrandCasinoActive() : IsDraftHouseGauntletActive();
+    if (probe.frame >= 80000 || probe.age >= 18500)
+    {
+        Log("Timeout: total and case frames");
+        Hex(probe.frame);
+        Hex(probe.age);
+        Log("Timeout: case, map, bouts, callback, entered, board visits");
+        Hex(probe.caseId); Hex(map); Hex(probe.bouts); Hex((uintptr_t)gMain.callback2);
+        Hex(probe.entered); Hex(probe.boardVisits);
+        if (sDraftHouse) { Hex(sDraftHouse->pickCount); Hex(sDraftHouse->playerDraftSlot); }
+        if (gMain.inBattle)
+        {
+            Log("Battle function, script, turn, outcome, and controller state per battler");
+            Hex((uintptr_t)gBattleMainFunc);
+            Hex((uintptr_t)gBattlescriptCurrInstr);
+            Hex(gBattleResults.battleTurnCounter);
+            Hex(gBattleOutcome);
+            for (u32 i = 0; i < gBattlersCount; i++)
+            {
+                Hex((uintptr_t)gBattlerControllerFuncs[i]);
+                Hex(gBattleCommunication[i]);
+                Hex(gBattleMons[i].species);
+                Hex(gBattleMons[i].moves[0]);
+            }
+        }
+        Done(10);
+    }
+    if (map == (IsCasino() ? MAP_BATTLE_FRONTIER_BATTLE_ARENA_CORRIDOR : MAP_BATTLE_FRONTIER_BATTLE_PALACE_CORRIDOR))
+        probe.visitedCorridor = TRUE;
+    if (map == (IsCasino() ? MAP_BATTLE_FRONTIER_BATTLE_ARENA_BATTLE_ROOM : MAP_BATTLE_FRONTIER_BATTLE_PALACE_BATTLE_ROOM))
+    {
+        if (!probe.visitedCorridor)
+            Done(17);
+        probe.visitedBattleRoom = TRUE;
+    }
+    if (map != probe.lastMap)
+    {
+        Log("Map"); Hex(map);
+        probe.lastMap = map;
+    }
+    if (!probe.entered)
+    {
+        if (readyField)
+        {
+            probe.entered = 1;
+            Log("Begin case");
+            Hex(probe.caseId);
+            // Place the wager before opening the desk. Neither a game nor
+            // an intermediate round should settle a wager for a full run.
+            VarSet(VAR_FRONTIER_GAMBLER_SET_CHALLENGE, IsCasino() ? 9 : 7);
+            VarSet(VAR_FRONTIER_GAMBLER_STATE, FRONTIER_GAMBLER_PLACED_BET);
+            // Exercise ordinary finals, milestones, and reset paths through the actual desks.
+            if (probe.caseId == CASINO_WIN)
+                VarSet(VAR_GRAND_CASINO_CLEAR_STREAK, 2);
+            if (probe.caseId == DRAFT_CANCEL || probe.caseId == DRAFT_LOSS)
+                VarSet(VAR_DRAFT_HOUSE_CLEAR_STREAK, 1);
+            return A_BUTTON; // Interact with the actual desk in front of the player.
+        }
+        return 0;
+    }
+    if (gMain.callback2 == CB2_DraftHouse)
+    {
+        probe.boardVisits++;
+        if (probe.boardVisits == 1)
+        {
+            bool32 hasSpenser = GetDraftHouseCpuTrainer(SpenserSlot(sDraftHouse->playerDraftSlot))->trainer.trainerPic == TRAINER_PIC_PALACE_MAVEN_SPENSER;
+            if (hasSpenser != (probe.caseId != DRAFT_REGULAR_WIN))
+                Done(39);
+            u32 mode = LobbyDeskX() == 19 ? FRONTIER_MODE_DOUBLES : FRONTIER_MODE_SINGLES;
+            if (VarGet(VAR_FRONTIER_BATTLE_MODE) != mode)
+                Done(100);
+            for (u32 i = 0; i < DRAFT_HOUSE_SLOT_COUNT; i++)
+                if (!FrontierSpeciesAllowed(FRONTIER_FACILITY_PALACE, mode, gCustomBattleFrontierMons[sDraftHouse->boardMons[i]].species))
+                    Done(101);
+            Log("Draft board loaded");
+        }
+        if (probe.frame % 4 == 0)
+            return InputDraft();
+        return 0;
+    }
+    if (sDraftHouse && probe.summaryDone)
+    {
+        probe.summaryLeft++;
+        return probe.summaryLeft > 90 && probe.frame % 8 == 0 ? B_BUTTON : 0;
+    }
+    if (sBXPYState)
+    {
+        if (gPaletteFade.active || probe.frame % 10 != 0)
+            return 0;
+        if (FindTaskIdByFunc(Task_HandleMonMenu) != TASK_NONE)
+            return A_BUTTON;
+        if (FindTaskIdByFunc(Task_BXPY_PartySelection) == TASK_NONE)
+            return B_BUTTON;
+        if (probe.caseId == DRAFT_WIN && probe.bouts >= 4)
+        {
+            const struct DraftHouseGauntlet *draft = &sDraftHouseGauntlet;
+            u32 seat = SpenserSlot(draft->playerSlot);
+            if (GetDraftHouseOpponent() != GetSpenser() || GetDraftHouseOpponentSlot() != seat)
+                Done(39);
+            for (u32 turn = 0; turn < PARTY_SIZE; turn++)
+            {
+                u32 pos = turn * DRAFT_HOUSE_ORDER_SLOTS + GetDraftHouseRoundSlot(turn, seat);
+                u32 set = draft->boardMons[draft->picks[pos]];
+                if (GetMonData(&gEnemyParty[turn], MON_DATA_SPECIES) != gCustomBattleFrontierMons[set].species
+                 || GetMonData(&gEnemyParty[turn], MON_DATA_HELD_ITEM) != gCustomBattleFrontierMons[set].heldItem)
+                    Done(39);
+            }
+        }
+        if (probe.caseId == DRAFT_REGULAR_WIN && GetDraftHouseOpponent() == GetSpenser())
+            Done(39);
+        if (IsCasino() && (GetGrandCasinoOpponent()->trainerPic == TRAINER_PIC_ARENA_TYCOON_GRETA)
+            != (probe.caseId == CASINO_WIN && probe.bouts == 4))
+            Done(39);
+        unsigned selected = 0;
+        while (selected < 4 && sBXPYState->selectedMons[selected] < PARTY_SIZE)
+            selected++;
+        if (selected == 4)
+        {
+            // The level font must have dark ink and a gray shadow on both
+            // the ordinary and highlighted frames of the selection badge.
+            u32 id = sBXPYState->playerSelectedSpriteId[sBXPYState->selectedMons[0]];
+            if (id >= MAX_SPRITES)
+                Done(43);
+            const struct Sprite *badge = &gSprites[id];
+            const u16 *tiles = (const u16 *)OBJ_VRAM0 + badge->sheetTileStart * 16;
+            u32 palette = OBJ_PLTT_ID(badge->oam.paletteNum);
+            if (gPlttBufferUnfaded[palette + BXPY_TEXT_SELECT_PALETTE_BLACK] != RGB_BLACK
+             || gPlttBufferUnfaded[palette + BXPY_TEXT_SELECT_PALETTE_WHITE] != RGB_WHITE)
+                Done(43);
+            for (u32 frame = 0; frame < 2; frame++)
+            {
+                u32 colors = 0;
+                for (u32 i = 0; i < 64; i++)
+                {
+                    u16 pixels = tiles[frame * 64 + i];
+                    for (u32 shift = 0; shift < 16; shift += 4)
+                        colors |= 1u << ((pixels >> shift) & 15);
+                }
+                if (!(colors & (1u << BXPY_TEXT_SELECT_PALETTE_BLACK))
+                 || !(colors & (1u << BXPY_TEXT_SELECT_PALETTE_GRAY)))
+                    Done(43);
+            }
+            return START_BUTTON;
+        }
+        if (probe.checked < 3)
+        {
+            probe.checked++;
+            return probe.checked == 2 ? A_BUTTON : DPAD_RIGHT;
+        }
+        return sBXPYState->position == selected ? A_BUTTON : DPAD_DOWN;
+    }
+    // A drafted lead can pivot on the first turn. Choose a reserve from
+    // the actual party menu before waiting for the next turn.
+    if (probe.active && gMain.inBattle && gMain.callback2 != BattleMainCB2
+     && gPartyMenu.menuType == PARTY_MENU_TYPE_IN_BATTLE && !gPaletteFade.active)
+    {
+        if (probe.frame % 6)
+            return 0;
+        return gPartyMenu.slotId < 2 ? DPAD_DOWN : A_BUTTON;
+    }
+    if (gMain.callback2 == BattleMainCB2 && !gPaletteFade.active)
+    {
+        if (gBattleOutcome)
+            return A_BUTTON;
+        if (gBattleMainFunc == HandleTurnActionSelectionState)
+        {
+            if (!probe.active)
+            {
+                if (!(gBattleTypeFlags & BATTLE_TYPE_PREPARED_FACILITY) || !IsDoubleBattle()
+                 || gPlayerPartyCount != PREPARED_FRONTIER_PARTY_SIZE || gEnemyPartyCount != PREPARED_FRONTIER_PARTY_SIZE
+                 || GetMonData(&gPlayerParty[0], MON_DATA_LEVEL) != 50)
+                    Done(11);
+                probe.active = 1;
+                probe.bouts++;
+                Log("Picked four and entered prepared doubles battle");
+                Hex(probe.bouts);
+                if (probe.caseId == DRAFT_WIN && probe.bouts == 1)
+                {
+                    // Keep both leads alive for one actual turn before forcing results.
+                    u16 hp = 800;
+                    for (u32 battler = 0; battler < gBattlersCount; battler++)
+                    {
+                        if (!(battler & BIT_SIDE))
+                        {
+                            gBattleMons[battler].hp = hp;
+                            gBattleMons[battler].maxHP = hp;
+                        }
+                    }
+                }
+            }
+            if (probe.caseId == CASINO_FORFEIT)
+            {
+                if (probe.frame % 4)
+                    return 0;
+                if (gBattlerControllerFuncs[0] == HandleInputChooseAction && !probe.runChosen)
+                {
+                    if (!(gActionSelectionCursor[0] & 1)) return DPAD_RIGHT;
+                    if (!(gActionSelectionCursor[0] & 2)) return DPAD_DOWN;
+                    probe.runChosen = 1;
+                }
+                for (unsigned battler = 0; battler < gBattlersCount; battler++)
+                {
+                    if (gBattlerControllerFuncs[battler] == PlayerHandleYesNoInput && gMultiUsePlayerCursor != 0)
+                        return DPAD_UP;
+                }
+                return A_BUTTON;
+            }
+            if (probe.caseId == DRAFT_WIN && probe.bouts == 1 && !gBattleResults.battleTurnCounter)
+                return probe.frame % 6 == 0 ? A_BUTTON : 0;
+            if (probe.caseId == DRAFT_WIN && probe.bouts == 1)
+                Log("Draft House completed a real doubles turn");
+            if (probe.caseId == DRAFT_LOSS)
+            {
+                gBattleOutcome = B_OUTCOME_LOST;
+                gBattleMainFunc = HandleEndTurn_BattleLost;
+            }
+            else
+            {
+                BattleDebug_WonBattle();
+            }
+        }
+        return probe.frame % 8 == 0 ? A_BUTTON : 0;
+    }
+    if (probe.active && readyField)
+    {
+        Log("Battle returned to field");
+        if (memcmp(probe.playerParty, gPlayerParty, sizeof(probe.playerParty)) || gPlayerPartyCount != PARTY_SIZE)
+            Done(12);
+        if (probe.caseId == CASINO_FORFEIT && gBattleOutcome != B_OUTCOME_FORFEITED)
+            Done(13);
+        probe.active = 0;
+    }
+    static const u8 expected[] = {5, 5, 1, 0, 2, 6, 6};
+    u16 lobby = IsCasino() ? MAP_BATTLE_FRONTIER_BATTLE_ARENA_LOBBY : MAP_BATTLE_FRONTIER_BATTLE_PALACE_LOBBY;
+    if (!isActive && readyField && map == lobby && probe.bouts == expected[probe.caseId] && (probe.caseId != DRAFT_CANCEL || probe.boardVisits))
+    {
+        if (memcmp(probe.playerParty, gPlayerParty, sizeof(probe.playerParty)) || gPlayerPartyCount != PARTY_SIZE)
+            Done(14);
+        if (probe.visitedCorridor != (probe.caseId != DRAFT_CANCEL)
+          || probe.visitedBattleRoom != (probe.caseId != DRAFT_CANCEL)
+          || gSaveBlock1Ptr->pos.x != LobbyDeskX() || gSaveBlock1Ptr->pos.y != (IsCasino() ? 8 : 7))
+            Done(17);
+        const struct FrontierProgress *casino = &gSaveBlock2Ptr->frontier.progress[FRONTIER_FACILITY_ARENA];
+        const struct FrontierProgress *draft = &gSaveBlock2Ptr->frontier.progress[FRONTIER_FACILITY_PALACE];
+        if (probe.caseId == CASINO_REGULAR_WIN && (FlagGet(FLAG_SYS_ARENA_SILVER) || casino->brainWins
+          || VarGet(VAR_GRAND_CASINO_CLEAR_STREAK) != 1))
+            Done(15);
+        if (probe.caseId == CASINO_WIN && (!FlagGet(FLAG_SYS_ARENA_SILVER) || casino->stage != 5
+          || casino->matchesWon != 10 || casino->brainWins != 1 || casino->clears != 2 || casino->bpEarned != 12
+          || VarGet(VAR_GRAND_CASINO_CLEAR_STREAK) != 3))
+            Done(15);
+        if (probe.caseId == CASINO_FORFEIT && (VarGet(VAR_GRAND_CASINO_CLEAR_STREAK) || !FlagGet(FLAG_SYS_ARENA_SILVER)))
+            Done(15);
+        if ((probe.caseId == DRAFT_CANCEL || probe.caseId == DRAFT_LOSS) && VarGet(VAR_DRAFT_HOUSE_CLEAR_STREAK))
+            Done(16);
+        if (probe.caseId == DRAFT_REGULAR_WIN && (FlagGet(FLAG_SYS_PALACE_SILVER) || draft->brainWins
+          || VarGet(VAR_DRAFT_HOUSE_CLEAR_STREAK) != 1))
+            Done(16);
+        if (probe.caseId == DRAFT_WIN && (!FlagGet(FLAG_SYS_PALACE_SILVER) || gSaveBlock2Ptr->frontier.battlePoints != 30
+          || draft->stage != 3 || draft->matchesWon != 6 || draft->brainWins != 1 || draft->clears != 2 || draft->bpEarned != 18
+          || VarGet(VAR_DRAFT_HOUSE_CLEAR_STREAK) != 2))
+            Done(16);
+        bool32 lost = probe.caseId == CASINO_FORFEIT || probe.caseId == DRAFT_CANCEL || probe.caseId == DRAFT_LOSS;
+        if (VarGet(VAR_FRONTIER_GAMBLER_STATE) != (lost ? FRONTIER_GAMBLER_LOST : FRONTIER_GAMBLER_WON))
+            Done(40);
+        Log("Facility case frames");
+        Hex(probe.age);
+        Log("Facility case passed");
+        Hex(probe.caseId);
+        probe.caseId++;
+        probe.checked = probe.runChosen = 0;
+        probe.entered = probe.bouts = probe.age = probe.boardVisits = probe.summaryDone = 0;
+        GoToLobby();
+        return 0;
+    }
+    return probe.frame % 8 == 0 ? A_BUTTON : 0;
+}
+
+bool8 FrontierTestFrame(void)
+{
+    if (probe.ready == 0xFACE0812)
+    {
+        u16 keys = Run();
+        gMain.newKeys = gMain.heldKeys = gMain.newAndRepeatedKeys = keys;
+    }
+    return HandleLinkConnection();
+}

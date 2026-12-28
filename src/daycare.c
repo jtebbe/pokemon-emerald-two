@@ -1,4 +1,5 @@
 #include "global.h"
+#include "swsh_utils.h"
 #include "pokemon.h"
 #include "battle.h"
 #include "daycare.h"
@@ -284,8 +285,21 @@ static void StorePokemonInEmptyDaycareSlot(struct Pokemon *mon, struct DayCare *
 
 void StoreSelectedPokemonInDaycare(void)
 {
-    u8 monId = GetCursorSelectionMonId();
-    StorePokemonInEmptyDaycareSlot(&gPlayerParty[monId], &gSaveBlock1Ptr->daycare);
+    struct DayCare *daycare = &gSaveBlock1Ptr->daycare;
+    if (Daycare_FindEmptySpot(daycare) < 0)
+        return;
+    if (gSpecialVar_0x8004 == PC_MON_CHOSEN)
+    {
+        struct BoxPokemon *box = GetSelectedBoxMonFromPcOrParty(PC_MON_CHOSEN);
+        if (!GetBoxMonData(box, MON_DATA_SPECIES) || GetBoxMonData(box, MON_DATA_IS_EGG))
+            return;
+        struct Pokemon copy;
+        BoxMonToMon(box, &copy);
+        StorePokemonInEmptyDaycareSlot(&copy, daycare);
+        ZeroBoxMonData(box);
+    }
+    else if (gSpecialVar_0x8004 < PARTY_SIZE)
+        StorePokemonInEmptyDaycareSlot(&gPlayerParty[gSpecialVar_0x8004], daycare);
 }
 
 // Shifts the second daycare Pokémon slot into the first slot.
@@ -1243,8 +1257,9 @@ static void _GetDaycareMonNicknames(struct DayCare *daycare)
 
 u16 GetSelectedMonNicknameAndSpecies(void)
 {
-    GetBoxMonNickname(&gPlayerParty[GetCursorSelectionMonId()].box, gStringVar1);
-    return GetBoxMonData(&gPlayerParty[GetCursorSelectionMonId()].box, MON_DATA_SPECIES);
+    struct BoxPokemon *box = GetSelectedBoxMonFromPcOrParty(gSpecialVar_0x8004);
+    GetBoxMonNickname(box, gStringVar1);
+    return GetBoxMonData(box, MON_DATA_SPECIES);
 }
 
 void GetDaycareMonNicknames(void)

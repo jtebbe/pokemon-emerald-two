@@ -92,38 +92,38 @@ PacifidlogTown_House2_EventScript_UnhappyAzurill::
 
 PacifidlogTown_House2_Text_ChairmansYoungerBrotherOnVacation:
 	.string "Er-hem!\p"
-	.string "I am the POKéMON FAN CLUB's most\n"
-	.string "important person, the CHAIRMAN's\l"
+	.string "I am the Pokémon Fan Club's most\n"
+	.string "important person, the Chairman's\l"
 	.string "younger brother.\p"
 	.string "I'm here enjoying my vacation with\n"
-	.string "POKéMON, yes, indeed.$"
+	.string "Pokémon, yes, indeed.$"
 
 PacifidlogTown_House2_Text_AhYourPokemon:
 	.string "Ah!\n"
-	.string "Your POKéMON…$"
+	.string "Your Pokémon…$"
 
 PacifidlogTown_House2_Text_AdoringPokemonTakeThis:
 	.string "It clearly likes you very much.\p"
-	.string "A POKéMON that cheerful deserves\n"
+	.string "A Pokémon that cheerful deserves\n"
 	.string "a TM like this, no?$"
 
 PacifidlogTown_House2_Text_PutInSomeMoreEffort:
 	.string "Hmm…\n"
 	.string "It's not bad, but it's also not good.\p"
-	.string "You, as the TRAINER, need to put in\n"
+	.string "You, as the Trainer, need to put in\n"
 	.string "some more effort.$"
 
 PacifidlogTown_House2_Text_ViciousPokemonTakeThis:
 	.string "It has a vicious look to it.\p"
-	.string "A frightening POKéMON like that\n"
+	.string "A frightening Pokémon like that\n"
 	.string "deserves a TM like this.$"
 
 PacifidlogTown_House2_Text_ExplainSpite:
-	.string "If a POKéMON uses Spite, it reduces\n"
+	.string "If a Pokémon uses Spite, it reduces\n"
 	.string "the target's last move's PP a lot.$"
 
 PacifidlogTown_House2_Text_ExplainDragonCheer:
-	.string "If a POKéMON uses Dragon Cheer, it\n"
+	.string "If a Pokémon uses Dragon Cheer, it\n"
 	.string "raises the target's crit chance.$"
 
 PacifidlogTown_House2_Text_GetGoodTMInXDays:
@@ -131,19 +131,19 @@ PacifidlogTown_House2_Text_GetGoodTMInXDays:
 	.string "I should be getting a good TM or two.\p"
 	.string "You should come see me then.\n"
 	.string "I'll give you a TM that's suitable for\l"
-	.string "your POKéMON.$"
+	.string "your Pokémon.$"
 
 PacifidlogTown_House2_Text_Rurii:
-	.string "AZURILL: Rurii.$"
+	.string "Azurill: Rurii.$"
 
 PacifidlogTown_House2_Text_VeryFriendlyWithTrainer:
 	.string "It appears to be very friendly with the\n"
-	.string "TRAINER.$"
+	.string "Trainer.$"
 
 PacifidlogTown_House2_Text_Rururi:
-	.string "AZURILL: Rururi!$"
+	.string "Azurill: Rururi!$"
 
 PacifidlogTown_House2_Text_DoesntLikeTrainerVeryMuch:
-	.string "It doesn't appear to like the TRAINER\n"
+	.string "It doesn't appear to like the Trainer\n"
 	.string "very much.$"
 

@@ -12,7 +12,7 @@ ASSUMPTIONS
     ASSUME(IsSpeciesMonotypeOf(SPECIES_EEVEE,    TYPE_NORMAL));
     ASSUME(IsSpeciesMonotypeOf(SPECIES_MACHAMP,  TYPE_FIGHTING));
     ASSUME(IsSpeciesMonotypeOf(SPECIES_TORNADUS, TYPE_FLYING));
-    ASSUME(IsSpeciesMonotypeOf(SPECIES_ARBOK,    TYPE_POISON));
+    ASSUME(IsSpeciesMonotypeOf(SPECIES_EKANS,    TYPE_POISON));
     ASSUME(IsSpeciesMonotypeOf(SPECIES_DUGTRIO,  TYPE_GROUND));
     ASSUME(IsSpeciesMonotypeOf(SPECIES_SUDOWOODO,TYPE_ROCK));
     ASSUME(IsSpeciesMonotypeOf(SPECIES_PINSIR,   TYPE_BUG));
@@ -57,7 +57,7 @@ SINGLE_BATTLE_TEST("Inverse battle reverses type matchups")
         SPECIES_EEVEE,
         SPECIES_MACHAMP,
         SPECIES_TORNADUS,
-        SPECIES_ARBOK,
+        SPECIES_EKANS,
         SPECIES_DUGTRIO,
         SPECIES_SUDOWOODO,
         SPECIES_PINSIR,
@@ -121,4 +121,3 @@ SINGLE_BATTLE_TEST("Inverse battle reverses type matchups")
             MESSAGE("It's super effective!");
     }
 }
-

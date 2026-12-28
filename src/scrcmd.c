@@ -1,4 +1,5 @@
 #include "global.h"
+#include "bxpy.h"
 #include "frontier_util.h"
 #include "battle_setup.h"
 #include "berry.h"
@@ -2069,7 +2070,7 @@ bool8 ScrCmd_braillemessage(struct ScriptContext *ctx)
 
     winTemplate = CreateWindowTemplate(0, xWindow, yWindow + 1, width, height, 0xF, 0x1);
     sBrailleWindowId = AddWindow(&winTemplate);
-    LoadUserWindowBorderGfx(sBrailleWindowId, 0x214, BG_PLTT_ID(14));
+    LoadUserWindowBorderGfx(sBrailleWindowId, STD_WINDOW_BASE_TILE_NUM, BG_PLTT_ID(14));
     DrawStdWindowFrame(sBrailleWindowId, FALSE);
     PutWindowTilemap(sBrailleWindowId);
     FillWindowPixelBuffer(sBrailleWindowId, PIXEL_FILL(1));
@@ -2292,7 +2293,6 @@ bool8 ScrCmd_checkfieldmove(struct ScriptContext *ctx)
 {
     enum FieldMove fieldMove = ScriptReadByte(ctx);
     bool32 doUnlockedCheck = ScriptReadByte(ctx);
-    u16 move;
 
     Script_RequestEffects(SCREFF_V1);
 
@@ -2300,49 +2300,9 @@ bool8 ScrCmd_checkfieldmove(struct ScriptContext *ctx)
     if (doUnlockedCheck && !IsFieldMoveUnlocked(fieldMove))
         return FALSE;
 
-    move = FieldMove_GetMoveId(fieldMove);
-
-    switch (move) {
-        case MOVE_CUT:
-            gSpecialVar_0x8004 = SPECIES_BINACLE;
-            gSpecialVar_Result = 0;
-            break;
-        case MOVE_FLY:
-            gSpecialVar_0x8004 = SPECIES_ALTARIA;
-            gSpecialVar_Result = 0;
-            break;
-        case MOVE_SURF:
-            gSpecialVar_0x8004 = SPECIES_SNORLAX;
-            gSpecialVar_Result = 0;
-            break;
-        case MOVE_STRENGTH:
-            gSpecialVar_0x8004 = SPECIES_EMBOAR;
-            gSpecialVar_Result = 0;
-            break;
-        case MOVE_FLASH:
-            gSpecialVar_0x8004 = SPECIES_MEDITITE;
-            gSpecialVar_Result = 0;
-            break;
-        case MOVE_ROCK_SMASH:
-            gSpecialVar_0x8004 = SPECIES_FLAAFFY;
-            gSpecialVar_Result = 0;
-            break;
-        case MOVE_WATERFALL:
-            gSpecialVar_0x8004 = SPECIES_LAPRAS;
-            gSpecialVar_Result = 0;
-            break;
-        case MOVE_DIVE:
-            gSpecialVar_0x8004 = SPECIES_STARMIE;
-            gSpecialVar_Result = 0;
-            break;
-        default:
-            gSpecialVar_0x8004 = SPECIES_DITTO;
-            gSpecialVar_Result = 0;
-            break;
-    }
-    
+    FieldMove_SetCurrent(fieldMove);
+    gSpecialVar_Result = 0;
     return FALSE;
-
 }
 
 bool8 ScrCmd_addmoney(struct ScriptContext *ctx)
@@ -3363,10 +3323,26 @@ bool8 ScrCmd_istmrelearneractive(struct ScriptContext *ctx)
 
     Script_RequestEffects(SCREFF_V1);
 
-    if ((P_TM_MOVES_RELEARNER || P_ENABLE_MOVE_RELEARNERS)
-     && (P_ENABLE_ALL_TM_MOVES || IsBagPocketNonEmpty(POCKET_TM_HM))
-     && FlagGet(FLAG_TM_IN_MENU))
+    if (P_TM_MOVES_RELEARNER
+     && (P_ENABLE_ALL_TM_MOVES || FlagGet(FLAG_IS_CHAMPION) || IsBagPocketNonEmpty(POCKET_TM_HM)))
         ScriptCall(ctx, ptr);
 
+    return FALSE;
+}
+
+bool8 ScrCmd_bringxpicky(struct ScriptContext *ctx)
+{
+    enum BXPYBattleTypes battleType = ScriptReadHalfword(ctx);
+    u32 bringSize = ScriptReadHalfword(ctx);
+    u32 pickSize = ScriptReadHalfword(ctx);
+    u32 trainerA = VarGet(ScriptReadHalfword(ctx));
+    const u8 *loseTextA = (const u8 *)ScriptReadWord(ctx);
+    u32 trainerB = VarGet(ScriptReadHalfword(ctx));
+    const u8 *loseTextB = (const u8 *)ScriptReadWord(ctx);
+    u32 partner = VarGet(ScriptReadHalfword(ctx));
+
+    Script_RequestEffects(SCREFF_V1 | SCREFF_SAVE);
+
+    BXPY_Init(battleType, bringSize, pickSize, trainerA, loseTextA, trainerB, loseTextB, partner);
     return FALSE;
 }

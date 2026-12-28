@@ -7,7 +7,7 @@ void CallBattlePyramidFunction(void);
 u16 LocalIdToPyramidTrainerId(u8 localId);
 bool8 GetBattlePyramidTrainerFlag(u8 eventId);
 void MarkApproachingPyramidTrainersAsBattled(void);
-void GenerateBattlePyramidWildMon(void);
+void GenerateBattlePyramidWildMon(u16 lead);
 u8 GetPyramidRunMultiplier(void);
 u8 CurrentBattlePyramidLocation(void);
 bool8 InBattlePyramid_(void);
@@ -22,5 +22,8 @@ void LoadBattlePyramidObjectEventTemplates(void);
 void LoadBattlePyramidFloorObjectEventScripts(void);
 u8 GetNumBattlePyramidObjectEvents(void);
 u16 GetBattlePyramidPickupItemId(void);
+#if TESTING
+u16 PyramidTestItemFromRoll(u32 roll);
+#endif
 
 #endif // GUARD_BATTLE_PYRAMID_H

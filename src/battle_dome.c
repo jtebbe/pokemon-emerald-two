@@ -1,4 +1,5 @@
 #include "global.h"
+#include "frontier_facility.h"
 #include "battle_dome.h"
 #include "battle.h"
 #include "battle_ai_util.h"
@@ -47,7 +48,7 @@
 #define TAG_BUTTONS 0
 
 // Enough space to hold 2 match info cards worth of trainers and their parties
-#define NUM_INFOCARD_SPRITES ((FRONTIER_PARTY_SIZE + 1) * 4)
+#define NUM_INFOCARD_SPRITES ((FRONTIER_ROSTER_SIZE + 1) * 4)
 #define NUM_INFOCARD_TRAINERS 2
 
 // An 'Info Card' is a trainer or match information page that can be viewed on the Tourney Tree
@@ -93,13 +94,10 @@ enum {
 };
 
 // Window IDs for the trainer (WIN_TRAINER_*) and match (WIN_MATCH_*) info cards.
-// All 9 have a duplicate window at WIN + NUM_INFO_CARD_WINDOWS used by the alternate info card
+// All have a duplicate window at WIN + NUM_INFO_CARD_WINDOWS used by the alternate info card
 enum {
     WIN_TRAINER_NAME,
-    WIN_TRAINER_MON1_NAME,
-    WIN_TRAINER_MON2_NAME, // Used implicitly
-    WIN_TRAINER_MON3_NAME, // Used implicitly
-    WIN_TRAINER_FLAVOR_TEXT = WIN_TRAINER_MON1_NAME + FRONTIER_PARTY_SIZE, // Trainer's potential, battle style, and stat texts
+    WIN_TRAINER_FLAVOR_TEXT,
     WIN_MATCH_NUMBER,
     WIN_MATCH_TRAINER_NAME_LEFT,
     WIN_MATCH_TRAINER_NAME_RIGHT,
@@ -107,14 +105,10 @@ enum {
     NUM_INFO_CARD_WINDOWS
 };
 
-static u8 GetDomeTrainerMonIvs(u16);
 static void SwapDomeTrainers(int, int, u16 *);
 static void CalcDomeMonStats(const struct TrainerMon *fmon, int level, u8 ivs, int *stats);
 static void CreateDomeOpponentMons(u16);
-static int SelectOpponentMons_Good(u16, bool8);
-static int SelectOpponentMons_Bad(u16, bool8);
 static int GetTypeEffectivenessPoints(int, int, int);
-static int SelectOpponentMonsFromParty(int *, bool8);
 static void Task_ShowTourneyInfoCard(u8);
 static void Task_HandleInfoCardInput(u8);
 static u8 Task_GetInfoCardInput(u8);
@@ -152,9 +146,6 @@ static void ShowNonInteractiveDomeTourneyTree(void);
 static void ResolveDomeRoundWinners(void);
 static void SaveDomeChallenge(void);
 static void IncrementDomeStreaks(void);
-static void ResetSketchedMoves(void);
-static void RestoreDomePlayerPartyHeldItems(void);
-static void ReduceDomePlayerPartyToSelectedMons(void);
 static void GetPlayerSeededBeforeOpponent(void);
 static void BufferLastDomeWinnerName(void);
 static void InitRandomTourneyTreeResults(void);
@@ -165,41 +156,6 @@ static EWRAM_DATA u8 *sTilemapBuffer = NULL;
 
 // This array is searched in-order to determine what battle style a tourney trainer uses.
 // If the sum of the points for the party's moves meets/exceeds all the point totals of an element, then they use that battle style
-static const u8 sBattleStyleThresholds[NUM_BATTLE_STYLES - 1][NUM_MOVE_POINT_TYPES] =
-{
-    [DOME_BATTLE_STYLE_RISKY]           = {[MOVE_POINTS_RISKY] = 1},
-    [DOME_BATTLE_STYLE_STALL]           = {[MOVE_POINTS_HEAL] = 2, [MOVE_POINTS_STATUS] = 1, [MOVE_POINTS_DEF] = 2},
-    [DOME_BATTLE_STYLE_VARIED]          = {[MOVE_POINTS_COMBO] = 1, [MOVE_POINTS_STAT_RAISE] = 1, [MOVE_POINTS_STAT_LOWER] = 1, [MOVE_POINTS_HEAL] = 1, [MOVE_POINTS_STATUS] = 1, [MOVE_POINTS_DEF] = 1},
-    [DOME_BATTLE_STYLE_COMBO_HIGH]      = {[MOVE_POINTS_COMBO] = 3},
-    [DOME_BATTLE_STYLE_RARE_MOVES]      = {[MOVE_POINTS_RARE] = 2},
-    [DOME_BATTLE_STYLE_RARE_MOVE]       = {[MOVE_POINTS_RARE] = 1},
-    [DOME_BATTLE_STYLE_HP]              = {[MOVE_POINTS_HEAL] = 3},
-    [DOME_BATTLE_STYLE_STORE_POWER]     = {[MOVE_POINTS_STAT_RAISE] = 1, [MOVE_POINTS_HEAL] = 1},
-    [DOME_BATTLE_STYLE_ENFEEBLE_LOW]    = {[MOVE_POINTS_STAT_LOWER] = 1, [MOVE_POINTS_STATUS] = 1},
-    [DOME_BATTLE_STYLE_LUCK]            = {[MOVE_POINTS_LUCK] = 2},
-    [DOME_BATTLE_STYLE_REGAL]           = {[MOVE_POINTS_STAT_RAISE] = 1, [MOVE_POINTS_HEAL] = 1, [MOVE_POINTS_DEF] = 1, [MOVE_POINTS_POPULAR] = 1, [MOVE_POINTS_STRONG] = 1},
-    [DOME_BATTLE_STYLE_LOW_PP]          = {[MOVE_POINTS_LOW_PP] = 3},
-    [DOME_BATTLE_STYLE_STATUS_ATK]      = {[MOVE_POINTS_STAT_RAISE] = 1, [MOVE_POINTS_STATUS] = 1},
-    [DOME_BATTLE_STYLE_ENDURE]          = {[MOVE_POINTS_HEAL] = 2, [MOVE_POINTS_DEF] = 2},
-    [DOME_BATTLE_STYLE_STATUS]          = {[MOVE_POINTS_STATUS] = 2},
-    [DOME_BATTLE_STYLE_STRAIGHTFORWARD] = {[MOVE_POINTS_ACCURATE] = 3, [MOVE_POINTS_STRONG] = 3},
-    [DOME_BATTLE_STYLE_AGGRESSIVE]      = {[MOVE_POINTS_STRONG] = 4},
-    [DOME_BATTLE_STYLE_DEF]             = {[MOVE_POINTS_DEF] = 3},
-    [DOME_BATTLE_STYLE_ENFEEBLE_HIGH]   = {[MOVE_POINTS_STAT_LOWER] = 2, [MOVE_POINTS_STATUS] = 2}, // BUG: This battle style is unobtainable; DOME_BATTLE_STYLE_ENFEEBLE_LOW will always succeed before it
-    [DOME_BATTLE_STYLE_POPULAR_POWER]   = {[MOVE_POINTS_POWERFUL] = 3, [MOVE_POINTS_POPULAR] = 3},
-    [DOME_BATTLE_STYLE_COMBO_LOW]       = {[MOVE_POINTS_COMBO] = 2},
-    [DOME_BATTLE_STYLE_ACCURATE]        = {[MOVE_POINTS_HEAL] = 1, [MOVE_POINTS_ACCURATE] = 3},
-    [DOME_BATTLE_STYLE_POWERFUL]        = {[MOVE_POINTS_POWERFUL] = 4},
-    [DOME_BATTLE_STYLE_ATK_OVER_DEF]    = {[MOVE_POINTS_DMG] = 7},
-    [DOME_BATTLE_STYLE_DEF_OVER_ATK]    = {[MOVE_POINTS_DEF] = 4}, // BUG: This battle style is unobtainable; DOME_BATTLE_STYLE_DEF will always succeed before it
-    [DOME_BATTLE_STYLE_POPULAR_STRONG]  = {[MOVE_POINTS_POPULAR] = 2, [MOVE_POINTS_STRONG] = 4},
-    [DOME_BATTLE_STYLE_EFFECTS]         = {[MOVE_POINTS_EFFECT] = 4},
-    [DOME_BATTLE_STYLE_BALANCED]        = {0}, // If no other thresholds are met, this battle style is used
-    [DOME_BATTLE_STYLE_UNUSED1]         = {0}, // Here below is unreachable
-    [DOME_BATTLE_STYLE_UNUSED2]         = {0},
-    [DOME_BATTLE_STYLE_UNUSED3]         = {0},
-  //[DOME_BATTLE_STYLE_UNUSED4]         = {0}, // Excluded here, presumably was meant to be a style just for Dome Ace Tucker
-};
 
 // 1st array is for cursor position (sprite id): cursor can be on a trainer info button, a match info button, or the exit/cancel button
 // 2nd array is for round count. For some reason this array contains an inaccessible Round 5 which is identical to Round 4
@@ -364,33 +320,6 @@ static const struct WindowTemplate sInfoCardWindowTemplates[] =
         .paletteNum = 15,
         .baseBlock = 1,
     },
-    [WIN_TRAINER_MON1_NAME] = {
-        .bg = 0,
-        .tilemapLeft = 16,
-        .tilemapTop = 5,
-        .width = 8,
-        .height = 2,
-        .paletteNum = 15,
-        .baseBlock = 53,
-    },
-    [WIN_TRAINER_MON2_NAME] = {
-        .bg = 0,
-        .tilemapLeft = 19,
-        .tilemapTop = 7,
-        .width = 9,
-        .height = 3,
-        .paletteNum = 15,
-        .baseBlock = 69,
-    },
-    [WIN_TRAINER_MON3_NAME] = {
-        .bg = 0,
-        .tilemapLeft = 16,
-        .tilemapTop = 10,
-        .width = 8,
-        .height = 2,
-        .paletteNum = 15,
-        .baseBlock = 96,
-    },
     [WIN_TRAINER_FLAVOR_TEXT] = {
         .bg = 0,
         .tilemapLeft = 2,
@@ -446,33 +375,6 @@ static const struct WindowTemplate sInfoCardWindowTemplates[] =
         .height = 2,
         .paletteNum = 15,
         .baseBlock = 1,
-    },
-    [WIN_TRAINER_MON1_NAME + NUM_INFO_CARD_WINDOWS] = {
-        .bg = 1,
-        .tilemapLeft = 16,
-        .tilemapTop = 5,
-        .width = 8,
-        .height = 2,
-        .paletteNum = 15,
-        .baseBlock = 53,
-    },
-    [WIN_TRAINER_MON2_NAME + NUM_INFO_CARD_WINDOWS] = {
-        .bg = 1,
-        .tilemapLeft = 19,
-        .tilemapTop = 7,
-        .width = 9,
-        .height = 3,
-        .paletteNum = 15,
-        .baseBlock = 69,
-    },
-    [WIN_TRAINER_MON3_NAME + NUM_INFO_CARD_WINDOWS] = {
-        .bg = 1,
-        .tilemapLeft = 16,
-        .tilemapTop = 10,
-        .width = 8,
-        .height = 2,
-        .paletteNum = 15,
-        .baseBlock = 96,
     },
     [WIN_TRAINER_FLAVOR_TEXT + NUM_INFO_CARD_WINDOWS] = {
         .bg = 1,
@@ -779,9 +681,6 @@ static void (*const sBattleDomeFunctions[])(void) =
     [BATTLE_DOME_FUNC_SAVE]                     = SaveDomeChallenge,
     [BATTLE_DOME_FUNC_INCREMENT_STREAK]         = IncrementDomeStreaks,
     [BATTLE_DOME_FUNC_SET_TRAINERS]             = SetFacilityTrainerAndMonPtrs,
-    [BATTLE_DOME_FUNC_RESET_SKETCH]             = ResetSketchedMoves,
-    [BATTLE_DOME_FUNC_RESTORE_HELD_ITEMS]       = RestoreDomePlayerPartyHeldItems,
-    [BATTLE_DOME_FUNC_REDUCE_PARTY]             = ReduceDomePlayerPartyToSelectedMons,
     [BATTLE_DOME_FUNC_COMPARE_SEEDS]            = GetPlayerSeededBeforeOpponent,
     [BATTLE_DOME_FUNC_GET_WINNER_NAME]          = BufferLastDomeWinnerName,
     [BATTLE_DOME_FUNC_INIT_RESULTS_TREE]        = InitRandomTourneyTreeResults,
@@ -869,127 +768,6 @@ static const u8 sTournamentIdToPairedTrainerIds[DOME_TOURNAMENT_TRAINERS_COUNT] 
 
 // The first line of text on a trainers info card. It describes their potential to win, based on their seed in the tournament tree.
 // Dome Ace Tucker has their own separate potential text.
-static const u8 *const sBattleDomePotentialTexts[DOME_TOURNAMENT_TRAINERS_COUNT + 1] =
-{
-    BattleDome_Text_Potential1, // Highest potential
-    BattleDome_Text_Potential2,
-    BattleDome_Text_Potential3,
-    BattleDome_Text_Potential4,
-    BattleDome_Text_Potential5,
-    BattleDome_Text_Potential6,
-    BattleDome_Text_Potential7,
-    BattleDome_Text_Potential8,
-    BattleDome_Text_Potential9,
-    BattleDome_Text_Potential10,
-    BattleDome_Text_Potential11,
-    BattleDome_Text_Potential12,
-    BattleDome_Text_Potential13,
-    BattleDome_Text_Potential14,
-    BattleDome_Text_Potential15,
-    BattleDome_Text_Potential16, // Lowest potential
-    BattleDome_Text_PotentialDomeAceTucker,
-};
-
-// The second line of text on a trainers info card. It gives information about their battle style (dependent on their party's moves).
-static const u8 *const sBattleDomeOpponentStyleTexts[NUM_BATTLE_STYLES] =
-{
-    [DOME_BATTLE_STYLE_RISKY]           = BattleDome_Text_StyleRiskDisaster,
-    [DOME_BATTLE_STYLE_STALL]           = BattleDome_Text_StyleEndureLongBattles,
-    [DOME_BATTLE_STYLE_VARIED]          = BattleDome_Text_StyleVariesTactics,
-    [DOME_BATTLE_STYLE_COMBO_HIGH]      = BattleDome_Text_StyleToughWinningPattern,
-    [DOME_BATTLE_STYLE_RARE_MOVES]      = BattleDome_Text_StyleUsesVeryRareMove,   // Seems like the text for these two was swapped
-    [DOME_BATTLE_STYLE_RARE_MOVE]       = BattleDome_Text_StyleUsesStartlingMoves, //
-    [DOME_BATTLE_STYLE_HP]              = BattleDome_Text_StyleConstantlyWatchesHP,
-    [DOME_BATTLE_STYLE_STORE_POWER]     = BattleDome_Text_StyleStoresAndLoosesPower,
-    [DOME_BATTLE_STYLE_ENFEEBLE_LOW]    = BattleDome_Text_StyleEnfeeblesFoes,
-    [DOME_BATTLE_STYLE_LUCK]            = BattleDome_Text_StylePrefersLuckTactics,
-    [DOME_BATTLE_STYLE_REGAL]           = BattleDome_Text_StyleRegalAtmosphere,
-    [DOME_BATTLE_STYLE_LOW_PP]          = BattleDome_Text_StylePowerfulLowPPMoves,
-    [DOME_BATTLE_STYLE_STATUS_ATK]      = BattleDome_Text_StyleEnfeebleThenAttack,
-    [DOME_BATTLE_STYLE_ENDURE]          = BattleDome_Text_StyleBattlesWhileEnduring,
-    [DOME_BATTLE_STYLE_STATUS]          = BattleDome_Text_StyleUpsetsFoesEmotionally,
-    [DOME_BATTLE_STYLE_STRAIGHTFORWARD] = BattleDome_Text_StyleStrongAndStraightforward,
-    [DOME_BATTLE_STYLE_AGGRESSIVE]      = BattleDome_Text_StyleAggressivelyStrongMoves,
-    [DOME_BATTLE_STYLE_DEF]             = BattleDome_Text_StyleCleverlyDodgesAttacks,
-    [DOME_BATTLE_STYLE_ENFEEBLE_HIGH]   = BattleDome_Text_StyleUsesUpsettingMoves,
-    [DOME_BATTLE_STYLE_POPULAR_POWER]   = BattleDome_Text_StyleUsesPopularMoves,
-    [DOME_BATTLE_STYLE_COMBO_LOW]       = BattleDome_Text_StyleHasPowerfulComboMoves,
-    [DOME_BATTLE_STYLE_ACCURATE]        = BattleDome_Text_StyleUsesHighProbabilityMoves,
-    [DOME_BATTLE_STYLE_POWERFUL]        = BattleDome_Text_StyleAggressivelySpectacularMoves,
-    [DOME_BATTLE_STYLE_ATK_OVER_DEF]    = BattleDome_Text_StyleEmphasizesOffenseOverDefense,
-    [DOME_BATTLE_STYLE_DEF_OVER_ATK]    = BattleDome_Text_StyleEmphasizesDefenseOverOffense,
-    [DOME_BATTLE_STYLE_POPULAR_STRONG]  = BattleDome_Text_StyleAttacksQuicklyStrongMoves,
-    [DOME_BATTLE_STYLE_EFFECTS]         = BattleDome_Text_StyleUsesAddedEffectMoves,
-    [DOME_BATTLE_STYLE_BALANCED]        = BattleDome_Text_StyleUsesBalancedMixOfMoves,
-    [DOME_BATTLE_STYLE_UNUSED1]         = BattleDome_Text_StyleSampleMessage1,
-    [DOME_BATTLE_STYLE_UNUSED2]         = BattleDome_Text_StyleSampleMessage2,
-    [DOME_BATTLE_STYLE_UNUSED3]         = BattleDome_Text_StyleSampleMessage3,
-    [DOME_BATTLE_STYLE_UNUSED4]         = BattleDome_Text_StyleSampleMessage4,
-};
-
-// The third line of text on a trainers info card. It that gives information about their party's stat spread (based on their Pokémon's effort values and Nature).
-static const u8 *const sBattleDomeOpponentStatsTexts[] =
-{
-    BattleDome_Text_EmphasizesHPAndAtk,      // DOME_TEXT_TWO_GOOD_STATS and DOME_TEXT_HP start here
-    BattleDome_Text_EmphasizesHPAndDef,
-    BattleDome_Text_EmphasizesHPAndSpeed,
-    BattleDome_Text_EmphasizesHPAndSpAtk,
-    BattleDome_Text_EmphasizesHPAndSpDef,
-    BattleDome_Text_EmphasizesAtkAndDef,     // DOME_TEXT_ATK starts here
-    BattleDome_Text_EmphasizesAtkAndSpeed,
-    BattleDome_Text_EmphasizesAtkAndSpAtk,
-    BattleDome_Text_EmphasizesAtkAndSpDef,
-    BattleDome_Text_EmphasizesDefAndSpeed,   // DOME_TEXT_DEF starts here
-    BattleDome_Text_EmphasizesDefAndSpAtk,
-    BattleDome_Text_EmphasizesDefAndSpDef,
-    BattleDome_Text_EmphasizesSpeedAndSpAtk, // DOME_TEXT_SPEED starts here
-    BattleDome_Text_EmphasizesSpeedAndSpDef,
-    BattleDome_Text_EmphasizesSpAtkAndSpDef, // DOME_TEXT_SPATK starts here
-    BattleDome_Text_EmphasizesHP,            // DOME_TEXT_ONE_GOOD_STAT starts here
-    BattleDome_Text_EmphasizesAtk,
-    BattleDome_Text_EmphasizesDef,
-    BattleDome_Text_EmphasizesSpeed,
-    BattleDome_Text_EmphasizesSpAtk,
-    BattleDome_Text_EmphasizesSpDef,
-    BattleDome_Text_NeglectsHPAndAtk,        // DOME_TEXT_TWO_BAD_STATS starts here
-    BattleDome_Text_NeglectsHPAndDef,
-    BattleDome_Text_NeglectsHPAndSpeed,
-    BattleDome_Text_NeglectsHPAndSpAtk,
-    BattleDome_Text_NeglectsHPAndSpDef,
-    BattleDome_Text_NeglectsAtkAndDef,
-    BattleDome_Text_NeglectsAtkAndSpeed,
-    BattleDome_Text_NeglectsAtkAndSpAtk,
-    BattleDome_Text_NeglectsAtkAndSpDef,
-    BattleDome_Text_NeglectsDefAndSpeed,
-    BattleDome_Text_NeglectsDefAndSpAtk,
-    BattleDome_Text_NeglectsDefAndSpDef,
-    BattleDome_Text_NeglectsSpeedAndSpAtk,
-    BattleDome_Text_NeglectsSpeedAndSpDef,
-    BattleDome_Text_NeglectsSpAtkAndSpDef,
-    BattleDome_Text_NeglectsHP,              // DOME_TEXT_ONE_BAD_STAT starts here
-    BattleDome_Text_NeglectsAtk,
-    BattleDome_Text_NeglectsDef,
-    BattleDome_Text_NeglectsSpeed,
-    BattleDome_Text_NeglectsSpAtk,
-    BattleDome_Text_NeglectsSpDef,
-    [DOME_TEXT_WELL_BALANCED] = BattleDome_Text_RaisesMonsWellBalanced,
-};
-
-static const u8 sInfoTrainerMonX[FRONTIER_PARTY_SIZE] = {104, 136, 104};
-static const u8 sInfoTrainerMonY[FRONTIER_PARTY_SIZE] = { 38,  62,  78};
-static const u8 sSpeciesNameTextYCoords[] = {0, 4, 0};
-
-// Offsets within sBattleDomeOpponentStatsTexts for stat combinations
-// SPDEF has no offset because by then all stat combinations have been reached, so it has no combination texts
-static const u8 sStatTextOffsets[NUM_STATS - 1] =
-{
-    DOME_TEXT_HP,
-    DOME_TEXT_ATK,
-    DOME_TEXT_DEF,
-    DOME_TEXT_SPEED,
-    DOME_TEXT_SPATK
-};
-
 static const u8 *const sBattleDomeMatchNumberTexts[DOME_TOURNAMENT_MATCHES_COUNT] =
 {
     BattleDome_Text_Round1Match1,
@@ -1020,10 +798,6 @@ static const u8 *const sBattleDomeWinTexts[] =
     [DOME_TEXT_CHAMP_NO_MOVES]   = BattleDome_Text_TrainerWonOutrightNoMoves,
 };
 
-static const u8 sLeftTrainerMonX[FRONTIER_PARTY_SIZE]  = { 96,  96,  96};
-static const u8 sLeftTrainerMonY[FRONTIER_PARTY_SIZE]  = { 56,  80, 104};
-static const u8 sRightTrainerMonX[FRONTIER_PARTY_SIZE] = {144, 144, 144};
-static const u8 sRightTrainerMonY[FRONTIER_PARTY_SIZE] = { 56,  80, 104};
 
 // Duplicate of sTourneyTreeTrainerIds
 static const u8 sTourneyTreeTrainerIds2[DOME_TOURNAMENT_TRAINERS_COUNT] = {0, 8, 12, 4, 7, 15, 11, 3, 2, 10, 14, 6, 5, 13, 9, 1};
@@ -1778,8 +1552,7 @@ static void InitDomeChallenge(void)
 
     gSaveBlock2Ptr->frontier.challengeStatus = 0;
     gSaveBlock2Ptr->frontier.curChallengeBattleNum = 0;
-    gSaveBlock2Ptr->frontier.challengePaused = FALSE;
-    gSaveBlock2Ptr->frontier.disableRecordBattle = FALSE;
+    gSaveBlock2Ptr->frontier.progress[FRONTIER_FACILITY_DOME].stage = 0;
     if (!(gSaveBlock2Ptr->frontier.winStreakActiveFlags & sWinStreakFlags[battleMode][lvlMode]))
         gSaveBlock2Ptr->frontier.domeWinStreaks[battleMode][lvlMode] = 0;
 
@@ -1843,11 +1616,6 @@ static void GetDomeData(void)
             else
                 gSpecialVar_Result = gSaveBlock2Ptr->frontier.domeHasWonSingles50;
         }
-        break;
-    case DOME_DATA_SELECTED_MONS:
-        ClearSelectedPartyOrder();
-        gSelectedOrderFromParty[0] = gSaveBlock2Ptr->frontier.selectedPartyMons[3];
-        gSelectedOrderFromParty[1] = gSaveBlock2Ptr->frontier.selectedPartyMons[3] >> 8;
         break;
     case DOME_DATA_PREV_TOURNEY_TYPE:
         gSpecialVar_Result = (gSaveBlock2Ptr->frontier.domeLvlMode * 2) - 3 + gSaveBlock2Ptr->frontier.domeBattleMode;
@@ -1915,9 +1683,6 @@ static void SetDomeData(void)
                 gSaveBlock2Ptr->frontier.domeHasWonSingles50 = gSpecialVar_0x8006;
         }
         break;
-    case DOME_DATA_SELECTED_MONS:
-        gSaveBlock2Ptr->frontier.selectedPartyMons[3] = T1_READ_16(gSelectedOrderFromParty);
-        break;
     }
 }
 
@@ -1925,7 +1690,6 @@ static void InitDomeTrainers(void)
 {
     int i, j, k;
     int monLevel;
-    int species[FRONTIER_PARTY_SIZE];
     int monTypesBits, monTypesCount;
     int trainerId;
     int monId;
@@ -1933,9 +1697,6 @@ static void InitDomeTrainers(void)
     int *statValues;
     u8 ivs = 0;
 
-    species[0] = 0;
-    species[1] = 0;
-    species[2] = 0;
     rankingScores = AllocZeroed(sizeof(u16) * DOME_TOURNAMENT_TRAINERS_COUNT);
     statValues = AllocZeroed(sizeof(int) * NUM_STATS);
 
@@ -1947,7 +1708,7 @@ static void InitDomeTrainers(void)
     DOME_TRAINERS[0].forfeited = FALSE;
 
     // Store the data used to display party information on the player's tourney page
-    for (i = 0; i < FRONTIER_PARTY_SIZE; i++)
+    for (i = 0; i < FRONTIER_ROSTER_SIZE; i++)
     {
         DOME_MONS[0][i] = GetMonData(&gPlayerParty[gSaveBlock2Ptr->frontier.selectedPartyMons[i] - 1], MON_DATA_SPECIES, NULL);
         for (j = 0; j < MAX_MON_MOVES; j++)
@@ -1961,54 +1722,36 @@ static void InitDomeTrainers(void)
     // Populate the tourney roster with random frontier trainers (dependent on streak)
     for (i = 1; i < DOME_TOURNAMENT_TRAINERS_COUNT; i++)
     {
-        // Choose trainer. First 5/16 trainers are easier than the rest
-        if (i > 5)
+        // Sample identities without replacement, then build by set points.
+        do
         {
-            do
+            trainerId = GetRandomFrontierTrainerId();
+            for (j = 1; j < i; j++)
             {
-                trainerId = GetRandomScaledFrontierTrainerId(GetCurrentFacilityWinStreak(), 0);
-                for (j = 1; j < i; j++)
-                {
-                    if (DOME_TRAINERS[j].trainerId == trainerId)
-                        break;
-                }
-            } while (j != i);
-            DOME_TRAINERS[i].trainerId = trainerId;
-        }
-        else
-        {
-            do
-            {
-                trainerId = GetRandomScaledFrontierTrainerId(GetCurrentFacilityWinStreak() + 1, 0);
-                for (j = 1; j < i; j++)
-                {
-                    if (DOME_TRAINERS[j].trainerId == trainerId)
-                        break;
-                }
-            } while (j != i);
-            DOME_TRAINERS[i].trainerId = trainerId;
-        }
+                if (DOME_TRAINERS[j].trainerId == trainerId)
+                    break;
+            }
+        } while (j != i);
+        DOME_TRAINERS[i].trainerId = trainerId;
 
         // Choose party
-        for (j = 0; j < FRONTIER_PARTY_SIZE; j++)
+        for (j = 0; j < FRONTIER_ROSTER_SIZE; j++)
         {
             do
             {
-                monId = GetRandomFrontierMonFromSet(trainerId);
+                monId = ChooseFrontierTrainerSet(trainerId, DOME_MONS[i], j);
                 for (k = 0; k < j; k++)
                 {
                     // Make sure the mon is valid.
                     int alreadySelectedMonId = DOME_MONS[i][k];
                     if (alreadySelectedMonId == monId
-                        || species[0] == gFacilityTrainerMons[monId].species
-                        || species[1] == gFacilityTrainerMons[monId].species
-                        || gFacilityTrainerMons[alreadySelectedMonId].heldItem == gFacilityTrainerMons[monId].heldItem)
+                        || gCustomBattleFrontierMons[alreadySelectedMonId].species == gCustomBattleFrontierMons[monId].species
+                        || gCustomBattleFrontierMons[alreadySelectedMonId].heldItem == gCustomBattleFrontierMons[monId].heldItem)
                         break;
                 }
             } while (k != j);
 
             DOME_MONS[i][j] = monId;
-            species[j] = gFacilityTrainerMons[monId].species;
         }
 
         DOME_TRAINERS[i].isEliminated = FALSE;
@@ -2022,18 +1765,15 @@ static void InitDomeTrainers(void)
     // Calculate player's ranking score
     monTypesBits = 0;
     rankingScores[0] = 0;
-    for (i = 0; i < FRONTIER_PARTY_SIZE; i++)
+    for (i = 0; i < FRONTIER_ROSTER_SIZE; i++)
     {
-        // trainerId var re-used here as index of selected mons
-        trainerId = gSaveBlock2Ptr->frontier.selectedPartyMons[i] - 1;
-        rankingScores[0] += GetMonData(&gPlayerParty[trainerId], MON_DATA_ATK, NULL);
-        rankingScores[0] += GetMonData(&gPlayerParty[trainerId], MON_DATA_DEF, NULL);
-        rankingScores[0] += GetMonData(&gPlayerParty[trainerId], MON_DATA_SPATK, NULL);
-        rankingScores[0] += GetMonData(&gPlayerParty[trainerId], MON_DATA_SPDEF, NULL);
-        rankingScores[0] += GetMonData(&gPlayerParty[trainerId], MON_DATA_SPEED, NULL);
-        rankingScores[0] += GetMonData(&gPlayerParty[trainerId], MON_DATA_MAX_HP, NULL);
-        monTypesBits |= 1u << GetSpeciesType(GetMonData(&gPlayerParty[trainerId], MON_DATA_SPECIES, NULL), 0);
-        monTypesBits |= 1u << GetSpeciesType(GetMonData(&gPlayerParty[trainerId], MON_DATA_SPECIES, NULL), 1);
+        // Seeding runs before the lobby saves the original party. Rank a
+        // copy at the challenge level, independent of the entrant's level.
+        struct Pokemon mon = gPlayerParty[gSaveBlock2Ptr->frontier.selectedPartyMons[i] - 1];
+        FrontierNormalizeMon(&mon);
+        rankingScores[0] += mon.attack + mon.defense + mon.spAttack + mon.spDefense + mon.speed + mon.maxHP;
+        monTypesBits |= 1u << GetSpeciesType(mon.box.species, 0);
+        monTypesBits |= 1u << GetSpeciesType(mon.box.species, 1);
     }
 
     // Count the number of types in the players party, to factor into the ranking
@@ -2044,7 +1784,7 @@ static void InitDomeTrainers(void)
         monTypesBits >>= 1;
     }
 
-    monLevel = SetFacilityPtrsGetLevel();
+    monLevel = GetFrontierEnemyMonLevel(gSaveBlock2Ptr->frontier.lvlMode);
     rankingScores[0] += (monTypesCount * monLevel) / 20;
 
     // Calculate rankingScores for the opponent trainers
@@ -2052,10 +1792,10 @@ static void InitDomeTrainers(void)
     {
         monTypesBits = 0;
         rankingScores[i] = 0;
-        ivs = GetDomeTrainerMonIvs(DOME_TRAINERS[i].trainerId);
-        for (j = 0; j < FRONTIER_PARTY_SIZE; j++)
+        ivs = MAX_PER_STAT_IVS;
+        for (j = 0; j < FRONTIER_ROSTER_SIZE; j++)
         {
-            CalcDomeMonStats(&gFacilityTrainerMons[DOME_MONS[i][j]],
+            CalcDomeMonStats(&gCustomBattleFrontierMons[DOME_MONS[i][j]],
                              monLevel, ivs, statValues);
 
             rankingScores[i] += statValues[STAT_ATK];
@@ -2064,8 +1804,8 @@ static void InitDomeTrainers(void)
             rankingScores[i] += statValues[STAT_SPDEF];
             rankingScores[i] += statValues[STAT_SPEED];
             rankingScores[i] += statValues[STAT_HP];
-            monTypesBits |= 1u << GetSpeciesType(gFacilityTrainerMons[DOME_MONS[i][j]].species, 0);
-            monTypesBits |= 1u << GetSpeciesType(gFacilityTrainerMons[DOME_MONS[i][j]].species, 1);
+            monTypesBits |= 1u << GetSpeciesType(gCustomBattleFrontierMons[DOME_MONS[i][j]].species, 0);
+            monTypesBits |= 1u << GetSpeciesType(gCustomBattleFrontierMons[DOME_MONS[i][j]].species, 1);
         }
 
         for (monTypesCount = 0, j = 0; j < 32; j++)
@@ -2082,20 +1822,10 @@ static void InitDomeTrainers(void)
     {
         for (j = i + 1; j < DOME_TOURNAMENT_TRAINERS_COUNT; j++)
         {
-            if (rankingScores[i] < rankingScores[j])
-            {
+            // Keep the random draw order on ties, with priority for the player.
+            if (rankingScores[i] < rankingScores[j]
+                || (rankingScores[i] == rankingScores[j] && DOME_TRAINERS[j].trainerId == TRAINER_PLAYER))
                 SwapDomeTrainers(i, j, rankingScores);
-            }
-            else
-            {
-                if (rankingScores[i] == rankingScores[j])
-                {
-                    if (DOME_TRAINERS[j].trainerId == TRAINER_PLAYER)
-                        SwapDomeTrainers(i, j, rankingScores);
-                    else if (DOME_TRAINERS[i].trainerId > DOME_TRAINERS[j].trainerId)
-                        SwapDomeTrainers(i, j, rankingScores);
-                }
-            }
         }
     }
 
@@ -2119,8 +1849,9 @@ static void InitDomeTrainers(void)
             DOME_TRAINERS[j].trainerId = TRAINER_FRONTIER_BRAIN;
         }
 
-        for (i = 0; i < FRONTIER_PARTY_SIZE; i++)
-            DOME_MONS[j][i] = GetFrontierBrainMonSpecies(i);
+        const struct TrainerMon *brain = GetCurrentFrontierBrainRoster();
+        for (i = 0; i < FRONTIER_ROSTER_SIZE; i++)
+            DOME_MONS[j][i] = i < FRONTIER_DOUBLES_PARTY_SIZE ? brain[i].species : SPECIES_NONE;
     }
 
     Free(rankingScores);
@@ -2171,7 +1902,7 @@ static void SwapDomeTrainers(int id1, int id2, u16 *statsArray)
     SWAP(statsArray[id1], statsArray[id2], temp);
     SWAP(DOME_TRAINERS[id1].trainerId, DOME_TRAINERS[id2].trainerId, temp);
 
-    for (i = 0; i < FRONTIER_PARTY_SIZE; i++)
+    for (i = 0; i < FRONTIER_ROSTER_SIZE; i++)
         SWAP(DOME_MONS[id1][i], DOME_MONS[id2][i], temp);
 }
 
@@ -2194,194 +1925,22 @@ static void InitDomeOpponentParty(void)
 
 static void CreateDomeOpponentMon(u8 monPartyId, u16 tournamentTrainerId, u8 tournamentMonId, u32 otId)
 {
-    #ifdef BUGFIX
-    u8 fixedIv = GetDomeTrainerMonIvs(DOME_TRAINERS[tournamentTrainerId].trainerId);
-    #else
-    u8 fixedIv = GetDomeTrainerMonIvs(tournamentTrainerId); // BUG: Using the wrong ID. As a result, all Pokémon have ivs of 3.
-    #endif
-    u8 level = SetFacilityPtrsGetLevel();
+    u8 level = GetFrontierEnemyMonLevel(gSaveBlock2Ptr->frontier.lvlMode);
 
-    CreateFacilityMon(&gFacilityTrainerMons[DOME_MONS[tournamentTrainerId][tournamentMonId]],
-                      level, fixedIv, otId, 0, &gEnemyParty[monPartyId]);
+    SetFrontierPreviewSet(monPartyId, DOME_MONS[tournamentTrainerId][tournamentMonId]);
+    CreateFacilityMon(&gCustomBattleFrontierMons[DOME_MONS[tournamentTrainerId][tournamentMonId]],
+                      level, MAX_PER_STAT_IVS, otId, 0, &gEnemyParty[monPartyId]);
 }
 
 static void CreateDomeOpponentMons(u16 tournamentTrainerId)
 {
-    u8 monsCount = 0;
-    u32 otId = 0;
-    int i, selectedMonBits;
-
     ZeroEnemyPartyMons();
-    selectedMonBits = GetDomeTrainerSelectedMons(tournamentTrainerId);
-    otId = Random32();
+    if (DOME_TRAINERS[tournamentTrainerId].trainerId == TRAINER_FRONTIER_BRAIN)
+        return; // The battle setup supplies the Brain's fixed team.
 
-    if (Random() % 10 > 5)
-    {
-        // Create mon if it was selected, starting from front
-        for (i = 0; i < FRONTIER_PARTY_SIZE; i++)
-        {
-            if (selectedMonBits & 1)
-            {
-                CreateDomeOpponentMon(monsCount, tournamentTrainerId, i, otId);
-                monsCount++;
-            }
-            selectedMonBits >>= 1;
-        }
-    }
-    else
-    {
-        // Create mon if it was selected, starting from back
-        for (i = FRONTIER_PARTY_SIZE - 1; i >= 0; i--)
-        {
-            if (selectedMonBits & (1 << (FRONTIER_PARTY_SIZE - 1)))
-            {
-                CreateDomeOpponentMon(monsCount, tournamentTrainerId, i, otId);
-                monsCount++;
-            }
-            selectedMonBits <<= 1;
-        }
-    }
-}
-
-// Returns a bitmask representing which 2 of the trainer's 3 Pokémon to select.
-// The choice is calculated solely depending on the type effectiveness of their
-// movesets against the player's Pokémon.
-// There is a 50% chance of either a "good" or "bad" selection mode being used.
-// In the good mode movesets are preferred which are more effective against the
-// player, and in the bad mode the opposite is true. If all 3 Pokémon tie, the
-// other mode will be tried. If they tie again, the Pokémon selection is random.
-int GetDomeTrainerSelectedMons(u16 tournamentTrainerId)
-{
-    int selectedMonBits;
-    if (Random() & 1)
-    {
-        selectedMonBits = SelectOpponentMons_Good(tournamentTrainerId, FALSE);
-        if (selectedMonBits == 0)
-            selectedMonBits = SelectOpponentMons_Bad(tournamentTrainerId, TRUE);
-    }
-    else
-    {
-        selectedMonBits = SelectOpponentMons_Bad(tournamentTrainerId, FALSE);
-        if (selectedMonBits == 0)
-            selectedMonBits = SelectOpponentMons_Good(tournamentTrainerId, TRUE);
-    }
-
-    return selectedMonBits;
-}
-
-static int SelectOpponentMons_Good(u16 tournamentTrainerId, bool8 allowRandom)
-{
-    int i, moveIndex, playerMonId;
-    int partyMovePoints[FRONTIER_PARTY_SIZE];
-
-    for (i = 0; i < FRONTIER_PARTY_SIZE; i++)
-    {
-        partyMovePoints[i] = 0;
-        for (moveIndex = 0; moveIndex < MAX_MON_MOVES; moveIndex++)
-        {
-            for (playerMonId = 0; playerMonId < FRONTIER_PARTY_SIZE; playerMonId++)
-            {
-                if (DOME_TRAINERS[tournamentTrainerId].trainerId == TRAINER_FRONTIER_BRAIN)
-                {
-                    partyMovePoints[i] += GetTypeEffectivenessPoints(GetFrontierBrainMonMove(i, moveIndex),
-                                            GetMonData(&gPlayerParty[playerMonId], MON_DATA_SPECIES, NULL), EFFECTIVENESS_MODE_GOOD);
-                }
-                else
-                {
-                    partyMovePoints[i] += GetTypeEffectivenessPoints(gFacilityTrainerMons[DOME_MONS[tournamentTrainerId][i]].moves[moveIndex],
-                                            GetMonData(&gPlayerParty[playerMonId], MON_DATA_SPECIES, NULL), EFFECTIVENESS_MODE_GOOD);
-                }
-            }
-        }
-    }
-    return SelectOpponentMonsFromParty(partyMovePoints, allowRandom);
-}
-
-// Identical to function above, but uses EFFECTIVENESS_MODE_BAD
-static int SelectOpponentMons_Bad(u16 tournamentTrainerId, bool8 allowRandom)
-{
-    int i, moveIndex, playerMonId;
-    int partyMovePoints[FRONTIER_PARTY_SIZE];
-
-    for (i = 0; i < FRONTIER_PARTY_SIZE; i++)
-    {
-        partyMovePoints[i] = 0;
-        for (moveIndex = 0; moveIndex < MAX_MON_MOVES; moveIndex++)
-        {
-            for (playerMonId = 0; playerMonId < FRONTIER_PARTY_SIZE; playerMonId++)
-            {
-                if (DOME_TRAINERS[tournamentTrainerId].trainerId == TRAINER_FRONTIER_BRAIN)
-                {
-                    partyMovePoints[i] += GetTypeEffectivenessPoints(GetFrontierBrainMonMove(i, moveIndex),
-                                            GetMonData(&gPlayerParty[playerMonId], MON_DATA_SPECIES, NULL), EFFECTIVENESS_MODE_BAD);
-                }
-                else
-                {
-                    partyMovePoints[i] += GetTypeEffectivenessPoints(gFacilityTrainerMons[DOME_MONS[tournamentTrainerId][i]].moves[moveIndex],
-                                            GetMonData(&gPlayerParty[playerMonId], MON_DATA_SPECIES, NULL), EFFECTIVENESS_MODE_BAD);
-                }
-            }
-        }
-    }
-    return SelectOpponentMonsFromParty(partyMovePoints, allowRandom);
-}
-
-static int SelectOpponentMonsFromParty(int *partyMovePoints, bool8 allowRandom)
-{
-    int i, j;
-    int selectedMonBits = 0;
-    int partyPositions[FRONTIER_PARTY_SIZE];
-
-    for (i = 0; i < FRONTIER_PARTY_SIZE; i++)
-        partyPositions[i] = i;
-
-    // All party mons have equal move score totals, choose randomly
-    if (partyMovePoints[0] == partyMovePoints[1]
-     && partyMovePoints[0] == partyMovePoints[2])
-    {
-        if (allowRandom)
-        {
-            i = 0;
-            while (i != DOME_BATTLE_PARTY_SIZE)
-            {
-                u32 rand = Random() & FRONTIER_PARTY_SIZE;
-                if (rand != FRONTIER_PARTY_SIZE && !(selectedMonBits & (1u << rand)))
-                {
-                    selectedMonBits |= 1u << rand;
-                    i++;
-                }
-            }
-        }
-    }
-    else
-    {
-        for (i = 0; i < DOME_BATTLE_PARTY_SIZE; i++)
-        {
-            for (j = i + 1; j < FRONTIER_PARTY_SIZE; j++)
-            {
-                int temp;
-
-                if (partyMovePoints[i] < partyMovePoints[j])
-                {
-                    SWAP(partyMovePoints[i], partyMovePoints[j],temp)
-                    SWAP(partyPositions[i], partyPositions[j], temp)
-                }
-
-                if (partyMovePoints[i] == partyMovePoints[j] && (Random() & 1))
-                {
-                    SWAP(partyMovePoints[i], partyMovePoints[j],temp)
-                    SWAP(partyPositions[i], partyPositions[j], temp)
-                }
-            }
-        }
-
-        for (i = 0; i < DOME_BATTLE_PARTY_SIZE; i++)
-        {
-            selectedMonBits |= 1u << partyPositions[i];
-        }
-    }
-
-    return selectedMonBits;
+    u32 otId = Random32();
+    for (u32 i = 0; i < FRONTIER_ROSTER_SIZE; i++)
+        CreateDomeOpponentMon(i, tournamentTrainerId, i, otId);
 }
 
 #define TYPE_x0     0
@@ -2510,33 +2069,6 @@ static int GetTypeEffectivenessPoints(int move, int targetSpecies, int mode)
     return typePower;
 }
 
-// Duplicate of GetFrontierTrainerFixedIvs
-// NOTE: In CreateDomeOpponentMon a tournament trainer ID (0-15) is passed instead, resulting in all IVs of 3
-//       To fix, see CreateDomeOpponentMon
-static u8 GetDomeTrainerMonIvs(u16 trainerId)
-{
-    u8 fixedIv;
-
-    if (trainerId <= FRONTIER_TRAINER_JILL)         // 0 - 99
-        fixedIv = 3;
-    else if (trainerId <= FRONTIER_TRAINER_CHLOE)   // 100 - 119
-        fixedIv = 6;
-    else if (trainerId <= FRONTIER_TRAINER_SOFIA)   // 120 - 139
-        fixedIv = 9;
-    else if (trainerId <= FRONTIER_TRAINER_JAZLYN)  // 140 - 159
-        fixedIv = 12;
-    else if (trainerId <= FRONTIER_TRAINER_ALISON)  // 160 - 179
-        fixedIv = 15;
-    else if (trainerId <= FRONTIER_TRAINER_LAMAR)   // 180 - 199
-        fixedIv = 18;
-    else if (trainerId <= FRONTIER_TRAINER_TESS)    // 200 - 219
-        fixedIv = 21;
-    else                                            // 220+ (- 299)
-        fixedIv = MAX_PER_STAT_IVS;
-
-    return fixedIv;
-}
-
 static int TournamentIdOfOpponent(int roundId, int trainerId)
 {
     int i, j, opponentMax;
@@ -2598,7 +2130,6 @@ static void SaveDomeChallenge(void)
     ClearEnemyPartyAfterChallenge();
     gSaveBlock2Ptr->frontier.challengeStatus = gSpecialVar_0x8005;
     VarSet(VAR_TEMP_CHALLENGE_STATUS, 0);
-    gSaveBlock2Ptr->frontier.challengePaused = TRUE;
     SaveGameFrontier();
 }
 
@@ -3180,7 +2711,7 @@ static void Task_HandleInfoCardInput(u8 taskId)
             }
             for (i = NUM_INFOCARD_SPRITES / 2; i < NUM_INFOCARD_SPRITES; i++)
             {
-                if (i < 10)
+                if (i < NUM_INFOCARD_SPRITES / 2 + 2)
                 {
                     if (sInfoCard->spriteIds[i] != SPRITE_NONE)
                     {
@@ -3296,7 +2827,7 @@ static void Task_HandleInfoCardInput(u8 taskId)
             }
             for (i = NUM_INFOCARD_SPRITES / 2; i < NUM_INFOCARD_SPRITES; i++)
             {
-                if (i < 10)
+                if (i < NUM_INFOCARD_SPRITES / 2 + 2)
                 {
                     if (sInfoCard->spriteIds[i] != SPRITE_NONE)
                     {
@@ -3379,7 +2910,7 @@ static void Task_HandleInfoCardInput(u8 taskId)
             }
             for (i = NUM_INFOCARD_SPRITES / 2; i < NUM_INFOCARD_SPRITES; i++)
             {
-                if (i < 10)
+                if (i < NUM_INFOCARD_SPRITES / 2 + 2)
                 {
                     if (sInfoCard->spriteIds[i] != SPRITE_NONE)
                     {
@@ -3462,7 +2993,7 @@ static void Task_HandleInfoCardInput(u8 taskId)
             }
             for (i = NUM_INFOCARD_SPRITES / 2; i < NUM_INFOCARD_SPRITES; i++)
             {
-                if (i < 10)
+                if (i < NUM_INFOCARD_SPRITES / 2 + 2)
                 {
                     if (sInfoCard->spriteIds[i] != SPRITE_NONE)
                     {
@@ -3543,7 +3074,7 @@ static void Task_HandleInfoCardInput(u8 taskId)
             }
             for (i = NUM_INFOCARD_SPRITES / 2; i < NUM_INFOCARD_SPRITES; i++)
             {
-                if (i < 10)
+                if (i < NUM_INFOCARD_SPRITES / 2 + 2)
                 {
                     if (sInfoCard->spriteIds[i] != SPRITE_NONE)
                     {
@@ -3626,7 +3157,7 @@ static void Task_HandleInfoCardInput(u8 taskId)
             }
             for (i = NUM_INFOCARD_SPRITES / 2; i < NUM_INFOCARD_SPRITES; i++)
             {
-                if (i < 10)
+                if (i < NUM_INFOCARD_SPRITES / 2 + 2)
                 {
                     if (sInfoCard->spriteIds[i] != SPRITE_NONE)
                     {
@@ -3720,7 +3251,7 @@ static void Task_HandleInfoCardInput(u8 taskId)
             }
             for (i = NUM_INFOCARD_SPRITES / 2; i < NUM_INFOCARD_SPRITES; i++)
             {
-                if (i < 10)
+                if (i < NUM_INFOCARD_SPRITES / 2 + 2)
                 {
                     if (sInfoCard->spriteIds[i] != SPRITE_NONE)
                         FreeAndDestroyTrainerPicSprite(sInfoCard->spriteIds[i]);
@@ -3887,665 +3418,49 @@ static u8 Task_GetInfoCardInput(u8 taskId)
 
 #undef tUsingAlternateSlot
 
-static bool32 IsDomeHealingMove(u32 move)
+static int DomeRosterSize(int trainerId)
 {
-    if (move == MOVE_NONE || move == MOVE_UNAVAILABLE || GetMoveEffect(move) == EFFECT_PLACEHOLDER)
-        return FALSE;
-
-    if (IsHealingMove(move))
-        return TRUE;
-    // Check extra effects not considered plain healing by AI
-    switch (GetMoveEffect(move))
-    {
-    case EFFECT_ABSORB:
-    case EFFECT_DREAM_EATER:
-    case EFFECT_HEALING_WISH:
-    case EFFECT_LUNAR_DANCE:
-    case EFFECT_RESTORE_HP:
-    case EFFECT_REST:
-    case EFFECT_HEAL_BELL:
-    case EFFECT_MORNING_SUN:
-    case EFFECT_SYNTHESIS:
-    case EFFECT_MOONLIGHT:
-    case EFFECT_WISH:
-    case EFFECT_INGRAIN:
-    case EFFECT_REFRESH:
-    case EFFECT_AQUA_RING:
-    case EFFECT_SWALLOW:
-    case EFFECT_SOFTBOILED:
-    case EFFECT_ROOST:
-    case EFFECT_HEAL_PULSE:
-    case EFFECT_HIT_ENEMY_HEAL_ALLY:
-    case EFFECT_STRENGTH_SAP:
-    case EFFECT_PURIFY:
-    case EFFECT_SHORE_UP:
-    case EFFECT_JUNGLE_HEALING:
-    case EFFECT_REVIVAL_BLESSING:
-    case EFFECT_TAKE_HEART:
-    case EFFECT_LIFE_DEW:
-        return TRUE;
-    default:
-        return FALSE;
-    }
+    return trainerId == TRAINER_FRONTIER_BRAIN ? FRONTIER_DOUBLES_PARTY_SIZE : FRONTIER_ROSTER_SIZE;
 }
 
-static bool32 IsDomeGuaranteedAdditionalEffect(u32 move, enum MoveEffect moveEffect)
+static void DrawDomeRoster(int tournamentId, int firstSlot, int x, int y, bool32 moving, bool32 lost, bool32 matchup)
 {
-    u32 i;
-
-    for (i = 0; i < GetMoveAdditionalEffectCount(move); i++)
+    int trainerId = DOME_TRAINERS[tournamentId].trainerId;
+    for (int i = 0; i < DomeRosterSize(trainerId); i++)
     {
-        const struct AdditionalEffect *additionalEffect = GetMoveAdditionalEffectById(move, i);
-
-        if (additionalEffect->moveEffect == moveEffect && (additionalEffect->chance == 0 || additionalEffect->chance == 100))
-            return TRUE;
-    }
-
-    return FALSE;
-}
-
-static bool32 IsDomeTargetStatLoweringAdditionalEffect(u32 move)
-{
-    u32 i;
-
-    for (i = 0; i < GetMoveAdditionalEffectCount(move); i++)
-    {
-        const struct AdditionalEffect *additionalEffect = GetMoveAdditionalEffectById(move, i);
-
-        if (additionalEffect->self || (additionalEffect->chance != 0 && additionalEffect->chance != 100))
+        u16 id = DOME_MONS[tournamentId][i];
+        u16 species = (trainerId == TRAINER_PLAYER || trainerId == TRAINER_FRONTIER_BRAIN)
+                    ? id : gCustomBattleFrontierMons[id].species;
+        int iconX = x + (matchup ? (i % 2) * 24 : (i % 3) * 44);
+        int iconY = y + (matchup ? (i / 2) * 24 : (i / 3) * 32);
+        u8 spriteId = CreateMonIcon(species, SpriteCB_MonIconDomeInfo, iconX, iconY, 0, 0);
+        sInfoCard->spriteIds[firstSlot + i] = spriteId;
+        if (spriteId == SPRITE_NONE)
             continue;
-
-        switch (additionalEffect->moveEffect)
+        gSprites[spriteId].oam.priority = 0;
+        gSprites[spriteId].invisible = moving;
+        if (lost)
         {
-        case MOVE_EFFECT_ATK_MINUS_1:
-        case MOVE_EFFECT_DEF_MINUS_1:
-        case MOVE_EFFECT_SPD_MINUS_1:
-        case MOVE_EFFECT_SP_ATK_MINUS_1:
-        case MOVE_EFFECT_SP_DEF_MINUS_1:
-        case MOVE_EFFECT_ACC_MINUS_1:
-        case MOVE_EFFECT_EVS_MINUS_1:
-        case MOVE_EFFECT_ATK_DEF_DOWN:
-        case MOVE_EFFECT_ATK_MINUS_2:
-        case MOVE_EFFECT_DEF_MINUS_2:
-        case MOVE_EFFECT_SPD_MINUS_2:
-        case MOVE_EFFECT_SP_ATK_MINUS_2:
-        case MOVE_EFFECT_SP_DEF_MINUS_2:
-        case MOVE_EFFECT_ACC_MINUS_2:
-        case MOVE_EFFECT_EVS_MINUS_2:
-        case MOVE_EFFECT_DEF_SPDEF_DOWN:
-        case MOVE_EFFECT_SYRUP_BOMB:
-            return TRUE;
-        default:
-            break;
+            gSprites[spriteId].oam.paletteNum = 3;
+            gSprites[spriteId].sMonIconStill = TRUE;
         }
     }
-
-    return FALSE;
 }
 
-static bool32 IsDomeSelfOrAllyStatRaisingAdditionalEffect(u32 move)
-{
-    u32 i;
-
-    for (i = 0; i < GetMoveAdditionalEffectCount(move); i++)
-    {
-        const struct AdditionalEffect *additionalEffect = GetMoveAdditionalEffectById(move, i);
-
-        if (!additionalEffect->self)
-            continue;
-
-        switch (additionalEffect->moveEffect)
-        {
-        case MOVE_EFFECT_ATK_PLUS_1:
-        case MOVE_EFFECT_DEF_PLUS_1:
-        case MOVE_EFFECT_SPD_PLUS_1:
-        case MOVE_EFFECT_SP_ATK_PLUS_1:
-        case MOVE_EFFECT_SP_DEF_PLUS_1:
-        case MOVE_EFFECT_ACC_PLUS_1:
-        case MOVE_EFFECT_EVS_PLUS_1:
-        case MOVE_EFFECT_ATK_PLUS_2:
-        case MOVE_EFFECT_DEF_PLUS_2:
-        case MOVE_EFFECT_SPD_PLUS_2:
-        case MOVE_EFFECT_SP_ATK_PLUS_2:
-        case MOVE_EFFECT_SP_DEF_PLUS_2:
-        case MOVE_EFFECT_ACC_PLUS_2:
-        case MOVE_EFFECT_EVS_PLUS_2:
-            return TRUE;
-        default:
-            break;
-        }
-    }
-
-    return FALSE;
-}
-
-static bool32 IsDomeStatRaisingMove(u32 move)
-{
-    if (move == MOVE_NONE || move == MOVE_UNAVAILABLE || GetMoveEffect(move) == EFFECT_PLACEHOLDER)
-        return FALSE;
-
-    switch (GetMoveEffect(move))
-    {
-    case EFFECT_ATTACK_UP_USER_ALLY:
-    case EFFECT_DECORATE:
-    case EFFECT_AROMATIC_MIST:
-    case EFFECT_GEAR_UP:
-    case EFFECT_MAGNETIC_FLUX:
-    case EFFECT_COACHING:
-    case EFFECT_TAKE_HEART:
-    case EFFECT_CLANGOROUS_SOUL:
-    case EFFECT_STUFF_CHEEKS:
-    case EFFECT_ALLY_ATTACKS_UP:
-        return TRUE;
-    default:
-        break;
-    }
-
-    return IsStatRaisingEffect(GetMoveEffect(move)) || IsDomeSelfOrAllyStatRaisingAdditionalEffect(move);
-}
-
-static bool32 IsDomeStatLoweringMove(u32 move)
-{
-    if (move == MOVE_NONE || move == MOVE_UNAVAILABLE || GetMoveEffect(move) == EFFECT_PLACEHOLDER)
-        return FALSE;
-
-    switch (GetMoveEffect(move))
-    {
-    case EFFECT_NOBLE_ROAR:
-    case EFFECT_VENOM_DRENCH:
-    case EFFECT_TOXIC_THREAD:
-    case EFFECT_PARTING_SHOT:
-    case EFFECT_STRENGTH_SAP:
-    case EFFECT_OCTOLOCK:
-    case EFFECT_TAR_SHOT:
-    case EFFECT_GRAV_APPLE:
-    case EFFECT_SPICY_EXTRACT:
-        return TRUE;
-    default:
-        break;
-    }
-
-    return IsStatLoweringEffect(GetMoveEffect(move)) || IsDomeTargetStatLoweringAdditionalEffect(move);
-}
-
-static bool32 IsDomeDefensiveMove(u32 move)
-{
-    if (move == MOVE_NONE || move == MOVE_UNAVAILABLE || GetMoveEffect(move) == EFFECT_PLACEHOLDER)
-        return FALSE;
-
-    if (GetMoveProtectMethod(move) != PROTECT_NONE)
-        return TRUE;
-
-    switch (GetMoveEffect(move))
-    {
-    case EFFECT_COUNTER:
-    case EFFECT_EVASION_UP:
-    case EFFECT_DEFENSE_UP:
-    case EFFECT_DEFENSE_UP_2:
-    case EFFECT_SPECIAL_DEFENSE_UP:
-    case EFFECT_SPECIAL_DEFENSE_UP_2:
-    case EFFECT_MINIMIZE:
-    case EFFECT_ACCURACY_DOWN:
-    case EFFECT_DEFENSE_CURL:
-    case EFFECT_LIGHT_SCREEN:
-    case EFFECT_REFLECT:
-    case EFFECT_AURORA_VEIL:
-    case EFFECT_MIST:
-    case EFFECT_CONVERSION:
-    case EFFECT_PROTECT:
-    case EFFECT_MAT_BLOCK:
-    case EFFECT_ENDURE:
-    case EFFECT_SAFEGUARD:
-    case EFFECT_MIRROR_COAT:
-    case EFFECT_MAGIC_COAT:
-    case EFFECT_INGRAIN:
-    case EFFECT_AQUA_RING:
-    case EFFECT_SUBSTITUTE:
-    case EFFECT_ROOST:
-    case EFFECT_MAGNET_RISE:
-    case EFFECT_GUARD_SWAP:
-    case EFFECT_GUARD_SPLIT:
-    case EFFECT_LUCKY_CHANT:
-    case EFFECT_DEFOG:
-    case EFFECT_FLOWER_SHIELD:
-    case EFFECT_MISTY_TERRAIN:
-    case EFFECT_MAGNETIC_FLUX:
-    case EFFECT_COURT_CHANGE:
-    case EFFECT_TAKE_HEART:
-    case EFFECT_COACHING:
-        return TRUE;
-    default:
-        break;
-    }
-
-    return IsDomeGuaranteedAdditionalEffect(move, MOVE_EFFECT_DEF_PLUS_1)
-        || IsDomeGuaranteedAdditionalEffect(move, MOVE_EFFECT_DEF_PLUS_2)
-        || IsDomeGuaranteedAdditionalEffect(move, MOVE_EFFECT_SP_DEF_PLUS_1)
-        || IsDomeGuaranteedAdditionalEffect(move, MOVE_EFFECT_SP_DEF_PLUS_2)
-        || IsDomeGuaranteedAdditionalEffect(move, MOVE_EFFECT_EVS_PLUS_1)
-        || IsDomeGuaranteedAdditionalEffect(move, MOVE_EFFECT_EVS_PLUS_2)
-        || IsDomeGuaranteedAdditionalEffect(move, MOVE_EFFECT_ACC_MINUS_1)
-        || IsDomeGuaranteedAdditionalEffect(move, MOVE_EFFECT_ACC_MINUS_2)
-        || IsDomeGuaranteedAdditionalEffect(move, MOVE_EFFECT_CLEAR_SMOG)
-        || IsDomeGuaranteedAdditionalEffect(move, MOVE_EFFECT_DEFOG);
-}
-
-static bool32 IsDomeRiskyMoveEffect(enum BattleMoveEffects effect)
-{
-    switch (effect)
-    {
-    case EFFECT_EXPLOSION:
-    case EFFECT_MISTY_EXPLOSION:
-    case EFFECT_SPITE:
-    case EFFECT_DESTINY_BOND:
-    case EFFECT_PERISH_SONG:
-    case EFFECT_MEMENTO:
-    case EFFECT_GRUDGE:
-    case EFFECT_HEALING_WISH:
-    case EFFECT_LUNAR_DANCE:
-    case EFFECT_FINAL_GAMBIT:
-        return TRUE;
-    default:
-        return FALSE;
-    }
-}
-
-static bool32 IsDomeLuckyMove(u32 move)
-{
-    if (move == MOVE_NONE || move == MOVE_UNAVAILABLE || GetMoveEffect(move) == EFFECT_PLACEHOLDER)
-        return FALSE;
-
-    if (GetMoveAccuracy(move) != 0 && GetMoveAccuracy(move) <= 50)
-        return TRUE;
-
-    if (move == MOVE_COMEUPPANCE)
-        return TRUE;
-
-    switch (GetMoveEffect(move))
-    {
-    case EFFECT_COUNTER:
-    case EFFECT_OHKO:
-    case EFFECT_SHEER_COLD:
-    case EFFECT_METRONOME:
-    case EFFECT_MIRROR_MOVE:
-    case EFFECT_SKETCH:
-    case EFFECT_SLEEP_TALK:
-    case EFFECT_PRESENT:
-    case EFFECT_ASSIST:
-    case EFFECT_MAGIC_COAT:
-    case EFFECT_REVENGE:
-    case EFFECT_IMPRISON:
-    case EFFECT_SNATCH:
-    case EFFECT_ACUPRESSURE:
-    case EFFECT_ME_FIRST:
-    case EFFECT_COPYCAT:
-    case EFFECT_METAL_BURST:
-    case EFFECT_FICKLE_BEAM:
-        return TRUE;
-    default:
-        return FALSE;
-    }
-}
-
-static bool32 IsDomePopularMove(u32 move)
-{
-    u8 i;
-    bool32 isMachineMove = FALSE;
-
-    if (move == MOVE_NONE || move == MOVE_UNAVAILABLE || GetMoveEffect(move) == EFFECT_PLACEHOLDER)
-        return FALSE;
-
-    for (i = 0; i < NUM_ALL_MACHINES; i++)
-    {
-        if (GetTMHMMoveId(i + 1) == move)
-        {
-            isMachineMove = TRUE;
-            break;
-        }
-    }
-
-    // Filter in TMs/HMs
-    if (isMachineMove && GetMovePower(move) >= 90)
-        return TRUE;
-
-    if (GetMoveProtectMethod(move) != PROTECT_NONE)
-        return TRUE;
-
-    switch (GetMoveEffect(move))
-    {
-    case EFFECT_PROTECT:
-    case EFFECT_MAT_BLOCK:
-    case EFFECT_TAILWIND:
-    case EFFECT_ATTACK_UP_2:
-    case EFFECT_SPECIAL_ATTACK_UP_2:
-    case EFFECT_SPECIAL_ATTACK_UP_3:
-    case EFFECT_ATTACK_SPATK_UP:
-    case EFFECT_DRAGON_DANCE:
-    case EFFECT_BULK_UP:
-    case EFFECT_CALM_MIND:
-    case EFFECT_QUIVER_DANCE:
-    case EFFECT_COIL:
-    case EFFECT_SHELL_SMASH:
-    case EFFECT_SHIFT_GEAR:
-    case EFFECT_CLANGOROUS_SOUL:
-    case EFFECT_VICTORY_DANCE:
-    case EFFECT_FILLET_AWAY:
-        return TRUE;
-    default:
-        return FALSE;
-    }
-}
-
-static bool32 IsDomeStatusMoveEffect(u32 move)
-{
-    if (move == MOVE_NONE || move == MOVE_UNAVAILABLE || GetMoveEffect(move) == EFFECT_PLACEHOLDER)
-        return FALSE;
-
-    switch (move)
-    {
-    case MOVE_THROAT_CHOP:
-    case MOVE_JAW_LOCK:
-    case MOVE_PSYCHIC_NOISE:
-    case MOVE_NUZZLE:
-    case MOVE_BUZZY_BUZZ:
-    case MOVE_SIZZLY_SLIDE:
-    case MOVE_SAPPY_SEED:
-    case MOVE_INFESTATION:
-    case MOVE_MAGMA_STORM:
-    case MOVE_SPIRIT_SHACKLE:
-    case MOVE_ANCHOR_SHOT:
-    case MOVE_THOUSAND_WAVES:
-    case MOVE_SNAP_TRAP:
-    case MOVE_THUNDER_CAGE:
-    case MOVE_MORTAL_SPIN:
-        return TRUE;
-    default:
-        break;
-    }
-
-    switch (GetMoveEffect(move))
-    {
-    case EFFECT_NON_VOLATILE_STATUS:
-    case EFFECT_CONFUSE:
-    case EFFECT_DISABLE:
-    case EFFECT_LEECH_SEED:
-    case EFFECT_TAUNT:
-    case EFFECT_TORMENT:
-    case EFFECT_ENCORE:
-    case EFFECT_ATTRACT:
-    case EFFECT_NIGHTMARE:
-    case EFFECT_CURSE:
-    case EFFECT_HEAL_BLOCK:
-    case EFFECT_MEAN_LOOK:
-    case EFFECT_YAWN:
-    case EFFECT_EMBARGO:
-    case EFFECT_GASTRO_ACID:
-    case EFFECT_TELEKINESIS:
-    case EFFECT_ENTRAINMENT:
-    case EFFECT_QUASH:
-    case EFFECT_ELECTRIFY:
-    case EFFECT_SOAK:
-    case EFFECT_THIRD_TYPE:
-    case EFFECT_FAIRY_LOCK:
-    case EFFECT_POWDER:
-    case EFFECT_TOXIC_THREAD:
-    case EFFECT_TAR_SHOT:
-    case EFFECT_OCTOLOCK:
-    case EFFECT_DARK_VOID:
-    case EFFECT_OVERWRITE_ABILITY:
-        return TRUE;
-    default:
-        break;
-    }
-
-    if (GetMoveNonVolatileStatus(move) != MOVE_EFFECT_NONE)
-        return TRUE;
-    if (IsDomeGuaranteedAdditionalEffect(move, MOVE_EFFECT_BURN)
-     || IsDomeGuaranteedAdditionalEffect(move, MOVE_EFFECT_PARALYSIS)
-     || IsDomeGuaranteedAdditionalEffect(move, MOVE_EFFECT_TOXIC)
-     || IsDomeGuaranteedAdditionalEffect(move, MOVE_EFFECT_FROSTBITE)
-     || IsDomeGuaranteedAdditionalEffect(move, MOVE_EFFECT_CONFUSION)
-     || IsDomeGuaranteedAdditionalEffect(move, MOVE_EFFECT_WRAP)
-     || IsDomeGuaranteedAdditionalEffect(move, MOVE_EFFECT_PREVENT_ESCAPE)
-     || IsDomeGuaranteedAdditionalEffect(move, MOVE_EFFECT_PREVENT_ESCAPE_SIDE)
-     || IsDomeGuaranteedAdditionalEffect(move, MOVE_EFFECT_SALT_CURE)
-     || IsDomeGuaranteedAdditionalEffect(move, MOVE_EFFECT_SYRUP_BOMB))
-        return TRUE;
-
-    return FALSE;
-}
-
-static bool32 IsDomeRareMove(u32 move)
-{
-    u16 i, j;
-    u16 species = 0;
-
-    if (move == MOVE_NONE || move == MOVE_UNAVAILABLE || GetMoveEffect(move) == EFFECT_PLACEHOLDER)
-        return FALSE;
-
-    for(i = 0; i < NUM_SPECIES; i++)
-    {
-        const struct LevelUpMove *learnset = GetSpeciesLevelUpLearnset(i);
-        for(j = 0; learnset[j].move != LEVEL_UP_MOVE_END; j++)
-        {
-            if (learnset[j].move == move)
-            {
-                species++;
-                break;
-            }
-        }
-        if (species >= NUM_SPECIES / 20) // At least 5% of all mons can learn this move
-            return FALSE;
-    }
-    return TRUE;
-}
-
-static bool32 IsDomeComboMove(u32 move)
-{
-    enum BattleMoveEffects effect = GetMoveEffect(move);
-
-    if (move == MOVE_NONE || move == MOVE_UNAVAILABLE || effect == EFFECT_PLACEHOLDER)
-        return FALSE;
-
-    switch (move)
-    {
-    case MOVE_WAKE_UP_SLAP:
-    case MOVE_SOLAR_BLADE:
-    case MOVE_ELECTRO_SHOT:
-    case MOVE_SPOTLIGHT:
-        return TRUE;
-    default:
-        break;
-    }
-
-    switch (GetMoveProtectMethod(move))
-    {
-    case PROTECT_WIDE_GUARD:
-    case PROTECT_QUICK_GUARD:
-    case PROTECT_CRAFTY_SHIELD:
-    case PROTECT_MAT_BLOCK:
-        return TRUE;
-    default:
-        break;
-    }
-
-    switch (effect)
-    {
-    // Weather moves
-    case EFFECT_SUNNY_DAY:
-    case EFFECT_RAIN_DANCE:
-    case EFFECT_SANDSTORM:
-    case EFFECT_HAIL:
-    case EFFECT_SNOWSCAPE:
-    // Terrain moves
-    case EFFECT_GRASSY_TERRAIN:
-    case EFFECT_ELECTRIC_TERRAIN:
-    case EFFECT_MISTY_TERRAIN:
-    case EFFECT_PSYCHIC_TERRAIN:
-    // Moves dependent on weather
-    case EFFECT_SYNTHESIS:
-    case EFFECT_MORNING_SUN:
-    case EFFECT_MOONLIGHT:
-    case EFFECT_SHORE_UP:
-    case EFFECT_SOLAR_BEAM:
-    case EFFECT_HYDRO_STEAM:
-    case EFFECT_TWO_TURNS_ATTACK:
-    case EFFECT_GROWTH:
-    case EFFECT_AURORA_VEIL:
-    case EFFECT_WEATHER_BALL:
-    // Moves dependent on terrain
-    case EFFECT_EXPANDING_FORCE:
-    case EFFECT_GRASSY_GLIDE:
-    case EFFECT_MISTY_EXPLOSION:
-    case EFFECT_PSYBLADE:
-    case EFFECT_RISING_VOLTAGE:
-    case EFFECT_TERRAIN_PULSE:
-    case EFFECT_STEEL_ROLLER:
-    case EFFECT_ICE_SPINNER:
-    // Stockpile group
-    case EFFECT_STOCKPILE:
-    case EFFECT_SPIT_UP:
-    case EFFECT_SWALLOW:
-    // Entry hazards & cleaners
-    case EFFECT_SPIKES:
-    case EFFECT_TOXIC_SPIKES:
-    case EFFECT_STEALTH_ROCK:
-    case EFFECT_STICKY_WEB:
-    case EFFECT_STONE_AXE:
-    case EFFECT_CEASELESS_EDGE:
-    case EFFECT_DEFOG:
-    case EFFECT_TIDY_UP:
-    case EFFECT_RAPID_SPIN:
-    case EFFECT_ROAR:
-    case EFFECT_HIT_SWITCH_TARGET:
-    case EFFECT_YAWN:
-    case EFFECT_DREAM_EATER:
-    case EFFECT_NIGHTMARE:
-    case EFFECT_REST:
-    case EFFECT_SLEEP_TALK:
-    case EFFECT_SNORE:
-    // Anything that ups offensive stats by more than one
-    case EFFECT_ATTACK_UP:
-    case EFFECT_ATTACK_UP_2:
-    case EFFECT_ATTACK_SPATK_UP:
-    case EFFECT_SPECIAL_ATTACK_UP:
-    case EFFECT_SPECIAL_ATTACK_UP_2:
-    case EFFECT_SPECIAL_ATTACK_UP_3:
-    case EFFECT_CALM_MIND:
-    case EFFECT_DRAGON_DANCE:
-    case EFFECT_BELLY_DRUM:
-    case EFFECT_CHARGE:
-    case EFFECT_BULK_UP:
-    case EFFECT_ATTACK_ACCURACY_UP:
-    case EFFECT_FILLET_AWAY:
-    case EFFECT_QUIVER_DANCE:
-    case EFFECT_COIL:
-    case EFFECT_SHELL_SMASH:
-    case EFFECT_SHIFT_GEAR:
-    case EFFECT_CLANGOROUS_SOUL:
-    case EFFECT_VICTORY_DANCE:
-    case EFFECT_NO_RETREAT:
-    case EFFECT_TAKE_HEART:
-    case EFFECT_GEOMANCY:
-    // Others
-    case EFFECT_FOCUS_ENERGY:
-    case EFFECT_LOCK_ON:
-    case EFFECT_FLAIL:
-    case EFFECT_BATON_PASS:
-    case EFFECT_SHED_TAIL:
-    case EFFECT_INGRAIN:
-    case EFFECT_AQUA_RING:
-    case EFFECT_LEECH_SEED:
-    case EFFECT_GRAVITY:
-    case EFFECT_TAILWIND:
-    case EFFECT_TRICK_ROOM:
-    case EFFECT_WONDER_ROOM:
-    case EFFECT_MAGIC_ROOM:
-    case EFFECT_MAT_BLOCK:
-    case EFFECT_FUSION_COMBO:
-    case EFFECT_PLEDGE:
-    case EFFECT_ROUND:
-    case EFFECT_ECHOED_VOICE:
-    case EFFECT_STORED_POWER:
-    case EFFECT_RAGE_FIST:
-    case EFFECT_LAST_RESPECTS:
-    case EFFECT_AFTER_YOU:
-    case EFFECT_ALLY_SWITCH:
-    case EFFECT_QUASH:
-    case EFFECT_ROTOTILLER:
-    case EFFECT_AROMATIC_MIST:
-    case EFFECT_FLOWER_SHIELD:
-    case EFFECT_HIT_ENEMY_HEAL_ALLY:
-    case EFFECT_GEAR_UP:
-    case EFFECT_MAGNETIC_FLUX:
-    case EFFECT_INSTRUCT:
-    case EFFECT_COURT_CHANGE:
-    case EFFECT_DECORATE:
-    case EFFECT_COACHING:
-    case EFFECT_CHILLY_RECEPTION:
-    case EFFECT_DOODLE:
-    case EFFECT_DRAGON_CHEER:
-        return TRUE;
-    default:
-        break;
-    }
-
-    // Move flags
-    if (MoveAlwaysHitsInRain(move))
-        return TRUE;
-    else if (MoveAlwaysHitsInHailSnow(move))
-        return TRUE;
-
-    // Inflicting sleep & related effects
-    switch (GetMoveNonVolatileStatus(move))
-    {
-    case MOVE_EFFECT_SLEEP:
-        return TRUE;
-    default:
-        break;
-    }
-
-    return IsDomeTargetStatLoweringAdditionalEffect(move);
-}
-
-static bool32 IsDomeDamagingMove(u32 move)
-{
-    if (move == MOVE_NONE || move == MOVE_UNAVAILABLE || GetMoveEffect(move) == EFFECT_PLACEHOLDER)
-        return FALSE;
-
-    switch (GetMoveEffect(move))
-    {
-    case EFFECT_OHKO:
-    case EFFECT_SHEER_COLD:
-    case EFFECT_FIXED_PERCENT_DAMAGE:
-    case EFFECT_FIXED_HP_DAMAGE:
-    case EFFECT_COUNTER:
-    case EFFECT_MIRROR_COAT:
-    case EFFECT_METAL_BURST:
-        return TRUE;
-    default:
-        return !IsBattleMoveStatus(move);
-    }
-}
-
-// allocatedArray below needs to be large enough to hold stat totals for each mon, or totals of each type of move points
-#define ALLOC_ARRAY_SIZE max(NUM_STATS * FRONTIER_PARTY_SIZE, NUM_MOVE_POINT_TYPES)
 
 static void DisplayTrainerInfoOnCard(u8 flags, u8 trainerTourneyId)
 {
     struct TextPrinterTemplate textPrinter;
-    int i, j, k;
+    int i, j;
     int trainerId = 0;
-    u8 nature = 0;
     int arrId = 0;
     int windowId = WIN_TRAINER_NAME;
     int x = 0, y = 0;
     u8 palSlot = 0;
-    s16 *allocatedArray = AllocZeroed(sizeof(s16) * ALLOC_ARRAY_SIZE);
     trainerId = DOME_TRAINERS[trainerTourneyId].trainerId;
 
     if (flags & CARD_ALTERNATE_SLOT)
-        arrId = 2 * (FRONTIER_PARTY_SIZE + 1), windowId = WIN_TRAINER_NAME + NUM_INFO_CARD_WINDOWS, palSlot = 2;
+        arrId = 2 * (FRONTIER_ROSTER_SIZE + 1), windowId = WIN_TRAINER_NAME + NUM_INFO_CARD_WINDOWS, palSlot = 2;
     if (flags & MOVE_CARD_RIGHT)
         x = DISPLAY_WIDTH + 16;
     if (flags & MOVE_CARD_DOWN)
@@ -4566,40 +3481,7 @@ static void DisplayTrainerInfoOnCard(u8 flags, u8 trainerTourneyId)
     if (flags & MOVE_CARD)
         gSprites[sInfoCard->spriteIds[arrId]].invisible = TRUE;
 
-    // Create party mon icons
-    for (i = 0; i < FRONTIER_PARTY_SIZE; i++)
-    {
-        if (trainerId == TRAINER_PLAYER)
-        {
-            sInfoCard->spriteIds[2 + i + arrId] = CreateMonIcon(DOME_MONS[trainerTourneyId][i],
-                                                                  SpriteCB_MonIconDomeInfo,
-                                                                  x | sInfoTrainerMonX[i],
-                                                                  y + sInfoTrainerMonY[i],
-                                                                  0, 0);
-            gSprites[sInfoCard->spriteIds[2 + i + arrId]].oam.priority = 0;
-        }
-        else if (trainerId == TRAINER_FRONTIER_BRAIN)
-        {
-            sInfoCard->spriteIds[2 + i + arrId] = CreateMonIcon(DOME_MONS[trainerTourneyId][i],
-                                                                  SpriteCB_MonIconDomeInfo,
-                                                                  x | sInfoTrainerMonX[i],
-                                                                  y + sInfoTrainerMonY[i],
-                                                                  0, 0);
-            gSprites[sInfoCard->spriteIds[2 + i + arrId]].oam.priority = 0;
-        }
-        else
-        {
-            sInfoCard->spriteIds[2 + i + arrId] = CreateMonIcon(gFacilityTrainerMons[DOME_MONS[trainerTourneyId][i]].species,
-                                                                  SpriteCB_MonIconDomeInfo,
-                                                                  x | sInfoTrainerMonX[i],
-                                                                  y + sInfoTrainerMonY[i],
-                                                                  0, 0);
-            gSprites[sInfoCard->spriteIds[2 + i + arrId]].oam.priority = 0;
-        }
-
-        if (flags & MOVE_CARD)
-            gSprites[sInfoCard->spriteIds[2 + i + arrId]].invisible = TRUE;
-    }
+    DrawDomeRoster(trainerTourneyId, arrId + 2, x + 108, y + 44, (flags & MOVE_CARD) != 0, FALSE, FALSE);
 
     // Initialize the text printer
     textPrinter.fontId = FONT_SHORT;
@@ -4652,333 +3534,39 @@ static void DisplayTrainerInfoOnCard(u8 flags, u8 trainerTourneyId)
     AddTextPrinter(&textPrinter, 0, NULL);
     textPrinter.letterSpacing = 0;
 
-    // Print names of the party mons
-    for (i = 0; i < FRONTIER_PARTY_SIZE; i++)
-    {
-        textPrinter.currentY = sSpeciesNameTextYCoords[i];
-        if (trainerId == TRAINER_PLAYER)
-            textPrinter.currentChar = GetSpeciesName(DOME_MONS[trainerTourneyId][i]);
-        else if (trainerId == TRAINER_FRONTIER_BRAIN)
-            textPrinter.currentChar = GetSpeciesName(DOME_MONS[trainerTourneyId][i]);
-        else
-            textPrinter.currentChar = GetSpeciesName(gFacilityTrainerMons[DOME_MONS[trainerTourneyId][i]].species);
-        textPrinter.fontId = GetFontIdToFit(textPrinter.currentChar, FONT_SHORT, 0, 60);
-
-        textPrinter.windowId = WIN_TRAINER_MON1_NAME + i + windowId;
-        if (i == 1)
-            textPrinter.currentX = 7;
-        else
-            textPrinter.currentX = 0;
-
-        PutWindowTilemap(WIN_TRAINER_MON1_NAME + i + windowId);
-        CopyWindowToVram(WIN_TRAINER_MON1_NAME + i + windowId, COPYWIN_FULL);
-        AddTextPrinter(&textPrinter, 0, NULL);
-    }
-    textPrinter.fontId = FONT_SHORT;
-
     PutWindowTilemap(windowId + WIN_TRAINER_FLAVOR_TEXT);
     CopyWindowToVram(windowId + WIN_TRAINER_FLAVOR_TEXT, COPYWIN_FULL);
 
-    // Print text about trainers potential in the tourney
-    if (trainerId == TRAINER_FRONTIER_BRAIN)
-        textPrinter.currentChar = sBattleDomePotentialTexts[DOME_TOURNAMENT_TRAINERS_COUNT];
-    else
-        textPrinter.currentChar = sBattleDomePotentialTexts[trainerTourneyId];
-
+    struct TrainerMon team[FRONTIER_ROSTER_SIZE] = {0};
+    const u8 *report[3];
+    int size = DomeRosterSize(trainerId);
+    const struct TrainerMon *brain = trainerId == TRAINER_FRONTIER_BRAIN ? GetCurrentFrontierBrainRoster() : NULL;
+    for (i = 0; i < size; i++)
+    {
+        u16 id = DOME_MONS[trainerTourneyId][i];
+        if (trainerId == TRAINER_PLAYER)
+        {
+            const struct DomeMonData *saved = &gSaveBlock2Ptr->frontier.domePlayerPartyData[i];
+            team[i].species = id;
+            team[i].nature = saved->nature;
+            team[i].ev = saved->evs;
+            memcpy(team[i].moves, saved->moves, sizeof(team[i].moves));
+        }
+        else if (brain != NULL)
+            team[i] = brain[i];
+        else
+            team[i] = gCustomBattleFrontierMons[id];
+    }
+    DescribeFrontierTeam(team, size, report);
     textPrinter.fontId = FONT_NORMAL;
     textPrinter.windowId = windowId + WIN_TRAINER_FLAVOR_TEXT;
-    textPrinter.currentX = 0;
-    textPrinter.y = 4;
-    textPrinter.currentY = 4;
-    AddTextPrinter(&textPrinter, 0, NULL);
-
-    // Calculate move scores to determine the trainers battle style
-    for (i = 0; i < FRONTIER_PARTY_SIZE; i++)
+    for (i = 0; i < ARRAY_COUNT(report); i++)
     {
-        for (j = 0; j < MAX_MON_MOVES; j++)
-        {
-            for (k = 0; k < NUM_MOVE_POINT_TYPES; k++)
-            {
-                u32 move;
-                if (trainerId == TRAINER_FRONTIER_BRAIN)
-                    move = GetFrontierBrainMonMove(i, j);
-                else if (trainerId == TRAINER_PLAYER)
-                    move = gSaveBlock2Ptr->frontier.domePlayerPartyData[i].moves[j];
-                else
-                    move = gFacilityTrainerMons[DOME_MONS[trainerTourneyId][i]].moves[j];
-                enum BattleMoveEffects effect = GetMoveEffect(move);
-                u32 accuracy = GetMoveAccuracy(move);
-                bool32 isValidMove = move != MOVE_NONE && move != MOVE_UNAVAILABLE && effect != EFFECT_PLACEHOLDER;
-
-                switch (k)
-                {
-                case MOVE_POINTS_COMBO:
-                    allocatedArray[k] += IsDomeComboMove(move) ? 1 : 0;
-                    break;
-                case MOVE_POINTS_STAT_RAISE:
-                    allocatedArray[k] += IsDomeStatRaisingMove(move) ? 1 : 0;
-                    break;
-                case MOVE_POINTS_STAT_LOWER:
-                    allocatedArray[k] += IsDomeStatLoweringMove(move) ? 1 : 0;
-                    break;
-                case MOVE_POINTS_RARE:
-                    allocatedArray[k] += IsDomeRareMove(move) ? 1 : 0;
-                    break;
-                case MOVE_POINTS_HEAL:
-                    allocatedArray[k] += IsDomeHealingMove(move) ? 1 : 0;
-                    break;
-                case MOVE_POINTS_RISKY:
-                    allocatedArray[k] += IsDomeRiskyMoveEffect(effect) ? 1 : 0;
-                    break;
-                case MOVE_POINTS_STATUS:
-                    allocatedArray[k] += IsDomeStatusMoveEffect(move) ? 1 : 0;
-                    break;
-                case MOVE_POINTS_DMG:
-                    allocatedArray[k] += IsDomeDamagingMove(move) ? 1 : 0;
-                    break;
-                case MOVE_POINTS_DEF:
-                    allocatedArray[k] += IsDomeDefensiveMove(move) ? 1 : 0;
-                    break;
-                case MOVE_POINTS_ACCURATE:
-                    allocatedArray[k] += (isValidMove && (accuracy == 0 || accuracy == 100)) ? 1 : 0;
-                    break;
-                case MOVE_POINTS_POWERFUL:
-                    allocatedArray[k] += (isValidMove && GetMovePower(move) >= 100) ? 1 : 0;
-                    break;
-                case MOVE_POINTS_POPULAR:
-                    allocatedArray[k] += IsDomePopularMove(move) ? 1 : 0;
-                    break;
-                case MOVE_POINTS_LUCK:
-                    allocatedArray[k] += IsDomeLuckyMove(move) ? 1 : 0;
-                    break;
-                case MOVE_POINTS_STRONG:
-                    allocatedArray[k] += (isValidMove && GetMovePower(move) >= 90) ? 1 : 0;
-                    break;
-                case MOVE_POINTS_LOW_PP:
-                    allocatedArray[k] += (isValidMove && GetMovePP(move) <= 5) ? 1 : 0;
-                    break;
-                case MOVE_POINTS_EFFECT:
-                    allocatedArray[k] += (isValidMove && MoveIsAffectedBySheerForce(move)) ? 1 : 0;
-                    break;
-                }
-            }
-        }
+        textPrinter.currentChar = report[i];
+        textPrinter.currentX = 0;
+        textPrinter.y = textPrinter.currentY = 4 + 16 * i;
+        AddTextPrinter(&textPrinter, 0, NULL);
     }
-
-    // Get the battle style the trainer uses
-    // Each element of sBattleStyleThresholds is an array of point thresholds for particular move qualities
-    // If all the point thresholds in the array are satisfied, the player is considered to be using that battle style
-    for (i = 0; i < ARRAY_COUNT(sBattleStyleThresholds); i++)
-    {
-        int thresholdStatCount = 0;
-
-        for (k = 0, j = 0; j < NUM_MOVE_POINT_TYPES; j++)
-        {
-            if (sBattleStyleThresholds[i][j] != 0)
-            {
-                thresholdStatCount++;
-                if (allocatedArray[j] != 0 && allocatedArray[j] >= sBattleStyleThresholds[i][j])
-                    k++; // number of point thresholds met/exceeded
-            }
-        }
-        if (thresholdStatCount == k)
-            break; // All thresholds for battle style met/exceeded, player uses this battle style
-    }
-
-    // Print the trainers battle style
-    textPrinter.currentChar = sBattleDomeOpponentStyleTexts[i];
-    textPrinter.y = 20;
-    textPrinter.currentY = 20;
-    AddTextPrinter(&textPrinter, 0, NULL);
-
-    for (i = 0; i < ALLOC_ARRAY_SIZE; i++)
-        allocatedArray[i] = 0;
-
-    // Calculate EV/nature points for the stat portion of battle style
-    if (trainerId == TRAINER_FRONTIER_BRAIN || trainerId == TRAINER_PLAYER)
-    {
-        for (i = 0; i < FRONTIER_PARTY_SIZE; i++)
-        {
-            // Add the EVs for this mon
-            for (j = 0; j < NUM_STATS; j++)
-            {
-                if (trainerId == TRAINER_FRONTIER_BRAIN)
-                    allocatedArray[j] = GetFrontierBrainMonEvs(i, j);
-                else
-                    allocatedArray[j] = gSaveBlock2Ptr->frontier.domePlayerPartyData[i].evs[j];
-            }
-
-            // HP doesnt have a nature modifier, so just add it here
-            allocatedArray[NUM_STATS] += allocatedArray[STAT_HP];
-
-            // Add the EVs with the nature modifier for this mon and and track number of negative natures
-            for (j = 0; j < NUM_NATURE_STATS; j++)
-            {
-                if (trainerId == TRAINER_FRONTIER_BRAIN)
-                    nature = GetFrontierBrainMonNature(i);
-                else
-                    nature = gSaveBlock2Ptr->frontier.domePlayerPartyData[i].nature;
-
-                if (gNaturesInfo[nature].statUp == gNaturesInfo[nature].statDown)
-                {
-                    allocatedArray[j + NUM_STATS + 1] += allocatedArray[j + 1];
-                }
-                else if (gNaturesInfo[nature].statUp == j + 1)
-                {
-                    allocatedArray[j + NUM_STATS + 1] += (allocatedArray[j + 1] * 110) / 100;
-                }
-                else if (gNaturesInfo[nature].statDown == j + 1)
-                {
-                    allocatedArray[j + NUM_STATS + 1] += (allocatedArray[j + 1] * 90) / 100;
-                    allocatedArray[j + NUM_STATS + NUM_NATURE_STATS + 2]++;
-                }
-                else
-                {
-                    allocatedArray[j + NUM_STATS + 1] += allocatedArray[j + 1];
-                }
-            }
-        }
-        for (j = 0, i = 0; i < NUM_STATS; i++)
-            j += allocatedArray[NUM_STATS + i];
-        for (i = 0; i < NUM_STATS; i++)
-            allocatedArray[i] = (allocatedArray[NUM_STATS + i] * 100) / j;
-    }
-    // Same as above but for regular trainers instead of the frontier brain or player
-    else
-    {
-        for (i = 0; i < FRONTIER_PARTY_SIZE; i++)
-        {
-            for (j = 0; j < NUM_STATS; j++)
-            {
-                if (gFacilityTrainerMons[DOME_MONS[trainerTourneyId][i]].ev != NULL)
-                    allocatedArray[j] = gFacilityTrainerMons[DOME_MONS[trainerTourneyId][i]].ev[j];
-                else
-                    allocatedArray[j] = 0;
-            }
-
-            allocatedArray[NUM_STATS] += allocatedArray[STAT_HP];
-            for (j = 0; j < NUM_NATURE_STATS; j++)
-            {
-                nature = gFacilityTrainerMons[DOME_MONS[trainerTourneyId][i]].nature;
-
-                if (gNaturesInfo[nature].statUp == gNaturesInfo[nature].statDown)
-                {
-                    allocatedArray[j + NUM_STATS + 1] += allocatedArray[j + 1];
-                }
-                else if (gNaturesInfo[nature].statUp == j + 1)
-                {
-                    allocatedArray[j + NUM_STATS + 1] += (allocatedArray[j + 1] * 110) / 100;
-                }
-                else if (gNaturesInfo[nature].statDown == j + 1)
-                {
-                    allocatedArray[j + NUM_STATS + 1] += (allocatedArray[j + 1] * 90) / 100;
-                    allocatedArray[j + NUM_STATS + NUM_NATURE_STATS + 2]++;
-                }
-                else
-                {
-                    allocatedArray[j + NUM_STATS + 1] += allocatedArray[j + 1];
-                }
-            }
-        }
-        for (j = 0, i = 0; i < NUM_STATS; i++)
-            j += allocatedArray[i + NUM_STATS];
-        for (i = 0; i < NUM_STATS; i++)
-            allocatedArray[i] = (allocatedArray[NUM_STATS + i] * 100) / j;
-    }
-
-    // Count the number of good/bad stats for the party
-    // i is the number of good stats, j is the number of bad stats
-    for (i = 0, j = 0, k = 0; k < NUM_STATS; k++)
-    {
-        // Any stat above 29 EVs is considered good
-        if (allocatedArray[k] > 29)
-        {
-            // If 2 good stats have been found already, choose which to use
-            if (i == 2)
-            {
-                if (allocatedArray[6] < allocatedArray[k])
-                {
-                    if (allocatedArray[7] < allocatedArray[k])
-                    {
-                        if (allocatedArray[6] < allocatedArray[7])
-                        {
-                            allocatedArray[6] = allocatedArray[7];
-                            allocatedArray[7] = k;
-                        }
-                        else
-                        {
-                            allocatedArray[7] = k;
-                        }
-                    }
-                    else
-                    {
-                        allocatedArray[6] = allocatedArray[7];
-                        allocatedArray[7] = k;
-                    }
-                }
-                else
-                {
-                    if (allocatedArray[7] < allocatedArray[k])
-                        allocatedArray[7] = k;
-                }
-            }
-            else
-            {
-                allocatedArray[i + 6] = k;
-                i++;
-            }
-        }
-
-        // Any stat with 0 EVs is considered bad
-        if (allocatedArray[k] == 0)
-        {
-            // If 2 bad stats have been found already, choose which to use
-            if (j == 2)
-            {
-                if (allocatedArray[k + 12] >= 2
-                    || ((allocatedArray[k + 12] == 1 && allocatedArray[12 + allocatedArray[8]] == 0 && allocatedArray[12 + allocatedArray[9]] == 0)
-                       )
-                    )
-                {
-                    allocatedArray[8] = allocatedArray[9];
-                    allocatedArray[9] = k;
-                }
-                else if (allocatedArray[k + 12] == 1 && allocatedArray[12 + allocatedArray[8]] == 0)
-                {
-                    allocatedArray[8] = allocatedArray[9];
-                    allocatedArray[9] = k;
-                }
-                else if (allocatedArray[k + 12] == 1 && allocatedArray[12 + allocatedArray[9]] == 0)
-                {
-                    allocatedArray[9] = k;
-                }
-            }
-            else
-            {
-                allocatedArray[j + 8] = k;
-                j++;
-            }
-        }
-    }
-
-    // Get the string ID to display which stats are good/bad
-    if (i == 2)
-        i = sStatTextOffsets[allocatedArray[6]] + (allocatedArray[7] - (allocatedArray[6] + 1)) + DOME_TEXT_TWO_GOOD_STATS;
-    else if (i == 1)
-        i = allocatedArray[6] + DOME_TEXT_ONE_GOOD_STAT;
-    else if (j == 2)
-        i = sStatTextOffsets[allocatedArray[8]] + (allocatedArray[9] - (allocatedArray[8] + 1)) + DOME_TEXT_TWO_BAD_STATS;
-    else if (j == 1)
-        i = allocatedArray[8] + DOME_TEXT_ONE_BAD_STAT;
-    else
-        i = DOME_TEXT_WELL_BALANCED;
-
-    // Print the stat text
-    textPrinter.currentChar = sBattleDomeOpponentStatsTexts[i];
-    textPrinter.y = 36;
-    textPrinter.currentY = 36;
-    AddTextPrinter(&textPrinter, 0, NULL);
-    Free(allocatedArray);
 }
 
 static int BufferDomeWinString(u8 matchNum, u8 *tournamentIds)
@@ -5063,7 +3651,7 @@ static void DisplayMatchInfoOnCard(u8 flags, u8 matchNo)
     u8 palSlot = 0;
 
     if (flags & CARD_ALTERNATE_SLOT)
-        arrId = 2 * (FRONTIER_PARTY_SIZE + 1), windowId = NUM_INFO_CARD_WINDOWS, palSlot = 2;
+        arrId = 2 * (FRONTIER_ROSTER_SIZE + 1), windowId = NUM_INFO_CARD_WINDOWS, palSlot = 2;
     if (flags & MOVE_CARD_RIGHT)
         x = DISPLAY_WIDTH + 16;
     if (flags & MOVE_CARD_DOWN)
@@ -5112,85 +3700,8 @@ static void DisplayMatchInfoOnCard(u8 flags, u8 matchNo)
     if (lost[1])
         gSprites[sInfoCard->spriteIds[1 + arrId]].oam.paletteNum = 3;
 
-    // Draw left trainer's Pokémon icons.
-    for (i = 0; i < FRONTIER_PARTY_SIZE; i++)
-    {
-        if (trainerIds[0] == TRAINER_PLAYER)
-        {
-            sInfoCard->spriteIds[2 + i + arrId] = CreateMonIcon(DOME_MONS[tournamentIds[0]][i],
-                                                                  SpriteCB_MonIconDomeInfo,
-                                                                  x | sLeftTrainerMonX[i],
-                                                                  y + sLeftTrainerMonY[i],
-                                                                  0, 0);
-            gSprites[sInfoCard->spriteIds[2 + i + arrId]].oam.priority = 0;
-        }
-        else if (trainerIds[0] == TRAINER_FRONTIER_BRAIN)
-        {
-            sInfoCard->spriteIds[2 + i + arrId] = CreateMonIcon(DOME_MONS[tournamentIds[0]][i],
-                                                                  SpriteCB_MonIconDomeInfo,
-                                                                  x | sLeftTrainerMonX[i],
-                                                                  y + sLeftTrainerMonY[i],
-                                                                  0, 0);
-            gSprites[sInfoCard->spriteIds[2 + i + arrId]].oam.priority = 0;
-        }
-        else
-        {
-            sInfoCard->spriteIds[2 + i + arrId] = CreateMonIcon(gFacilityTrainerMons[DOME_MONS[tournamentIds[0]][i]].species,
-                                                                  SpriteCB_MonIconDomeInfo,
-                                                                  x | sLeftTrainerMonX[i],
-                                                                  y + sLeftTrainerMonY[i],
-                                                                  0, 0);
-            gSprites[sInfoCard->spriteIds[2 + i + arrId]].oam.priority = 0;
-        }
-
-        if (flags & MOVE_CARD)
-            gSprites[sInfoCard->spriteIds[2 + i + arrId]].invisible = TRUE;
-        if (lost[0])
-        {
-            gSprites[sInfoCard->spriteIds[2 + i + arrId]].oam.paletteNum = 3;
-            gSprites[sInfoCard->spriteIds[2 + i + arrId]].sMonIconStill = TRUE;
-        }
-    }
-
-    // Draw right trainer's Pokémon icons.
-    for (i = 0; i < FRONTIER_PARTY_SIZE; i++)
-    {
-        if (trainerIds[1] == TRAINER_PLAYER)
-        {
-            sInfoCard->spriteIds[5 + i + arrId] = CreateMonIcon(DOME_MONS[tournamentIds[1]][i],
-                                                                  SpriteCB_MonIconDomeInfo,
-                                                                  x | sRightTrainerMonX[i],
-                                                                  y + sRightTrainerMonY[i],
-                                                                  0, 0);
-            gSprites[sInfoCard->spriteIds[5 + i + arrId]].oam.priority = 0;
-        }
-        else if (trainerIds[1] == TRAINER_FRONTIER_BRAIN)
-        {
-            sInfoCard->spriteIds[5 + i + arrId] = CreateMonIcon(DOME_MONS[tournamentIds[1]][i],
-                                                                  SpriteCB_MonIconDomeInfo,
-                                                                  x | sRightTrainerMonX[i],
-                                                                  y + sRightTrainerMonY[i],
-                                                                  0, 0);
-            gSprites[sInfoCard->spriteIds[5 + i + arrId]].oam.priority = 0;
-        }
-        else
-        {
-            sInfoCard->spriteIds[5 + i + arrId] = CreateMonIcon(gFacilityTrainerMons[DOME_MONS[tournamentIds[1]][i]].species,
-                                                                  SpriteCB_MonIconDomeInfo,
-                                                                  x | sRightTrainerMonX[i],
-                                                                  y + sRightTrainerMonY[i],
-                                                                  0, 0);
-            gSprites[sInfoCard->spriteIds[5 + i + arrId]].oam.priority = 0;
-        }
-
-        if (flags & MOVE_CARD)
-            gSprites[sInfoCard->spriteIds[5 + i + arrId]].invisible = TRUE;
-        if (lost[1])
-        {
-            gSprites[sInfoCard->spriteIds[5 + i + arrId]].oam.paletteNum = 3;
-            gSprites[sInfoCard->spriteIds[5 + i + arrId]].sMonIconStill = TRUE;
-        }
-    }
+    DrawDomeRoster(tournamentIds[0], arrId + 2, x + 80, y + 56, (flags & MOVE_CARD) != 0, lost[0], TRUE);
+    DrawDomeRoster(tournamentIds[1], arrId + 2 + FRONTIER_ROSTER_SIZE, x + 136, y + 56, (flags & MOVE_CARD) != 0, lost[1], TRUE);
 
     // Print the win string (or 'Let the battle begin!').
     textPrinter.x = 0;
@@ -5496,24 +4007,24 @@ static void ResolveDomeRoundWinners(void)
 static u16 GetWinningMove(int winnerTournamentId, int loserTournamentId, u8 roundId)
 {
     int i, j, k;
-    int moveScores[MAX_MON_MOVES * FRONTIER_PARTY_SIZE];
-    u16 moves[MAX_MON_MOVES * FRONTIER_PARTY_SIZE];
+    int moveScores[MAX_MON_MOVES * FRONTIER_ROSTER_SIZE];
+    u16 moves[MAX_MON_MOVES * FRONTIER_ROSTER_SIZE];
     u16 bestScore = 0;
     u16 bestId = 0;
     int movePower = 0;
-    SetFacilityPtrsGetLevel();
 
-    // Calc move points of all 4 moves for all 3 Pokémon hitting all 3 target mons.
-    for (i = 0; i < FRONTIER_PARTY_SIZE; i++)
+    int winnerSize = DomeRosterSize(DOME_TRAINERS[winnerTournamentId].trainerId);
+    const struct TrainerMon *brain = DOME_TRAINERS[winnerTournamentId].trainerId == TRAINER_FRONTIER_BRAIN ? GetCurrentFrontierBrainRoster() : NULL;
+    for (i = 0; i < winnerSize; i++)
     {
         for (j = 0; j < MAX_MON_MOVES; j++)
         {
             // TODO: Clean this up, looks like a different data structure (2D array)
             moveScores[i * MAX_MON_MOVES + j] = 0;
-            if (DOME_TRAINERS[winnerTournamentId].trainerId == TRAINER_FRONTIER_BRAIN)
-                moves[i * MAX_MON_MOVES + j] = GetFrontierBrainMonMove(i, j);
+            if (brain != NULL)
+                moves[i * MAX_MON_MOVES + j] = brain[i].moves[j];
             else
-                moves[i * MAX_MON_MOVES + j] = gFacilityTrainerMons[DOME_MONS[winnerTournamentId][i]].moves[j];
+                moves[i * MAX_MON_MOVES + j] = gCustomBattleFrontierMons[DOME_MONS[winnerTournamentId][i]].moves[j];
 
             movePower = GetMovePower(moves[i * MAX_MON_MOVES + j]);
             enum BattleMoveEffects effect = GetMoveEffect(moves[i * MAX_MON_MOVES + j]);
@@ -5525,7 +4036,7 @@ static u16 GetWinningMove(int winnerTournamentId, int loserTournamentId, u8 roun
                 && (effect == EFFECT_EXPLOSION || EFFECT_MISTY_EXPLOSION))
                 movePower /= 2;
 
-            for (k = 0; k < FRONTIER_PARTY_SIZE; k++)
+            for (k = 0; k < FRONTIER_ROSTER_SIZE; k++)
             {
                 u32 personality = 0;
                 u32 targetSpecies = 0;
@@ -5534,9 +4045,9 @@ static u16 GetWinningMove(int winnerTournamentId, int loserTournamentId, u8 roun
                 do
                 {
                     personality = Random32();
-                } while (gFacilityTrainerMons[DOME_MONS[loserTournamentId][k]].nature != GetNatureFromPersonality(personality));
+                } while (gCustomBattleFrontierMons[DOME_MONS[loserTournamentId][k]].nature != GetNatureFromPersonality(personality));
 
-                targetSpecies = gFacilityTrainerMons[DOME_MONS[loserTournamentId][k]].species;
+                targetSpecies = gCustomBattleFrontierMons[DOME_MONS[loserTournamentId][k]].species;
 
                 if (personality & 1)
                     targetAbility = GetSpeciesAbility(targetSpecies, 1);
@@ -5580,12 +4091,12 @@ static u16 GetWinningMove(int winnerTournamentId, int loserTournamentId, u8 roun
             moveScores[j] = 0;
             bestScore = 0;
             j = 0;
-            for (k = 0; k < MAX_MON_MOVES * FRONTIER_PARTY_SIZE; k++)
+            for (k = 0; k < MAX_MON_MOVES * winnerSize; k++)
                 j += moveScores[k];
             if (j == 0)
                 break;
             j = 0;
-            for (k = 0; k < MAX_MON_MOVES * FRONTIER_PARTY_SIZE; k++)
+            for (k = 0; k < MAX_MON_MOVES * winnerSize; k++)
             {
                 if (bestScore < moveScores[k])
                 {
@@ -6051,52 +4562,10 @@ static void VblankCb_TourneyTree(void)
 
 static void SetFacilityTrainerAndMonPtrs(void)
 {
-    gFacilityTrainerMons = gCustomBattleFrontierMons;
-    gFacilityTrainers = gBattleFrontierTrainers;
 }
 
-static void ResetSketchedMoves(void)
-{
-    int i, moveSlot;
 
-    for (i = 0; i < DOME_BATTLE_PARTY_SIZE; i++)
-    {
-        int playerMonId = gSaveBlock2Ptr->frontier.selectedPartyMons[gSelectedOrderFromParty[i] - 1] - 1;
-        int count;
 
-        for (moveSlot = 0; moveSlot < MAX_MON_MOVES; moveSlot++)
-        {
-            count = 0;
-            while (count < MAX_MON_MOVES)
-            {
-                if (GetMonData(GetSavedPlayerPartyMon(playerMonId), MON_DATA_MOVE1 + count, NULL) == GetMonData(&gPlayerParty[i], MON_DATA_MOVE1 + moveSlot, NULL))
-                    break;
-                count++;
-            }
-            if (count == MAX_MON_MOVES)
-                SetMonMoveSlot(&gPlayerParty[i], MOVE_SKETCH, moveSlot);
-        }
-
-        SavePlayerPartyMon(playerMonId, &gPlayerParty[i]);
-    }
-}
-
-static void RestoreDomePlayerPartyHeldItems(void)
-{
-    int i;
-
-    for (i = 0; i < DOME_BATTLE_PARTY_SIZE; i++)
-    {
-        int playerMonId = gSaveBlock2Ptr->frontier.selectedPartyMons[gSelectedOrderFromParty[i] - 1] - 1;
-        u16 item = GetMonData(GetSavedPlayerPartyMon(playerMonId), MON_DATA_HELD_ITEM, NULL);
-        SetMonData(&gPlayerParty[i], MON_DATA_HELD_ITEM, &item);
-    }
-}
-
-static void ReduceDomePlayerPartyToSelectedMons(void)
-{
-    ReducePlayerPartyToSelectedMons();
-}
 
 static void GetPlayerSeededBeforeOpponent(void)
 {
@@ -6125,7 +4594,6 @@ static void InitRandomTourneyTreeResults(void)
 {
     int i, j, k;
     int monLevel;
-    int species[FRONTIER_PARTY_SIZE];
     int monTypesBits;
     int trainerId;
     int monId;
@@ -6136,9 +4604,6 @@ static void InitRandomTourneyTreeResults(void)
     int *statValues;
     u8 ivs = 0;
 
-    species[0] = 0;
-    species[1] = 0;
-    species[2] = 0;
     if ((gSaveBlock2Ptr->frontier.domeLvlMode != -gSaveBlock2Ptr->frontier.domeBattleMode) && gSaveBlock2Ptr->frontier.challengeStatus != CHALLENGE_STATUS_SAVING)
         return;
 
@@ -6171,25 +4636,23 @@ static void InitRandomTourneyTreeResults(void)
         } while (j != i);
 
         DOME_TRAINERS[i].trainerId = trainerId;
-        for (j = 0; j < FRONTIER_PARTY_SIZE; j++)
+        for (j = 0; j < FRONTIER_ROSTER_SIZE; j++)
         {
             do
             {
-                monId = GetRandomFrontierMonFromSet(trainerId);
+                monId = ChooseFrontierTrainerSet(trainerId, DOME_MONS[i], j);
                 for (k = 0; k < j; k++)
                 {
                     // Make sure the mon is valid.
                     int alreadySelectedMonId = DOME_MONS[i][k];
                     if (alreadySelectedMonId == monId
-                        || species[0] == gFacilityTrainerMons[monId].species
-                        || species[1] == gFacilityTrainerMons[monId].species
-                        || gFacilityTrainerMons[alreadySelectedMonId].heldItem == gFacilityTrainerMons[monId].heldItem)
+                        || gCustomBattleFrontierMons[alreadySelectedMonId].species == gCustomBattleFrontierMons[monId].species
+                        || gCustomBattleFrontierMons[alreadySelectedMonId].heldItem == gCustomBattleFrontierMons[monId].heldItem)
                         break;
                 }
             } while (k != j);
 
             DOME_MONS[i][j] = monId;
-            species[j] = gFacilityTrainerMons[monId].species;
         }
         DOME_TRAINERS[i].isEliminated = FALSE;
         DOME_TRAINERS[i].eliminatedAt = 0;
@@ -6201,10 +4664,10 @@ static void InitRandomTourneyTreeResults(void)
     {
         monTypesBits = 0;
         statSums[i] = 0;
-        ivs = GetDomeTrainerMonIvs(DOME_TRAINERS[i].trainerId);
-        for (j = 0; j < FRONTIER_PARTY_SIZE; j++)
+        ivs = MAX_PER_STAT_IVS;
+        for (j = 0; j < FRONTIER_ROSTER_SIZE; j++)
         {
-            CalcDomeMonStats(&gFacilityTrainerMons[DOME_MONS[i][j]],
+            CalcDomeMonStats(&gCustomBattleFrontierMons[DOME_MONS[i][j]],
                              monLevel, ivs, statValues);
 
             statSums[i] += statValues[STAT_ATK];
@@ -6213,8 +4676,8 @@ static void InitRandomTourneyTreeResults(void)
             statSums[i] += statValues[STAT_SPDEF];
             statSums[i] += statValues[STAT_SPEED];
             statSums[i] += statValues[STAT_HP];
-            monTypesBits |= 1u << GetSpeciesType(gFacilityTrainerMons[DOME_MONS[i][j]].species, 0);
-            monTypesBits |= 1u << GetSpeciesType(gFacilityTrainerMons[DOME_MONS[i][j]].species, 1);
+            monTypesBits |= 1u << GetSpeciesType(gCustomBattleFrontierMons[DOME_MONS[i][j]].species, 0);
+            monTypesBits |= 1u << GetSpeciesType(gCustomBattleFrontierMons[DOME_MONS[i][j]].species, 1);
         }
 
         // Because GF hates temporary vars, trainerId acts like monTypesCount here.
@@ -6234,11 +4697,6 @@ static void InitRandomTourneyTreeResults(void)
             if (statSums[i] < statSums[j])
             {
                 SwapDomeTrainers(i, j, statSums);
-            }
-            else if (statSums[i] == statSums[j])
-            {
-                if (DOME_TRAINERS[i].trainerId > DOME_TRAINERS[j].trainerId)
-                    SwapDomeTrainers(i, j, statSums);
             }
         }
     }
@@ -6329,17 +4787,17 @@ static void DecideRoundWinners(u8 roundId)
             #endif
 
             // Calculate points for both trainers.
-            for (monId1 = 0; monId1 < FRONTIER_PARTY_SIZE; monId1++)
+            for (monId1 = 0; monId1 < FRONTIER_ROSTER_SIZE; monId1++)
             {
                 for (moveSlot = 0; moveSlot < MAX_MON_MOVES; moveSlot++)
                 {
-                    for (monId2 = 0; monId2 < FRONTIER_PARTY_SIZE; monId2++)
+                    for (monId2 = 0; monId2 < FRONTIER_ROSTER_SIZE; monId2++)
                     {
-                        points1 += GetTypeEffectivenessPoints(gFacilityTrainerMons[DOME_MONS[tournamentId1][monId1]].moves[moveSlot],
-                                                gFacilityTrainerMons[DOME_MONS[tournamentId2][monId2]].species, EFFECTIVENESS_MODE_AI_VS_AI);
+                        points1 += GetTypeEffectivenessPoints(gCustomBattleFrontierMons[DOME_MONS[tournamentId1][monId1]].moves[moveSlot],
+                                                gCustomBattleFrontierMons[DOME_MONS[tournamentId2][monId2]].species, EFFECTIVENESS_MODE_AI_VS_AI);
                     }
                 }
-                species = gFacilityTrainerMons[DOME_MONS[tournamentId1][monId1]].species;
+                species = gCustomBattleFrontierMons[DOME_MONS[tournamentId1][monId1]].species;
                 points1 += GetTotalBaseStat(species) / 10;
             }
             // Random part of the formula.
@@ -6347,17 +4805,17 @@ static void DecideRoundWinners(u8 roundId)
             // Favor trainers with higher id;
             points1 += tournamentId1;
 
-            for (monId1 = 0; monId1 < FRONTIER_PARTY_SIZE; monId1++)
+            for (monId1 = 0; monId1 < FRONTIER_ROSTER_SIZE; monId1++)
             {
                 for (moveSlot = 0; moveSlot < MAX_MON_MOVES; moveSlot++)
                 {
-                    for (monId2 = 0; monId2 < FRONTIER_PARTY_SIZE; monId2++)
+                    for (monId2 = 0; monId2 < FRONTIER_ROSTER_SIZE; monId2++)
                     {
-                        points2 += GetTypeEffectivenessPoints(gFacilityTrainerMons[DOME_MONS[tournamentId2][monId1]].moves[moveSlot],
-                                                gFacilityTrainerMons[DOME_MONS[tournamentId1][monId2]].species, EFFECTIVENESS_MODE_AI_VS_AI);
+                        points2 += GetTypeEffectivenessPoints(gCustomBattleFrontierMons[DOME_MONS[tournamentId2][monId1]].moves[moveSlot],
+                                                gCustomBattleFrontierMons[DOME_MONS[tournamentId1][monId2]].species, EFFECTIVENESS_MODE_AI_VS_AI);
                     }
                 }
-                species = gFacilityTrainerMons[DOME_MONS[tournamentId2][monId1]].species;
+                species = gCustomBattleFrontierMons[DOME_MONS[tournamentId2][monId1]].species;
                 points2 += GetTotalBaseStat(species) / 10;
             }
             // Random part of the formula.
@@ -6397,7 +4855,6 @@ static void DecideRoundWinners(u8 roundId)
 static void CopyDomeTrainerName(u8 *str, u16 trainerId)
 {
     int i = 0;
-    SetFacilityPtrsGetLevel();
 
     if (trainerId == TRAINER_FRONTIER_BRAIN)
     {
@@ -6410,10 +4867,10 @@ static void CopyDomeTrainerName(u8 *str, u16 trainerId)
             for (i = 0; i < PLAYER_NAME_LENGTH; i++)
                 str[i] = gSaveBlock2Ptr->playerName[i];
         }
-        else if (trainerId < FRONTIER_TRAINERS_COUNT)
+        else if (IsFrontierTrainerId(trainerId))
         {
-            for (i = 0; i < PLAYER_NAME_LENGTH; i++)
-                str[i] = gFacilityTrainers[trainerId].trainerName[i];
+            GetFrontierTrainerDisplayName(str, trainerId);
+            return;
         }
         str[i] = EOS;
     }

@@ -276,10 +276,14 @@
 #define SE_PIKE_CURTAIN_CLOSE       267 // SE_CURTAIN
 #define SE_PIKE_CURTAIN_OPEN        268 // SE_CURTAIN1
 #define SE_SUDOWOODO_SHAKE          269 // SE_USSOKI
-#define END_SE                      SE_SUDOWOODO_SHAKE
+#define SE_FART_WITH_REVERB         270
+#define END_SE                      SE_FART_WITH_REVERB
 
 // Music
-#define START_MUS                   350
+#define START_MUS                   MUS_IRON_CROWN
+#define MUS_IRON_CROWN              347
+#define MUS_SCARBOROUGH_FOREST      348
+#define MUS_MOONLIGHT_BATTLE        349
 #define MUS_LITTLEROOT_TEST         350 // MUS_TETSUJI          // Unused, likely a test track.
 #define MUS_GSC_ROUTE38             351 // MUS_FIELD13          // Unused, likely a test track.
 #define MUS_CAUGHT                  352 // MUS_KACHI22

@@ -64,6 +64,9 @@
 // party sizes
 #define PARTY_SIZE 6
 #define MULTI_PARTY_SIZE (PARTY_SIZE / 2)
+// Registered rosters and Tower records are independent of battle selections.
+#define FRONTIER_ROSTER_SIZE        PARTY_SIZE
+#define PYRAMID_ROSTER_SIZE         4
 #define FRONTIER_PARTY_SIZE         3
 #define FRONTIER_DOUBLES_PARTY_SIZE 4
 #define FRONTIER_MULTI_PARTY_SIZE   2
@@ -71,6 +74,7 @@
                                     max(FRONTIER_DOUBLES_PARTY_SIZE,\
                                         FRONTIER_MULTI_PARTY_SIZE)))
 #define UNION_ROOM_PARTY_SIZE       2
+#define MAX_REGISTERED_ITEMS        4
 
 // capacities of various saveblock objects
 #define DAYCARE_MON_COUNT 2
@@ -97,11 +101,14 @@
 
 #define BAG_ITEMS_COUNT 80
 #define BAG_BATTLE_ITEMS_COUNT 250
-#define BAG_TRANSFORM_ITEMS_COUNT 110
+#define BAG_TRANSFORM_ITEMS_BASE_COUNT 110 // Physical ItemSlots in the v2 save.
+#define BAG_TRANSFORM_ITEMS_COUNT (BAG_TRANSFORM_ITEMS_BASE_COUNT + BAG_TRANSFORM_ITEMS_BASE_COUNT / 2)
 #define BAG_MEDICINE_COUNT 40
 #define BAG_KEYITEMS_COUNT 40
 #define BAG_POKEBALLS_COUNT 27
-#define BAG_TMHM_COUNT 250
+#define BAG_TMHM_BASE_COUNT 250 // Fixed in the v2 Bag layout.
+#define BAG_TMHM_EXTENSION_COUNT 13 // Frozen machine extension in v2 saves.
+#define BAG_TMHM_COUNT 281
 #define BAG_BERRIES_COUNT 68
 
 // Number of facilities for Ranking Hall.

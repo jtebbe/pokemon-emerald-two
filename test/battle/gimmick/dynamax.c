@@ -25,49 +25,6 @@ SINGLE_BATTLE_TEST("Dynamax: Dynamax increases HP and max HP by 1.5x", u16 hp)
     }
 }
 
-SINGLE_BATTLE_TEST("Dynamax: Dynamax Level increases HP and max HP multipliers by 0.05 for each level", u16 hp)
-{
-    u32 dynamax, level;
-    PARAMETRIZE { dynamax = GIMMICK_NONE; level = 0; }
-    PARAMETRIZE { dynamax = GIMMICK_DYNAMAX; level = 0; }
-    PARAMETRIZE { dynamax = GIMMICK_DYNAMAX; level = 1; }
-    PARAMETRIZE { dynamax = GIMMICK_DYNAMAX; level = 2; }
-    PARAMETRIZE { dynamax = GIMMICK_DYNAMAX; level = 3; }
-    PARAMETRIZE { dynamax = GIMMICK_DYNAMAX; level = 4; }
-    PARAMETRIZE { dynamax = GIMMICK_DYNAMAX; level = 5; }
-    PARAMETRIZE { dynamax = GIMMICK_DYNAMAX; level = 6; }
-    PARAMETRIZE { dynamax = GIMMICK_DYNAMAX; level = 7; }
-    PARAMETRIZE { dynamax = GIMMICK_DYNAMAX; level = 8; }
-    PARAMETRIZE { dynamax = GIMMICK_DYNAMAX; level = 9; }
-    PARAMETRIZE { dynamax = GIMMICK_DYNAMAX; level = 10; }
-    GIVEN {
-        PLAYER(SPECIES_WOBBUFFET) { DynamaxLevel(level); }
-        OPPONENT(SPECIES_WOBBUFFET);
-    } WHEN {
-        TURN { MOVE(player, MOVE_SCRATCH, gimmick: dynamax); MOVE(opponent, MOVE_CELEBRATE); }
-    } SCENE {
-        if (dynamax) {
-            ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_DYNAMAX_GROWTH, player);
-            MESSAGE("Wobbuffet used Max Strike!");
-        }
-        MESSAGE("The opposing Wobbuffet used Celebrate!");
-    } THEN {
-        results[i].hp = player->hp;
-    } FINALLY {
-        EXPECT_MUL_EQ(results[0].hp, Q_4_12(1.5), results[1].hp);
-        EXPECT_MUL_EQ(results[0].hp, Q_4_12(1.55), results[2].hp);
-        EXPECT_MUL_EQ(results[0].hp, Q_4_12(1.6), results[3].hp);
-        EXPECT_MUL_EQ(results[0].hp, Q_4_12(1.65), results[4].hp);
-        EXPECT_MUL_EQ(results[0].hp, Q_4_12(1.7), results[5].hp);
-        EXPECT_MUL_EQ(results[0].hp, Q_4_12(1.75), results[6].hp);
-        EXPECT_MUL_EQ(results[0].hp, Q_4_12(1.8), results[7].hp);
-        EXPECT_MUL_EQ(results[0].hp, Q_4_12(1.85), results[8].hp);
-        EXPECT_MUL_EQ(results[0].hp, Q_4_12(1.9), results[9].hp);
-        EXPECT_MUL_EQ(results[0].hp, Q_4_12(1.95), results[10].hp);
-        EXPECT_MUL_EQ(results[0].hp, Q_4_12(2.0), results[11].hp);
-    }
-}
-
 SINGLE_BATTLE_TEST("Dynamax: Dynamax expires when fainted")
 {
     u32 dynamax;
@@ -121,25 +78,15 @@ SINGLE_BATTLE_TEST("Dynamax: Dynamax expires after three turns", u16 hp)
     }
 }
 
-SINGLE_BATTLE_TEST("Dynamax: Dynamax expires after three turns and correctly converts HP according to Dynamax Level")
+SINGLE_BATTLE_TEST("Dynamax: Dynamax expires after three turns and correctly converts HP at the fixed multiplier")
 {
-    u32 dynamaxLevel, dynamax;
+    u32 dynamax;
     u16 capturedHP, finalHP;
     s16 capturedDamage;
-    PARAMETRIZE { dynamaxLevel = 0; dynamax = GIMMICK_NONE; }
-    PARAMETRIZE { dynamaxLevel = 0; dynamax = GIMMICK_DYNAMAX; }
-    PARAMETRIZE { dynamaxLevel = 1; dynamax = GIMMICK_DYNAMAX; }
-    PARAMETRIZE { dynamaxLevel = 2; dynamax = GIMMICK_DYNAMAX; }
-    PARAMETRIZE { dynamaxLevel = 3; dynamax = GIMMICK_DYNAMAX; }
-    PARAMETRIZE { dynamaxLevel = 4; dynamax = GIMMICK_DYNAMAX; }
-    PARAMETRIZE { dynamaxLevel = 5; dynamax = GIMMICK_DYNAMAX; }
-    PARAMETRIZE { dynamaxLevel = 6; dynamax = GIMMICK_DYNAMAX; }
-    PARAMETRIZE { dynamaxLevel = 7; dynamax = GIMMICK_DYNAMAX; }
-    PARAMETRIZE { dynamaxLevel = 8; dynamax = GIMMICK_DYNAMAX; }
-    PARAMETRIZE { dynamaxLevel = 9; dynamax = GIMMICK_DYNAMAX; }
-    PARAMETRIZE { dynamaxLevel = 10; dynamax = GIMMICK_DYNAMAX; }
+    PARAMETRIZE { dynamax = GIMMICK_NONE; }
+    PARAMETRIZE { dynamax = GIMMICK_DYNAMAX; }
     GIVEN {
-        PLAYER(SPECIES_WOBBUFFET) { DynamaxLevel(dynamaxLevel); HP(200); }
+        PLAYER(SPECIES_WOBBUFFET) { HP(200); }
         OPPONENT(SPECIES_WOBBUFFET);
     } WHEN {
         TURN { MOVE(player, MOVE_CELEBRATE, gimmick: dynamax); }
@@ -158,7 +105,7 @@ SINGLE_BATTLE_TEST("Dynamax: Dynamax expires after three turns and correctly con
     } THEN {
         finalHP = player->hp;
         if (dynamax)
-            EXPECT_MUL_EQ(finalHP, GetDynamaxLevelHPMultiplier(dynamaxLevel, FALSE), capturedHP);
+            EXPECT_MUL_EQ(finalHP, UQ_4_12(1.5), capturedHP);
         EXPECT_LE(finalHP, 200);
         EXPECT_GE(finalHP, 200 - capturedDamage);
     }
@@ -448,7 +395,7 @@ SINGLE_BATTLE_TEST("Dynamax: Dynamaxed Pokemon that changes forms does not gain 
     PARAMETRIZE { species = SPECIES_ZYGARDE_10_POWER_CONSTRUCT; }
     PARAMETRIZE { species = SPECIES_ZYGARDE_50_POWER_CONSTRUCT; }
     GIVEN {
-        PLAYER(species) { Ability(ABILITY_POWER_CONSTRUCT); HP(hp); MaxHP(maxHP); DynamaxLevel(0); }
+        PLAYER(species) { Ability(ABILITY_POWER_CONSTRUCT); HP(hp); MaxHP(maxHP); }
         OPPONENT(SPECIES_WOBBUFFET);
     } WHEN {
         TURN { MOVE(player, MOVE_SCRATCH, gimmick: GIMMICK_DYNAMAX); }
@@ -457,7 +404,7 @@ SINGLE_BATTLE_TEST("Dynamax: Dynamaxed Pokemon that changes forms does not gain 
         ANIMATION(ANIM_TYPE_MOVE, MOVE_MAX_STRIKE, player);
         ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_POWER_CONSTRUCT, player);
     } THEN {
-        EXPECT_MUL_EQ(maxHP - hp, GetDynamaxLevelHPMultiplier(0, FALSE), player->maxHP - player->hp);
+        EXPECT_MUL_EQ(maxHP - hp, UQ_4_12(1.5), player->maxHP - player->hp);
     }
 }
 
@@ -534,12 +481,9 @@ DOUBLE_BATTLE_TEST("Dynamax: Dynamaxed Pokemon are immune to Instruct")
 
 SINGLE_BATTLE_TEST("Dynamax: Pokemon with Gigantamax forms change upon Dynamaxing")
 {
-    u32 species;
-    bool32 gigantamaxFactor;
-    PARAMETRIZE { gigantamaxFactor = FALSE; species = SPECIES_VENUSAUR; }
-    PARAMETRIZE { gigantamaxFactor = TRUE; species = SPECIES_VENUSAUR_GMAX; }
+    u32 species = SPECIES_VENUSAUR_GMAX;
     GIVEN {
-        PLAYER(SPECIES_VENUSAUR) { GigantamaxFactor(gigantamaxFactor); }
+        PLAYER(SPECIES_VENUSAUR);
         OPPONENT(SPECIES_WOBBUFFET);
     } WHEN {
         TURN { MOVE(player, MOVE_SCRATCH, gimmick: GIMMICK_DYNAMAX); }
@@ -952,7 +896,7 @@ SINGLE_BATTLE_TEST("Dynamax: G-Max Stonesurge sets up Stealth Rocks")
 {
     GIVEN {
         ASSUME(MoveHasAdditionalEffect(MOVE_G_MAX_STONESURGE, MOVE_EFFECT_STEALTH_ROCK));
-        PLAYER(SPECIES_DREDNAW) { GigantamaxFactor(TRUE); }
+        PLAYER(SPECIES_DREDNAW);
         OPPONENT(SPECIES_WOBBUFFET);
         OPPONENT(SPECIES_WOBBUFFET);
     } WHEN {
@@ -973,7 +917,7 @@ SINGLE_BATTLE_TEST("Dynamax: G-Max Steelsurge sets up sharp steel")
     GIVEN {
         WITH_CONFIG(CONFIG_DEFOG_EFFECT_CLEARING, GEN_6);
         ASSUME(MoveHasAdditionalEffect(MOVE_G_MAX_STEELSURGE, MOVE_EFFECT_STEELSURGE));
-        PLAYER(SPECIES_COPPERAJAH) { GigantamaxFactor(TRUE); }
+        PLAYER(SPECIES_COPPERAJAH);
         OPPONENT(SPECIES_WOBBUFFET);
         OPPONENT(SPECIES_HATTERENE);
     } WHEN {
@@ -1004,7 +948,7 @@ SINGLE_BATTLE_TEST("Dynamax: G-Max Hydrosnipe has fixed power and ignores abilit
     PARAMETRIZE { move = MOVE_HYDRO_CANNON; }
     GIVEN {
         ASSUME(MoveHasAdditionalEffect(MOVE_G_MAX_HYDROSNIPE, MOVE_EFFECT_FIXED_POWER));
-        PLAYER(SPECIES_INTELEON) { GigantamaxFactor(TRUE); }
+        PLAYER(SPECIES_INTELEON);
         OPPONENT(SPECIES_ARCTOVISH) { Ability(ABILITY_WATER_ABSORB); }
     } WHEN {
         TURN { MOVE(player, move, gimmick: GIMMICK_DYNAMAX); }
@@ -1020,7 +964,7 @@ DOUBLE_BATTLE_TEST("Dynamax: G-Max Volt Crash paralyzes both opponents")
 {
     GIVEN {
         ASSUME(MoveHasAdditionalEffect(MOVE_G_MAX_VOLT_CRASH, MOVE_EFFECT_PARALYZE_SIDE));
-        PLAYER(SPECIES_PIKACHU) { GigantamaxFactor(TRUE); }
+        PLAYER(SPECIES_PIKACHU);
         PLAYER(SPECIES_PICHU);
         OPPONENT(SPECIES_WOBBUFFET);
         OPPONENT(SPECIES_WYNAUT);
@@ -1047,7 +991,7 @@ DOUBLE_BATTLE_TEST("Dynamax: G-Max Stun Shock paralyzes or poisons both opponent
     PARAMETRIZE { statusAnim = B_ANIM_STATUS_PSN; rng = STATUS1_POISON; }
     GIVEN {
         ASSUME(MoveHasAdditionalEffect(MOVE_G_MAX_STUN_SHOCK, MOVE_EFFECT_POISON_PARALYZE_SIDE));
-        PLAYER(SPECIES_TOXTRICITY) { GigantamaxFactor(TRUE); }
+        PLAYER(SPECIES_TOXTRICITY);
         PLAYER(SPECIES_TOXEL);
         OPPONENT(SPECIES_WOBBUFFET);
         OPPONENT(SPECIES_WYNAUT);
@@ -1084,7 +1028,7 @@ DOUBLE_BATTLE_TEST("Dynamax: G-Max Stun Shock chooses statuses before considerin
 {
     GIVEN {
         ASSUME(MoveHasAdditionalEffect(MOVE_G_MAX_STUN_SHOCK, MOVE_EFFECT_POISON_PARALYZE_SIDE));
-        PLAYER(SPECIES_TOXTRICITY) { GigantamaxFactor(TRUE); }
+        PLAYER(SPECIES_TOXTRICITY);
         PLAYER(SPECIES_TOXEL);
         OPPONENT(SPECIES_GARBODOR);
         OPPONENT(SPECIES_TRUBBISH);
@@ -1117,7 +1061,7 @@ DOUBLE_BATTLE_TEST("Dynamax: G-Max Befuddle paralyzes, poisons, or sleeps both o
     PARAMETRIZE { statusAnim = B_ANIM_STATUS_SLP; rng = STATUS1_SLEEP; }
     GIVEN {
         ASSUME(MoveHasAdditionalEffect(MOVE_G_MAX_BEFUDDLE, MOVE_EFFECT_EFFECT_SPORE_SIDE));
-        PLAYER(SPECIES_BUTTERFREE) { GigantamaxFactor(TRUE); }
+        PLAYER(SPECIES_BUTTERFREE);
         PLAYER(SPECIES_CATERPIE);
         OPPONENT(SPECIES_WOBBUFFET);
         OPPONENT(SPECIES_WOBBUFFET);
@@ -1161,7 +1105,7 @@ DOUBLE_BATTLE_TEST("Dynamax: G-Max Gold Rush confuses both opponents and generat
 {
     GIVEN {
         ASSUME(MoveHasAdditionalEffect(MOVE_G_MAX_GOLD_RUSH, MOVE_EFFECT_CONFUSE_PAY_DAY_SIDE));
-        PLAYER(SPECIES_MEOWTH) { GigantamaxFactor(TRUE); }
+        PLAYER(SPECIES_MEOWTH);
         PLAYER(SPECIES_PERSIAN);
         OPPONENT(SPECIES_WOBBUFFET);
         OPPONENT(SPECIES_WOBBUFFET);
@@ -1181,7 +1125,7 @@ DOUBLE_BATTLE_TEST("Dynamax: G-Max Smite confuses both opponents")
 {
     GIVEN {
         ASSUME(MoveHasAdditionalEffect(MOVE_G_MAX_SMITE, MOVE_EFFECT_CONFUSE_SIDE));
-        PLAYER(SPECIES_HATTERENE) { GigantamaxFactor(TRUE); }
+        PLAYER(SPECIES_HATTERENE);
         PLAYER(SPECIES_HATENNA);
         OPPONENT(SPECIES_WOBBUFFET);
         OPPONENT(SPECIES_WOBBUFFET);
@@ -1200,7 +1144,7 @@ DOUBLE_BATTLE_TEST("Dynamax: G-Max Cuddle infatuates both opponents, if possible
 {
     GIVEN {
         ASSUME(MoveHasAdditionalEffect(MOVE_G_MAX_CUDDLE, MOVE_EFFECT_INFATUATE_SIDE));
-        PLAYER(SPECIES_EEVEE) { Gender(MON_MALE); GigantamaxFactor(TRUE); }
+        PLAYER(SPECIES_EEVEE) { Gender(MON_MALE); }
         PLAYER(SPECIES_EEVEE);
         OPPONENT(SPECIES_WOBBUFFET) { Gender(MON_FEMALE); }
         OPPONENT(SPECIES_WOBBUFFET) { Gender(MON_MALE); }
@@ -1221,7 +1165,7 @@ DOUBLE_BATTLE_TEST("Dynamax: G-Max Terror traps both opponents")
 {
     GIVEN {
         ASSUME(MoveHasAdditionalEffect(MOVE_G_MAX_TERROR, MOVE_EFFECT_PREVENT_ESCAPE_SIDE));
-        PLAYER(SPECIES_GENGAR) { GigantamaxFactor(TRUE); }
+        PLAYER(SPECIES_GENGAR);
         PLAYER(SPECIES_GASTLY);
         OPPONENT(SPECIES_WOBBUFFET);
         OPPONENT(SPECIES_WOBBUFFET);
@@ -1240,7 +1184,7 @@ SINGLE_BATTLE_TEST("Dynamax: Baton Pass passes G-Max Terror's escape prevention 
 {
     GIVEN {
         ASSUME(MoveHasAdditionalEffect(MOVE_G_MAX_TERROR, MOVE_EFFECT_PREVENT_ESCAPE_SIDE));
-        PLAYER(SPECIES_GENGAR) { GigantamaxFactor(TRUE); }
+        PLAYER(SPECIES_GENGAR);
         OPPONENT(SPECIES_WOBBUFFET);
         OPPONENT(SPECIES_WYNAUT);
     } WHEN {
@@ -1257,7 +1201,7 @@ DOUBLE_BATTLE_TEST("Dynamax: G-Max Meltdown torments both opponents for 3 turns"
 {
     GIVEN {
         ASSUME(MoveHasAdditionalEffect(MOVE_G_MAX_MELTDOWN, MOVE_EFFECT_TORMENT_SIDE));
-        PLAYER(SPECIES_MELMETAL) { GigantamaxFactor(TRUE); }
+        PLAYER(SPECIES_MELMETAL);
         PLAYER(SPECIES_MELTAN);
         OPPONENT(SPECIES_WOBBUFFET) { Moves(MOVE_SPLASH, MOVE_CELEBRATE); }
         OPPONENT(SPECIES_WYNAUT) { Moves(MOVE_SPLASH, MOVE_CELEBRATE); }
@@ -1294,7 +1238,7 @@ DOUBLE_BATTLE_TEST("Dynamax: G-Max Wildfire sets a field effect that damages non
     s16 damage;
     GIVEN {
         ASSUME(MoveHasAdditionalEffect(MOVE_G_MAX_WILDFIRE, MOVE_EFFECT_WILDFIRE));
-        PLAYER(SPECIES_CHARIZARD) { GigantamaxFactor(TRUE); }
+        PLAYER(SPECIES_CHARIZARD);
         PLAYER(SPECIES_CHARMANDER);
         OPPONENT(SPECIES_WOBBUFFET) { HP(600); MaxHP(600); }
         OPPONENT(SPECIES_WYNAUT);
@@ -1340,7 +1284,7 @@ DOUBLE_BATTLE_TEST("Dynamax: G-Max Replenish recycles allies' berries 50\% of th
     PASSES_RANDOMLY(1, 2, RNG_G_MAX_REPLENISH);
     GIVEN {
         ASSUME(MoveHasAdditionalEffect(MOVE_G_MAX_REPLENISH, MOVE_EFFECT_RECYCLE_BERRIES));
-        PLAYER(SPECIES_SNORLAX) { Item(ITEM_APICOT_BERRY); GigantamaxFactor(TRUE); }
+        PLAYER(SPECIES_SNORLAX) { Item(ITEM_APICOT_BERRY); }
         PLAYER(SPECIES_MUNCHLAX) { Item(ITEM_APICOT_BERRY); Ability(ABILITY_THICK_FAT); }
         OPPONENT(SPECIES_WOBBUFFET) { Item(ITEM_APICOT_BERRY); }
         OPPONENT(SPECIES_WOBBUFFET) { Item(ITEM_APICOT_BERRY); }
@@ -1369,7 +1313,7 @@ DOUBLE_BATTLE_TEST("Dynamax: G-Max Snooze makes only the target drowsy")
     GIVEN {
         ASSUME(MoveHasAdditionalEffect(MOVE_G_MAX_SNOOZE, MOVE_EFFECT_YAWN_FOE));
         ASSUME(GetMoveCategory(MOVE_DARK_PULSE) == DAMAGE_CATEGORY_SPECIAL); // Otherwise, Blissey faints.
-        PLAYER(SPECIES_GRIMMSNARL) { GigantamaxFactor(TRUE); }
+        PLAYER(SPECIES_GRIMMSNARL);
         PLAYER(SPECIES_IMPIDIMP);
         OPPONENT(SPECIES_BLISSEY);
         OPPONENT(SPECIES_CHANSEY);
@@ -1392,7 +1336,7 @@ DOUBLE_BATTLE_TEST("Dynamax: G-Max Finale heals allies by 1/6 of their health")
     s16 damage1, damage2;
     GIVEN {
         ASSUME(MoveHasAdditionalEffect(MOVE_G_MAX_FINALE, MOVE_EFFECT_HEAL_TEAM));
-        PLAYER(SPECIES_ALCREMIE) { HP(1); GigantamaxFactor(TRUE); }
+        PLAYER(SPECIES_ALCREMIE) { HP(1); }
         PLAYER(SPECIES_MILCERY) { HP(1); }
         OPPONENT(SPECIES_WOBBUFFET);
         OPPONENT(SPECIES_WOBBUFFET);
@@ -1413,7 +1357,7 @@ DOUBLE_BATTLE_TEST("Dynamax: G-Max Sweetness cures allies' status conditions")
     u32 j;
     GIVEN {
         ASSUME(MoveHasAdditionalEffect(MOVE_G_MAX_SWEETNESS, MOVE_EFFECT_AROMATHERAPY));
-        PLAYER(SPECIES_APPLETUN) { Status1(STATUS1_POISON); GigantamaxFactor(TRUE); }
+        PLAYER(SPECIES_APPLETUN) { Status1(STATUS1_POISON); }
         PLAYER(SPECIES_APPLIN)  { Status1(STATUS1_POISON); }
         PLAYER(SPECIES_APPLIN)  { Status1(STATUS1_POISON); }
         PLAYER(SPECIES_APPLIN)  { Status1(STATUS1_POISON); }
@@ -1438,7 +1382,7 @@ DOUBLE_BATTLE_TEST("Dynamax: G-Max Centiferno traps both opponents in Fire Spin"
 {
     GIVEN {
         ASSUME(MoveHasAdditionalEffect(MOVE_G_MAX_CENTIFERNO, MOVE_EFFECT_FIRE_SPIN_SIDE));
-        PLAYER(SPECIES_CENTISKORCH) { GigantamaxFactor(TRUE); }
+        PLAYER(SPECIES_CENTISKORCH);
         PLAYER(SPECIES_SIZZLIPEDE);
         PLAYER(SPECIES_SIZZLIPEDE);
         OPPONENT(SPECIES_WOBBUFFET);
@@ -1467,7 +1411,7 @@ DOUBLE_BATTLE_TEST("Dynamax: G-Max Chi Strike boosts allies' crit chance by 1 st
     GIVEN {
         WITH_CONFIG(CONFIG_CRIT_CHANCE, GEN_6);
         ASSUME(MoveHasAdditionalEffect(MOVE_G_MAX_CHI_STRIKE, MOVE_EFFECT_CRIT_PLUS_SIDE));
-        PLAYER(SPECIES_MACHAMP) { GigantamaxFactor(TRUE); }
+        PLAYER(SPECIES_MACHAMP);
         PLAYER(SPECIES_MACHOP);
         OPPONENT(SPECIES_WOBBUFFET);
         OPPONENT(SPECIES_WOBBUFFET);
@@ -1500,7 +1444,7 @@ DOUBLE_BATTLE_TEST("Dynamax: G-Max Depletion takes away 2 PP from the target's l
         ASSUME(GetMoveCategory(MOVE_DRAGON_CLAW) == DAMAGE_CATEGORY_PHYSICAL); // Otherwise Sableye faints.
         ASSUME(MoveHasAdditionalEffect(MOVE_G_MAX_DEPLETION, MOVE_EFFECT_SPITE));
         ASSUME(GetMovePP(MOVE_CELEBRATE) >= 3);
-        PLAYER(SPECIES_DURALUDON) { GigantamaxFactor(TRUE); }
+        PLAYER(SPECIES_DURALUDON);
         PLAYER(SPECIES_WYNAUT);
         // Dynamax behaves weird with test turn order because stats are recalculated.
         OPPONENT(SPECIES_SABLEYE) { Ability(ABILITY_PRANKSTER); Moves(MOVE_CELEBRATE); }
@@ -1524,7 +1468,7 @@ DOUBLE_BATTLE_TEST("Dynamax: G-Max One Blow bypasses Max Guard for full damage",
     PARAMETRIZE { protect = FALSE; }
     GIVEN {
         ASSUME(MoveIgnoresProtect(MOVE_G_MAX_RAPID_FLOW));
-        PLAYER(SPECIES_URSHIFU) { GigantamaxFactor(TRUE); }
+        PLAYER(SPECIES_URSHIFU);
         PLAYER(SPECIES_KUBFU);
         OPPONENT(SPECIES_WOBBUFFET);
         OPPONENT(SPECIES_WYNAUT);
@@ -1694,8 +1638,8 @@ DOUBLE_BATTLE_TEST("Dynamax stat lowering moves don't make stat-changing abiliti
         ASSUME(MoveHasAdditionalEffect(MOVE_MAX_PHANTASM, MOVE_EFFECT_LOWER_DEFENSE_SIDE));
         ASSUME(MoveHasAdditionalEffect(MOVE_MAX_WYRMWIND, MOVE_EFFECT_LOWER_ATTACK_SIDE));
         ASSUME(MoveHasAdditionalEffect(MOVE_MAX_DARKNESS, MOVE_EFFECT_LOWER_SP_DEF_SIDE));
-        PLAYER(SPECIES_WOBBUFFET) { }
-        PLAYER(SPECIES_WOBBUFFET) { }
+        PLAYER(SPECIES_WOBBUFFET);
+        PLAYER(SPECIES_WOBBUFFET);
         OPPONENT(SPECIES_WOBBUFFET) { Ability(ability); }
         OPPONENT(SPECIES_WOBBUFFET) { Ability(ABILITY_SHADOW_TAG); }
     } WHEN {

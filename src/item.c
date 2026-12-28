@@ -35,6 +35,14 @@ static bool32 DoesItemHavePluralName(u16);
 static void NONNULL BagPocket_CompactItems(struct BagPocket *pocket);
 
 EWRAM_DATA struct BagPocket gBagPockets[POCKETS_COUNT] = {0};
+EWRAM_DATA struct TMHMPocketExtension gTMHMPocketExtension = {0};
+
+STATIC_ASSERT(BAG_TMHM_COUNT >= NUM_ALL_MACHINES, BagMustFitEveryMachine);
+#define POCKET_ID_BITS 11
+#define POCKET_ID_MASK ((1u << POCKET_ID_BITS) - 1)
+#define POCKET_QTY_BITS 10
+#define POCKET_QTY_MASK ((1u << POCKET_QTY_BITS) - 1)
+STATIC_ASSERT(ITEMS_COUNT <= (1 << POCKET_ID_BITS) && MAX_BAG_ITEM_CAPACITY <= POCKET_QTY_MASK, PackedItemSlotFits);
 
 #include "data/pokemon/item_effects.h"
 #include "data/items.h"
@@ -88,19 +96,107 @@ static inline void NONNULL BagPocket_SetSlotDataPC(struct BagPocket *pocket, u32
     pocket->itemSlots[pocketPos].quantity = newSlot.quantity;
 }
 
+// Save v2 stores 250 ordinary slots followed by 13 packed slots. The upper
+// five bits of each ordinary machine ID were zero. Five such fields hold a
+// further 11-bit ID and 10-bit stack without changing any saved offsets.
+#define MACHINE_EXTRA_START (BAG_TMHM_BASE_COUNT + BAG_TMHM_EXTENSION_COUNT)
+#define MACHINE_WORDS_PER_SLOT 5
+STATIC_ASSERT((BAG_TMHM_COUNT - MACHINE_EXTRA_START) * MACHINE_WORDS_PER_SLOT <= BAG_TMHM_BASE_COUNT, MachinesFitUnusedBits);
+
+static struct ItemSlot GetExtraMachine(const struct ItemSlot *items, u32 index)
+{
+    u32 packed = 0;
+    items += index * MACHINE_WORDS_PER_SLOT;
+    for (u32 i = 0; i < MACHINE_WORDS_PER_SLOT; i++)
+        packed |= (u32)(items[i].itemId >> POCKET_ID_BITS) << (5 * i);
+    return (struct ItemSlot){ .itemId = packed & POCKET_ID_MASK, .quantity = packed >> POCKET_ID_BITS };
+}
+
+static void SetExtraMachine(struct ItemSlot *items, u32 index, struct ItemSlot slot)
+{
+    u32 packed = slot.itemId | ((u32)slot.quantity << POCKET_ID_BITS);
+    items += index * MACHINE_WORDS_PER_SLOT;
+    for (u32 i = 0; i < MACHINE_WORDS_PER_SLOT; i++)
+    {
+        items[i].itemId = (items[i].itemId & POCKET_ID_MASK) | (packed << POCKET_ID_BITS);
+        packed >>= 5;
+    }
+}
+
+// Each pair of v2 Transform slots has room for another stack. The spare
+// five bits of each ID store its quantity, and the spare six bits of each
+// decoded quantity store its ID. Old saves have zero in the upper ID bits,
+// so their extra slots are empty even if unused quantities were never set.
+static struct ItemSlot GetTransformSlot(struct BagPocket *pocket, u32 pos)
+{
+    if (pos < BAG_TRANSFORM_ITEMS_BASE_COUNT)
+    {
+        struct ItemSlot slot = BagPocket_GetSlotDataGeneric(pocket, pos);
+        slot.itemId &= POCKET_ID_MASK;
+        slot.quantity = slot.itemId == ITEM_NONE ? 0 : slot.quantity & POCKET_QTY_MASK;
+        return slot;
+    }
+
+    u32 start = (pos - BAG_TRANSFORM_ITEMS_BASE_COUNT) * 2;
+    struct ItemSlot lo = BagPocket_GetSlotDataGeneric(pocket, start);
+    struct ItemSlot hi = BagPocket_GetSlotDataGeneric(pocket, start + 1);
+    u32 quantity = (lo.itemId >> POCKET_ID_BITS) | ((hi.itemId >> POCKET_ID_BITS) << 5);
+    if (quantity == 0)
+        return (struct ItemSlot){0};
+    return (struct ItemSlot) {
+        .itemId = (lo.quantity >> POCKET_QTY_BITS) | ((hi.quantity >> POCKET_QTY_BITS) << 6),
+        .quantity = quantity,
+    };
+}
+
+static void SetTransformSlot(struct BagPocket *pocket, u32 pos, struct ItemSlot slot)
+{
+    if (pos < BAG_TRANSFORM_ITEMS_BASE_COUNT)
+    {
+        struct ItemSlot old = BagPocket_GetSlotDataGeneric(pocket, pos);
+        slot.itemId = (old.itemId & ~POCKET_ID_MASK) | (slot.itemId & POCKET_ID_MASK);
+        slot.quantity = (old.quantity & ~POCKET_QTY_MASK) | (slot.quantity & POCKET_QTY_MASK);
+        BagPocket_SetSlotDataGeneric(pocket, pos, slot);
+        return;
+    }
+
+    u32 start = (pos - BAG_TRANSFORM_ITEMS_BASE_COUNT) * 2;
+    for (u32 i = 0; i < 2; i++)
+    {
+        struct ItemSlot base = BagPocket_GetSlotDataGeneric(pocket, start + i);
+        base.itemId = (base.itemId & POCKET_ID_MASK) | ((slot.quantity >> (5 * i)) << POCKET_ID_BITS);
+        base.quantity = (base.quantity & POCKET_QTY_MASK) | ((slot.itemId >> (6 * i)) << POCKET_QTY_BITS);
+        BagPocket_SetSlotDataGeneric(pocket, start + i, base);
+    }
+}
+
 struct ItemSlot NONNULL BagPocket_GetSlotData(struct BagPocket *pocket, u32 pocketPos)
 {
     switch (pocket->id)
     {
     case POCKET_ITEMS:
     case POCKET_BATTLE_ITEMS:
-    case POCKET_TRANSFORM_ITEMS:
     case POCKET_MEDICINE:
     case POCKET_KEY_ITEMS:
     case POCKET_POKE_BALLS:
-    case POCKET_TM_HM:
     case POCKET_BERRIES:
         return BagPocket_GetSlotDataGeneric(pocket, pocketPos);
+    case POCKET_TRANSFORM_ITEMS:
+        return GetTransformSlot(pocket, pocketPos);
+    case POCKET_TM_HM:
+        if (pocketPos < BAG_TMHM_BASE_COUNT)
+        {
+            struct ItemSlot slot = BagPocket_GetSlotDataGeneric(pocket, pocketPos);
+            slot.itemId &= POCKET_ID_MASK;
+            return slot;
+        }
+        if (pocketPos >= MACHINE_EXTRA_START)
+            return GetExtraMachine(pocket->itemSlots, pocketPos - MACHINE_EXTRA_START);
+        pocketPos -= BAG_TMHM_BASE_COUNT;
+        return (struct ItemSlot) {
+            .itemId = gTMHMPocketExtension.slots[pocketPos].itemId,
+            .quantity = gTMHMPocketExtension.slots[pocketPos].quantity,
+        };
     case POCKET_DUMMY:
         return BagPocket_GetSlotDataPC(pocket, pocketPos);
     }
@@ -120,13 +216,31 @@ void NONNULL BagPocket_SetSlotData(struct BagPocket *pocket, u32 pocketPos, stru
     {
     case POCKET_ITEMS:
     case POCKET_BATTLE_ITEMS:
-    case POCKET_TRANSFORM_ITEMS:
     case POCKET_MEDICINE:
     case POCKET_KEY_ITEMS:
     case POCKET_POKE_BALLS:
-    case POCKET_TM_HM:
     case POCKET_BERRIES:
         BagPocket_SetSlotDataGeneric(pocket, pocketPos, newSlot);
+        break;
+    case POCKET_TRANSFORM_ITEMS:
+        SetTransformSlot(pocket, pocketPos, newSlot);
+        break;
+    case POCKET_TM_HM:
+        if (pocketPos < BAG_TMHM_BASE_COUNT)
+        {
+            newSlot.itemId |= pocket->itemSlots[pocketPos].itemId & ~POCKET_ID_MASK;
+            BagPocket_SetSlotDataGeneric(pocket, pocketPos, newSlot);
+        }
+        else if (pocketPos >= MACHINE_EXTRA_START)
+        {
+            SetExtraMachine(pocket->itemSlots, pocketPos - MACHINE_EXTRA_START, newSlot);
+        }
+        else
+        {
+            pocketPos -= BAG_TMHM_BASE_COUNT;
+            gTMHMPocketExtension.slots[pocketPos].itemId = newSlot.itemId;
+            gTMHMPocketExtension.slots[pocketPos].quantity = newSlot.quantity;
+        }
         break;
     case POCKET_DUMMY:
         BagPocket_SetSlotDataPC(pocket, pocketPos, newSlot);
@@ -140,7 +254,13 @@ void ApplyNewEncryptionKeyToBagItems(u32 newKey)
     u32 item;
     for (pocketId = 0; pocketId < POCKETS_COUNT; pocketId++)
     {
-        for (item = 0; item < gBagPockets[pocketId].capacity; item++)
+        // Only the original ItemSlot quantities are stored with the bag key.
+        u32 slots = gBagPockets[pocketId].capacity;
+        if (pocketId == POCKET_TM_HM)
+            slots = BAG_TMHM_BASE_COUNT;
+        else if (pocketId == POCKET_TRANSFORM_ITEMS)
+            slots = BAG_TRANSFORM_ITEMS_BASE_COUNT;
+        for (item = 0; item < slots; item++)
             ApplyNewEncryptionKeyToHword(&(gBagPockets[pocketId].itemSlots[item].quantity), newKey);
     }
 }
@@ -206,7 +326,7 @@ u8 *CopyItemNameHandlePlural(u16 itemId, u8 *dst, u32 quantity)
 
 bool32 IsBagPocketNonEmpty(enum Pocket pocketId)
 {
-    u8 i;
+    u32 i;
 
     for (i = 0; i < gBagPockets[pocketId].capacity; i++)
     {
@@ -522,14 +642,15 @@ void CompactPCItems(void)
 
 void SwapRegisteredBike(void)
 {
-    switch (gSaveBlock1Ptr->registeredItem)
+    s32 index;
+
+    if ((index = RegisteredItemIndex(ITEM_ACRO_BIKE)) >= 0)
     {
-    case ITEM_MACH_BIKE:
-        gSaveBlock1Ptr->registeredItem = ITEM_ACRO_BIKE;
-        break;
-    case ITEM_ACRO_BIKE:
-        gSaveBlock1Ptr->registeredItem = ITEM_MACH_BIKE;
-        break;
+        SetRegisteredKeyItem(index, ITEM_MACH_BIKE);
+    }
+    else if ((index = RegisteredItemIndex(ITEM_MACH_BIKE)) >= 0)
+    {
+        SetRegisteredKeyItem(index, ITEM_ACRO_BIKE);
     }
 }
 
@@ -572,6 +693,7 @@ void MoveItemSlotInPC(struct ItemSlot *itemSlots, u32 from, u32 to)
 void ClearBag(void)
 {
     CpuFastFill(0, &gSaveBlock1Ptr->bag, sizeof(struct Bag));
+    memset(&gTMHMPocketExtension, 0, sizeof(gTMHMPocketExtension));
 }
 
 static inline u16 NONNULL BagPocket_CountTotalItemQuantity(struct BagPocket *pocket, u16 itemId)

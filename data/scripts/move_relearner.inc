@@ -71,12 +71,10 @@ MoveRelearner_EventScript_TeachMove::
 	getpartysize
 	goto_if_eq VAR_RESULT, 0, MoveRelearner_EventScript_NoPkmn
 	msgbox MoveRelearner_Text_ChoosePkmn, MSGBOX_DEFAULT
-	special ChooseMonForMoveRelearner
-	waitstate
-	call_if_eq VAR_0x8004, PARTY_NOTHING_CHOSEN, MoveRelearner_EventScript_AnythingElse
-	special IsSelectedMonEgg
-	call_if_eq VAR_RESULT, YES, MoveRelearner_EventScript_CantTeachMoveToEgg
-	call_if_eq VAR_0x8005, NO, MoveRelearner_EventScript_CantTeachMoveToPkmn
+	call MoveRelearner_EventScript_SelectTarget
+	goto_if_eq VAR_0x8004, PARTY_NOTHING_CHOSEN, MoveRelearner_EventScript_AnythingElse
+	goto_if_eq VAR_RESULT, YES, MoveRelearner_EventScript_CantTeachMoveToEgg
+	goto_if_eq VAR_0x8005, NO, MoveRelearner_EventScript_CantTeachMoveToPkmn
 	msgbox MoveRelearner_Text_WhichXmoveShouldTeach, MSGBOX_DEFAULT
 	special TeachMoveRelearnerMove
 	waitstate
@@ -103,3 +101,43 @@ MoveRelearner_EventScript_AnythingElse::
 	waitmessage
 	goto Common_EventScript_MoveRelearnerDynMultiChoice
 	end
+
+MoveRelearner_EventScript_SelectTarget::
+	msgbox MoveRelearner_Text_ChooseFromPC, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, YES, MoveRelearner_EventScript_SelectStorage
+	special ChooseMonForMoveRelearner
+	waitstate
+	goto_if_eq VAR_0x8004, PARTY_NOTHING_CHOSEN, MoveRelearner_EventScript_CancelTarget
+	special IsSelectedMonEgg
+MoveRelearner_EventScript_CancelTarget:
+	return
+
+MoveRelearner_EventScript_SelectStorage:
+	fadescreen FADE_TO_BLACK
+	special ChooseStorageMonForRelearner
+	waitstate
+	special CheckStorageMonForRelearner
+	return
+
+@ Return a party slot, PC_MON_CHOSEN, or PARTY_NOTHING_CHOSEN in VAR_0x8004.
+Common_EventScript_PickPartyOrBox::
+	msgbox MoveRelearner_Text_ChooseFromPC, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, YES, Common_EventScript_PickBox
+	special ChoosePartyMon
+	waitstate
+	return
+
+Common_EventScript_PickBox::
+	fadescreen FADE_TO_BLACK
+	special ChooseStorageMonForScript
+	waitstate
+	return
+
+Common_EventScript_TradeStorageFull::
+	msgbox Common_Text_TradeStorageFull, MSGBOX_DEFAULT
+	releaseall
+	end
+
+Common_Text_TradeStorageFull:
+	.string "Please make room for Mail in your PC\n"
+	.string "and on your team before trading.$"

@@ -1,10 +1,12 @@
 #include "global.h"
+#include "frontier_facility.h"
 #include "frontier_util.h"
 #include "event_data.h"
 #include "battle_setup.h"
 #include "overworld.h"
 #include "random.h"
 #include "battle_tower.h"
+#include "constants/battle_tower.h"
 #include "field_specials.h"
 #include "battle.h"
 #include "script_pokemon_util.h"
@@ -40,17 +42,8 @@
 #include "party_menu.h"
 #include "list_menu.h"
 
-struct FrontierBrainMon
-{
-    const u8 *ev;
-    u32 iv;
-    u16 moves[MAX_MON_MOVES];
-    u16 species;
-    u16 heldItem;
-    enum Ability ability;
-    u8 nature;
-    enum Type teraType;
-};
+#include "constants/grand_casino.h"
+#include "data/frontiertrainers_data.h"
 
 struct FrontierBrain
 {
@@ -60,10 +53,8 @@ struct FrontierBrain
     const u8 *lostTexts[2];
     const u8 *wonTexts[2];
     u16 battledBit[2];
-    u8 streakAppearances[4];
+    u8 silverClear; // Gold is earned at twice this many consecutive clears.
 };
-
-#define FRONTIER_BRAIN_MAX_PARTY_SIZE FRONTIER_DOUBLES_PARTY_SIZE
 
 // This file's functions.
 static void GetChallengeStatus(void);
@@ -71,7 +62,6 @@ static void GetFrontierData(void);
 static void SetFrontierData(void);
 static void SetSelectedPartyOrder(void);
 static void DoSoftReset_(void);
-static void SetFrontierTrainers(void);
 static void SaveSelectedParty(void);
 static void ShowFacilityResultsWindow(void);
 static void CheckPutFrontierTVShowOnAir(void);
@@ -85,23 +75,19 @@ static void CheckPartyIneligibility(void);
 static void ValidateVisitingTrainer(void);
 static void IncrementWinStreak(void);
 static void RestoreHeldItems(void);
-static void SaveRecordBattle(void);
 static void BufferFrontierTrainerName(void);
 static void ResetSketchedMoves(void);
 static void SetFacilityBrainObjectEvent(void);
 static void ShowTowerResultsWindow(u8);
 static void ShowDomeResultsWindow(u8);
-static void ShowPalaceResultsWindow(u8);
 static void ShowPikeResultsWindow(void);
 static void ShowFactoryResultsWindow(u8);
-static void ShowArenaResultsWindow(void);
 static void ShowPyramidResultsWindow(void);
 static void ShowLinkContestResultsWindow(void);
 static void CopyFrontierBrainText(bool8 playerWonText);
 static u16 *MakeCaughtBannesSpeciesList(u32 totalBannedSpecies);
 static void PrintBannedSpeciesName(u8 windowId, u32 itemId, u8 y);
 static void Task_BannedSpeciesWindowInput(u8 taskId);
-static u8 GetFrontierBrainPartySize(u8 facility, u8 requestedPartySize);
 
 // battledBit: Flags to change the conversation when the Frontier Brain is encountered for a battle
 // First bit is has battled them before and not won yet, second bit is has battled them and won (obtained a Symbol)
@@ -121,7 +107,7 @@ const struct FrontierBrain gFrontierBrainInfo[NUM_FRONTIER_FACILITIES] =
             COMPOUND_STRING("I'm terribly sorry…")       //Gold
         },
         .battledBit = {1 << 0, 1 << 1},
-        .streakAppearances = {35, 70, 35, 1},
+        .silverClear = 2,
     },
     [FRONTIER_FACILITY_DOME] =
     {
@@ -140,10 +126,10 @@ const struct FrontierBrain gFrontierBrainInfo[NUM_FRONTIER_FACILITIES] =
             COMPOUND_STRING(
                 "Ahahaha! Aren't you embarrassed?\n"
                 "Everyone's watching!"),                              //Silver
-            COMPOUND_STRING("My DOME ACE title isn't just for show!") //Gold
+            COMPOUND_STRING("My Dome Ace title isn't just for show!") //Gold
         },
         .battledBit = {1 << 2, 1 << 3},
-        .streakAppearances = {1, 2, 5, 0},
+        .silverClear = 2,
     },
     [FRONTIER_FACILITY_PALACE] =
     {
@@ -160,14 +146,14 @@ const struct FrontierBrain gFrontierBrainInfo[NUM_FRONTIER_FACILITIES] =
         },
         .wonTexts = {
             COMPOUND_STRING(
-                "Your POKéMON are wimpy because\n"
-                "you're wimpy as a TRAINER!"),           //Silver
+                "Your Pokémon are wimpy because\n"
+                "you're wimpy as a Trainer!"),           //Silver
             COMPOUND_STRING(
                 "Gwahahaha!\n"
                 "My brethren, we have nothing to fear!") //Gold
         },
         .battledBit = {1 << 4, 1 << 5},
-        .streakAppearances = {21, 42, 21, 1},
+        .silverClear = 2,
     },
     [FRONTIER_FACILITY_ARENA] =
     {
@@ -191,7 +177,7 @@ const struct FrontierBrain gFrontierBrainInfo[NUM_FRONTIER_FACILITIES] =
                 "What did you expect?")               //Gold
         },
         .battledBit = {1 << 6, 1 << 7},
-        .streakAppearances = {28, 56, 28, 1},
+        .silverClear = 3,
     },
     [FRONTIER_FACILITY_FACTORY] =
     {
@@ -213,7 +199,7 @@ const struct FrontierBrain gFrontierBrainInfo[NUM_FRONTIER_FACILITIES] =
                 "You're finished already?")     //Gold
         },
         .battledBit = {1 << 8, 1 << 9},
-        .streakAppearances = {21, 42, 21, 1},
+        .silverClear = 5,
     },
     [FRONTIER_FACILITY_PIKE] =
     {
@@ -229,7 +215,7 @@ const struct FrontierBrain gFrontierBrainInfo[NUM_FRONTIER_FACILITIES] =
             COMPOUND_STRING("Hah!")    //Gold
         },
         .battledBit = {1 << 10, 1 << 11},
-        .streakAppearances = {28, 140, 56, 1},
+        .silverClear = 7,
     },
     [FRONTIER_FACILITY_PYRAMID] =
     {
@@ -253,511 +239,88 @@ const struct FrontierBrain gFrontierBrainInfo[NUM_FRONTIER_FACILITIES] =
                 "Get up! Don't lose faith in yourself!") //Gold
         },
         .battledBit = {1 << 12, 1 << 13},
-        .streakAppearances = {21, 70, 35, 0},
+        .silverClear = 3,
     },
 };
 
-static const struct FrontierBrainMon sFrontierBrainsMons[][2][FRONTIER_BRAIN_MAX_PARTY_SIZE] =
+#include "data/battle_frontier/frontierbrains.h"
+
+// Keep both tiers tied to the same regulation and check the generated sizes.
+#define BRAIN_PAIR(name, size) \
+    STATIC_ASSERT(ARRAY_COUNT(sBrain_##name##_SILVER) == size, name##_SilverSize); \
+    STATIC_ASSERT(ARRAY_COUNT(sBrain_##name##_GOLD) == size, name##_GoldSize); \
+    static const struct TrainerMon *const sParty_##name[] = {sBrain_##name##_SILVER, sBrain_##name##_GOLD}
+
+BRAIN_PAIR(ANABEL_STANDARD, FRONTIER_DOUBLES_PARTY_SIZE);
+BRAIN_PAIR(ANABEL_DOUBLE, FRONTIER_DOUBLES_PARTY_SIZE);
+BRAIN_PAIR(ANABEL_MULTI, MULTI_PARTY_SIZE);
+BRAIN_PAIR(ANABEL_MULTI_RESTRICTED, MULTI_PARTY_SIZE);
+BRAIN_PAIR(TUCKER_SINGLE, FRONTIER_DOUBLES_PARTY_SIZE);
+BRAIN_PAIR(TUCKER_DOUBLE, FRONTIER_DOUBLES_PARTY_SIZE);
+BRAIN_PAIR(LUCY, FRONTIER_DOUBLES_PARTY_SIZE);
+BRAIN_PAIR(BRANDON, FRONTIER_DOUBLES_PARTY_SIZE);
+BRAIN_PAIR(GRETA_SINGLE, PARTY_SIZE);
+BRAIN_PAIR(GRETA_DOUBLE, PARTY_SIZE);
+BRAIN_PAIR(GRETA_STANDARD, PARTY_SIZE);
+BRAIN_PAIR(GRETA_NONLEGENDARY, PARTY_SIZE);
+#undef BRAIN_PAIR
+
+// Tower and Dome use their desk IDs. The Casino has its own four regulations.
+const struct TrainerMon *GetFrontierBrainRoster(u32 facility, u32 mode, bool32 gold)
 {
-    [FRONTIER_FACILITY_TOWER] =
+    switch (facility)
     {
-        // Silver Symbol.
+    case FRONTIER_FACILITY_TOWER:
+        switch (mode)
         {
-            {
-                .species = SPECIES_MR_MIME,
-                .heldItem = ITEM_COVERT_CLOAK,
-                .ability = ABILITY_PSYCHIC_SURGE,
-                .ev = TRAINER_PARTY_EVS(252, 0, 252, 0, 0, 4),
-                .nature = NATURE_IMPISH,
-                .moves = {MOVE_REFLECT, MOVE_LIGHT_SCREEN, MOVE_FAKE_OUT, MOVE_FOUL_PLAY},
-                .iv = TRAINER_PARTY_IVS(31, 31, 31, 31, 31, 31)
-            },
-            {
-                .species = SPECIES_ENTEI,
-                .heldItem = ITEM_ASSAULT_VEST,
-                .ability = ABILITY_INNER_FOCUS,
-                .teraType = TYPE_NORMAL,
-                .ev = TRAINER_PARTY_EVS(252, 252, 0, 0, 0, 4),
-                .nature = NATURE_ADAMANT,
-                .moves = {MOVE_SACRED_FIRE, MOVE_EXTREME_SPEED, MOVE_STONE_EDGE, MOVE_IRON_HEAD},
-                .iv = TRAINER_PARTY_IVS(31, 31, 31, 31, 31, 31)
-            },
-            {
-                .species = SPECIES_ALAKAZAM,
-                .heldItem = ITEM_ALAKAZITE,
-                .ability = ABILITY_MAGIC_GUARD,
-                .ev = TRAINER_PARTY_EVS(0, 0, 0, 252, 252, 4),
-                .nature = NATURE_TIMID,
-                .iv = TRAINER_PARTY_IVS(31, 0, 31, 31, 31, 31),
-                .moves = {MOVE_EXPANDING_FORCE, MOVE_PROTECT, MOVE_NASTY_PLOT, MOVE_DAZZLING_GLEAM}
-            },
-            {
-                .species = SPECIES_METAGROSS,
-                .heldItem = ITEM_LIFE_ORB,
-                .ability = ABILITY_CLEAR_BODY,
-                .teraType = TYPE_STEEL,
-                .ev = TRAINER_PARTY_EVS(252, 252, 0, 0, 0, 4),
-                .nature = NATURE_ADAMANT,
-                .moves = {MOVE_METEOR_MASH, MOVE_ZEN_HEADBUTT, MOVE_EARTHQUAKE, MOVE_PROTECT},
-                .iv = TRAINER_PARTY_IVS(31, 31, 31, 31, 31, 31)
-            },
-        },
-        // Gold Symbol.
+        case FRONTIER_MODE_SINGLES: return sParty_ANABEL_STANDARD[gold];
+        case FRONTIER_MODE_DOUBLES: return sParty_ANABEL_DOUBLE[gold];
+        case FRONTIER_MODE_MULTIS: return sParty_ANABEL_MULTI[gold];
+        case FRONTIER_MULTI_RESTRICTED: return sParty_ANABEL_MULTI_RESTRICTED[gold];
+        }
+        break;
+    case FRONTIER_FACILITY_DOME:
+        return mode == FRONTIER_MODE_DOUBLES ? sParty_TUCKER_DOUBLE[gold] : sParty_TUCKER_SINGLE[gold];
+    case FRONTIER_FACILITY_PIKE:
+        return sParty_LUCY[gold];
+    case FRONTIER_FACILITY_PYRAMID:
+        return sParty_BRANDON[gold];
+    case FRONTIER_FACILITY_ARENA:
+        switch (mode)
         {
-            {
-                .species = SPECIES_SPINDA,
-                .heldItem = ITEM_ASSAULT_VEST,
-                .ability = ABILITY_RAGEBAITER,
-                .ev = TRAINER_PARTY_EVS(252, 0, 252, 0, 0, 4),
-                .nature = NATURE_IMPISH,
-                .moves = {MOVE_FAKE_OUT, MOVE_SEISMIC_TOSS, MOVE_SUCKER_PUNCH, MOVE_DIZZY_PUNCH},
-                .iv = TRAINER_PARTY_IVS(31, 31, 31, 31, 31, 31)
-            },
-            {
-                .species = SPECIES_TYPHLOSION_HISUI,
-                .heldItem = ITEM_CHOICE_SCARF,
-                .ability = ABILITY_FRISK,
-                .teraType = TYPE_FIRE,
-                .ev = TRAINER_PARTY_EVS(0, 0, 0, 252, 252, 4),
-                .nature = NATURE_MODEST,
-                .iv = TRAINER_PARTY_IVS(31, 0, 31, 31, 31, 31),
-                .moves = {MOVE_ERUPTION, MOVE_SHADOW_BALL, MOVE_EXTRASENSORY, MOVE_HEAT_WAVE}
-            },
-            {
-                .species = SPECIES_PHEROMOSA,
-                .heldItem = ITEM_FOCUS_SASH,
-                .ability = ABILITY_BEAST_BOOST,
-                .ev = TRAINER_PARTY_EVS(0, 252, 0, 252, 0, 4),
-                .nature = NATURE_JOLLY,
-                .moves = {MOVE_TRIPLE_AXEL, MOVE_CLOSE_COMBAT, MOVE_LUNGE, MOVE_THROAT_CHOP},
-                .iv = TRAINER_PARTY_IVS(31, 31, 31, 31, 31, 31)
-            },
-            {
-                .species = SPECIES_LATIOS,
-                .heldItem = ITEM_SOUL_DEW,
-                .ability = ABILITY_LEVITATE,
-                .ev = TRAINER_PARTY_EVS(0, 0, 0, 252, 252, 4),
-                .nature = NATURE_TIMID,
-                .iv = TRAINER_PARTY_IVS(31, 0, 31, 31, 31, 31),
-                .moves = {MOVE_DRACO_METEOR, MOVE_PSYCHIC, MOVE_AURA_SPHERE, MOVE_PROTECT}
-            },
-        },
-    },
-    [FRONTIER_FACILITY_DOME] =
-    {
-        // Silver Symbol.
-        {
-            {
-                .species = SPECIES_PELIPPER,
-                .heldItem = ITEM_FOCUS_SASH,
-                .ability = ABILITY_DRIZZLE,
-                .ev = TRAINER_PARTY_EVS(252, 0, 0, 0, 252, 4),
-                .nature = NATURE_MODEST,
-                .iv = TRAINER_PARTY_IVS(31, 0, 31, 31, 31, 31),
-                .moves = {MOVE_TAILWIND, MOVE_PROTECT, MOVE_HURRICANE, MOVE_WEATHER_BALL}
-            },
-            {
-                .species = SPECIES_SWAMPERT,
-                .heldItem = ITEM_SWAMPERTITE,
-                .ability = ABILITY_TORRENT,
-                .ev = TRAINER_PARTY_EVS(0, 252, 0, 252, 0, 4),
-                .nature = NATURE_ADAMANT,
-                .moves = {MOVE_ROCK_SLIDE, MOVE_HIGH_HORSEPOWER, MOVE_LIQUIDATION, MOVE_PROTECT},
-                .iv = TRAINER_PARTY_IVS(31, 31, 31, 31, 31, 31)
-            },
-            {
-                .species = SPECIES_BARRASKEWDA,
-                .heldItem = ITEM_CHOICE_BAND,
-                .ability = ABILITY_SWIFT_SWIM,
-                .teraType = TYPE_WATER,
-                .ev = TRAINER_PARTY_EVS(0, 252, 0, 252, 0, 4),
-                .nature = NATURE_ADAMANT,
-                .moves = {MOVE_LIQUIDATION, MOVE_PSYCHIC_FANGS, MOVE_CLOSE_COMBAT, MOVE_POISON_JAB},
-                .iv = TRAINER_PARTY_IVS(31, 31, 31, 31, 31, 31)
-            },
-        },
-        // Gold Symbol.
-        {
-            {
-                .species = SPECIES_SLOWBRO,
-                .heldItem = ITEM_COVERT_CLOAK,
-                .ability = ABILITY_OBLIVIOUS,
-                .ev = TRAINER_PARTY_EVS(252, 0, 0, 0, 252, 4),
-                .nature = NATURE_QUIET,
-                .iv = TRAINER_PARTY_IVS(31, 0, 31, 0, 31, 31),
-                .moves = {MOVE_TRICK_ROOM, MOVE_EXPANDING_FORCE, MOVE_SCALD, MOVE_ICE_BEAM}
-            },
-            {
-                .species = SPECIES_RABSCA,
-                .heldItem = ITEM_FOCUS_SASH,
-                .ability = ABILITY_PSYCHIC_SURGE,
-                .ev = TRAINER_PARTY_EVS(252, 0, 0, 0, 252, 4),
-                .nature = NATURE_QUIET,
-                .iv = TRAINER_PARTY_IVS(31, 0, 31, 0, 31, 31),
-                .moves = {MOVE_REVIVAL_BLESSING, MOVE_EXPANDING_FORCE, MOVE_BUG_BUZZ, MOVE_PROTECT}
-            },
-            {
-                .species = SPECIES_CAMERUPT,
-                .heldItem = ITEM_CAMERUPTITE,
-                .ability = ABILITY_SOLID_ROCK,
-                .ev = TRAINER_PARTY_EVS(248, 0, 0, 0, 252, 8),
-                .nature = NATURE_QUIET,
-                .iv = TRAINER_PARTY_IVS(31, 0, 31, 0, 31, 31),
-                .moves = {MOVE_ERUPTION, MOVE_HEAT_WAVE, MOVE_EARTH_POWER, MOVE_FLASH_CANNON}
-            },
-        },
-    },
-    [FRONTIER_FACILITY_PALACE] =
-    {
-        // Silver Symbol.
-        {
-            {
-                .species = SPECIES_MILOTIC,
-                .heldItem = ITEM_ADRENALINE_ORB,
-                .ability = ABILITY_COMPETITIVE,
-                .ev = TRAINER_PARTY_EVS(0, 0, 0, 252, 252, 4),
-                .nature = NATURE_MODEST,
-                .iv = TRAINER_PARTY_IVS(31, 0, 31, 31, 31, 31),
-                .moves = {MOVE_MUDDY_WATER, MOVE_ICE_BEAM, MOVE_ALLURING_VOICE, MOVE_PROTECT}
-            },
-            {
-                .species = SPECIES_FLORGES,
-                .heldItem = ITEM_COVERT_CLOAK,
-                .ability = ABILITY_SYMBIOSIS,
-                .ev = TRAINER_PARTY_EVS(248, 0, 0, 0, 252, 8),
-                .nature = NATURE_MODEST,
-                .iv = TRAINER_PARTY_IVS(31, 0, 31, 31, 31, 31),
-                .moves = {MOVE_MOONBLAST, MOVE_HELPING_HAND, MOVE_ALLY_SWITCH, MOVE_POLLEN_PUFF}
-            },
-            {
-                .species = SPECIES_GHOLDENGO,
-                .heldItem = ITEM_LIFE_ORB,
-                .ability = ABILITY_GOOD_AS_GOLD,
-                .teraType = TYPE_FAIRY,
-                .ev = TRAINER_PARTY_EVS(0, 0, 0, 252, 252, 4),
-                .nature = NATURE_TIMID,
-                .iv = TRAINER_PARTY_IVS(31, 0, 31, 31, 31, 31),
-                .moves = {MOVE_NASTY_PLOT, MOVE_MAKE_IT_RAIN, MOVE_SHADOW_BALL, MOVE_DAZZLING_GLEAM}
-            },
-        },
-        // Gold Symbol.
-        {
-            {
-                .species = SPECIES_LUNATONE,
-                .heldItem = ITEM_POWER_HERB,
-                .ability = ABILITY_GRAVITATION,
-                .teraType = TYPE_DARK,
-                .ev = TRAINER_PARTY_EVS(248, 0, 0, 0, 252, 8),
-                .nature = NATURE_QUIET,
-                .iv = TRAINER_PARTY_IVS(31, 0, 31, 0, 31, 31),
-                .moves = {MOVE_TRICK_ROOM, MOVE_METEOR_BEAM, MOVE_PSYSHOCK, MOVE_HYPNOSIS}
-            },
-            {
-                .species = SPECIES_AMPHAROS,
-                .heldItem = ITEM_AMPHAROSITE,
-                .ability = ABILITY_STATIC,
-                .ev = TRAINER_PARTY_EVS(248, 0, 0, 0, 252, 8),
-                .nature = NATURE_QUIET,
-                .iv = TRAINER_PARTY_IVS(31, 0, 31, 0, 31, 31),
-                .moves = {MOVE_THUNDER, MOVE_FOCUS_BLAST, MOVE_PROTECT, MOVE_DAZZLING_GLEAM}
-            },
-            {
-                .species = SPECIES_RAMPARDOS,
-                .heldItem = ITEM_LIFE_ORB,
-                .ability = ABILITY_SHEER_FORCE,
-                .ev = TRAINER_PARTY_EVS(252, 252, 0, 0, 0, 4),
-                .nature = NATURE_BRAVE,
-                .iv = TRAINER_PARTY_IVS(31, 31, 31, 0, 31, 31),
-                .moves = {MOVE_PROTECT, MOVE_ROCK_SLIDE, MOVE_FIRE_PUNCH, MOVE_CRUNCH}
-            },
-        },
-    },
-    [FRONTIER_FACILITY_ARENA] =
-    {
-        // Silver Symbol.
-        {
-            {
-                .species = SPECIES_DUSKNOIR,
-                .heldItem = ITEM_ASSAULT_VEST,
-                .ability = ABILITY_SOUL_STRIKES,
-                .teraType = TYPE_FAIRY,
-                .ev = TRAINER_PARTY_EVS(252, 252, 0, 0, 0, 4),
-                .nature = NATURE_ADAMANT,
-                .moves = {MOVE_POLTERGEIST, MOVE_SHADOW_SNEAK, MOVE_EARTHQUAKE, MOVE_ICE_PUNCH},
-                .iv = TRAINER_PARTY_IVS(31, 31, 31, 31, 31, 31)
-            },
-            {
-                .species = SPECIES_LUCARIO,
-                .heldItem = ITEM_LUCARIONITE,
-                .ability = ABILITY_INNER_FOCUS,
-                .ev = TRAINER_PARTY_EVS(0, 0, 0, 252, 252, 4),
-                .nature = NATURE_TIMID,
-                .iv = TRAINER_PARTY_IVS(31, 0, 31, 31, 31, 31),
-                .moves = {MOVE_AURA_SPHERE, MOVE_FLASH_CANNON, MOVE_PSYCHIC, MOVE_PROTECT}
-            },
-            {
-                .species = SPECIES_CHIEN_PAO,
-                .heldItem = ITEM_FOCUS_SASH,
-                .ability = ABILITY_SWORD_OF_RUIN,
-                .ev = TRAINER_PARTY_EVS(0, 252, 0, 252, 0, 4),
-                .nature = NATURE_JOLLY,
-                .moves = {MOVE_ICICLE_CRASH, MOVE_CRUNCH, MOVE_SACRED_SWORD, MOVE_SWORDS_DANCE},
-                .iv = TRAINER_PARTY_IVS(31, 31, 31, 31, 31, 31)
-            },
-        },
-        // Gold Symbol.
-        {
-            {
-                .species = SPECIES_MARSHADOW,
-                .heldItem = ITEM_LEFTOVERS,
-                .ability = ABILITY_TECHNICIAN,
-                .ev = TRAINER_PARTY_EVS(0, 252, 0, 252, 0, 4),
-                .nature = NATURE_JOLLY,
-                .moves = {MOVE_BULK_UP, MOVE_DRAIN_PUNCH, MOVE_SPECTRAL_THIEF, MOVE_STONE_EDGE},
-                .iv = TRAINER_PARTY_IVS(31, 31, 31, 31, 31, 31)
-            },
-            {
-                .species = SPECIES_DEOXYS_ATTACK,
-                .heldItem = ITEM_FOCUS_SASH,
-                .ability = ABILITY_PRESSURE,
-                .ev = TRAINER_PARTY_EVS(0, 252, 0, 252, 4, 0),
-                .nature = NATURE_HASTY,
-                .moves = {MOVE_PSYCHO_BOOST, MOVE_SUPERPOWER, MOVE_KNOCK_OFF, MOVE_EXTREME_SPEED},
-                .iv = TRAINER_PARTY_IVS(31, 31, 31, 31, 31, 31)
-            },
-            {
-                .species = SPECIES_RHYPERIOR,
-                .heldItem = ITEM_ASSAULT_VEST,
-                .ability = ABILITY_SOLID_ROCK,
-                .teraType = TYPE_GRASS,
-                .ev = TRAINER_PARTY_EVS(252, 252, 0, 0, 0, 4),
-                .nature = NATURE_ADAMANT,
-                .moves = {MOVE_STONE_EDGE, MOVE_EARTHQUAKE, MOVE_AVALANCHE, MOVE_IRON_HEAD},
-                .iv = TRAINER_PARTY_IVS(31, 31, 31, 31, 31, 31)
-            },
-        },
-    },
-    [FRONTIER_FACILITY_FACTORY] =
-    {
-        // Because Factory's Pokémon are random, this facility's Brain also uses random Pokémon.
-        // What is interesting, this team is actually the one Steven uses in the multi tag battle alongside the player.
-        {
-            {
-                .species = SPECIES_DUSKNOIR,
-                .heldItem = ITEM_ASSAULT_VEST,
-                .ability = ABILITY_SOUL_STRIKES,
-                .teraType = TYPE_FAIRY,
-                .ev = TRAINER_PARTY_EVS(252, 252, 0, 0, 0, 4),
-                .nature = NATURE_ADAMANT,
-                .moves = {MOVE_POLTERGEIST, MOVE_SHADOW_SNEAK, MOVE_EARTHQUAKE, MOVE_ICE_PUNCH},
-                .iv = TRAINER_PARTY_IVS(31, 31, 31, 31, 31, 31)
-            },
-            {
-                .species = SPECIES_LUCARIO,
-                .heldItem = ITEM_LUCARIONITE,
-                .ability = ABILITY_INNER_FOCUS,
-                .ev = TRAINER_PARTY_EVS(0, 0, 0, 252, 252, 4),
-                .nature = NATURE_TIMID,
-                .iv = TRAINER_PARTY_IVS(31, 0, 31, 31, 31, 31),
-                .moves = {MOVE_AURA_SPHERE, MOVE_FLASH_CANNON, MOVE_PSYCHIC, MOVE_PROTECT}
-            },
-            {
-                .species = SPECIES_CHIEN_PAO,
-                .heldItem = ITEM_FOCUS_SASH,
-                .ability = ABILITY_SWORD_OF_RUIN,
-                .ev = TRAINER_PARTY_EVS(0, 252, 0, 252, 0, 4),
-                .nature = NATURE_JOLLY,
-                .moves = {MOVE_ICICLE_CRASH, MOVE_CRUNCH, MOVE_SACRED_SWORD, MOVE_SWORDS_DANCE},
-                .iv = TRAINER_PARTY_IVS(31, 31, 31, 31, 31, 31)
-            },
-        },
-        // Gold Symbol.
-        {
-            {
-                .species = SPECIES_MARSHADOW,
-                .heldItem = ITEM_LEFTOVERS,
-                .ability = ABILITY_TECHNICIAN,
-                .ev = TRAINER_PARTY_EVS(0, 252, 0, 252, 0, 4),
-                .nature = NATURE_JOLLY,
-                .moves = {MOVE_BULK_UP, MOVE_DRAIN_PUNCH, MOVE_SPECTRAL_THIEF, MOVE_STONE_EDGE},
-                .iv = TRAINER_PARTY_IVS(31, 31, 31, 31, 31, 31)
-            },
-            {
-                .species = SPECIES_DEOXYS_ATTACK,
-                .heldItem = ITEM_FOCUS_SASH,
-                .ability = ABILITY_PRESSURE,
-                .ev = TRAINER_PARTY_EVS(0, 252, 0, 252, 4, 0),
-                .nature = NATURE_HASTY,
-                .moves = {MOVE_PSYCHO_BOOST, MOVE_SUPERPOWER, MOVE_KNOCK_OFF, MOVE_EXTREME_SPEED},
-                .iv = TRAINER_PARTY_IVS(31, 31, 31, 31, 31, 31)
-            },
-            {
-                .species = SPECIES_RHYPERIOR,
-                .heldItem = ITEM_ASSAULT_VEST,
-                .ability = ABILITY_SOLID_ROCK,
-                .teraType = TYPE_GRASS,
-                .ev = TRAINER_PARTY_EVS(252, 252, 0, 0, 0, 4),
-                .nature = NATURE_ADAMANT,
-                .moves = {MOVE_STONE_EDGE, MOVE_EARTHQUAKE, MOVE_AVALANCHE, MOVE_IRON_HEAD},
-                .iv = TRAINER_PARTY_IVS(31, 31, 31, 31, 31, 31)
-            },
-        },
-    },
-    [FRONTIER_FACILITY_PIKE] =
-    {
-        // Silver Symbol.
-        {
-            {
-                .species = SPECIES_GENGAR,
-                .heldItem = ITEM_FOCUS_SASH,
-                .ability = ABILITY_LEVITATE,
-                .ev = TRAINER_PARTY_EVS(0, 0, 0, 252, 252, 4),
-                .nature = NATURE_TIMID,
-                .iv = TRAINER_PARTY_IVS(31, 0, 31, 31, 31, 31),
-                .moves = {MOVE_NASTY_PLOT, MOVE_SHADOW_BALL, MOVE_SLUDGE_BOMB, MOVE_DAZZLING_GLEAM}
-            },
-            {
-                .species = SPECIES_SCRAFTY,
-                .heldItem = ITEM_LEFTOVERS,
-                .ability = ABILITY_INTIMIDATE,
-                .ev = TRAINER_PARTY_EVS(0, 252, 0, 252, 0, 4),
-                .nature = NATURE_ADAMANT,
-                .moves = {MOVE_DRAGON_DANCE, MOVE_POISON_JAB, MOVE_KNOCK_OFF, MOVE_DRAIN_PUNCH},
-                .iv = TRAINER_PARTY_IVS(31, 31, 31, 31, 31, 31)
-            },
-            {
-                .species = SPECIES_SEVIPER,
-                .heldItem = ITEM_AIR_BALLOON,
-                .ability = ABILITY_INFILTRATOR,
-                .teraType = TYPE_DARK,
-                .ev = TRAINER_PARTY_EVS(252, 252, 0, 0, 0, 4),
-                .nature = NATURE_ADAMANT,
-                .moves = {MOVE_SUCKER_PUNCH, MOVE_SWORDS_DANCE, MOVE_POISON_JAB, MOVE_EARTHQUAKE},
-                .iv = TRAINER_PARTY_IVS(31, 31, 31, 31, 31, 31)
-            },
-        },
-        // Gold Symbol.
-        {
-            {
-                .species = SPECIES_GLIMMORA,
-                .heldItem = ITEM_FOCUS_SASH,
-                .ability = ABILITY_TOXIC_DEBRIS,
-                .ev = TRAINER_PARTY_EVS(0, 0, 0, 252, 252, 4),
-                .nature = NATURE_TIMID,
-                .iv = TRAINER_PARTY_IVS(31, 0, 31, 31, 31, 31),
-                .moves = {MOVE_SLUDGE_BOMB, MOVE_EARTH_POWER, MOVE_POWER_GEM, MOVE_SPIKY_SHIELD}
-            },
-            {
-                .species = SPECIES_NIHILEGO,
-                .heldItem = ITEM_CHOICE_SCARF,
-                .ability = ABILITY_BEAST_BOOST,
-                .ev = TRAINER_PARTY_EVS(0, 0, 0, 252, 252, 4),
-                .nature = NATURE_MODEST,
-                .iv = TRAINER_PARTY_IVS(31, 0, 31, 31, 31, 31),
-                .moves = {MOVE_SLUDGE_BOMB, MOVE_POWER_GEM, MOVE_PSYSHOCK, MOVE_DAZZLING_GLEAM}
-            },
-            {
-                .species = SPECIES_SLOWKING_GALAR,
-                .heldItem = ITEM_COLBUR_BERRY,
-                .ability = ABILITY_REGENERATOR,
-                .teraType = TYPE_DARK,
-                .ev = TRAINER_PARTY_EVS(252, 0, 0, 0, 252, 4),
-                .nature = NATURE_QUIET,
-                .iv = TRAINER_PARTY_IVS(31, 0, 31, 0, 31, 31),
-                .moves = {MOVE_TRICK_ROOM, MOVE_NASTY_PLOT, MOVE_PSYSHOCK, MOVE_SLUDGE_BOMB}
-            },
-        },
-    },
-    [FRONTIER_FACILITY_PYRAMID] =
-    {
-        // Silver Symbol.
-        {
-            {
-                .species = SPECIES_REGIROCK,
-                .heldItem = ITEM_ASSAULT_VEST,
-                .ability = ABILITY_ARCHAIC_SHARDS,
-                .teraType = TYPE_FIGHTING,
-                .ev = TRAINER_PARTY_EVS(252, 252, 0, 0, 0, 4),
-                .nature = NATURE_ADAMANT,
-                .moves = {MOVE_BODY_PRESS, MOVE_STONE_EDGE, MOVE_EARTHQUAKE, MOVE_HEAVY_SLAM},
-                .iv = TRAINER_PARTY_IVS(31, 31, 31, 31, 31, 31)
-            },
-            {
-                .species = SPECIES_REGICE,
-                .heldItem = ITEM_LEFTOVERS,
-                .ability = ABILITY_ABSOLUTE_ZERO,
-                .ev = TRAINER_PARTY_EVS(252, 0, 0, 0, 252, 4),
-                .nature = NATURE_MODEST,
-                .iv = TRAINER_PARTY_IVS(31, 0, 31, 31, 31, 31),
-                .moves = {MOVE_REST, MOVE_SLEEP_TALK, MOVE_ICE_BEAM, MOVE_THUNDERBOLT}
-            },
-            {
-                .species = SPECIES_REGISTEEL,
-                .heldItem = ITEM_CHOPLE_BERRY,
-                .ability = ABILITY_METALLICIZE,
-                .ev = TRAINER_PARTY_EVS(252, 252, 0, 0, 0, 4),
-                .nature = NATURE_ADAMANT,
-                .moves = {MOVE_HONE_CLAWS, MOVE_MEGA_KICK, MOVE_EXPLOSION, MOVE_THUNDER_WAVE},
-                .iv = TRAINER_PARTY_IVS(31, 31, 31, 31, 31, 31)
-            },
-        },
-        // Gold Symbol.
-        {
-            {
-                .species = SPECIES_FLUTTER_MANE,
-                .heldItem = ITEM_BOOSTER_ENERGY,
-                .ability = ABILITY_PROTOSYNTHESIS,
-                .ev = TRAINER_PARTY_EVS(0, 0, 0, 252, 252, 4),
-                .nature = NATURE_TIMID,
-                .iv = TRAINER_PARTY_IVS(31, 0, 31, 31, 31, 31),
-                .moves = {MOVE_CALM_MIND, MOVE_MOONBLAST, MOVE_SHADOW_BALL, MOVE_MYSTICAL_FIRE}
-            },
-            {
-                .species = SPECIES_GREAT_TUSK,
-                .heldItem = ITEM_ASSAULT_VEST,
-                .ability = ABILITY_PROTOSYNTHESIS,
-                .ev = TRAINER_PARTY_EVS(252, 252, 0, 0, 0, 4),
-                .nature = NATURE_ADAMANT,
-                .moves = {MOVE_RAPID_SPIN, MOVE_HEADLONG_RUSH, MOVE_CLOSE_COMBAT, MOVE_ICE_SPINNER},
-                .iv = TRAINER_PARTY_IVS(31, 31, 31, 31, 31, 31)
-            },
-            {
-                .species = SPECIES_RAGING_BOLT,
-                .heldItem = ITEM_LEFTOVERS,
-                .ability = ABILITY_PROTOSYNTHESIS,
-                .teraType = TYPE_FLYING,
-                .ev = TRAINER_PARTY_EVS(252, 0, 0, 0, 252, 4),
-                .nature = NATURE_MODEST,
-                .iv = TRAINER_PARTY_IVS(31, 20, 31, 31, 31, 31),
-                .moves = {MOVE_THUNDERCLAP, MOVE_DRACO_METEOR, MOVE_CALM_MIND, MOVE_THUNDERBOLT}
-            },
-        },
-    },
-};
+        case CASINO_REG_RESTRICTED: return sParty_GRETA_SINGLE[gold];
+        case CASINO_REG_DOUBLE_RESTRICTED: return sParty_GRETA_DOUBLE[gold];
+        case CASINO_REG_NO_LEGENDARIES: return sParty_GRETA_STANDARD[gold];
+        case CASINO_REG_NO_SUBLEGENDARIES: return sParty_GRETA_NONLEGENDARY[gold];
+        }
+        break;
+    }
+    return NULL; // Noland and Spenser build from the live pool.
+}
+
+const enum FrontierTeamPreference *GetFrontierBrainPreferences(u32 facility, u32 mode, bool32 gold)
+{
+    if (facility == FRONTIER_FACILITY_PALACE)
+        return gold ? sBrain_SPENSER_GOLD : sBrain_SPENSER_SILVER;
+    if (mode == FRONTIER_MODE_DOUBLES)
+        return gold ? sBrain_NOLAND_STANDARD_GOLD : sBrain_NOLAND_STANDARD_SILVER;
+    return gold ? sBrain_NOLAND_NONLEGENDARY_GOLD : sBrain_NOLAND_NONLEGENDARY_SILVER;
+}
 
 static const u8 sBattlePointAwards[NUM_FRONTIER_FACILITIES][FRONTIER_MODE_COUNT][30] =
 {
     /* facility, mode, tier */
     [FRONTIER_FACILITY_TOWER] = /* Tier: 1,  2,  3,  4,  5,  6,  7,  8,  9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30 */
     {
-        [FRONTIER_MODE_SINGLES]     = {  1,  2,  3,  4,  5,  6,  7,  8,  9, 10, 11, 12, 13, 14, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15 },
-        [FRONTIER_MODE_DOUBLES]     = {  2,  3,  4,  5,  6,  7,  8,  9, 10, 11, 12, 13, 14, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15 },
-        [FRONTIER_MODE_MULTIS]      = {  3,  4,  5,  6,  7,  8,  9, 10, 11, 12, 13, 14, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15 },
-        [FRONTIER_MODE_LINK_MULTIS] = {  3,  4,  5,  6,  7,  8,  9, 10, 11, 12, 13, 14, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15 },
+        [FRONTIER_MODE_SINGLES]     = {  4,  5,  6,  7,  8,  9, 10, 11, 12, 13, 14, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15 },
+        [FRONTIER_MODE_DOUBLES]     = {  5,  6,  7,  8,  9, 10, 11, 12, 13, 14, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15 },
+        [FRONTIER_MODE_MULTIS]      = {  6,  7,  8,  9, 10, 11, 12, 13, 14, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15 },
+        [FRONTIER_MODE_LINK_MULTIS] = {  6,  7,  8,  9, 10, 11, 12, 13, 14, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15 },
     },
     [FRONTIER_FACILITY_DOME] =
     {
-        [FRONTIER_MODE_SINGLES]     = {  1,  1,  2,  2,  3,  3,  4,  4,  5,  5,  6,  6,  7,  7,  8,  8,  9,  9, 10, 10, 11, 11, 12, 12, 13, 13, 14, 14, 15, 15 },
-        [FRONTIER_MODE_DOUBLES]     = {  1,  1,  2,  2,  3,  3,  4,  4,  5,  5,  6,  6,  7,  7,  8,  8,  9,  9, 10, 10, 11, 11, 12, 12, 13, 13, 14, 14, 15, 15 },
-    },
-    [FRONTIER_FACILITY_PALACE] =
-    {
-        [FRONTIER_MODE_SINGLES]     = {  4,  4,  5,  5,  6,  6,  7,  7,  8,  8,  9,  9, 10, 10, 11, 11, 12, 12, 13, 13, 14, 14, 15, 15, 15, 15, 15, 15, 15, 15 },
+        [FRONTIER_MODE_SINGLES]     = {  5,  5,  6,  6,  7,  7,  8,  8,  9,  9, 10, 10, 11, 11, 12, 12, 13, 13, 14, 14, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15 },
         [FRONTIER_MODE_DOUBLES]     = {  5,  5,  6,  6,  7,  7,  8,  8,  9,  9, 10, 10, 11, 11, 12, 12, 13, 13, 14, 14, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15 },
-    },
-    [FRONTIER_FACILITY_ARENA] =
-    {
-        [FRONTIER_MODE_SINGLES]     = {  1,  1,  1,  2,  2,  2,  3,  3,  4,  4,  5,  6,  7,  8,  9, 10, 11, 12, 13, 14, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15 },
     },
     [FRONTIER_FACILITY_FACTORY] =
     {
@@ -781,7 +344,6 @@ static void (*const sFrontierUtilFuncs[])(void) =
     [FRONTIER_UTIL_FUNC_SET_DATA]              = SetFrontierData,
     [FRONTIER_UTIL_FUNC_SET_PARTY_ORDER]       = SetSelectedPartyOrder,
     [FRONTIER_UTIL_FUNC_SOFT_RESET]            = DoSoftReset_,
-    [FRONTIER_UTIL_FUNC_SET_TRAINERS]          = SetFrontierTrainers,
     [FRONTIER_UTIL_FUNC_SAVE_PARTY]            = SaveSelectedParty,
     [FRONTIER_UTIL_FUNC_RESULTS_WINDOW]        = ShowFacilityResultsWindow,
     [FRONTIER_UTIL_FUNC_CHECK_AIR_TV_SHOW]     = CheckPutFrontierTVShowOnAir,
@@ -795,7 +357,6 @@ static void (*const sFrontierUtilFuncs[])(void) =
     [FRONTIER_UTIL_FUNC_CHECK_VISIT_TRAINER]   = ValidateVisitingTrainer,
     [FRONTIER_UTIL_FUNC_INCREMENT_STREAK]      = IncrementWinStreak,
     [FRONTIER_UTIL_FUNC_RESTORE_HELD_ITEMS]    = RestoreHeldItems,
-    [FRONTIER_UTIL_FUNC_SAVE_BATTLE]           = SaveRecordBattle,
     [FRONTIER_UTIL_FUNC_BUFFER_TRAINER_NAME]   = BufferFrontierTrainerName,
     [FRONTIER_UTIL_FUNC_RESET_SKETCH_MOVES]    = ResetSketchedMoves,
     [FRONTIER_UTIL_FUNC_SET_BRAIN_OBJECT]      = SetFacilityBrainObjectEvent,
@@ -805,9 +366,9 @@ static const struct WindowTemplate sFrontierResultsWindowTemplate =
 {
     .bg = 0,
     .tilemapLeft = 1,
-    .tilemapTop = 1,
+    .tilemapTop = 4,
     .width = 28,
-    .height = 18,
+    .height = 12,
     .paletteNum = 15,
     .baseBlock = 1
 };
@@ -839,10 +400,10 @@ static const u8 *const sRecordsWindowChallengeTexts[][2] =
     [RANKING_HALL_TOWER_SINGLES] = {gText_BattleTower2,  gText_FacilitySingle},
     [RANKING_HALL_TOWER_DOUBLES] = {gText_BattleTower2,  gText_FacilityDouble},
     [RANKING_HALL_TOWER_MULTIS]  = {gText_BattleTower2,  gText_FacilityMulti},
-    [RANKING_HALL_DOME]          = {gText_BattleDome,    gText_FacilitySingle},
-    [RANKING_HALL_PALACE]        = {gText_BattlePalace,  gText_FacilitySingle},
+    [RANKING_HALL_DOME]          = {gText_BattleDome,    gText_Facility},
+    [RANKING_HALL_PALACE]        = {gText_BattlePalace,  gText_Facility},
     [RANKING_HALL_ARENA]         = {gText_BattleArena,   gText_Facility},
-    [RANKING_HALL_FACTORY]       = {gText_BattleFactory, gText_FacilitySingle},
+    [RANKING_HALL_FACTORY]       = {gText_BattleFactory, gText_Facility},
     [RANKING_HALL_PIKE]          = {gText_BattlePike,    gText_Facility},
     [RANKING_HALL_PYRAMID]       = {gText_BattlePyramid, gText_Facility},
     [RANKING_HALL_TOWER_LINK]    = {gText_BattleTower2,  gText_FacilityLink},
@@ -860,8 +421,8 @@ static const u8 *const sHallFacilityToRecordsText[] =
     [RANKING_HALL_TOWER_DOUBLES] = gText_FrontierFacilityWinStreak,
     [RANKING_HALL_TOWER_MULTIS]  = gText_FrontierFacilityWinStreak,
     [RANKING_HALL_DOME]          = gText_FrontierFacilityClearStreak,
-    [RANKING_HALL_PALACE]        = gText_FrontierFacilityWinStreak,
-    [RANKING_HALL_ARENA]         = gText_FrontierFacilityKOsStreak,
+    [RANKING_HALL_PALACE]        = gText_FrontierFacilityClearStreak,
+    [RANKING_HALL_ARENA]         = gText_FrontierFacilityClearStreak,
     [RANKING_HALL_FACTORY]       = gText_FrontierFacilityWinStreak,
     [RANKING_HALL_PIKE]          = gText_FrontierFacilityRoomsCleared,
     [RANKING_HALL_PYRAMID]       = gText_FrontierFacilityFloorsCleared,
@@ -935,15 +496,10 @@ static void GetChallengeStatus(void)
     case 0:
         break;
     case CHALLENGE_STATUS_SAVING:
-        FrontierGamblerSetWonOrLost(FALSE);
-        VarSet(VAR_TEMP_CHALLENGE_STATUS, gSaveBlock2Ptr->frontier.challengeStatus);
-        break;
     case CHALLENGE_STATUS_LOST:
-        FrontierGamblerSetWonOrLost(FALSE);
-        VarSet(VAR_TEMP_CHALLENGE_STATUS, gSaveBlock2Ptr->frontier.challengeStatus);
-        break;
     case CHALLENGE_STATUS_WON:
-        FrontierGamblerSetWonOrLost(TRUE);
+        ResolveFrontierWager(VarGet(VAR_FRONTIER_FACILITY), VarGet(VAR_FRONTIER_BATTLE_MODE),
+                             gSaveBlock2Ptr->frontier.challengeStatus == CHALLENGE_STATUS_WON);
         VarSet(VAR_TEMP_CHALLENGE_STATUS, gSaveBlock2Ptr->frontier.challengeStatus);
         break;
     case CHALLENGE_STATUS_PAUSED:
@@ -959,6 +515,29 @@ static void GetFrontierData(void)
     if (hasSymbol == 2)
         hasSymbol = 1;
 
+    if (gSpecialVar_0x8005 == FRONTIER_DATA_DIFFICULTY || gSpecialVar_0x8005 >= FRONTIER_DATA_STAGE)
+    {
+        gSpecialVar_Result = 0;
+        if (facility < NUM_FRONTIER_FACILITIES)
+        {
+            const struct FrontierProgress *progress = &gSaveBlock2Ptr->frontier.progress[facility];
+            // Script variables have 16 bits. Saturate lifetime counters.
+            switch (gSpecialVar_0x8005)
+            {
+            case FRONTIER_DATA_DIFFICULTY:   gSpecialVar_Result = progress->difficulty; break;
+            case FRONTIER_DATA_STAGE:        gSpecialVar_Result = progress->stage; break;
+            case FRONTIER_DATA_BEST_STAGE:   gSpecialVar_Result = progress->bestStage; break;
+            case FRONTIER_DATA_BRAIN_WINS:   gSpecialVar_Result = progress->brainWins; break;
+            case FRONTIER_DATA_BRAIN_LOSSES: gSpecialVar_Result = progress->brainLosses; break;
+            case FRONTIER_DATA_CLEARS:       gSpecialVar_Result = progress->clears; break;
+            case FRONTIER_DATA_REWARDS:      gSpecialVar_Result = progress->rewardFlags; break;
+            case FRONTIER_DATA_MATCH_WINS:   gSpecialVar_Result = min(progress->matchesWon, UINT16_MAX); break;
+            case FRONTIER_DATA_MATCH_LOSSES: gSpecialVar_Result = min(progress->matchesLost, UINT16_MAX); break;
+            case FRONTIER_DATA_BP_EARNED:    gSpecialVar_Result = min(progress->bpEarned, UINT16_MAX); break;
+            }
+        }
+        return;
+    }
     switch (gSpecialVar_0x8005)
     {
     case FRONTIER_DATA_CHALLENGE_STATUS:
@@ -970,15 +549,9 @@ static void GetFrontierData(void)
     case FRONTIER_DATA_BATTLE_NUM:
         gSpecialVar_Result = gSaveBlock2Ptr->frontier.curChallengeBattleNum;
         break;
-    case FRONTIER_DATA_PAUSED:
-        gSpecialVar_Result = gSaveBlock2Ptr->frontier.challengePaused;
-        break;
     case FRONTIER_DATA_BATTLE_OUTCOME:
         gSpecialVar_Result = gBattleOutcome;
         gBattleOutcome = 0;
-        break;
-    case FRONTIER_DATA_RECORD_DISABLED:
-        gSpecialVar_Result = gSaveBlock2Ptr->frontier.disableRecordBattle;
         break;
     case FRONTIER_DATA_HEARD_BRAIN_SPEECH:
         gSpecialVar_Result = gSaveBlock2Ptr->frontier.battledBrainFlags & gFrontierBrainInfo[facility].battledBit[hasSymbol];
@@ -1000,20 +573,18 @@ static void SetFrontierData(void)
         gSaveBlock2Ptr->frontier.challengeStatus = gSpecialVar_0x8006;
         break;
     case FRONTIER_DATA_LVL_MODE:
-        gSaveBlock2Ptr->frontier.lvlMode = gSpecialVar_0x8006;
+        gSaveBlock2Ptr->frontier.lvlMode = FRONTIER_LVL_50;
         break;
     case FRONTIER_DATA_BATTLE_NUM:
         gSaveBlock2Ptr->frontier.curChallengeBattleNum = gSpecialVar_0x8006;
         break;
-    case FRONTIER_DATA_PAUSED:
-        gSaveBlock2Ptr->frontier.challengePaused = gSpecialVar_0x8006;
+    case FRONTIER_DATA_DIFFICULTY:
+        if (facility < NUM_FRONTIER_FACILITIES && gSpecialVar_0x8006 <= FRONTIER_DIFFICULTY_HELL)
+            gSaveBlock2Ptr->frontier.progress[facility].difficulty = gSpecialVar_0x8006;
         break;
     case FRONTIER_DATA_SELECTED_MON_ORDER:
-        for (i = 0; i < MAX_FRONTIER_PARTY_SIZE; i++)
+        for (i = 0; i < FRONTIER_ROSTER_SIZE; i++)
             gSaveBlock2Ptr->frontier.selectedPartyMons[i] = gSelectedOrderFromParty[i];
-        break;
-    case FRONTIER_DATA_RECORD_DISABLED:
-        gSaveBlock2Ptr->frontier.disableRecordBattle = gSpecialVar_0x8006;
         break;
     case FRONTIER_DATA_HEARD_BRAIN_SPEECH:
         gSaveBlock2Ptr->frontier.battledBrainFlags |= gFrontierBrainInfo[facility].battledBit[hasSymbol];
@@ -1021,14 +592,125 @@ static void SetFrontierData(void)
     }
 }
 
+bool32 FrontierIsRestricted(u16 species)
+{
+    if (!species || species >= NUM_SPECIES)
+        return FALSE;
+    const struct SpeciesInfo *info = &gSpeciesInfo[species];
+    const struct SpeciesInfo *base = &gSpeciesInfo[GET_BASE_SPECIES_ID(species)];
+    return info->isRestrictedLegendary || info->isMythical || base->isRestrictedLegendary || base->isMythical;
+}
+
+bool32 FrontierIsSublegendary(u16 species)
+{
+    if (!species || species >= NUM_SPECIES || FrontierIsRestricted(species))
+        return FALSE;
+    const struct SpeciesInfo *info = &gSpeciesInfo[species];
+    const struct SpeciesInfo *base = &gSpeciesInfo[GET_BASE_SPECIES_ID(species)];
+    return info->isSubLegendary || info->isUltraBeast || info->isParadox
+        || base->isSubLegendary || base->isUltraBeast || base->isParadox;
+}
+
+u32 FrontierRestrictedLimit(u32 facility, u32 mode)
+{
+    switch (facility)
+    {
+    case FRONTIER_FACILITY_TOWER:
+        if (mode == FRONTIER_MULTI_RESTRICTED)
+            return 1;
+        return mode == FRONTIER_MODE_DOUBLES ? 2 : 0;
+    case FRONTIER_FACILITY_DOME:
+        return mode == FRONTIER_MODE_DOUBLES ? 2 : 1;
+    case FRONTIER_FACILITY_PALACE:
+        return mode == FRONTIER_MODE_DOUBLES ? PARTY_SIZE : 0;
+    case FRONTIER_FACILITY_ARENA:
+        return mode == CASINO_REG_DOUBLE_RESTRICTED ? 2 : mode == CASINO_REG_RESTRICTED ? 1 : 0;
+    case FRONTIER_FACILITY_PIKE:
+    case FRONTIER_FACILITY_PYRAMID:
+        return 1;
+    default:
+        return 0;
+    }
+}
+
+bool32 FrontierSpeciesAllowed(u32 facility, u32 mode, u16 species)
+{
+    if (!species || species >= NUM_SPECIES)
+        return FALSE;
+    if (FrontierIsRestricted(species))
+        return FrontierRestrictedLimit(facility, mode) > 0;
+    if (FrontierIsSublegendary(species))
+        return !(facility == FRONTIER_FACILITY_ARENA && mode == CASINO_REG_NO_SUBLEGENDARIES)
+            && !(facility == FRONTIER_FACILITY_FACTORY && mode == FRONTIER_MODE_SINGLES);
+    return !gSpeciesInfo[species].isFrontierBanned;
+}
+
+bool32 FrontierRosterAllowed(u32 facility, u32 mode, const u8 *order, u32 count)
+{
+    u32 restricted = 0;
+    if (count > PARTY_SIZE)
+        return FALSE;
+    for (u32 i = 0; i < count; i++)
+    {
+        if (order[i] < 1 || order[i] > PARTY_SIZE)
+            return FALSE;
+        u16 species = GetMonData(&gPlayerParty[order[i] - 1], MON_DATA_SPECIES_OR_EGG);
+        if (!FrontierSpeciesAllowed(facility, mode, species))
+            return FALSE;
+        u16 item = gPlayerParty[order[i] - 1].box.heldItem;
+        for (u32 j = 0; j < i; j++)
+        {
+            const struct BoxPokemon *other = &gPlayerParty[order[j] - 1].box;
+            if (species == other->species || (facility != FRONTIER_FACILITY_PYRAMID
+                && item != ITEM_NONE && item == other->heldItem))
+                return FALSE;
+        }
+        restricted += FrontierIsRestricted(species);
+    }
+    return restricted <= FrontierRestrictedLimit(facility, mode);
+}
+
+// Change the challenge copy only. Preserve fainting and relative HP across
+// Pike and Pyramid rests, including when the original level was below 50.
+static void SetFrontierExperience(struct Pokemon *mon, u32 exp)
+{
+    u32 hp = mon->hp;
+    u32 maxHP = mon->maxHP;
+    SetMonData(mon, MON_DATA_EXP, &exp);
+    CalculateMonStats(mon);
+    if (maxHP)
+        mon->hp = (hp * mon->maxHP + maxHP - 1) / maxHP;
+}
+
+void FrontierNormalizeMon(struct Pokemon *mon)
+{
+    if (mon->box.species != SPECIES_NONE && !mon->box.isEgg)
+        SetFrontierExperience(mon, gExperienceTables[gSpeciesInfo[mon->box.species].growthRate][FRONTIER_MAX_LEVEL_50]);
+}
+
+void FrontierNormalizeParty(void)
+{
+    for (u32 i = 0; i < PARTY_SIZE; i++)
+        FrontierNormalizeMon(&gPlayerParty[i]);
+}
+
+void FrontierSaveOriginalLevel(u32 slot, const struct Pokemon *mon)
+{
+    struct Pokemon saved = *mon;
+    SetFrontierExperience(&saved, GetSavedPlayerPartyMon(slot)->box.experience);
+    SavePlayerPartyMon(slot, &saved);
+}
+
 static void SetSelectedPartyOrder(void)
 {
     s32 i;
 
     ClearSelectedPartyOrder();
-    for (i = 0; i < gSpecialVar_0x8005; i++)
+    for (i = 0; i < min(gSpecialVar_0x8005, PARTY_SIZE); i++)
         gSelectedOrderFromParty[i] = gSaveBlock2Ptr->frontier.selectedPartyMons[i];
     ReducePlayerPartyToSelectedMons();
+    gSaveBlock2Ptr->frontier.lvlMode = FRONTIER_LVL_50;
+    FrontierNormalizeParty();
 }
 
 static void DoSoftReset_(void)
@@ -1036,20 +718,15 @@ static void DoSoftReset_(void)
     DoSoftReset();
 }
 
-static void SetFrontierTrainers(void)
-{
-    gFacilityTrainers = gBattleFrontierTrainers;
-}
-
 static void SaveSelectedParty(void)
 {
     u8 i;
 
-    for (i = 0; i < MAX_FRONTIER_PARTY_SIZE; i++)
+    for (i = 0; i < FRONTIER_ROSTER_SIZE; i++)
     {
         u16 monId = gSaveBlock2Ptr->frontier.selectedPartyMons[i] - 1;
         if (monId < PARTY_SIZE)
-            SavePlayerPartyMon(gSaveBlock2Ptr->frontier.selectedPartyMons[i] - 1, &gPlayerParty[i]);
+            FrontierSaveOriginalLevel(monId, &gPlayerParty[i]);
     }
 }
 
@@ -1065,17 +742,11 @@ static void ShowFacilityResultsWindow(void)
     case FRONTIER_FACILITY_DOME:
         ShowDomeResultsWindow(gSpecialVar_0x8006);
         break;
-    case FRONTIER_FACILITY_PALACE:
-        ShowPalaceResultsWindow(gSpecialVar_0x8006);
-        break;
     case FRONTIER_FACILITY_PIKE:
         ShowPikeResultsWindow();
         break;
     case FRONTIER_FACILITY_FACTORY:
         ShowFactoryResultsWindow(gSpecialVar_0x8006);
-        break;
-    case FRONTIER_FACILITY_ARENA:
-        ShowArenaResultsWindow();
         break;
     case FRONTIER_FACILITY_PYRAMID:
         ShowPyramidResultsWindow();
@@ -1195,12 +866,9 @@ static void ShowTowerResultsWindow(u8 battleMode)
 
     PrintAligned(gStringVar4, 2);
     AddTextPrinterParameterized(gRecordsWindowId, FONT_NORMAL, gText_Lv502, 16, 49, TEXT_SKIP_DRAW, NULL);
-    AddTextPrinterParameterized(gRecordsWindowId, FONT_NORMAL, gText_OpenLv, 16, 97, TEXT_SKIP_DRAW, NULL);
     PrintHyphens(10);
     TowerPrintPrevOrCurrentStreak(battleMode, FRONTIER_LVL_50, 72, 132, 49);
     TowerPrintRecordStreak(battleMode, FRONTIER_LVL_50, 72, 132, 65);
-    TowerPrintPrevOrCurrentStreak(battleMode, FRONTIER_LVL_OPEN, 72, 132, 97);
-    TowerPrintRecordStreak(battleMode, FRONTIER_LVL_OPEN, 72, 132, 113);
     PutWindowTilemap(gRecordsWindowId);
     CopyWindowToVram(gRecordsWindowId, COPYWIN_FULL);
 }
@@ -1262,92 +930,15 @@ static void ShowDomeResultsWindow(u8 battleMode)
 
     PrintAligned(gStringVar4, 0);
     AddTextPrinterParameterized(gRecordsWindowId, FONT_NORMAL, gText_Lv502, 8, 33, TEXT_SKIP_DRAW, NULL);
-    AddTextPrinterParameterized(gRecordsWindowId, FONT_NORMAL, gText_OpenLv, 8, 97, TEXT_SKIP_DRAW, NULL);
     PrintHyphens(10);
     DomePrintPrevOrCurrentStreak(battleMode, FRONTIER_LVL_50, 64, 121, 33);
     PrintTwoStrings(gText_Record, gText_ClearStreak, gSaveBlock2Ptr->frontier.domeRecordWinStreaks[battleMode][FRONTIER_LVL_50], 64, 121, 49);
     PrintTwoStrings(gText_Total, gText_Championships, gSaveBlock2Ptr->frontier.domeTotalChampionships[battleMode][FRONTIER_LVL_50], 64, 112, 65);
-    DomePrintPrevOrCurrentStreak(battleMode, FRONTIER_LVL_OPEN, 64, 121, 97);
-    PrintTwoStrings(gText_Record, gText_ClearStreak, gSaveBlock2Ptr->frontier.domeRecordWinStreaks[battleMode][FRONTIER_LVL_OPEN], 64, 121, 113);
-    PrintTwoStrings(gText_Total, gText_Championships, gSaveBlock2Ptr->frontier.domeTotalChampionships[battleMode][FRONTIER_LVL_OPEN], 64, 112, 129);
     PutWindowTilemap(gRecordsWindowId);
     CopyWindowToVram(gRecordsWindowId, COPYWIN_FULL);
 }
 
 // Battle Palace records.
-static void PalacePrintStreak(const u8 *str, u16 num, u8 x1, u8 x2, u8 y)
-{
-    AddTextPrinterParameterized(gRecordsWindowId, FONT_NORMAL, str, x1, y, TEXT_SKIP_DRAW, NULL);
-    if (num > MAX_STREAK)
-        num = MAX_STREAK;
-    ConvertIntToDecimalStringN(gStringVar1, num, STR_CONV_MODE_RIGHT_ALIGN, 4);
-    StringExpandPlaceholders(gStringVar4, gText_WinStreak);
-    AddTextPrinterParameterized(gRecordsWindowId, FONT_NORMAL, gStringVar4, x2, y, TEXT_SKIP_DRAW, NULL);
-}
-
-static void PalacePrintRecordStreak(u8 battleMode, u8 lvlMode, u8 x1, u8 x2, u8 y)
-{
-    u16 num = gSaveBlock2Ptr->frontier.palaceRecordWinStreaks[battleMode][lvlMode];
-    PalacePrintStreak(gText_Record, num, x1, x2, y);
-}
-
-static u16 PalaceGetWinStreak(u8 battleMode, u8 lvlMode)
-{
-    u16 winStreak = gSaveBlock2Ptr->frontier.palaceWinStreaks[battleMode][lvlMode];
-    if (winStreak > MAX_STREAK)
-        return MAX_STREAK;
-    else
-        return winStreak;
-}
-
-static void PalacePrintPrevOrCurrentStreak(u8 battleMode, u8 lvlMode, u8 x1, u8 x2, u8 y)
-{
-    bool8 isCurrent;
-    u16 winStreak = PalaceGetWinStreak(battleMode, lvlMode);
-    switch (battleMode)
-    {
-    default:
-    case FRONTIER_MODE_SINGLES:
-        if (lvlMode != FRONTIER_LVL_50)
-            isCurrent = IsWinStreakActive(STREAK_PALACE_SINGLES_OPEN);
-        else
-            isCurrent = IsWinStreakActive(STREAK_PALACE_SINGLES_50);
-        break;
-    case FRONTIER_MODE_DOUBLES:
-        if (lvlMode != FRONTIER_LVL_50)
-            isCurrent = IsWinStreakActive(STREAK_PALACE_DOUBLES_OPEN);
-        else
-            isCurrent = IsWinStreakActive(STREAK_PALACE_DOUBLES_50);
-    }
-
-    if (isCurrent == TRUE)
-        PalacePrintStreak(gText_Current, winStreak, x1, x2, y);
-    else
-        PalacePrintStreak(gText_Prev, winStreak, x1, x2, y);
-}
-
-static void ShowPalaceResultsWindow(u8 battleMode)
-{
-    gRecordsWindowId = AddWindow(&sFrontierResultsWindowTemplate);
-    DrawStdWindowFrame(gRecordsWindowId, FALSE);
-    FillWindowPixelBuffer(gRecordsWindowId, PIXEL_FILL(1));
-    if (battleMode == FRONTIER_MODE_SINGLES)
-        StringExpandPlaceholders(gStringVar4, gText_SingleBattleHallResults);
-    else
-        StringExpandPlaceholders(gStringVar4, gText_DoubleBattleHallResults);
-
-    PrintAligned(gStringVar4, 2);
-    AddTextPrinterParameterized(gRecordsWindowId, FONT_NORMAL, gText_Lv502, 16, 49, TEXT_SKIP_DRAW, NULL);
-    AddTextPrinterParameterized(gRecordsWindowId, FONT_NORMAL, gText_OpenLv, 16, 97, TEXT_SKIP_DRAW, NULL);
-    PrintHyphens(10);
-    PalacePrintPrevOrCurrentStreak(battleMode, FRONTIER_LVL_50, 72, 131, 49);
-    PalacePrintRecordStreak(battleMode, FRONTIER_LVL_50, 72, 131, 65);
-    PalacePrintPrevOrCurrentStreak(battleMode, FRONTIER_LVL_OPEN, 72, 131, 97);
-    PalacePrintRecordStreak(battleMode, FRONTIER_LVL_OPEN, 72, 131, 113);
-    PutWindowTilemap(gRecordsWindowId);
-    CopyWindowToVram(gRecordsWindowId, COPYWIN_FULL);
-}
-
 // Battle Pike records.
 static u16 PikeGetWinStreak(u8 lvlMode)
 {
@@ -1390,78 +981,15 @@ static void ShowPikeResultsWindow(void)
     StringExpandPlaceholders(gStringVar4, gText_BattleChoiceResults);
     PrintAligned(gStringVar4, 0);
     AddTextPrinterParameterized(gRecordsWindowId, FONT_NORMAL, gText_Lv502, 8, 33, TEXT_SKIP_DRAW, NULL);
-    AddTextPrinterParameterized(gRecordsWindowId, FONT_NORMAL, gText_OpenLv, 8, 97, TEXT_SKIP_DRAW, NULL);
     PrintHyphens(10);
     PikePrintPrevOrCurrentStreak(FRONTIER_LVL_50, 64, 114, 33);
     PikePrintCleared(gText_Record, gText_RoomsCleared, gSaveBlock2Ptr->frontier.pikeRecordStreaks[FRONTIER_LVL_50], 64, 114, 49);
     PikePrintCleared(gText_Total, gText_TimesCleared, gSaveBlock2Ptr->frontier.pikeTotalStreaks[FRONTIER_LVL_50], 64, 114, 65);
-    PikePrintPrevOrCurrentStreak(FRONTIER_LVL_OPEN, 64, 114, 97);
-    PikePrintCleared(gText_Record, gText_RoomsCleared, gSaveBlock2Ptr->frontier.pikeRecordStreaks[FRONTIER_LVL_OPEN], 64, 114, 113);
-    PikePrintCleared(gText_Total, gText_TimesCleared, gSaveBlock2Ptr->frontier.pikeTotalStreaks[FRONTIER_LVL_OPEN], 64, 114, 129);
     PutWindowTilemap(gRecordsWindowId);
     CopyWindowToVram(gRecordsWindowId, COPYWIN_FULL);
 }
 
 // Battle Arena records.
-static void ArenaPrintStreak(const u8 *str, u16 num, u8 x1, u8 x2, u8 y)
-{
-    AddTextPrinterParameterized(gRecordsWindowId, FONT_NORMAL, str, x1, y, TEXT_SKIP_DRAW, NULL);
-    if (num > MAX_STREAK)
-        num = MAX_STREAK;
-    ConvertIntToDecimalStringN(gStringVar1, num, STR_CONV_MODE_RIGHT_ALIGN, 4);
-    StringExpandPlaceholders(gStringVar4, gText_KOsInARow);
-    AddTextPrinterParameterized(gRecordsWindowId, FONT_NORMAL, gStringVar4, x2, y, TEXT_SKIP_DRAW, NULL);
-}
-
-static void ArenaPrintRecordStreak(u8 lvlMode, u8 x1, u8 x2, u8 y)
-{
-    u16 num = gSaveBlock2Ptr->frontier.arenaRecordStreaks[lvlMode];
-    ArenaPrintStreak(gText_Record, num, x1, x2, y);
-}
-
-static u16 ArenaGetWinStreak(u8 lvlMode)
-{
-    u16 winStreak = gSaveBlock2Ptr->frontier.arenaWinStreaks[lvlMode];
-    if (winStreak > MAX_STREAK)
-        return MAX_STREAK;
-    else
-        return winStreak;
-}
-
-static void ArenaPrintPrevOrCurrentStreak(u8 lvlMode, u8 x1, u8 x2, u8 y)
-{
-    bool8 isCurrent;
-    u16 winStreak = ArenaGetWinStreak(lvlMode);
-
-    if (lvlMode != FRONTIER_LVL_50)
-        isCurrent = IsWinStreakActive(STREAK_ARENA_OPEN);
-    else
-        isCurrent = IsWinStreakActive(STREAK_ARENA_50);
-
-    if (isCurrent == TRUE)
-        ArenaPrintStreak(gText_Current, winStreak, x1, x2, y);
-    else
-        ArenaPrintStreak(gText_Prev, winStreak, x1, x2, y);
-}
-
-static void ShowArenaResultsWindow(void)
-{
-    gRecordsWindowId = AddWindow(&sFrontierResultsWindowTemplate);
-    DrawStdWindowFrame(gRecordsWindowId, FALSE);
-    FillWindowPixelBuffer(gRecordsWindowId, PIXEL_FILL(1));
-    PrintHyphens(10);
-    StringExpandPlaceholders(gStringVar4, gText_SetKOTourneyResults);
-    PrintAligned(gStringVar4, 2);
-    AddTextPrinterParameterized(gRecordsWindowId, FONT_NORMAL, gText_Lv502, 16, 49, TEXT_SKIP_DRAW, NULL);
-    AddTextPrinterParameterized(gRecordsWindowId, FONT_NORMAL, gText_OpenLv, 16, 97, TEXT_SKIP_DRAW, NULL);
-    ArenaPrintPrevOrCurrentStreak(FRONTIER_LVL_50, 72, 126, 49);
-    ArenaPrintRecordStreak(FRONTIER_LVL_50, 72, 126, 65);
-    ArenaPrintPrevOrCurrentStreak(FRONTIER_LVL_OPEN, 72, 126, 97);
-    ArenaPrintRecordStreak(FRONTIER_LVL_OPEN, 72, 126, 113);
-    PutWindowTilemap(gRecordsWindowId);
-    CopyWindowToVram(gRecordsWindowId, COPYWIN_FULL);
-}
-
 // Battle Factory records.
 static void FactoryPrintStreak(const u8 *str, u16 num1, u16 num2, u8 x1, u8 x2, u8 x3, u8 y)
 {
@@ -1543,12 +1071,9 @@ static void ShowFactoryResultsWindow(u8 battleMode)
     PrintAligned(gStringVar4, 0);
     AddTextPrinterParameterized(gRecordsWindowId, FONT_NORMAL, gText_Lv502, 8, 33, TEXT_SKIP_DRAW, NULL);
     AddTextPrinterParameterized(gRecordsWindowId, FONT_NORMAL, gText_RentalSwap, 152, 33, TEXT_SKIP_DRAW, NULL);
-    AddTextPrinterParameterized(gRecordsWindowId, FONT_NORMAL, gText_OpenLv, 8, 97, TEXT_SKIP_DRAW, NULL);
     PrintHyphens(10);
     FactoryPrintPrevOrCurrentStreak(battleMode, FRONTIER_LVL_50, 8, 64, 158, 49);
     FactoryPrintRecordStreak(battleMode, FRONTIER_LVL_50, 8, 64, 158, 65);
-    FactoryPrintPrevOrCurrentStreak(battleMode, FRONTIER_LVL_OPEN, 8, 64, 158, 113);
-    FactoryPrintRecordStreak(battleMode, FRONTIER_LVL_OPEN, 8, 64, 158, 129);
     PutWindowTilemap(gRecordsWindowId);
     CopyWindowToVram(gRecordsWindowId, COPYWIN_FULL);
 }
@@ -1603,12 +1128,9 @@ static void ShowPyramidResultsWindow(void)
     StringExpandPlaceholders(gStringVar4, gText_BattleQuestResults);
     PrintAligned(gStringVar4, 2);
     AddTextPrinterParameterized(gRecordsWindowId, FONT_NORMAL, gText_Lv502, 8, 49, TEXT_SKIP_DRAW, NULL);
-    AddTextPrinterParameterized(gRecordsWindowId, FONT_NORMAL, gText_OpenLv, 8, 97, TEXT_SKIP_DRAW, NULL);
     PrintHyphens(10);
     PyramidPrintPrevOrCurrentStreak(FRONTIER_LVL_50, 64, 111, 49);
     PyramidPrintRecordStreak(FRONTIER_LVL_50, 64, 111, 65);
-    PyramidPrintPrevOrCurrentStreak(FRONTIER_LVL_OPEN, 64, 111, 97);
-    PyramidPrintRecordStreak(FRONTIER_LVL_OPEN, 64, 111, 113);
     PutWindowTilemap(gRecordsWindowId);
     CopyWindowToVram(gRecordsWindowId, COPYWIN_FULL);
 }
@@ -1679,10 +1201,11 @@ static void CheckPutFrontierTVShowOnAir(void)
             gSaveBlock2Ptr->frontier.towerRecordWinStreaks[battleMode][lvlMode] = gSaveBlock2Ptr->frontier.towerWinStreaks[battleMode][lvlMode];
             if (battleMode == FRONTIER_MODE_LINK_MULTIS)
             {
-                StringCopy(name, gLinkPlayers[gBattleScripting.multiplayerId ^ 1].name);
-                StripExtCtrlCodes(name);
-                StringCopy(gSaveBlock2Ptr->frontier.opponentNames[lvlMode], name);
-                SetTrainerId(gLinkPlayers[gBattleScripting.multiplayerId ^ 1].trainerId, gSaveBlock2Ptr->frontier.opponentTrainerIds[lvlMode]);
+                u16 partner = gSaveBlock2Ptr->frontier.trainerIds[TOWER_PARTNER_ID];
+                GetFrontierTrainerName(name, partner);
+                StringCopyN(gSaveBlock2Ptr->frontier.opponentNames[lvlMode], name, PLAYER_NAME_LENGTH);
+                gSaveBlock2Ptr->frontier.opponentNames[lvlMode][PLAYER_NAME_LENGTH] = EOS;
+                SetTrainerId(partner, gSaveBlock2Ptr->frontier.opponentTrainerIds[lvlMode]);
             }
             if (gSaveBlock2Ptr->frontier.towerWinStreaks[battleMode][lvlMode] > 1
                 && ShouldAirFrontierTVShow())
@@ -1716,31 +1239,6 @@ static void CheckPutFrontierTVShowOnAir(void)
                     TryPutFrontierTVShowOnAir(gSaveBlock2Ptr->frontier.domeWinStreaks[battleMode][lvlMode], FRONTIER_SHOW_DOME_SINGLES);
                 else
                     TryPutFrontierTVShowOnAir(gSaveBlock2Ptr->frontier.domeWinStreaks[battleMode][lvlMode], FRONTIER_SHOW_DOME_DOUBLES);
-            }
-        }
-        break;
-    case FRONTIER_FACILITY_PALACE:
-        if (gSaveBlock2Ptr->frontier.palaceWinStreaks[battleMode][lvlMode] > gSaveBlock2Ptr->frontier.palaceRecordWinStreaks[battleMode][lvlMode])
-        {
-            gSaveBlock2Ptr->frontier.palaceRecordWinStreaks[battleMode][lvlMode] = gSaveBlock2Ptr->frontier.palaceWinStreaks[battleMode][lvlMode];
-            if (gSaveBlock2Ptr->frontier.palaceWinStreaks[battleMode][lvlMode] > 1
-                && ShouldAirFrontierTVShow())
-            {
-                if (battleMode == FRONTIER_MODE_SINGLES)
-                    TryPutFrontierTVShowOnAir(gSaveBlock2Ptr->frontier.palaceWinStreaks[battleMode][lvlMode], FRONTIER_SHOW_PALACE_SINGLES);
-                else
-                    TryPutFrontierTVShowOnAir(gSaveBlock2Ptr->frontier.palaceWinStreaks[battleMode][lvlMode], FRONTIER_SHOW_PALACE_DOUBLES);
-            }
-        }
-        break;
-    case FRONTIER_FACILITY_ARENA:
-        if (gSaveBlock2Ptr->frontier.arenaWinStreaks[lvlMode] > gSaveBlock2Ptr->frontier.arenaRecordStreaks[lvlMode])
-        {
-            gSaveBlock2Ptr->frontier.arenaRecordStreaks[lvlMode] = gSaveBlock2Ptr->frontier.arenaWinStreaks[lvlMode];
-            if (gSaveBlock2Ptr->frontier.arenaWinStreaks[lvlMode] > 1
-                && ShouldAirFrontierTVShow())
-            {
-                TryPutFrontierTVShowOnAir(gSaveBlock2Ptr->frontier.arenaWinStreaks[lvlMode], FRONTIER_SHOW_ARENA);
             }
         }
         break;
@@ -1786,47 +1284,93 @@ static void CheckPutFrontierTVShowOnAir(void)
 
 static void Script_GetFrontierBrainStatus(void)
 {
-    VarGet(VAR_FRONTIER_FACILITY); // Unused return value.
     gSpecialVar_Result = GetFrontierBrainStatus();
+}
+
+// Predict the next appearance from the same milestones used by the battles.
+// The initial Silver and Gold encounters are shared across a facility's desks.
+u32 GetNextFrontierBrainClear(u32 facility, u32 completed)
+{
+    if (facility >= NUM_FRONTIER_FACILITIES)
+        return 0;
+    u32 silver = gFrontierBrainInfo[facility].silverClear;
+    u32 symbols = GetPlayerSymbolCountForFacility(facility);
+    if (symbols < 2)
+        return max(completed + 1, silver * (symbols + 1));
+    return (completed / silver + 1) * silver;
+}
+
+// The clear being attempted includes the Brain. Only evaluate this at a final.
+// A carried-over streak may already have passed a newly shortened milestone.
+u8 GetFrontierBrainStatusForClear(u32 facility, u32 clear)
+{
+    if (facility >= NUM_FRONTIER_FACILITIES || clear == 0)
+        return FRONTIER_BRAIN_NOT_READY;
+    u32 silver = gFrontierBrainInfo[facility].silverClear;
+    u32 symbols = GetPlayerSymbolCountForFacility(facility);
+    if (symbols == 0)
+        return clear >= silver ? FRONTIER_BRAIN_SILVER : FRONTIER_BRAIN_NOT_READY;
+    if (symbols == 1)
+        return clear >= 2 * silver ? FRONTIER_BRAIN_GOLD : FRONTIER_BRAIN_NOT_READY;
+    if (clear == silver)
+        return FRONTIER_BRAIN_STREAK;
+    if (clear % silver == 0)
+        return FRONTIER_BRAIN_STREAK_LONG;
+    return FRONTIER_BRAIN_NOT_READY;
 }
 
 u8 GetFrontierBrainStatus(void)
 {
-    s32 status = FRONTIER_BRAIN_NOT_READY;
-    s32 facility = VarGet(VAR_FRONTIER_FACILITY);
-    u16 winStreakNoModifier = GetCurrentFacilityWinStreak();
-    s32 winStreak = winStreakNoModifier + gFrontierBrainInfo[facility].streakAppearances[3];
-    s32 symbolsCount;
-
-    symbolsCount = GetPlayerSymbolCountForFacility(facility);
-    switch (symbolsCount)
+    u32 facility = VarGet(VAR_FRONTIER_FACILITY);
+    u32 streak = GetCurrentFacilityWinStreak();
+    u32 stage = gSaveBlock2Ptr->frontier.curChallengeBattleNum;
+    switch (facility)
     {
-    // Missing a symbol
-    case 0:
-    case 1:
-        if (winStreak == gFrontierBrainInfo[facility].streakAppearances[symbolsCount])
-            status = symbolsCount + 1; // FRONTIER_BRAIN_SILVER and FRONTIER_BRAIN_GOLD
+    case FRONTIER_FACILITY_TOWER:
+        if (stage + 1 == TOWER_MATCHES_PER_CHALLENGE)
+            return GetFrontierBrainStatusForClear(facility, streak / TOWER_MATCHES_PER_CHALLENGE + 1);
         break;
-    // Already received both symbols
-    case 2:
-    default:
-        // Silver streak is reached
-        if (winStreak == gFrontierBrainInfo[facility].streakAppearances[0])
-            status = FRONTIER_BRAIN_STREAK;
-        // Gold streak is reached
-        else if (winStreak == gFrontierBrainInfo[facility].streakAppearances[1])
-            status = FRONTIER_BRAIN_STREAK_LONG;
-        // Some increment of the gold streak is reached
-        else if (winStreak > gFrontierBrainInfo[facility].streakAppearances[1] && (winStreak - gFrontierBrainInfo[facility].streakAppearances[1]) % gFrontierBrainInfo[facility].streakAppearances[2] == 0)
-            status = FRONTIER_BRAIN_STREAK_LONG;
+    case FRONTIER_FACILITY_FACTORY:
+        if (stage + 1 == FACTORY_MATCHES_PER_CHALLENGE)
+            return GetFrontierBrainStatusForClear(facility, streak / FACTORY_MATCHES_PER_CHALLENGE + 1);
         break;
+    case FRONTIER_FACILITY_PIKE:
+        if (stage == NUM_PIKE_ROOMS)
+            return GetFrontierBrainStatusForClear(facility, streak / NUM_PIKE_ROOMS + 1);
+        break;
+    case FRONTIER_FACILITY_PYRAMID:
+        // The final floor is counted before the summit encounter.
+        if (stage == PYRAMID_FLOORS_PER_CHALLENGE)
+            return GetFrontierBrainStatusForClear(facility, streak / PYRAMID_FLOORS_PER_CHALLENGE);
+        break;
+    case FRONTIER_FACILITY_DOME:
+    case FRONTIER_FACILITY_PALACE:
+    case FRONTIER_FACILITY_ARENA:
+        // Seed the bracket or opponent list before the first match.
+        return GetFrontierBrainStatusForClear(facility, streak + 1);
     }
-
-    return status;
+    return FRONTIER_BRAIN_NOT_READY;
 }
 
 void CopyFrontierTrainerText(u8 whichText, u16 trainerId)
 {
+    const struct FrontierDialogue *lines = GetFrontierDialogue(trainerId);
+    if (lines != NULL)
+    {
+        // These fields describe the speaker's result, not the player's.
+        StringCopy(gStringVar4, whichText == FRONTIER_BEFORE_TEXT ? lines->greeting
+                              : whichText == FRONTIER_PLAYER_WON_TEXT ? lines->defeat : lines->victory);
+        return;
+    }
+
+    // Only record-mixed trainers, apprentices and the host use other text.
+    // A missing profile line must never be interpreted as a record index.
+    if (IsFrontierTrainerId(trainerId))
+    {
+        StringCopy(gStringVar4, COMPOUND_STRING("Good luck!"));
+        return;
+    }
+
     switch (whichText)
     {
     case FRONTIER_BEFORE_TEXT:
@@ -1838,8 +1382,6 @@ void CopyFrontierTrainerText(u8 whichText, u16 trainerId)
         if (trainerId == TRAINER_FRONTIER_BRAIN)
     #endif //FREE_BATTLE_TOWER_E_READER
             CopyFrontierBrainText(FALSE);
-        else if (trainerId < FRONTIER_TRAINERS_COUNT)
-            FrontierSpeechToString(gFacilityTrainers[trainerId].speechBefore);
         else if (trainerId < TRAINER_RECORD_MIXING_APPRENTICE)
             FrontierSpeechToString(gSaveBlock2Ptr->frontier.towerRecords[trainerId - TRAINER_RECORD_MIXING_FRIEND].greeting);
         else
@@ -1858,23 +1400,13 @@ void CopyFrontierTrainerText(u8 whichText, u16 trainerId)
         {
             CopyFrontierBrainText(FALSE);
         }
-        else if (trainerId < FRONTIER_TRAINERS_COUNT)
-        {
-            FrontierSpeechToString(gFacilityTrainers[trainerId].speechWin);
-        }
         else if (trainerId < TRAINER_RECORD_MIXING_APPRENTICE)
         {
-            if (gBattleTypeFlags & BATTLE_TYPE_RECORDED)
-                FrontierSpeechToString(GetRecordedBattleEasyChatSpeech());
-            else
-                FrontierSpeechToString(gSaveBlock2Ptr->frontier.towerRecords[trainerId - TRAINER_RECORD_MIXING_FRIEND].speechWon);
+            FrontierSpeechToString(gSaveBlock2Ptr->frontier.towerRecords[trainerId - TRAINER_RECORD_MIXING_FRIEND].speechWon);
         }
         else
         {
-            if (gBattleTypeFlags & BATTLE_TYPE_RECORDED)
-                FrontierSpeechToString(GetRecordedBattleEasyChatSpeech());
-            else
-                FrontierSpeechToString(gSaveBlock2Ptr->apprentices[trainerId - TRAINER_RECORD_MIXING_APPRENTICE].speechWon);
+            FrontierSpeechToString(gSaveBlock2Ptr->apprentices[trainerId - TRAINER_RECORD_MIXING_APPRENTICE].speechWon);
         }
         break;
     case FRONTIER_PLAYER_WON_TEXT:
@@ -1888,29 +1420,14 @@ void CopyFrontierTrainerText(u8 whichText, u16 trainerId)
         {
             CopyFrontierBrainText(TRUE);
         }
-        else if (trainerId < FRONTIER_TRAINERS_COUNT)
-        {
-            FrontierSpeechToString(gFacilityTrainers[trainerId].speechLose);
-        }
         else if (trainerId < TRAINER_RECORD_MIXING_APPRENTICE)
         {
-            if (gBattleTypeFlags & BATTLE_TYPE_RECORDED)
-                FrontierSpeechToString(GetRecordedBattleEasyChatSpeech());
-            else
-                FrontierSpeechToString(gSaveBlock2Ptr->frontier.towerRecords[trainerId - TRAINER_RECORD_MIXING_FRIEND].speechLost);
+            FrontierSpeechToString(gSaveBlock2Ptr->frontier.towerRecords[trainerId - TRAINER_RECORD_MIXING_FRIEND].speechLost);
         }
         else
         {
-            if (gBattleTypeFlags & BATTLE_TYPE_RECORDED)
-            {
-                trainerId = GetRecordedBattleApprenticeId();
-                FrontierSpeechToString(gApprentices[trainerId].speechLost);
-            }
-            else
-            {
-                trainerId = gSaveBlock2Ptr->apprentices[trainerId - TRAINER_RECORD_MIXING_APPRENTICE].id;
-                FrontierSpeechToString(gApprentices[trainerId].speechLost);
-            }
+            trainerId = gSaveBlock2Ptr->apprentices[trainerId - TRAINER_RECORD_MIXING_APPRENTICE].id;
+            FrontierSpeechToString(gApprentices[trainerId].speechLost);
         }
         break;
     }
@@ -1923,18 +1440,16 @@ void ResetWinStreaks(void)
     gSaveBlock2Ptr->frontier.winStreakActiveFlags = 0;
     for (battleMode = 0; battleMode < FRONTIER_MODE_COUNT; battleMode++)
     {
-        for (lvlMode = 0; lvlMode < FRONTIER_LVL_TENT; lvlMode++)
+        for (lvlMode = 0; lvlMode < FRONTIER_LVL_MODE_COUNT; lvlMode++)
         {
             gSaveBlock2Ptr->frontier.towerWinStreaks[battleMode][lvlMode] = 0;
             if (battleMode < FRONTIER_MODE_MULTIS)
             {
                 gSaveBlock2Ptr->frontier.domeWinStreaks[battleMode][lvlMode] = 0;
-                gSaveBlock2Ptr->frontier.palaceWinStreaks[battleMode][lvlMode] = 0;
                 gSaveBlock2Ptr->frontier.factoryWinStreaks[battleMode][lvlMode] = 0;
             }
             if (battleMode == FRONTIER_MODE_SINGLES)
             {
-                gSaveBlock2Ptr->frontier.arenaWinStreaks[lvlMode] = 0;
                 gSaveBlock2Ptr->frontier.pikeWinStreaks[lvlMode] = 0;
                 gSaveBlock2Ptr->frontier.pyramidWinStreaks[lvlMode] = 0;
             }
@@ -1942,6 +1457,28 @@ void ResetWinStreaks(void)
     }
     if (gSaveBlock2Ptr->frontier.challengeStatus != 0)
         gSaveBlock2Ptr->frontier.challengeStatus = CHALLENGE_STATUS_SAVING;
+}
+
+// Point values in frontiermons.party run from 1 to 48. Use the same
+// progression from the opening challenge to Gold in each facility's units.
+u32 FrontierPointTarget(u32 facility, u32 streak)
+{
+    u32 units = 1;
+    switch (facility)
+    {
+    case FRONTIER_FACILITY_TOWER:   units = TOWER_MATCHES_PER_CHALLENGE; break;
+    case FRONTIER_FACILITY_FACTORY: units = FACTORY_MATCHES_PER_CHALLENGE; break;
+    case FRONTIER_FACILITY_PIKE:    units = NUM_PIKE_ROOMS; break;
+    case FRONTIER_FACILITY_PYRAMID: units = PYRAMID_FLOORS_PER_CHALLENGE; break;
+    case FRONTIER_FACILITY_DOME:
+    case FRONTIER_FACILITY_ARENA:
+        break;
+    default:
+        return 0; // The Palace drafts directly from a shared board.
+    }
+
+    u32 gold = units * 2 * gFrontierBrainInfo[facility].silverClear;
+    return 14 + 22 * min(streak, gold - 1) / (gold - 1);
 }
 
 u32 GetCurrentFacilityWinStreak(void)
@@ -1957,9 +1494,8 @@ u32 GetCurrentFacilityWinStreak(void)
     case FRONTIER_FACILITY_DOME:
         return gSaveBlock2Ptr->frontier.domeWinStreaks[battleMode][lvlMode];
     case FRONTIER_FACILITY_PALACE:
-        return gSaveBlock2Ptr->frontier.palaceWinStreaks[battleMode][lvlMode];
     case FRONTIER_FACILITY_ARENA:
-        return gSaveBlock2Ptr->frontier.arenaWinStreaks[lvlMode];
+        return GetPreparedFrontierClearStreak(facility);
     case FRONTIER_FACILITY_FACTORY:
         return gSaveBlock2Ptr->frontier.factoryWinStreaks[battleMode][lvlMode];
     case FRONTIER_FACILITY_PIKE:
@@ -2004,25 +1540,22 @@ static void GiveBattlePoints(void)
     switch (facility)
     {
     case FRONTIER_FACILITY_TOWER:
-        challengeNum = gSaveBlock2Ptr->frontier.towerWinStreaks[battleMode][lvlMode] / FRONTIER_STAGES_PER_CHALLENGE;
+        challengeNum = gSaveBlock2Ptr->frontier.towerWinStreaks[battleMode][lvlMode] / TOWER_MATCHES_PER_CHALLENGE;
         break;
     case FRONTIER_FACILITY_DOME:
         challengeNum = gSaveBlock2Ptr->frontier.domeWinStreaks[battleMode][lvlMode];
         break;
     case FRONTIER_FACILITY_PALACE:
-        challengeNum = gSaveBlock2Ptr->frontier.palaceWinStreaks[battleMode][lvlMode] / FRONTIER_STAGES_PER_CHALLENGE;
-        break;
     case FRONTIER_FACILITY_ARENA:
-        challengeNum = gSaveBlock2Ptr->frontier.arenaWinStreaks[lvlMode] / FRONTIER_STAGES_PER_CHALLENGE;
-        break;
+        return; // Prepared facilities pay their own clear rewards.
     case FRONTIER_FACILITY_FACTORY:
-        challengeNum = gSaveBlock2Ptr->frontier.factoryWinStreaks[battleMode][lvlMode] / FRONTIER_STAGES_PER_CHALLENGE;
+        challengeNum = gSaveBlock2Ptr->frontier.factoryWinStreaks[battleMode][lvlMode] / FACTORY_MATCHES_PER_CHALLENGE;
         break;
     case FRONTIER_FACILITY_PIKE:
         challengeNum = gSaveBlock2Ptr->frontier.pikeWinStreaks[lvlMode] / NUM_PIKE_ROOMS;
         break;
     case FRONTIER_FACILITY_PYRAMID:
-        challengeNum = gSaveBlock2Ptr->frontier.pyramidWinStreaks[lvlMode] / FRONTIER_STAGES_PER_CHALLENGE;
+        challengeNum = gSaveBlock2Ptr->frontier.pyramidWinStreaks[lvlMode] / PYRAMID_FLOORS_PER_CHALLENGE;
         break;
     }
 
@@ -2034,22 +1567,29 @@ static void GiveBattlePoints(void)
     points = sBattlePointAwards[facility][battleMode][challengeNum];
     if (TRAINER_BATTLE_PARAM.opponentA == TRAINER_FRONTIER_BRAIN)
         points += 10;
-    gSaveBlock2Ptr->frontier.battlePoints += points;
+    AwardFrontierClear(facility, points);
     ConvertIntToDecimalStringN(gStringVar1, points, STR_CONV_MODE_LEFT_ALIGN, 2);
-    if (gSaveBlock2Ptr->frontier.battlePoints > MAX_BATTLE_FRONTIER_POINTS)
-        gSaveBlock2Ptr->frontier.battlePoints = MAX_BATTLE_FRONTIER_POINTS;
+}
 
-    points = gSaveBlock2Ptr->frontier.cardBattlePoints;
-    points += sBattlePointAwards[facility][battleMode][challengeNum];
-    IncrementDailyBattlePoints(sBattlePointAwards[facility][battleMode][challengeNum]);
-    if (TRAINER_BATTLE_PARAM.opponentA == TRAINER_FRONTIER_BRAIN)
-    {
-        points += 10;
-        IncrementDailyBattlePoints(10);
-    }
-    if (points > 0xFFFF)
-        points = 0xFFFF;
-    gSaveBlock2Ptr->frontier.cardBattlePoints = points;
+// Older saves counted prepared clears in facility totals but missed them on
+// the Trainer Card. Reconcile the two lifetime totals without paying BP again.
+u16 GetFrontierCardBattlePoints(void)
+{
+    const struct BattleFrontier *frontier = &gSaveBlock2Ptr->frontier;
+    u32 earned = 0;
+    for (u32 i = 0; i < NUM_FRONTIER_FACILITIES; i++)
+        earned += min(frontier->progress[i].bpEarned, UINT16_MAX);
+    return min(UINT16_MAX, max(earned, frontier->cardBattlePoints));
+}
+
+void AwardFrontierClear(u32 facility, u16 points)
+{
+    struct BattleFrontier *frontier = &gSaveBlock2Ptr->frontier;
+    u32 lifetime = GetFrontierCardBattlePoints();
+    FrontierTrackClear(facility, points);
+    frontier->battlePoints = min(MAX_BATTLE_FRONTIER_POINTS, frontier->battlePoints + points);
+    frontier->cardBattlePoints = min(UINT16_MAX, lifetime + points);
+    IncrementDailyBattlePoints(points);
 }
 
 static void GetFacilitySymbolCount(void)
@@ -2060,11 +1600,7 @@ static void GetFacilitySymbolCount(void)
 
 static void GiveFacilitySymbol(void)
 {
-    s32 facility = VarGet(VAR_FRONTIER_FACILITY);
-    if (GetPlayerSymbolCountForFacility(facility) == 0)
-        FlagSet(FLAG_SYS_TOWER_SILVER + facility * 2);
-    else
-        FlagSet(FLAG_SYS_TOWER_GOLD + facility * 2);
+    FrontierAwardSymbol(VarGet(VAR_FRONTIER_FACILITY));
 }
 
 static void CheckBattleTypeFlag(void)
@@ -2075,174 +1611,41 @@ static void CheckBattleTypeFlag(void)
         gSpecialVar_Result = FALSE;
 }
 
-static void AppendCaughtBannedMonSpeciesName(u16 species, u8 count, s32 numBannedMonsCaught)
-{
-    if (count == 1)
-        ;
-    else if (numBannedMonsCaught == count)
-        StringAppend(gStringVar1, gText_SpaceAndSpace);
-    else if (numBannedMonsCaught > count)
-        StringAppend(gStringVar1, gText_CommaSpace);
-    if (count == 3)
-        StringAppend(gStringVar1, gText_NewLine2);
-    else if (count == 6)
-        StringAppend(gStringVar1, gText_LineBreak);
-    StringAppend(gStringVar1, GetSpeciesName(species));
-}
 
-static void AppendIfValid(u16 species, u16 heldItem, u16 hp, u8 lvlMode, u8 monLevel, u16 *speciesArray, u16 *itemsArray, u8 *count)
-{
-    s32 i = 0;
-
-    if (species == SPECIES_EGG || species == SPECIES_NONE)
-        return;
-    if (gSpeciesInfo[species].isFrontierBanned)
-        return;
-    if (lvlMode == FRONTIER_LVL_50 && monLevel > FRONTIER_MAX_LEVEL_50)
-        return;
-
-    for (i = 0; i < *count && speciesArray[i] != species; i++)
-        ;
-    if (i != *count)
-        return;
-
-    if (heldItem != 0)
-    {
-        for (i = 0; i < *count && itemsArray[i] != heldItem; i++)
-            ;
-        if (i != *count)
-            return;
-    }
-
-    speciesArray[*count] = species;
-    itemsArray[*count] = heldItem;
-    (*count)++;
-}
 
 // gSpecialVar_Result is the level mode before and after calls to this function
 // gSpecialVar_0x8004 is used to store the return value instead (TRUE if there are insufficient eligible mons)
 // The names of ineligible Pokémon that have been caught are also buffered to print
 static void CheckPartyIneligibility(void)
 {
-    u16 speciesArray[PARTY_SIZE];
-    u16 itemArray[PARTY_SIZE];
-    s32 monId = 0;
-    s32 toChoose = 0;
-    u8 count = 0;
-    s32 battleMode = VarGet(VAR_FRONTIER_BATTLE_MODE);
-    s32 monIdLooper;
+    u32 facility = VarGet(VAR_FRONTIER_FACILITY);
+    u32 mode = VarGet(VAR_FRONTIER_BATTLE_MODE);
+    u32 required = FrontierBringSize(facility, mode);
+    u8 order[PARTY_SIZE];
 
-    // count is re-used, define for clarity
-    #define numEligibleMons count
-
-    switch (battleMode)
+    gSpecialVar_Result = FRONTIER_LVL_50;
+    gSaveBlock2Ptr->frontier.lvlMode = FRONTIER_LVL_50;
+    gSpecialVar_0x8005 = 0;
+    // Six party slots give at most 20 candidate subsets. A greedy first
+    // choice can wrongly reject a legal Multi or Pyramid registration.
+    for (u32 mask = 1; mask < (1u << PARTY_SIZE); mask++)
     {
-    case FRONTIER_MODE_SINGLES:
-        toChoose = FRONTIER_PARTY_SIZE;
-        break;
-    case FRONTIER_MODE_MULTIS:
-    case FRONTIER_MODE_LINK_MULTIS:
-        toChoose = FRONTIER_MULTI_PARTY_SIZE;
-        break;
-    case FRONTIER_MODE_DOUBLES:
-        if (VarGet(VAR_FRONTIER_FACILITY) == FRONTIER_FACILITY_TOWER)
-            toChoose = FRONTIER_DOUBLES_PARTY_SIZE;
-        else
-            toChoose = FRONTIER_PARTY_SIZE;
-        break;
-    }
-
-    monIdLooper = 0;
-    do
-    {
-        monId = monIdLooper;
-        numEligibleMons = 0;
-        do
+        if (__builtin_popcount(mask) != required)
+            continue;
+        u32 count = 0;
+        for (u32 i = 0; i < PARTY_SIZE; i++)
         {
-            u16 species = GetMonData(&gPlayerParty[monId], MON_DATA_SPECIES_OR_EGG);
-            u16 heldItem = GetMonData(&gPlayerParty[monId], MON_DATA_HELD_ITEM);
-            u8 level = GetMonData(&gPlayerParty[monId], MON_DATA_LEVEL);
-            u16 hp = GetMonData(&gPlayerParty[monId], MON_DATA_HP);
-            if (VarGet(VAR_FRONTIER_FACILITY) == FRONTIER_FACILITY_PYRAMID)
-            {
-                if (heldItem == ITEM_NONE)
-                    AppendIfValid(species, heldItem, hp, gSpecialVar_Result, level, speciesArray, itemArray, &numEligibleMons);
-            }
-            else
-            {
-                AppendIfValid(species, heldItem, hp, gSpecialVar_Result, level, speciesArray, itemArray, &numEligibleMons);
-            }
-            monId++;
-            if (monId >= PARTY_SIZE)
-                monId = 0;
-        } while (monId != monIdLooper);
-
-        monIdLooper++;
-    } while (monIdLooper < PARTY_SIZE && numEligibleMons < toChoose);
-
-    if (numEligibleMons < toChoose)
-    {
-        u32 i, j;
-        u32 baseSpecies = 0;
-        u32 totalCaughtBanned = 0;
-        u32 totalPartyBanned = 0;
-        u32 partyBanned[PARTY_SIZE] = {0};
-
-        for (i = 0; i < NUM_SPECIES; i++)
-        {
-            baseSpecies = GET_BASE_SPECIES_ID(i);
-            if (baseSpecies == i && gSpeciesInfo[baseSpecies].isFrontierBanned)
-            {
-                if (GetSetPokedexFlag(SpeciesToNationalPokedexNum(baseSpecies), FLAG_GET_CAUGHT))
-                    totalCaughtBanned++;
-            }
-        }
-
-        for (i = 0; i < PARTY_SIZE; i++)
-        {
-            u16 species = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES_OR_EGG);
-            if (species == SPECIES_EGG || species == SPECIES_NONE)
+            if (!(mask & (1u << i)))
                 continue;
-            if (gSpeciesInfo[GET_BASE_SPECIES_ID(species)].isFrontierBanned)
-            {
-                bool32 addToList = TRUE;
-                for (j = 0; j < totalPartyBanned; j++)
-                    if (partyBanned[j] == species)
-                        addToList = FALSE;
-                if (addToList)
-                {
-                    partyBanned[totalPartyBanned] = species;
-                    totalPartyBanned++;
-                }
-            }
+            order[count++] = i + 1;
         }
-
-        gStringVar1[0] = EOS;
-        gSpecialVar_0x8004 = TRUE;
-        if (totalCaughtBanned == 0)
+        if (count == required && FrontierRosterAllowed(facility, mode, order, count))
         {
-            StringAppend(gStringVar1, gText_FrontierFacilityAreInelegible);
+            gSpecialVar_0x8004 = FALSE;
+            return;
         }
-        else
-        {
-            ConvertIntToDecimalStringN(gStringVar2, totalCaughtBanned, STR_CONV_MODE_LEFT_ALIGN, 3);
-            StringExpandPlaceholders(gStringVar4, gText_FrontierFacilityTotalCaughtSpeciesBanned);
-            StringAppend(gStringVar1, gStringVar4);
-        }
-        if (totalPartyBanned > 0)
-        {
-            StringAppend(gStringVar1, gText_FrontierFacilityIncluding);
-            for (i = 0; i < totalPartyBanned; i++)
-                AppendCaughtBannedMonSpeciesName(partyBanned[i], i+1, totalPartyBanned);
-        }
-        gSpecialVar_0x8005 = totalCaughtBanned;
     }
-    else
-    {
-        gSpecialVar_0x8004 = FALSE;
-        gSaveBlock2Ptr->frontier.lvlMode = gSpecialVar_Result;
-    }
-    #undef numEligibleMons
+    gSpecialVar_0x8004 = TRUE;
 }
 
 static void ValidateVisitingTrainer(void)
@@ -2265,7 +1668,6 @@ static void IncrementWinStreak(void)
             if (battleMode == FRONTIER_MODE_SINGLES)
             {
                 SetGameStat(GAME_STAT_BATTLE_TOWER_SINGLES_STREAK, gSaveBlock2Ptr->frontier.towerWinStreaks[battleMode][lvlMode]);
-                gSaveBlock2Ptr->frontier.towerSinglesStreak = gSaveBlock2Ptr->frontier.towerWinStreaks[battleMode][lvlMode];
             }
         }
         break;
@@ -2274,14 +1676,6 @@ static void IncrementWinStreak(void)
             gSaveBlock2Ptr->frontier.domeWinStreaks[battleMode][lvlMode]++;
         if (gSaveBlock2Ptr->frontier.domeTotalChampionships[battleMode][lvlMode] < MAX_STREAK)
             gSaveBlock2Ptr->frontier.domeTotalChampionships[battleMode][lvlMode]++;
-        break;
-    case FRONTIER_FACILITY_PALACE:
-        if (gSaveBlock2Ptr->frontier.palaceWinStreaks[battleMode][lvlMode] < MAX_STREAK)
-            gSaveBlock2Ptr->frontier.palaceWinStreaks[battleMode][lvlMode]++;
-        break;
-    case FRONTIER_FACILITY_ARENA:
-        if (gSaveBlock2Ptr->frontier.arenaWinStreaks[lvlMode] < MAX_STREAK)
-            gSaveBlock2Ptr->frontier.arenaWinStreaks[lvlMode]++;
         break;
     case FRONTIER_FACILITY_FACTORY:
         if (gSaveBlock2Ptr->frontier.factoryWinStreaks[battleMode][lvlMode] < MAX_STREAK)
@@ -2302,7 +1696,7 @@ static void RestoreHeldItems(void)
 {
     u8 i;
 
-    for (i = 0; i < MAX_FRONTIER_PARTY_SIZE; i++)
+    for (i = 0; i < FRONTIER_ROSTER_SIZE; i++)
     {
         if (gSaveBlock2Ptr->frontier.selectedPartyMons[i] != 0)
         {
@@ -2312,21 +1706,16 @@ static void RestoreHeldItems(void)
     }
 }
 
-static void SaveRecordBattle(void)
-{
-    gSpecialVar_Result = MoveRecordedBattleToSaveData();
-    gSaveBlock2Ptr->frontier.disableRecordBattle = TRUE;
-}
 
 static void BufferFrontierTrainerName(void)
 {
     switch (gSpecialVar_0x8005)
     {
     case 0:
-        GetFrontierTrainerName(gStringVar1, TRAINER_BATTLE_PARAM.opponentA);
+        GetFrontierTrainerDisplayName(gStringVar1, TRAINER_BATTLE_PARAM.opponentA);
         break;
     case 1:
-        GetFrontierTrainerName(gStringVar2, TRAINER_BATTLE_PARAM.opponentA);
+        GetFrontierTrainerDisplayName(gStringVar2, TRAINER_BATTLE_PARAM.opponentA);
         break;
     }
 }
@@ -2335,7 +1724,7 @@ static void ResetSketchedMoves(void)
 {
     u8 i, j, k;
 
-    for (i = 0; i < MAX_FRONTIER_PARTY_SIZE; i++)
+    for (i = 0; i < FRONTIER_ROSTER_SIZE; i++)
     {
         u16 monId = gSaveBlock2Ptr->frontier.selectedPartyMons[i] - 1;
         if (monId < PARTY_SIZE)
@@ -2351,7 +1740,7 @@ static void ResetSketchedMoves(void)
                 if (k == MAX_MON_MOVES)
                     SetMonMoveSlot(&gPlayerParty[i], MOVE_SKETCH, j);
             }
-            SavePlayerPartyMon(gSaveBlock2Ptr->frontier.selectedPartyMons[i] - 1, &gPlayerParty[i]);
+            FrontierSaveOriginalLevel(monId, &gPlayerParty[i]);
         }
     }
 }
@@ -2378,7 +1767,7 @@ static void Print1PRecord(s32 position, s32 x, s32 y, struct RankingHall1P *hall
             winStreak = MAX_STREAK;
         ConvertIntToDecimalStringN(gStringVar2, winStreak, STR_CONV_MODE_RIGHT_ALIGN, 4);
         StringExpandPlaceholders(gStringVar4, sHallFacilityToRecordsText[hallFacilityId]);
-        AddTextPrinterParameterized(gRecordsWindowId, FONT_NORMAL, gStringVar4, GetStringRightAlignXOffset(FONT_NORMAL, sHallFacilityToRecordsText[hallFacilityId], 0xC8), (8 * (y + 5 * position)) + 1, TEXT_SKIP_DRAW, NULL);
+        AddTextPrinterParameterized(gRecordsWindowId, FONT_NORMAL, gStringVar4, GetStringRightAlignXOffset(FONT_NORMAL, gStringVar4, 0xC8), (8 * (y + 5 * position)) + 1, TEXT_SKIP_DRAW, NULL);
     }
 }
 
@@ -2405,17 +1794,17 @@ static void Print2PRecord(s32 position, s32 x, s32 y, struct RankingHall2P *hall
             winStreak = MAX_STREAK;
         ConvertIntToDecimalStringN(gStringVar2, winStreak, STR_CONV_MODE_RIGHT_ALIGN, 4);
         StringExpandPlaceholders(gStringVar4, sHallFacilityToRecordsText[RANKING_HALL_TOWER_LINK]);
-        AddTextPrinterParameterized(gRecordsWindowId, FONT_NORMAL, gStringVar4, GetStringRightAlignXOffset(FONT_NORMAL, sHallFacilityToRecordsText[RANKING_HALL_TOWER_LINK], 0xC8), (8 * (y + 5 * position)) + 1, TEXT_SKIP_DRAW, NULL);
+        AddTextPrinterParameterized(gRecordsWindowId, FONT_NORMAL, gStringVar4, GetStringRightAlignXOffset(FONT_NORMAL, gStringVar4, 0xC8), (8 * (y + 5 * position)) + 1, TEXT_SKIP_DRAW, NULL);
     }
 }
 
 static void Fill1PRecords(struct RankingHall1P *dst, s32 hallFacilityId, s32 lvlMode)
 {
+    struct PlayerHallRecords *playerHallRecords = AllocZeroed(sizeof(struct PlayerHallRecords));
+    GetPlayerHallRecords(playerHallRecords);
 #if FREE_RECORD_MIXING_HALL_RECORDS == FALSE
     s32 i, j;
     struct RankingHall1P record1P[HALL_RECORDS_COUNT + 1];
-    struct PlayerHallRecords *playerHallRecords = AllocZeroed(sizeof(struct PlayerHallRecords));
-    GetPlayerHallRecords(playerHallRecords);
 
     for (i = 0; i < HALL_RECORDS_COUNT; i++)
         record1P[i] = gSaveBlock2Ptr->hallRecords1P[hallFacilityId][lvlMode][i];
@@ -2440,18 +1829,20 @@ static void Fill1PRecords(struct RankingHall1P *dst, s32 hallFacilityId, s32 lvl
         dst[i] = record1P[highestId];
         record1P[highestId].winStreak = 0;
     }
-
+#else
+    // Without stored visitors only the player's row is populated.
+    dst[0] = playerHallRecords->onePlayer[hallFacilityId][lvlMode];
+#endif
     Free(playerHallRecords);
-#endif //FREE_RECORD_MIXING_HALL_RECORDS
 }
 
 static void Fill2PRecords(struct RankingHall2P *dst, s32 lvlMode)
 {
+    struct PlayerHallRecords *playerHallRecords = AllocZeroed(sizeof(struct PlayerHallRecords));
+    GetPlayerHallRecords(playerHallRecords);
 #if FREE_RECORD_MIXING_HALL_RECORDS == FALSE
     s32 i, j;
     struct RankingHall2P record2P[HALL_RECORDS_COUNT + 1];
-    struct PlayerHallRecords *playerHallRecords = AllocZeroed(sizeof(struct PlayerHallRecords));
-    GetPlayerHallRecords(playerHallRecords);
 
     for (i = 0; i < HALL_RECORDS_COUNT; i++)
         record2P[i] = gSaveBlock2Ptr->hallRecords2P[lvlMode][i];
@@ -2476,17 +1867,19 @@ static void Fill2PRecords(struct RankingHall2P *dst, s32 lvlMode)
         dst[i] = record2P[highestId];
         record2P[highestId].winStreak = 0;
     }
-
+#else
+    // Without stored visitors only the player's row is populated.
+    dst[0] = playerHallRecords->twoPlayers[lvlMode];
+#endif
     Free(playerHallRecords);
-#endif //FREE_RECORD_MIXING_HALL_RECORDS
 }
 
 static void PrintHallRecords(s32 hallFacilityId, s32 lvlMode)
 {
     s32 i;
     s32 x;
-    struct RankingHall1P records1P[HALL_RECORDS_COUNT];
-    struct RankingHall2P records2P[HALL_RECORDS_COUNT];
+    struct RankingHall1P records1P[HALL_RECORDS_COUNT] = {0};
+    struct RankingHall2P records2P[HALL_RECORDS_COUNT] = {0};
 
     StringCopy(gStringVar1, sRecordsWindowChallengeTexts[hallFacilityId][0]);
     StringExpandPlaceholders(gStringVar4, sRecordsWindowChallengeTexts[hallFacilityId][1]);
@@ -2495,8 +1888,6 @@ static void PrintHallRecords(s32 hallFacilityId, s32 lvlMode)
     AddTextPrinterParameterized(gRecordsWindowId, FONT_NORMAL, sLevelModeText[lvlMode], x, 1, TEXT_SKIP_DRAW, NULL);
     if (hallFacilityId == RANKING_HALL_TOWER_LINK)
     {
-        gSaveBlock2Ptr->frontier.opponentNames[0][PLAYER_NAME_LENGTH] = EOS;
-        gSaveBlock2Ptr->frontier.opponentNames[1][PLAYER_NAME_LENGTH] = EOS;
         Fill2PRecords(records2P, lvlMode);
         for (i = 0; i < HALL_RECORDS_COUNT; i++)
             Print2PRecord(i, 1, 4, &records2P[i]);
@@ -2509,21 +1900,38 @@ static void PrintHallRecords(s32 hallFacilityId, s32 lvlMode)
     }
 }
 
+static void PrintPreparedFacilityRecord(s32 hallFacilityId)
+{
+    bool32 draftHouse = hallFacilityId == RANKING_HALL_PALACE;
+    u32 facility = draftHouse ? FRONTIER_FACILITY_PALACE : FRONTIER_FACILITY_ARENA;
+
+    PrintAligned(draftHouse ? gText_BattlePalace : gText_BattleArena, 1);
+    PrintAligned(COMPOUND_STRING("Consecutive clears"), 3);
+    AddTextPrinterParameterized(gRecordsWindowId, FONT_NORMAL, gText_Current, 24, 57, TEXT_SKIP_DRAW, NULL);
+    AddTextPrinterParameterized(gRecordsWindowId, FONT_NORMAL, gText_Record, 24, 81, TEXT_SKIP_DRAW, NULL);
+    ConvertIntToDecimalStringN(gStringVar1, GetPreparedFrontierClearStreak(facility), STR_CONV_MODE_RIGHT_ALIGN, 4);
+    AddTextPrinterParameterized(gRecordsWindowId, FONT_NORMAL, gStringVar1, 160, 57, TEXT_SKIP_DRAW, NULL);
+    ConvertIntToDecimalStringN(gStringVar1, GetPreparedFrontierClearRecord(facility), STR_CONV_MODE_RIGHT_ALIGN, 4);
+    AddTextPrinterParameterized(gRecordsWindowId, FONT_NORMAL, gStringVar1, 160, 81, TEXT_SKIP_DRAW, NULL);
+}
+
 void ShowRankingHallRecordsWindow(void)
 {
     gRecordsWindowId = AddWindow(&sRankingHallRecordsWindowTemplate);
     DrawStdWindowFrame(gRecordsWindowId, FALSE);
     FillWindowPixelBuffer(gRecordsWindowId, PIXEL_FILL(1));
-    PrintHallRecords(gSpecialVar_0x8005, FRONTIER_LVL_50);
+    if (gSpecialVar_0x8005 == RANKING_HALL_ARENA || gSpecialVar_0x8005 == RANKING_HALL_PALACE)
+        PrintPreparedFacilityRecord(gSpecialVar_0x8005);
+    else
+        PrintHallRecords(gSpecialVar_0x8005, FRONTIER_LVL_50);
     PutWindowTilemap(gRecordsWindowId);
     CopyWindowToVram(gRecordsWindowId, COPYWIN_FULL);
 }
 
 void ScrollRankingHallRecordsWindow(void)
 {
-    FillWindowPixelBuffer(gRecordsWindowId, PIXEL_FILL(1));
-    PrintHallRecords(gSpecialVar_0x8005, FRONTIER_LVL_OPEN);
-    CopyWindowToVram(gRecordsWindowId, COPYWIN_GFX);
+    // Retain the special index for scripts compiled against the old menu.
+    PrintHallRecords(gSpecialVar_0x8005, FRONTIER_LVL_50);
 }
 
 void ClearRankingHallRecords(void)
@@ -2592,10 +2000,7 @@ u8 GetFrontierBrainTrainerPicIndex(void)
 {
     s32 facility;
 
-    if (gBattleTypeFlags & BATTLE_TYPE_RECORDED)
-        facility = GetRecordedBattleFrontierFacility();
-    else
-        facility = VarGet(VAR_FRONTIER_FACILITY);
+    facility = VarGet(VAR_FRONTIER_FACILITY);
 
     return GetTrainerPicFromId(gFrontierBrainInfo[facility].trainerId);
 }
@@ -2604,10 +2009,7 @@ enum TrainerClassID GetFrontierBrainTrainerClass(void)
 {
     s32 facility;
 
-    if (gBattleTypeFlags & BATTLE_TYPE_RECORDED)
-        facility = GetRecordedBattleFrontierFacility();
-    else
-        facility = VarGet(VAR_FRONTIER_FACILITY);
+    facility = VarGet(VAR_FRONTIER_FACILITY);
 
     return GetTrainerClassFromId(gFrontierBrainInfo[facility].trainerId);
 }
@@ -2618,10 +2020,7 @@ void CopyFrontierBrainTrainerName(u8 *dst)
     s32 facility;
     const u8 *trainerName;
 
-    if (gBattleTypeFlags & BATTLE_TYPE_RECORDED)
-        facility = GetRecordedBattleFrontierFacility();
-    else
-        facility = VarGet(VAR_FRONTIER_FACILITY);
+    facility = VarGet(VAR_FRONTIER_FACILITY);
 
     trainerName = GetTrainerNameFromId(gFrontierBrainInfo[facility].trainerId);
     for (i = 0; i < PLAYER_NAME_LENGTH; i++)
@@ -2644,100 +2043,34 @@ void SetFrontierBrainObjEventGfx_2(void)
 
 #define FRONTIER_BRAIN_OTID 61226
 
-static u8 GetFrontierBrainPartySize(u8 facility, u8 requestedPartySize)
+// Once both symbols are held, only the original silver milestone replays
+// the silver team. Never use the symbol count (2) as a two-element index.
+bool32 IsGoldFrontierBrain(void)
 {
-    if (facility == FRONTIER_FACILITY_TOWER && requestedPartySize >= FRONTIER_DOUBLES_PARTY_SIZE)
-        return FRONTIER_DOUBLES_PARTY_SIZE;
-    return FRONTIER_PARTY_SIZE;
+    u32 facility = VarGet(VAR_FRONTIER_FACILITY);
+    u32 symbols = GetPlayerSymbolCountForFacility(facility);
+    if (symbols < 2)
+        return symbols == 1;
+    return GetFrontierBrainStatus() != FRONTIER_BRAIN_STREAK;
+}
+
+const struct TrainerMon *GetCurrentFrontierBrainRoster(void)
+{
+    return GetFrontierBrainRoster(VarGet(VAR_FRONTIER_FACILITY), VarGet(VAR_FRONTIER_BATTLE_MODE), IsGoldFrontierBrain());
 }
 
 void CreateFrontierBrainPokemon(u8 requestedPartySize)
 {
-    s32 i, j;
-    s32 selectedMonBits;
-    s32 monPartyId;
-    s32 monLevel = 0;
-    s32 facility = VarGet(VAR_FRONTIER_FACILITY);
-    s32 symbol = GetFronterBrainSymbol();
-    s32 partySize = GetFrontierBrainPartySize(facility, requestedPartySize);
-    enum Ability ability;
-
-    if (facility == FRONTIER_FACILITY_DOME)
-        selectedMonBits = GetDomeTrainerSelectedMons(TrainerIdToDomeTournamentId(TRAINER_FRONTIER_BRAIN));
-    else
-        selectedMonBits = (1 << partySize) - 1;
-
+    const struct TrainerMon *team = GetCurrentFrontierBrainRoster();
+    u32 size = FRONTIER_DOUBLES_PARTY_SIZE;
+    if (VarGet(VAR_FRONTIER_FACILITY) == FRONTIER_FACILITY_TOWER && VarGet(VAR_FRONTIER_BATTLE_MODE) >= FRONTIER_MODE_MULTIS)
+        size = MULTI_PARTY_SIZE;
     ZeroEnemyPartyMons();
-    monPartyId = 0;
-    monLevel = SetFacilityPtrsGetLevel();
-    for (i = 0; i < partySize; selectedMonBits >>= 1, i++)
-    {
-        if (!(selectedMonBits & 1))
-            continue;
-
-        do
-        {
-            j = Random32(); //should just be one while loop, but that doesn't match
-        } while (sFrontierBrainsMons[facility][symbol][i].nature != GetNatureFromPersonality(j));
-        CreateMon(&gEnemyParty[monPartyId],
-                  sFrontierBrainsMons[facility][symbol][i].species,
-                  monLevel,
-                  0,
-                  TRUE, j,
-                  OT_ID_PRESET, FRONTIER_BRAIN_OTID);
-        SetMonData(&gEnemyParty[monPartyId], MON_DATA_HELD_ITEM, &sFrontierBrainsMons[facility][symbol][i].heldItem);
-        if (sFrontierBrainsMons[facility][symbol][i].ev != NULL)
-        {
-            SetMonData(&gEnemyParty[monPartyId], MON_DATA_HP_EV, &(sFrontierBrainsMons[facility][symbol][i].ev[0]));
-            SetMonData(&gEnemyParty[monPartyId], MON_DATA_ATK_EV, &(sFrontierBrainsMons[facility][symbol][i].ev[1]));
-            SetMonData(&gEnemyParty[monPartyId], MON_DATA_DEF_EV, &(sFrontierBrainsMons[facility][symbol][i].ev[2]));
-            SetMonData(&gEnemyParty[monPartyId], MON_DATA_SPATK_EV, &(sFrontierBrainsMons[facility][symbol][i].ev[3]));
-            SetMonData(&gEnemyParty[monPartyId], MON_DATA_SPDEF_EV, &(sFrontierBrainsMons[facility][symbol][i].ev[4]));
-            SetMonData(&gEnemyParty[monPartyId], MON_DATA_SPEED_EV, &(sFrontierBrainsMons[facility][symbol][i].ev[5]));
-        }
-
-        if (sFrontierBrainsMons[facility][symbol][i].iv)
-            SetMonData(&gEnemyParty[monPartyId], MON_DATA_IVS, &(sFrontierBrainsMons[facility][symbol][i].iv));
-        
-        if (sFrontierBrainsMons[facility][symbol][i].teraType)
-        {
-            enum Type data = sFrontierBrainsMons[facility][symbol][i].teraType;
-            SetMonData(&gEnemyParty[monPartyId], MON_DATA_TERA_TYPE, &data);
-        }
-        
-        for (j = 0; j < MAX_MON_MOVES; j++)
-        {
-            SetMonMoveSlot(&gEnemyParty[monPartyId], sFrontierBrainsMons[facility][symbol][i].moves[j], j);
-        }
-
-        if (sFrontierBrainsMons[facility][symbol][i].ability != ABILITY_NONE)
-        {
-            const struct SpeciesInfo *speciesInfo = &gSpeciesInfo[sFrontierBrainsMons[facility][symbol][i].species];
-            u32 maxAbilities = ARRAY_COUNT(speciesInfo->abilities);
-            for (ability = 0; ability < maxAbilities; ++ability)
-            {
-                if (speciesInfo->abilities[ability] == sFrontierBrainsMons[facility][symbol][i].ability)
-                    break;
-            }
-            if (ability >= maxAbilities)
-                ability = 0;
-            SetMonData(&gEnemyParty[monPartyId], MON_DATA_ABILITY_NUM, &ability);
-        }
-
-        SetMonData(&gEnemyParty[monPartyId], MON_DATA_HIDDEN_NATURE, &(sFrontierBrainsMons[facility][symbol][i].nature));
-        j = FALSE;
-        SetMonData(&gPlayerParty[MULTI_PARTY_SIZE + i], MON_DATA_IS_SHINY, &j);
-        CalculateMonStats(&gEnemyParty[monPartyId]);
-        monPartyId++;
-    }
-}
-
-u16 GetFrontierBrainMonSpecies(u8 monId)
-{
-    s32 facility = VarGet(VAR_FRONTIER_FACILITY);
-    s32 symbol = GetFronterBrainSymbol();
-
-    return sFrontierBrainsMons[facility][symbol][monId].species;
+    if (team == NULL)
+        return;
+    u32 level = GetFrontierEnemyMonLevel(gSaveBlock2Ptr->frontier.lvlMode);
+    for (u32 i = 0; i < min(requestedPartySize, size); i++)
+        CreateFacilityMon(&team[i], level, 31, FRONTIER_BRAIN_OTID, 0, &gEnemyParty[i]);
 }
 
 void SetFrontierBrainObjEventGfx(u8 facility)
@@ -2746,65 +2079,14 @@ void SetFrontierBrainObjEventGfx(u8 facility)
     VarSet(VAR_OBJ_GFX_ID_0, gFrontierBrainInfo[facility].objEventGfx);
 }
 
-u16 GetFrontierBrainMonMove(u8 monId, u8 moveSlotId)
-{
-    s32 facility = VarGet(VAR_FRONTIER_FACILITY);
-    s32 symbol = GetFronterBrainSymbol();
-
-    return sFrontierBrainsMons[facility][symbol][monId].moves[moveSlotId];
-}
-
-u8 GetFrontierBrainMonNature(u8 monId)
-{
-    s32 facility = VarGet(VAR_FRONTIER_FACILITY);
-    s32 symbol = GetFronterBrainSymbol();
-
-    return sFrontierBrainsMons[facility][symbol][monId].nature;
-}
-
-u8 GetFrontierBrainMonEvs(u8 monId, u8 evStatId)
-{
-    s32 facility = VarGet(VAR_FRONTIER_FACILITY);
-    s32 symbol = GetFronterBrainSymbol();
-
-    return sFrontierBrainsMons[facility][symbol][monId].ev[evStatId];
-}
-
-s32 GetFronterBrainSymbol(void)
-{
-    s32 facility = VarGet(VAR_FRONTIER_FACILITY);
-    s32 symbol = GetPlayerSymbolCountForFacility(facility);
-
-    if (symbol == 2)
-    {
-        u16 winStreak = GetCurrentFacilityWinStreak();
-        if (winStreak + gFrontierBrainInfo[facility].streakAppearances[3] == gFrontierBrainInfo[facility].streakAppearances[0])
-            symbol = 0;
-        else if (winStreak + gFrontierBrainInfo[facility].streakAppearances[3] == gFrontierBrainInfo[facility].streakAppearances[1])
-            symbol = 1;
-        else if (winStreak + gFrontierBrainInfo[facility].streakAppearances[3] > gFrontierBrainInfo[facility].streakAppearances[1]
-                 && (winStreak + gFrontierBrainInfo[facility].streakAppearances[3] - gFrontierBrainInfo[facility].streakAppearances[1]) % gFrontierBrainInfo[facility].streakAppearances[2] == 0)
-            symbol = 1;
-    }
-    return symbol;
-}
-
 // Called for intro speech as well despite the fact that its handled in the map scripts files instead
 static void CopyFrontierBrainText(bool8 playerWonText)
 {
     s32 facility;
     s32 symbol;
 
-    if (gBattleTypeFlags & BATTLE_TYPE_RECORDED)
-    {
-        facility = GetRecordedBattleFrontierFacility();
-        symbol = GetRecordedBattleFronterBrainSymbol();
-    }
-    else
-    {
-        facility = VarGet(VAR_FRONTIER_FACILITY);
-        symbol = GetFronterBrainSymbol();
-    }
+    facility = VarGet(VAR_FRONTIER_FACILITY);
+    symbol = IsGoldFrontierBrain();
 
     switch (playerWonText)
     {
@@ -2841,7 +2123,7 @@ static u16 *MakeCaughtBannesSpeciesList(u32 totalBannedSpecies)
     for (u32 i = 0; i < NUM_SPECIES; i++)
     {
         u32 baseSpecies = GET_BASE_SPECIES_ID(i);
-        if (baseSpecies == i && gSpeciesInfo[baseSpecies].isFrontierBanned)
+        if (baseSpecies == i && !FrontierSpeciesAllowed(VarGet(VAR_FRONTIER_FACILITY), VarGet(VAR_FRONTIER_BATTLE_MODE), i))
         {
             if (GetSetPokedexFlag(SpeciesToNationalPokedexNum(baseSpecies), FLAG_GET_CAUGHT))
             {
@@ -2922,3 +2204,16 @@ static void Task_BannedSpeciesWindowInput(u8 taskId)
 #undef tArrowTaskId
 #undef tScrollOffset
 #undef tListPointerElemId
+
+// The Casino and Palace advance their rosters before the result message.
+// The room keeps the speaking trainer's ID until the next opponent enters.
+void BufferPreparedFrontierSpeech(void)
+{
+    CopyFrontierTrainerText(gSpecialVar_0x8004, VarGet(VAR_TEMP_4));
+}
+
+void BufferFacilityOpponentIntro(void)
+{
+    if (IsFrontierTrainerId(TRAINER_BATTLE_PARAM.opponentA))
+        CopyFrontierTrainerText(FRONTIER_BEFORE_TEXT, TRAINER_BATTLE_PARAM.opponentA);
+}

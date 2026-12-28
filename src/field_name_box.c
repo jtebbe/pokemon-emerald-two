@@ -62,15 +62,20 @@ void TrySpawnNamebox(u32 tileNum)
     struct WindowTemplate template =
     {
         .bg = 0,
-        .tilemapLeft = 2,
-        .tilemapTop = 13,
+        .tilemapLeft = matchCall ? 2 : 3,
+        .tilemapTop = matchCall ? 13 : 12,
         .width = winWidth,
-        .height = OW_NAME_BOX_DEFAULT_HEIGHT,
+        .height = matchCall ? 2 : OW_NAME_BOX_DEFAULT_HEIGHT,
         .paletteNum = matchCall ? 14 : DLG_WINDOW_PALETTE_NUM,
         .baseBlock = tileNum,
     };
 
     sNameboxWindowId = AddWindow(&template);
+    if (sNameboxWindowId == WINDOW_NONE)
+    {
+        Free(strbuf);
+        return;
+    }
     FillNamebox();
 
     u8 colors[3] = {TEXT_COLOR_TRANSPARENT, OW_NAME_BOX_FOREGROUND_COLOR, OW_NAME_BOX_SHADOW_COLOR};
@@ -83,7 +88,7 @@ void TrySpawnNamebox(u32 tileNum)
     }
 
     SaveTextColors(&bakColors[0], &bakColors[1], &bakColors[2]);
-    AddTextPrinterParameterized3(sNameboxWindowId, fontId, strX, 0, colors, 0, strbuf);
+    AddTextPrinterParameterized3(sNameboxWindowId, fontId, strX, matchCall ? 0 : 5, colors, 0, strbuf);
     RestoreTextColors(&bakColors[0], &bakColors[1], &bakColors[2]);
     PutWindowTilemap(sNameboxWindowId);
     Free(strbuf);
@@ -130,12 +135,13 @@ void FillNamebox(void)
     u32 winSize = GetNameboxWidth();
     const u32 *gfx = GetNameboxGraphics();
 
-    for (u32 i = 0; i < winSize; i++)
+    u32 height = gWindows[sNameboxWindowId].window.height;
+    u32 columns = height == 2 ? 3 : 5;
+    for (u32 row = 0; row < height; row++)
     {
-        #define TILE(x) (8 * x)
-        CopyToWindowPixelBuffer(sNameboxWindowId, &gfx[TILE(1)], TILE_SIZE_4BPP, i);
-        CopyToWindowPixelBuffer(sNameboxWindowId, &gfx[TILE(4)], TILE_SIZE_4BPP, i + winSize);
-        #undef TILE
+        u32 tile = row * columns + columns / 2;
+        for (u32 i = 0; i < winSize; i++)
+            CopyToWindowPixelBuffer(sNameboxWindowId, &gfx[tile * TILE_SIZE_4BPP / sizeof(u32)], TILE_SIZE_4BPP, row * winSize + i);
     }
 }
 
@@ -143,7 +149,7 @@ void DrawNamebox(u32 windowId, u32 tileNum, bool32 copyToVram)
 {
     // manual instead of using CallWindowFunction for extra tileNum param
     struct WindowTemplate *w = &gWindows[windowId].window;
-    u32 size = TILE_OFFSET_4BPP(NAME_BOX_BASE_TILES_TOTAL);
+    u32 size = w->height == 2 ? sizeof(sNameBoxPokenavGfx) : sizeof(sNameBoxDefaultGfx);
 
     LoadBgTiles(GetWindowAttribute(sNameboxWindowId, WINDOW_BG), GetNameboxGraphics(), size, tileNum);
     WindowFunc_DrawNamebox(w->bg, w->tilemapLeft, w->tilemapTop, w->width, w->height, w->paletteNum, tileNum);
@@ -162,18 +168,23 @@ void ClearNamebox(u32 windowId, bool32 copyToVram)
 
 static void WindowFunc_DrawNamebox(u32 bg, u32 L, u32 T, u32 w, u32 h, u32 p, u32 tileNum)
 {
-    // left-most
-    FillBgTilemapBufferRect(bg, tileNum,     L - 1, T,     1, 1, p);
-    FillBgTilemapBufferRect(bg, tileNum + 3, L - 1, T + 1, 1, 1, p);
-
-    // right-most
-    FillBgTilemapBufferRect(bg, tileNum + 2, L + w, T,     1, 1, p);
-    FillBgTilemapBufferRect(bg, tileNum + 5, L + w, T + 1, 1, 1, p);
+    // Match Call retains its 3 x 2 art, with one edge tile per side.
+    u32 edge = h == 2 ? 1 : 2;
+    for (u32 row = 0; row < h; row++)
+    {
+        u32 start = tileNum + row * (2 * edge + 1);
+        for (u32 i = 0; i < edge; i++)
+        {
+            FillBgTilemapBufferRect(bg, start + i, L - edge + i, T + row, 1, 1, p);
+            FillBgTilemapBufferRect(bg, start + edge + 1 + i, L + w + i, T + row, 1, 1, p);
+        }
+    }
 }
 
 static void WindowFunc_ClearNamebox(u8 bg, u8 L, u8 T, u8 w, u8 h, u8 p)
 {
-    FillBgTilemapBufferRect(bg, 0, L - 1, T, w + 2, h, 0); // palette doesn't matter
+    u32 edge = h == 2 ? 1 : 2;
+    FillBgTilemapBufferRect(bg, 0, L - edge, T, w + edge * 2, h, 0);
 }
 
 void SetSpeaker(struct ScriptContext *ctx)

@@ -21,11 +21,12 @@ bool32 ShouldDoRivalRayquazaCall(void);
 bool32 CountSSTidalStep(u16 delta);
 enum SSTidalLocation GetSSTidalLocation(s8 *mapGroup, s8 *mapNum, s16 *x, s16 *y);
 void ShowScrollableMultichoice(void);
-void FrontierGamblerSetWonOrLost(bool8 won);
+void ResolveFrontierWager(u32 facility, u32 mode, bool32 won);
 u8 TryGainNewFanFromCounter(u8 incrementId);
 bool8 InPokemonCenter(void);
 void SetShoalItemFlag(u16 unused);
 void UpdateFrontierManiac(u16 daysSince);
+const u8 *BufferFrontierManiacAdvice(u32 topic, u32 rotation);
 void UpdateFrontierGambler(u16 daysSince);
 void ResetCyclingRoadChallengeData(void);
 bool8 UsedPokemonCenterWarp(void);
@@ -36,5 +37,7 @@ void PreparePartyForSkyBattle(void);
 void GetObjectPosition(u16*, u16*, u32, u32);
 bool32 CheckObjectAtXY(u32, u32);
 bool32 CheckPartyHasSpecies(u32);
+void ScriptSetSelectedPartyMonBall(void);
+void ScriptMakeSelectedPartyMonShiny(void);
 
 #endif // GUARD_FIELD_SPECIALS_H

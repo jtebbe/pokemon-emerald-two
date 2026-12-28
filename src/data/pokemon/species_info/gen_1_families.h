@@ -18371,7 +18371,7 @@ const struct SpeciesInfo gSpeciesInfoGen1[] =
         .friendship = 35,
         .growthRate = GROWTH_MEDIUM_FAST,
         .eggGroups = MON_EGG_GROUPS(EGG_GROUP_FIELD),
-        .abilities = { ABILITY_SNOW_CLOAK, ABILITY_SNOW_CLOAK, ABILITY_ICE_BODY },
+        .abilities = { ABILITY_SNOW_CLOAK, ABILITY_SNOW_WARNING, ABILITY_ICE_BODY },
         .bodyColor = BODY_COLOR_BLUE,
         .speciesName = _("Glaceon"),
         .cryId = CRY_GLACEON,
@@ -19062,7 +19062,7 @@ const struct SpeciesInfo gSpeciesInfoGen1[] =
         .weight = 590,
         .description = COMPOUND_STRING(
             "Aerodactyl is a Pokémon from the age\n"
-            "of dinosaurs. It was regenerated from DNA\n"
+            "of dinosaurs. It was regenerated from Dna\n"
             "extracted from amber. It is imagined to\n"
             "have been the king of the skies."),
         .pokemonScale = 256,

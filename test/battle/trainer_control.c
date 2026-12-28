@@ -32,6 +32,14 @@ enum DifficultyLevel GetTrainerDifficultyLevelTest(u16 trainerId)
     return difficulty;
 }
 
+TEST("Trainer weather and starting status can be set independently")
+{
+    const struct Trainer *trainer = &sTestTrainers[DIFFICULTY_NORMAL][0];
+    EXPECT_EQ(trainer->startingWeather, WEATHER_RAIN);
+    EXPECT_EQ((u32)trainer->startingStatus, STARTING_STATUS_TRICK_ROOM);
+    EXPECT_EQ(sTestTrainers[DIFFICULTY_NORMAL][1].startingWeather, WEATHER_NONE);
+}
+
 TEST("CreateNPCTrainerPartyForTrainer generates customized Pokémon")
 {
     struct Pokemon *testParty = Alloc(6 * sizeof(struct Pokemon));
@@ -100,8 +108,6 @@ TEST("CreateNPCTrainerPartyForTrainer generates customized Pokémon")
     EXPECT(GetNature(&testParty[0]) == NATURE_HASTY);
     EXPECT(GetNature(&testParty[1]) == NATURE_HARDY);
 
-    EXPECT_EQ(GetMonData(&testParty[0], MON_DATA_DYNAMAX_LEVEL), 5);
-    EXPECT_EQ(GetMonData(&testParty[1], MON_DATA_DYNAMAX_LEVEL), 10);
 
     Free(testParty);
 }

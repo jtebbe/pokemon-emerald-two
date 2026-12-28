@@ -10,7 +10,6 @@
 //#define DOME_TOURNAMENT_TRAINERS_COUNT 16 -- defined in global
 #define DOME_TOURNAMENT_MATCHES_COUNT  DOME_TOURNAMENT_TRAINERS_COUNT - 1
 
-#define DOME_BATTLE_PARTY_SIZE  2
 
 #define DOME_PLAYER_WON_MATCH  1
 #define DOME_PLAYER_LOST_MATCH 2
@@ -32,9 +31,6 @@
 #define BATTLE_DOME_FUNC_SAVE                       13
 #define BATTLE_DOME_FUNC_INCREMENT_STREAK           14
 #define BATTLE_DOME_FUNC_SET_TRAINERS               15
-#define BATTLE_DOME_FUNC_RESET_SKETCH               16
-#define BATTLE_DOME_FUNC_RESTORE_HELD_ITEMS         17
-#define BATTLE_DOME_FUNC_REDUCE_PARTY               18
 #define BATTLE_DOME_FUNC_COMPARE_SEEDS              19
 #define BATTLE_DOME_FUNC_GET_WINNER_NAME            20
 #define BATTLE_DOME_FUNC_INIT_RESULTS_TREE          21
@@ -48,7 +44,6 @@
 #define DOME_DATA_HAS_WON_SINGLES_OPEN    5
 #define DOME_DATA_ATTEMPTED_CHALLENGE     6
 #define DOME_DATA_HAS_WON_CHALLENGE       7
-#define DOME_DATA_SELECTED_MONS           8
 #define DOME_DATA_PREV_TOURNEY_TYPE       9
 
 // ID for Exit/Cancel on the tourney tree

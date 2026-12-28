@@ -64,6 +64,9 @@ static inline u16 Random(void)
 void SeedRng(u32 seed);
 void SeedRng2(u32 seed);
 rng_value_t LocalRandomSeed(u32 seed);
+// Pair these calls when code using Random() must be independent of frame timing.
+rng_value_t PushRandomSeed(u32 seed);
+void PopRandomSeed(rng_value_t previous);
 
 static inline u16 Random2(void)
 {
@@ -147,6 +150,12 @@ enum RandomTag
     RNG_LOADED_DICE,
     RNG_METRONOME,
     RNG_THESAURUS,
+    RNG_GENRE_BLENDER,
+    RNG_BEFUDDLING_DUST,
+    RNG_SWEET_DREAMS,
+    RNG_SIRENS_SONG,
+    RNG_JUNGLE_BEATS,
+    RNG_ENCORE,
     RNG_MOODY_INCREASE,
     RNG_MOODY_DECREASE,
     RNG_PARALYSIS,
@@ -192,6 +201,7 @@ enum RandomTag
     RNG_AI_SWITCH_FREE_TURN,
     RNG_AI_SWITCH_ALL_MOVES_BAD,
     RNG_AI_CONSERVE_TERA,
+    RNG_FRONTIER_TERA,
     RNG_AI_SWITCH_ALL_SCORES_BAD,
     RNG_AI_SWITCH_ABSORBING_HIDDEN_POWER,
     RNG_AI_PP_STALL_DISREGARD_MOVE,
@@ -215,6 +225,7 @@ enum RandomTag
     RNG_AI_ASSUME_ALL_STATUS,
     RNG_AI_REFRESH_TRICK_ROOM_ON_LAST_TURN,
     RNG_AI_APPLY_TAILWIND_ON_LAST_TURN_OF_TRICK_ROOM,
+    RNG_SAPPING_VINES,
     RNG_WRAP,
     RNG_BALLTHROW_CRITICAL,
     RNG_BALLTHROW_SHAKE,
@@ -224,6 +235,11 @@ enum RandomTag
     RNG_FISHING_BITE,
     RNG_FISHING_GEN3_STICKY,
     RNG_WONDER_TRADE,
+    RNG_DRAFT_HOUSE_SHUFFLE,
+    RNG_DRAFT_HOUSE_CPU_DELAY,
+    RNG_DRAFT_HOUSE_TRAINER,
+    RNG_DRAFT_HOUSE_CPU_PRE_DELAY,
+    RNG_GRAND_CASINO_RULE,
 };
 
 #define RandomWeighted(tag, ...) \

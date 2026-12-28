@@ -18,8 +18,8 @@
 #include "constants/berry.h"
 #include "constants/maps.h"
 #include "constants/pokemon.h"
+#include "constants/battle_frontier.h"
 #include "constants/easy_chat.h"
-#include "constants/trainer_hill.h"
 #include "constants/items.h"
 #include "config/save.h"
 
@@ -131,7 +131,10 @@
 
 #define ROUND_BITS_TO_BYTES(numBits) DIV_ROUND_UP(numBits, 8)
 
-#define NUM_DEX_FLAG_BYTES ROUND_BITS_TO_BYTES(POKEMON_SLOTS_NUMBER)
+#define SAVE_DEX_CAPACITY 1152
+#define SAVE_MAPSEC_CAPACITY 256
+#define SAVE_NUZLOCKE_SPECIES_CAPACITY 2048
+#define NUM_DEX_FLAG_BYTES ROUND_BITS_TO_BYTES(SAVE_DEX_CAPACITY)
 #define NUM_FLAG_BYTES ROUND_BITS_TO_BYTES(FLAGS_COUNT)
 #define NUM_TRENDY_SAYING_BYTES ROUND_BITS_TO_BYTES(NUM_TRENDY_SAYINGS)
 
@@ -238,6 +241,7 @@ struct NPCFollower
 };
 
 #include "constants/items.h"
+#include "constants/region_map_sections.h"
 #define ITEM_FLAGS_COUNT ((ITEMS_COUNT / 8) + ((ITEMS_COUNT % 8) ? 1 : 0))
 
 struct SaveBlock3
@@ -258,6 +262,9 @@ struct SaveBlock3
 #if APRICORN_TREE_COUNT > 0
     u8 apricornTrees[NUM_APRICORN_TREE_BYTES];
 #endif
+    u8 nuzlockeMode;
+    u8 nuzlockeMapSecs[ROUND_BITS_TO_BYTES(SAVE_MAPSEC_CAPACITY)];
+    u8 nuzlockeFamilySpecies[ROUND_BITS_TO_BYTES(SAVE_NUZLOCKE_SPECIES_CAPACITY)];
 }; /* max size 1624 bytes */
 
 extern struct SaveBlock3 *gSaveBlock3Ptr;
@@ -363,28 +370,32 @@ struct BattleTowerPokemon
     u32 speedIV:5;
     u32 spAttackIV:5;
     u32 spDefenseIV:5;
-    u32 gap:1;
-    u32 abilityNum:1;
+    u32 abilityNum:2;
     u32 personality;
-    u8 nickname[VANILLA_POKEMON_NAME_LENGTH + 1];
+    u8 nickname[POKEMON_NAME_LENGTH + 1];
     u8 friendship;
+    u8 nature;
+    u8 teraType:5;
+    u8 frontierTera:1;
+    u8 shinyModifier:1;
 };
 
 struct EmeraldBattleTowerRecord
 {
-    /*0x00*/ u8 lvlMode; // 0 = level 50, 1 = level 100
-    /*0x01*/ u8 facilityClass;
-    /*0x02*/ u16 winStreak;
-    /*0x04*/ u8 name[PLAYER_NAME_LENGTH + 1];
-    /*0x0C*/ u8 trainerId[TRAINER_ID_LENGTH];
-    /*0x10*/ u16 greeting[EASY_CHAT_BATTLE_WORDS_COUNT];
-    /*0x1C*/ u16 speechWon[EASY_CHAT_BATTLE_WORDS_COUNT];
-    /*0x28*/ u16 speechLost[EASY_CHAT_BATTLE_WORDS_COUNT];
-    /*0x34*/ struct BattleTowerPokemon party[MAX_FRONTIER_PARTY_SIZE];
-    /*0xE4*/ u8 language;
-    /*0xE7*/ //u8 padding[3];
-    /*0xE8*/ u32 checksum;
+    u8 lvlMode; // 0 = level 50, 1 = level 100
+    u8 facilityClass;
+    u16 winStreak;
+    u8 name[PLAYER_NAME_LENGTH + 1];
+    u8 trainerId[TRAINER_ID_LENGTH];
+    u16 greeting[EASY_CHAT_BATTLE_WORDS_COUNT];
+    u16 speechWon[EASY_CHAT_BATTLE_WORDS_COUNT];
+    u16 speechLost[EASY_CHAT_BATTLE_WORDS_COUNT];
+    struct BattleTowerPokemon party[FRONTIER_ROSTER_SIZE];
+    u8 language;
+    u32 checksum;
 };
+
+STATIC_ASSERT(sizeof(struct BattleTowerPokemon) == 48, TowerMonSize);
 
 struct BattleTowerInterview
 {
@@ -397,16 +408,16 @@ struct BattleTowerInterview
 
 struct BattleTowerEReaderTrainer
 {
-    /*0x00*/ u8 unk0;
-    /*0x01*/ u8 facilityClass;
-    /*0x02*/ u16 winStreak;
-    /*0x04*/ u8 name[PLAYER_NAME_LENGTH + 1];
-    /*0x0C*/ u8 trainerId[TRAINER_ID_LENGTH];
-    /*0x10*/ u16 greeting[EASY_CHAT_BATTLE_WORDS_COUNT];
-    /*0x1C*/ u16 farewellPlayerLost[EASY_CHAT_BATTLE_WORDS_COUNT];
-    /*0x28*/ u16 farewellPlayerWon[EASY_CHAT_BATTLE_WORDS_COUNT];
-    /*0x34*/ struct BattleTowerPokemon party[FRONTIER_PARTY_SIZE];
-    /*0xB8*/ u32 checksum;
+    u8 unk0;
+    u8 facilityClass;
+    u16 winStreak;
+    u8 name[PLAYER_NAME_LENGTH + 1];
+    u8 trainerId[TRAINER_ID_LENGTH];
+    u16 greeting[EASY_CHAT_BATTLE_WORDS_COUNT];
+    u16 farewellPlayerLost[EASY_CHAT_BATTLE_WORDS_COUNT];
+    u16 farewellPlayerWon[EASY_CHAT_BATTLE_WORDS_COUNT];
+    struct BattleTowerPokemon party[FRONTIER_PARTY_SIZE];
+    u32 checksum;
 };
 
 // For displaying party information on the player's Battle Dome tourney page
@@ -415,17 +426,14 @@ struct DomeMonData
     u16 moves[MAX_MON_MOVES];
     u8 evs[NUM_STATS];
     u8 nature;
-    //u8 padding;
 };
 
+// Preserve the offered build even if a later battle changes the live mon.
 struct RentalMon
 {
     u16 monId;
-    //u8 padding1[2];
-    u32 personality;
-    u8 ivs;
-    u8 abilityNum;
-    //u8 padding2[2];
+    u8 ball;
+    struct BattleTowerPokemon mon;
 };
 
 struct BattleDomeTrainer
@@ -439,91 +447,84 @@ struct BattleDomeTrainer
 #define DOME_TOURNAMENT_TRAINERS_COUNT 16
 #define BATTLE_TOWER_RECORD_COUNT 5
 
+// One entry per facility. Stage counts completed matches, including a
+// whole best-of-three as one match. Mode-specific streaks remain separate.
+struct FrontierProgress
+{
+    u32 matchesWon;
+    u32 matchesLost;
+    u32 bpEarned;
+    u16 brainWins;
+    u16 brainLosses;
+    u16 clears;
+    u16 stage;
+    u16 bestStage;
+    u8 difficulty; // FRONTIER_DIFFICULTY_*; zero uses the facility default.
+    u8 rewardFlags; // Bits 0 and 1 track Silver and Gold earned here.
+};
+
 struct BattleFrontier
 {
-    /*0x64C*/ struct EmeraldBattleTowerRecord towerPlayer;
-    /*0x738*/ struct EmeraldBattleTowerRecord towerRecords[BATTLE_TOWER_RECORD_COUNT]; // From record mixing.
-    /*0xBEB*/ struct BattleTowerInterview towerInterview;
+    struct EmeraldBattleTowerRecord towerPlayer;
+    struct EmeraldBattleTowerRecord towerRecords[BATTLE_TOWER_RECORD_COUNT]; // From record mixing.
+    struct BattleTowerInterview towerInterview;
 #if FREE_BATTLE_TOWER_E_READER == FALSE
-    /*0xBEC*/ struct BattleTowerEReaderTrainer ereaderTrainer;  //188 bytes
+    struct BattleTowerEReaderTrainer ereaderTrainer;  //188 bytes
 #endif //FREE_BATTLE_TOWER_E_READER
-    /*0xCA8*/ u8 challengeStatus;
-    /*0xCA9*/ u8 lvlMode:2;
-              u8 challengePaused:1;
-              u8 disableRecordBattle:1;
-              //u8 padding1:4;
-    /*0xCAA*/ u16 selectedPartyMons[MAX_FRONTIER_PARTY_SIZE];
-    /*0xCB2*/ u16 curChallengeBattleNum; // Battle number / room number (Pike) / floor number (Pyramid)
-    /*0xCB4*/ u16 trainerIds[20];
-    /*0xCDC*/ u32 winStreakActiveFlags;
-    /*0xCE0*/ u16 towerWinStreaks[4][FRONTIER_LVL_MODE_COUNT];
-    /*0xCF0*/ u16 towerRecordWinStreaks[4][FRONTIER_LVL_MODE_COUNT];
-    /*0xD00*/ u16 battledBrainFlags;
-    /*0xD02*/ u16 towerSinglesStreak; // Never read
-    /*0xD04*/ u16 towerNumWins; // Increments to MAX_STREAK but never read otherwise
-    /*0xD06*/ u8 towerBattleOutcome;
-    /*0xD07*/ u8 towerLvlMode;
-    /*0xD08*/ u8 domeAttemptedSingles50:1;
-    /*0xD08*/ u8 domeAttemptedSinglesOpen:1;
-    /*0xD08*/ u8 domeHasWonSingles50:1;
-    /*0xD08*/ u8 domeHasWonSinglesOpen:1;
-    /*0xD08*/ u8 domeAttemptedDoubles50:1;
-    /*0xD08*/ u8 domeAttemptedDoublesOpen:1;
-    /*0xD08*/ u8 domeHasWonDoubles50:1;
-    /*0xD08*/ u8 domeHasWonDoublesOpen:1;
-    /*0xD09*/ u8 domeUnused;
-    /*0xD0A*/ u8 domeLvlMode;
-    /*0xD0B*/ u8 domeBattleMode;
-    /*0xD0C*/ u16 domeWinStreaks[2][FRONTIER_LVL_MODE_COUNT];
-    /*0xD14*/ u16 domeRecordWinStreaks[2][FRONTIER_LVL_MODE_COUNT];
-    /*0xD1C*/ u16 domeTotalChampionships[2][FRONTIER_LVL_MODE_COUNT];
-    /*0xD24*/ struct BattleDomeTrainer domeTrainers[DOME_TOURNAMENT_TRAINERS_COUNT];
-    /*0xD64*/ u16 domeMonIds[DOME_TOURNAMENT_TRAINERS_COUNT][FRONTIER_PARTY_SIZE];
-    /*0xDC4*/ u16 unused_DC4;
-    /*0xDC6*/ u16 palacePrize;
-    /*0xDC8*/ u16 palaceWinStreaks[2][FRONTIER_LVL_MODE_COUNT];
-    /*0xDD0*/ u16 palaceRecordWinStreaks[2][FRONTIER_LVL_MODE_COUNT];
-    /*0xDD8*/ u16 arenaPrize;
-    /*0xDDA*/ u16 arenaWinStreaks[FRONTIER_LVL_MODE_COUNT];
-    /*0xDDE*/ u16 arenaRecordStreaks[FRONTIER_LVL_MODE_COUNT];
-    /*0xDE2*/ u16 factoryWinStreaks[2][FRONTIER_LVL_MODE_COUNT];
-    /*0xDEA*/ u16 factoryRecordWinStreaks[2][FRONTIER_LVL_MODE_COUNT];
-    /*0xDF6*/ u16 factoryRentsCount[2][FRONTIER_LVL_MODE_COUNT];
-    /*0xDFA*/ u16 factoryRecordRentsCount[2][FRONTIER_LVL_MODE_COUNT];
-    /*0xE02*/ u16 pikePrize;
-    /*0xE04*/ u16 pikeWinStreaks[FRONTIER_LVL_MODE_COUNT];
-    /*0xE08*/ u16 pikeRecordStreaks[FRONTIER_LVL_MODE_COUNT];
-    /*0xE0C*/ u16 pikeTotalStreaks[FRONTIER_LVL_MODE_COUNT];
-    /*0xE10*/ u8 pikeHintedRoomIndex:3;
-              u8 pikeHintedRoomType:4;
-              u8 pikeHealingRoomsDisabled:1;
-    /*0xE11*/ //u8 padding2;
-    /*0xE12*/ u16 pikeHeldItemsBackup[FRONTIER_PARTY_SIZE];
-    /*0xE18*/ u16 pyramidPrize;
-    /*0xE1A*/ u16 pyramidWinStreaks[FRONTIER_LVL_MODE_COUNT];
-    /*0xE1E*/ u16 pyramidRecordStreaks[FRONTIER_LVL_MODE_COUNT];
-    /*0xE22*/ u16 pyramidRandoms[4];
-    /*0xE2A*/ u8 pyramidTrainerFlags; // 1 bit for each trainer (MAX_PYRAMID_TRAINERS)
-    /*0xE2B*/ //u8 padding3;
-    /*0xE2C*/ struct PyramidBag pyramidBag;
-    /*0xE68*/ u8 pyramidLightRadius;
-    /*0xE69*/ //u8 padding4;
-    /*0xE6A*/ u16 verdanturfTentPrize;
-    /*0xE6C*/ u16 fallarborTentPrize;
-    /*0xE6E*/ u16 slateportTentPrize;
-    /*0xE70*/ struct RentalMon rentalMons[FRONTIER_PARTY_SIZE * 2];
-    /*0xEB8*/ u16 battlePoints;
-    /*0xEBA*/ u16 cardBattlePoints;
-    /*0xEBC*/ u32 battlesCount;
-    /*0xEC0*/ u16 domeWinningMoves[DOME_TOURNAMENT_TRAINERS_COUNT];
-    /*0xEE0*/ u8 trainerFlags;
-    /*0xEE1*/ u8 opponentNames[FRONTIER_LVL_MODE_COUNT][PLAYER_NAME_LENGTH + 1];
-    /*0xEF1*/ u8 opponentTrainerIds[FRONTIER_LVL_MODE_COUNT][TRAINER_ID_LENGTH];
-    /*0xEF9*/ u8 unk_EF9:7; // Never read
-    /*0xEF9*/ u8 savedGame:1;
-    /*0xEFA*/ u8 unused_EFA;
-    /*0xEFB*/ u8 unused_EFB;
-    /*0xEFC*/ struct DomeMonData domePlayerPartyData[FRONTIER_PARTY_SIZE];
+    struct FrontierProgress progress[NUM_FRONTIER_FACILITIES];
+    u8 challengeStatus;
+    u8 lvlMode;
+    u16 selectedPartyMons[FRONTIER_ROSTER_SIZE];
+    u16 curChallengeBattleNum; // Battle number / room number (Pike) / floor number (Pyramid)
+    u16 trainerIds[20];
+    u32 winStreakActiveFlags;
+    u16 towerWinStreaks[4][FRONTIER_LVL_MODE_COUNT];
+    u16 towerRecordWinStreaks[4][FRONTIER_LVL_MODE_COUNT];
+    u16 battledBrainFlags;
+    u8 towerBattleOutcome;
+    u8 towerLvlMode;
+    u8 domeAttemptedSingles50:1;
+    u8 domeAttemptedSinglesOpen:1;
+    u8 domeHasWonSingles50:1;
+    u8 domeHasWonSinglesOpen:1;
+    u8 domeAttemptedDoubles50:1;
+    u8 domeAttemptedDoublesOpen:1;
+    u8 domeHasWonDoubles50:1;
+    u8 domeHasWonDoublesOpen:1;
+    u8 domeLvlMode;
+    u8 domeBattleMode;
+    u16 domeWinStreaks[2][FRONTIER_LVL_MODE_COUNT];
+    u16 domeRecordWinStreaks[2][FRONTIER_LVL_MODE_COUNT];
+    u16 domeTotalChampionships[2][FRONTIER_LVL_MODE_COUNT];
+    struct BattleDomeTrainer domeTrainers[DOME_TOURNAMENT_TRAINERS_COUNT];
+    u16 domeMonIds[DOME_TOURNAMENT_TRAINERS_COUNT][FRONTIER_ROSTER_SIZE];
+    u16 factoryWinStreaks[2][FRONTIER_LVL_MODE_COUNT];
+    u16 factoryRecordWinStreaks[2][FRONTIER_LVL_MODE_COUNT];
+    u16 factoryRentsCount[2][FRONTIER_LVL_MODE_COUNT];
+    u16 factoryRecordRentsCount[2][FRONTIER_LVL_MODE_COUNT];
+    u16 pikePrize;
+    u16 pikeWinStreaks[FRONTIER_LVL_MODE_COUNT];
+    u16 pikeRecordStreaks[FRONTIER_LVL_MODE_COUNT];
+    u16 pikeTotalStreaks[FRONTIER_LVL_MODE_COUNT];
+    u8 pikeHintedRoomIndex:3;
+    u8 pikeHintedRoomType:4;
+    u8 pikeHealingRoomsDisabled:1;
+    u16 pikeHeldItemsBackup[FRONTIER_ROSTER_SIZE];
+    u16 pyramidPrize;
+    u16 pyramidWinStreaks[FRONTIER_LVL_MODE_COUNT];
+    u16 pyramidRecordStreaks[FRONTIER_LVL_MODE_COUNT];
+    u16 pyramidRandoms[4];
+    u8 pyramidTrainerFlags; // 1 bit for each trainer (MAX_PYRAMID_TRAINERS)
+    struct PyramidBag pyramidBag;
+    u8 pyramidLightRadius;
+    struct RentalMon rentalMons[FRONTIER_PARTY_SIZE * 2];
+    u16 battlePoints;
+    u16 cardBattlePoints;
+    u32 battlesCount;
+    u16 domeWinningMoves[DOME_TOURNAMENT_TRAINERS_COUNT];
+    u8 opponentNames[FRONTIER_LVL_MODE_COUNT][PLAYER_NAME_LENGTH + 1];
+    u8 opponentTrainerIds[FRONTIER_LVL_MODE_COUNT][TRAINER_ID_LENGTH];
+    struct DomeMonData domePlayerPartyData[FRONTIER_ROSTER_SIZE];
 };
 
 struct ApprenticeQuestion
@@ -588,10 +589,10 @@ struct SaveBlock2
              u16 optionsBattleStyle:1; // OPTIONS_BATTLE_STYLE_[SHIFT/SET]
              u16 optionsBattleSceneOff:1; // whether battle animations are disabled
              u16 regionMapZoom:1; // whether the map is zoomed in
-             //u16 padding1:4;
+             u16 optionsBattleSpeed:1; // whether battle animations run at double speed
+             //u16 padding1:3;
              //u16 padding2;
     /*0x18*/ struct Pokedex pokedex;
-    /*0x90*/ u8 filler_90[0x8];
     /*0x98*/ struct Time localTimeOffset;
     /*0xA0*/ struct Time lastBerryTreeUpdate;
     /*0xA8*/ u32 gcnLinkFlags; // Read by Pokémon Colosseum/XD
@@ -608,8 +609,8 @@ struct SaveBlock2
     /*0x57C*/ struct RankingHall2P hallRecords2P[FRONTIER_LVL_MODE_COUNT][HALL_RECORDS_COUNT]; // From record mixing.
 #endif //FREE_RECORD_MIXING_HALL_RECORDS
     /*0x624*/ u16 contestLinkResults[CONTEST_CATEGORIES_COUNT][CONTESTANT_COUNT];
-    /*0x64C*/ struct BattleFrontier frontier;
-}; // sizeof=0xF2C
+    struct BattleFrontier frontier;
+};
 
 extern struct SaveBlock2 *gSaveBlock2Ptr;
 
@@ -936,21 +937,6 @@ struct TrainerNameRecord
     u8 ALIGNED(2) trainerName[PLAYER_NAME_LENGTH + 1];
 };
 
-struct TrainerHillSave
-{
-    /*0x3D64*/ u32 timer;
-    /*0x3D68*/ u32 bestTime;
-    /*0x3D6C*/ u8 unk_3D6C;
-    /*0x3D6D*/ u8 unused;
-    /*0x3D6E*/ u16 receivedPrize:1;
-               u16 checkedFinalTime:1;
-               u16 spokeToOwner:1;
-               u16 hasLost:1;
-               u16 maybeECardScanDuringChallenge:1;
-               u16 field_3D6E_0f:1;
-               u16 mode:2; // HILL_MODE_*
-               //u16 padding:8;
-};
 
 struct WonderNewsMetadata
 {
@@ -1062,15 +1048,28 @@ struct Pokevial
     u8 Dose : 4;
 };
 //End Pokevial Branch
+// The v2 core ends in zero-filled space. Keep the older bag and all later
+// offsets fixed, and store the final machine slots there in three bytes each.
+struct ALIGNED(4) TMHMPocketExtension
+{
+    struct
+    {
+        u32 itemId:11;
+        u32 quantity:10;
+    } __attribute__((packed)) slots[BAG_TMHM_EXTENSION_COUNT];
+};
+
+extern struct TMHMPocketExtension gTMHMPocketExtension;
+
 struct Bag
 {
     struct ItemSlot items[BAG_ITEMS_COUNT];
     struct ItemSlot battleItems[BAG_BATTLE_ITEMS_COUNT];
-    struct ItemSlot transformItems[BAG_TRANSFORM_ITEMS_COUNT];
+    struct ItemSlot transformItems[BAG_TRANSFORM_ITEMS_BASE_COUNT];
     struct ItemSlot medicine[BAG_MEDICINE_COUNT];
     struct ItemSlot keyItems[BAG_KEYITEMS_COUNT];
     struct ItemSlot pokeBalls[BAG_POKEBALLS_COUNT];
-    struct ItemSlot TMsHMs[BAG_TMHM_COUNT];
+    struct ItemSlot TMsHMs[BAG_TMHM_BASE_COUNT];
     struct ItemSlot berries[BAG_BERRIES_COUNT];
 };
 
@@ -1094,7 +1093,7 @@ struct SaveBlock1
     /*0x238*/ struct Pokemon playerParty[PARTY_SIZE];
     /*0x490*/ u32 money;
     /*0x494*/ u16 coins;
-    /*0x496*/ u16 registeredItem; // registered for use with SELECT button
+    /*0x496*/ u16 registeredItem;
     /*0x498*/ struct ItemSlot pcItems[PC_ITEMS_COUNT];
     /*0x560 -> 0x848 is bag storage*/
     /*0x560*/ struct Bag bag;
@@ -1103,85 +1102,78 @@ struct SaveBlock1
     /*0x988*/ u8 filler1[0x34]; // Previously Dex Flags, feel free to remove.
 #endif //FREE_EXTRA_SEEN_FLAGS_SAVEBLOCK1
     /*0x9BC*/ u16 berryBlenderRecords[3];
-    /*0x9C2*/ u8 unused_9C2[6];
+    // Extra registered key item slots live in the old 6-byte padding to preserve SaveBlock1 object event offsets.
+    /*0x9C2*/ u16 registeredItemsExtra[MAX_REGISTERED_ITEMS - 1];
 #if FREE_MATCH_CALL == FALSE
     /*0x9C8*/ u16 trainerRematchStepCounter;
     /*0x9CA*/ u8 trainerRematches[MAX_REMATCH_ENTRIES];
 #endif //FREE_MATCH_CALL
-    /*0xA2E*/ //u8 padding3[2];
     /*0xA30*/ struct ObjectEvent objectEvents[OBJECT_EVENTS_COUNT];
     /*0xC70*/ struct ObjectEventTemplate objectEventTemplates[OBJECT_EVENT_TEMPLATES_COUNT];
     /*0x1270*/ u8 flags[NUM_FLAG_BYTES];
-    /*0x139C*/ u16 vars[VARS_COUNT];
-    /*0x159C*/ u32 gameStats[NUM_GAME_STATS];
-    /*0x169C*/ struct BerryTree berryTrees[BERRY_TREES_COUNT];
-    /*0x1A9C*/ struct SecretBase secretBases[SECRET_BASES_COUNT];
-    /*0x271C*/ u8 playerRoomDecorations[DECOR_MAX_PLAYERS_HOUSE];
-    /*0x2728*/ u8 playerRoomDecorationPositions[DECOR_MAX_PLAYERS_HOUSE];
-    /*0x2734*/ u8 decorationDesks[10];
-    /*0x273E*/ u8 decorationChairs[10];
-    /*0x2748*/ u8 decorationPlants[10];
-    /*0x2752*/ u8 decorationOrnaments[30];
-    /*0x2770*/ u8 decorationMats[30];
-    /*0x278E*/ u8 decorationPosters[10];
-    /*0x2798*/ u8 decorationDolls[40];
-    /*0x27C0*/ u8 decorationCushions[10];
-    /*0x27CC*/ TVShow tvShows[TV_SHOWS_COUNT];
-    /*0x27CA*/ //u8 padding4[2];
-    /*0x2B50*/ PokeNews pokeNews[POKE_NEWS_COUNT];
-    /*0x2B90*/ u16 outbreakPokemonSpecies;
-    /*0x2B92*/ u8 outbreakLocationMapNum;
-    /*0x2B93*/ u8 outbreakLocationMapGroup;
-    /*0x2B94*/ u8 outbreakPokemonLevel;
-    /*0x2B95*/ u8 outbreakUnused1;
-    /*0x2B96*/ u16 outbreakUnused2;
-    /*0x2B98*/ u16 outbreakPokemonMoves[MAX_MON_MOVES];
-    /*0x2BA0*/ u8 outbreakUnused3;
-    /*0x2BA1*/ u8 outbreakPokemonProbability;
-    /*0x2BA2*/ u16 outbreakDaysLeft;
-    /*0x2BA4*/ struct GabbyAndTyData gabbyAndTyData;
-    /*0x2BB0*/ u16 easyChatProfile[EASY_CHAT_BATTLE_WORDS_COUNT];
-    /*0x2BBC*/ u16 easyChatBattleStart[EASY_CHAT_BATTLE_WORDS_COUNT];
-    /*0x2BC8*/ u16 easyChatBattleWon[EASY_CHAT_BATTLE_WORDS_COUNT];
-    /*0x2BD4*/ u16 easyChatBattleLost[EASY_CHAT_BATTLE_WORDS_COUNT];
-    /*0x2BE0*/ struct Mail mail[MAIL_COUNT];
-    /*0x2E20*/ u8 unlockedTrendySayings[NUM_TRENDY_SAYING_BYTES]; // Bitfield for unlockable Easy Chat words in EC_GROUP_TRENDY_SAYING
-    /*0x2E25*/ //u8 padding5[3];
-    /*0x2E28*/ OldMan oldMan;
-    /*0x2e64*/ struct DewfordTrend dewfordTrends[SAVED_TRENDS_COUNT];
-    /*0x2e90*/ struct ContestWinner contestWinners[NUM_CONTEST_WINNERS]; // see CONTEST_WINNER_*
-    /*0x3030*/ struct DayCare daycare;
+    u16 vars[VARS_COUNT];
+    u32 gameStats[NUM_GAME_STATS];
+    struct BerryTree berryTrees[BERRY_TREES_COUNT];
+    struct SecretBase secretBases[SECRET_BASES_COUNT];
+    u8 playerRoomDecorations[DECOR_MAX_PLAYERS_HOUSE];
+    u8 playerRoomDecorationPositions[DECOR_MAX_PLAYERS_HOUSE];
+    u8 decorationDesks[10];
+    u8 decorationChairs[10];
+    u8 decorationPlants[10];
+    u8 decorationOrnaments[30];
+    u8 decorationMats[30];
+    u8 decorationPosters[10];
+    u8 decorationDolls[40];
+    u8 decorationCushions[10];
+    TVShow tvShows[TV_SHOWS_COUNT];
+    //u8 padding4[2];
+    PokeNews pokeNews[POKE_NEWS_COUNT];
+    u16 outbreakPokemonSpecies;
+    u8 outbreakLocationMapNum;
+    u8 outbreakLocationMapGroup;
+    u8 outbreakPokemonLevel;
+    u8 outbreakUnused1;
+    u16 outbreakUnused2;
+    u16 outbreakPokemonMoves[MAX_MON_MOVES];
+    u8 outbreakUnused3;
+    u8 outbreakPokemonProbability;
+    u16 outbreakDaysLeft;
+    struct GabbyAndTyData gabbyAndTyData;
+    u16 easyChatProfile[EASY_CHAT_BATTLE_WORDS_COUNT];
+    u16 easyChatBattleStart[EASY_CHAT_BATTLE_WORDS_COUNT];
+    u16 easyChatBattleWon[EASY_CHAT_BATTLE_WORDS_COUNT];
+    u16 easyChatBattleLost[EASY_CHAT_BATTLE_WORDS_COUNT];
+    struct Mail mail[MAIL_COUNT];
+    u8 unlockedTrendySayings[NUM_TRENDY_SAYING_BYTES]; // Bitfield for unlockable Easy Chat words in EC_GROUP_TRENDY_SAYING
+    //u8 padding5[3];
+    OldMan oldMan;
+    struct DewfordTrend dewfordTrends[SAVED_TRENDS_COUNT];
+    struct ContestWinner contestWinners[NUM_CONTEST_WINNERS]; // see CONTEST_WINNER_*
+    struct DayCare daycare;
 #if FREE_LINK_BATTLE_RECORDS == FALSE
-    /*0x3150*/ struct LinkBattleRecords linkBattleRecords;
+    struct LinkBattleRecords linkBattleRecords;
 #endif //FREE_LINK_BATTLE_RECORDS
-    /*0x31A8*/ u8 giftRibbons[GIFT_RIBBONS_COUNT];
-    /*0x31B3*/ struct ExternalEventData externalEventData;
-    /*0x31C7*/ struct ExternalEventFlags externalEventFlags;
-    /*0x31DC*/ struct Roamer roamer[ROAMER_COUNT];
+    struct ExternalEventData externalEventData;
+    struct ExternalEventFlags externalEventFlags;
+    struct Roamer roamer[ROAMER_COUNT];
 #if FREE_ENIGMA_BERRY == FALSE
-    /*0x31F8*/ struct EnigmaBerry enigmaBerry;
+    struct EnigmaBerry enigmaBerry;
 #endif //FREE_ENIGMA_BERRY
 #if FREE_MYSTERY_GIFT == FALSE
-    /*0x322C*/ struct MysteryGiftSave mysteryGift;
+    struct MysteryGiftSave mysteryGift;
 #endif //FREE_MYSTERY_GIFT
-    /*0x3???*/ u8 dexSeen[NUM_DEX_FLAG_BYTES];
-    /*0x3???*/ u8 dexCaught[NUM_DEX_FLAG_BYTES];
-#if FREE_TRAINER_HILL == FALSE
-    /*0x3???*/ u32 trainerHillTimes[NUM_TRAINER_HILL_MODES];
-#endif //FREE_TRAINER_HILL
+    u8 dexSeen[NUM_DEX_FLAG_BYTES];
+    u8 dexCaught[NUM_DEX_FLAG_BYTES];
 #if FREE_MYSTERY_EVENT_BUFFERS == FALSE
-    /*0x3???*/ struct RamScript ramScript;
+    struct RamScript ramScript;
 #endif //FREE_MYSTERY_EVENT_BUFFERS
-    /*0x3???*/ struct RecordMixingGift recordMixingGift;
-    /*0x3???*/ LilycoveLady lilycoveLady;
-    /*0x3???*/ struct TrainerNameRecord trainerNameRecords[20];
+    struct RecordMixingGift recordMixingGift;
+    LilycoveLady lilycoveLady;
+    struct TrainerNameRecord trainerNameRecords[20];
 #if FREE_UNION_ROOM_CHAT == FALSE
-    /*0x3???*/ u8 registeredTexts[UNION_ROOM_KB_ROW_COUNT][21];
+    u8 registeredTexts[UNION_ROOM_KB_ROW_COUNT][21];
 #endif //FREE_UNION_ROOM_CHAT
-#if FREE_TRAINER_HILL == FALSE
-    /*0x3???*/ struct TrainerHillSave trainerHill;
-#endif //FREE_TRAINER_HILL
-    /*0x3???*/ struct WaldaPhrase waldaPhrase;
+    struct WaldaPhrase waldaPhrase;
     // sizeof: 0x3???
     /*      */ struct Pokevial pokevial; //Pokevial Branch
 };

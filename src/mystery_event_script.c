@@ -266,11 +266,10 @@ bool8 MEScrCmd_setenigmaberry(struct ScriptContext *ctx)
 
 bool8 MEScrCmd_giveribbon(struct ScriptContext *ctx)
 {
-    u8 index = ScriptReadByte(ctx);
-    u8 ribbonId = ScriptReadByte(ctx);
-    GiveGiftRibbonToParty(index, ribbonId);
-    StringExpandPlaceholders(gStringVar4, gText_MysteryEventSpecialRibbon);
-    ctx->mStatus = MEVENT_STATUS_SUCCESS;
+    // Retire the legacy event opcode without desynchronizing the script.
+    (void)ScriptReadByte(ctx);
+    (void)ScriptReadByte(ctx);
+    ctx->mStatus = MEVENT_STATUS_FAILURE;
     return FALSE;
 }
 

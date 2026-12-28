@@ -1,9 +1,14 @@
 #include "global.h"
+#include "frontier_facility.h"
 #include "battle_pyramid.h"
 #include "battle_pyramid_bag.h"
 #include "event_data.h"
 #include "frontier_util.h"
 #include "battle.h"
+#include "battle_ai_util.h"
+#include "data.h"
+#include "move.h"
+#include "constants/hold_effects.h"
 #include "battle_setup.h"
 #include "battle_tower.h"
 #include "pokemon.h"
@@ -79,12 +84,11 @@ static void GiveBattlePyramidPrize(void);
 static void SeedPyramidFloor(void);
 static void SetPickupItem(void);
 static void HidePyramidItem(void);
-static void SetPyramidFacilityTrainers(void);
 static void ShowPostBattleHintText(void);
 static void UpdatePyramidWinStreak(void);
 static void GetCurrentBattlePyramidLocation(void);
 static void UpdatePyramidLightRadius(void);
-static void ClearPyramidPartyHeldItems(void);
+static void HandlePyramidHeldItems(void);
 static void SetPyramidFloorPalette(void);
 static void BattlePyramidStartMenu(void);
 static void RestorePyramidPlayerParty(void);
@@ -289,134 +293,45 @@ static const u8 sPyramidFloorTemplateOptions[][2] =
     {100, 15}
 };
 
-static const u8 sFloorTemplateOffsets[FRONTIER_STAGES_PER_CHALLENGE] =
+static const u8 sFloorTemplateOffsets[PYRAMID_FLOORS_PER_CHALLENGE] =
 {
     0, 4, 9, 14, 19, 24, 29
 };
 
-static const u16 sPickupItemsLvl50[TOTAL_PYRAMID_ROUNDS][PICKUP_ITEMS_PER_ROUND] =
+// One ten-slot pool per ascent, matching the capacity of the Pyramid Bag.
+// HP, status, PP, revive, battle boost, sustain, offense, utility, rare heal, rare revive.
+static const u16 sPyramidItems[][PICKUP_ITEMS_PER_ROUND] =
 {
-    {ITEM_HYPER_POTION, ITEM_FLUFFY_TAIL, ITEM_CHERI_BERRY, ITEM_ETHER, ITEM_LUM_BERRY, ITEM_REVIVE, ITEM_BRIGHT_POWDER, ITEM_SHELL_BELL, ITEM_MAX_REVIVE, ITEM_SACRED_ASH},
-    {ITEM_HYPER_POTION, ITEM_DIRE_HIT, ITEM_PECHA_BERRY, ITEM_ETHER, ITEM_LEPPA_BERRY, ITEM_REVIVE, ITEM_LEFTOVERS, ITEM_CHOICE_BAND, ITEM_FULL_RESTORE, ITEM_MAX_ELIXIR},
-    {ITEM_HYPER_POTION, ITEM_X_ATTACK, ITEM_RAWST_BERRY, ITEM_ETHER, ITEM_LUM_BERRY, ITEM_REVIVE, ITEM_SCOPE_LENS, ITEM_FOCUS_BAND, ITEM_MAX_REVIVE, ITEM_SACRED_ASH},
-    {ITEM_HYPER_POTION, ITEM_X_DEFENSE, ITEM_LUM_BERRY, ITEM_ETHER, ITEM_LEPPA_BERRY, ITEM_REVIVE, ITEM_QUICK_CLAW, ITEM_KINGS_ROCK, ITEM_FULL_RESTORE, ITEM_MAX_ELIXIR},
-    {ITEM_HYPER_POTION, ITEM_X_SPEED, ITEM_CHESTO_BERRY, ITEM_ETHER, ITEM_LUM_BERRY, ITEM_REVIVE, ITEM_BRIGHT_POWDER, ITEM_SHELL_BELL, ITEM_MAX_REVIVE, ITEM_SACRED_ASH},
-    {ITEM_HYPER_POTION, ITEM_X_ACCURACY, ITEM_LUM_BERRY, ITEM_ETHER, ITEM_LEPPA_BERRY, ITEM_REVIVE, ITEM_LEFTOVERS, ITEM_CHOICE_BAND, ITEM_FULL_RESTORE, ITEM_MAX_ELIXIR},
-    {ITEM_HYPER_POTION, ITEM_X_SP_ATK, ITEM_LUM_BERRY, ITEM_ETHER, ITEM_LUM_BERRY, ITEM_REVIVE, ITEM_SCOPE_LENS, ITEM_FOCUS_BAND, ITEM_MAX_REVIVE, ITEM_SACRED_ASH},
-    {ITEM_HYPER_POTION, ITEM_GUARD_SPEC, ITEM_LUM_BERRY, ITEM_ETHER, ITEM_LEPPA_BERRY, ITEM_REVIVE, ITEM_QUICK_CLAW, ITEM_KINGS_ROCK, ITEM_FULL_RESTORE, ITEM_MAX_ELIXIR},
-    {ITEM_HYPER_POTION, ITEM_FLUFFY_TAIL, ITEM_LUM_BERRY, ITEM_ETHER, ITEM_LUM_BERRY, ITEM_REVIVE, ITEM_BRIGHT_POWDER, ITEM_SHELL_BELL, ITEM_MAX_REVIVE, ITEM_SACRED_ASH},
-    {ITEM_HYPER_POTION, ITEM_DIRE_HIT, ITEM_LUM_BERRY, ITEM_ETHER, ITEM_LEPPA_BERRY, ITEM_REVIVE, ITEM_LEFTOVERS, ITEM_CHOICE_BAND, ITEM_FULL_RESTORE, ITEM_MAX_ELIXIR},
-    {ITEM_HYPER_POTION, ITEM_X_ATTACK, ITEM_LUM_BERRY, ITEM_ETHER, ITEM_LUM_BERRY, ITEM_REVIVE, ITEM_SCOPE_LENS, ITEM_FOCUS_BAND, ITEM_MAX_REVIVE, ITEM_SACRED_ASH},
-    {ITEM_HYPER_POTION, ITEM_X_DEFENSE, ITEM_LUM_BERRY, ITEM_ETHER, ITEM_LEPPA_BERRY, ITEM_REVIVE, ITEM_QUICK_CLAW, ITEM_KINGS_ROCK, ITEM_FULL_RESTORE, ITEM_MAX_ELIXIR},
-    {ITEM_HYPER_POTION, ITEM_X_SPEED, ITEM_LUM_BERRY, ITEM_ETHER, ITEM_LUM_BERRY, ITEM_REVIVE, ITEM_BRIGHT_POWDER, ITEM_SHELL_BELL, ITEM_MAX_REVIVE, ITEM_SACRED_ASH},
-    {ITEM_HYPER_POTION, ITEM_X_ACCURACY, ITEM_LUM_BERRY, ITEM_ETHER, ITEM_LEPPA_BERRY, ITEM_REVIVE, ITEM_LEFTOVERS, ITEM_CHOICE_BAND, ITEM_FULL_RESTORE, ITEM_MAX_ELIXIR},
-    {ITEM_HYPER_POTION, ITEM_X_SP_ATK, ITEM_LUM_BERRY, ITEM_ETHER, ITEM_LUM_BERRY, ITEM_REVIVE, ITEM_SCOPE_LENS, ITEM_FOCUS_BAND, ITEM_MAX_REVIVE, ITEM_SACRED_ASH},
-    {ITEM_HYPER_POTION, ITEM_GUARD_SPEC, ITEM_LUM_BERRY, ITEM_ETHER, ITEM_LEPPA_BERRY, ITEM_REVIVE, ITEM_QUICK_CLAW, ITEM_KINGS_ROCK, ITEM_FULL_RESTORE, ITEM_MAX_ELIXIR},
-    {ITEM_HYPER_POTION, ITEM_FLUFFY_TAIL, ITEM_LUM_BERRY, ITEM_ETHER, ITEM_LUM_BERRY, ITEM_REVIVE, ITEM_BRIGHT_POWDER, ITEM_SHELL_BELL, ITEM_MAX_REVIVE, ITEM_SACRED_ASH},
-    {ITEM_HYPER_POTION, ITEM_DIRE_HIT, ITEM_LUM_BERRY, ITEM_ETHER, ITEM_LEPPA_BERRY, ITEM_REVIVE, ITEM_LEFTOVERS, ITEM_CHOICE_BAND, ITEM_FULL_RESTORE, ITEM_MAX_ELIXIR},
-    {ITEM_HYPER_POTION, ITEM_X_ATTACK, ITEM_LUM_BERRY, ITEM_ETHER, ITEM_LUM_BERRY, ITEM_REVIVE, ITEM_SCOPE_LENS, ITEM_FOCUS_BAND, ITEM_MAX_REVIVE, ITEM_SACRED_ASH},
-    {ITEM_HYPER_POTION, ITEM_X_DEFENSE, ITEM_LUM_BERRY, ITEM_ETHER, ITEM_LEPPA_BERRY, ITEM_REVIVE, ITEM_QUICK_CLAW, ITEM_KINGS_ROCK, ITEM_FULL_RESTORE, ITEM_MAX_ELIXIR},
+    {ITEM_HYPER_POTION, ITEM_FULL_HEAL, ITEM_ETHER, ITEM_REVIVE, ITEM_X_SPEED, ITEM_SITRUS_BERRY, ITEM_FOCUS_SASH, ITEM_MAGNET, ITEM_FULL_RESTORE, ITEM_MAX_REVIVE},
+    {ITEM_HYPER_POTION, ITEM_LUM_BERRY, ITEM_ETHER, ITEM_REVIVE, ITEM_X_ATTACK, ITEM_BLACK_SLUDGE, ITEM_CHOICE_BAND, ITEM_COVERT_CLOAK, ITEM_MAX_ELIXIR, ITEM_MAX_REVIVE},
+    {ITEM_HYPER_POTION, ITEM_FULL_HEAL, ITEM_ETHER, ITEM_REVIVE, ITEM_X_SP_ATK, ITEM_LEFTOVERS, ITEM_CHARCOAL, ITEM_CLEAR_AMULET, ITEM_FULL_RESTORE, ITEM_SACRED_ASH},
+    {ITEM_HYPER_POTION, ITEM_LUM_BERRY, ITEM_ETHER, ITEM_REVIVE, ITEM_DIRE_HIT, ITEM_LEPPA_BERRY, ITEM_EXPERT_BELT, ITEM_MENTAL_HERB, ITEM_MAX_ELIXIR, ITEM_MAX_REVIVE},
+    {ITEM_HYPER_POTION, ITEM_FULL_HEAL, ITEM_ETHER, ITEM_REVIVE, ITEM_X_SP_DEF, ITEM_SHELL_BELL, ITEM_LIFE_ORB, ITEM_GLASS_ARMOR, ITEM_FULL_RESTORE, ITEM_MAX_REVIVE},
+    {ITEM_HYPER_POTION, ITEM_LUM_BERRY, ITEM_ETHER, ITEM_REVIVE, ITEM_X_DEFENSE, ITEM_SITRUS_BERRY, ITEM_CHOICE_SCARF, ITEM_SHED_SHELL, ITEM_MAX_ELIXIR, ITEM_SACRED_ASH},
+    {ITEM_HYPER_POTION, ITEM_FULL_HEAL, ITEM_ETHER, ITEM_REVIVE, ITEM_X_SPEED, ITEM_LEFTOVERS, ITEM_CHOICE_SPECS, ITEM_ASSAULT_VEST, ITEM_FULL_RESTORE, ITEM_MAX_REVIVE},
+    {ITEM_HYPER_POTION, ITEM_LUM_BERRY, ITEM_ETHER, ITEM_REVIVE, ITEM_GUARD_SPEC, ITEM_SITRUS_BERRY, ITEM_MUSCLE_BAND, ITEM_FOCUS_SASH, ITEM_MAX_ELIXIR, ITEM_MAX_REVIVE},
+    {ITEM_HYPER_POTION, ITEM_FULL_HEAL, ITEM_ETHER, ITEM_REVIVE, ITEM_X_ATTACK, ITEM_SHELL_BELL, ITEM_BURGLARY_KIT, ITEM_MENTAL_HERB, ITEM_FULL_RESTORE, ITEM_SACRED_ASH},
+    {ITEM_HYPER_POTION, ITEM_LUM_BERRY, ITEM_ETHER, ITEM_REVIVE, ITEM_X_SP_ATK, ITEM_LEFTOVERS, ITEM_WISE_GLASSES, ITEM_AIR_BALLOON, ITEM_MAX_ELIXIR, ITEM_MAX_REVIVE},
+    {ITEM_HYPER_POTION, ITEM_FULL_HEAL, ITEM_ETHER, ITEM_REVIVE, ITEM_DIRE_HIT, ITEM_SITRUS_BERRY, ITEM_SCOPE_LENS, ITEM_ROCKY_HELMET, ITEM_FULL_RESTORE, ITEM_MAX_REVIVE},
+    {ITEM_HYPER_POTION, ITEM_LUM_BERRY, ITEM_ETHER, ITEM_REVIVE, ITEM_X_SPEED, ITEM_LEPPA_BERRY, ITEM_CHOICE_SCARF, ITEM_SAFETY_GOGGLES, ITEM_MAX_ELIXIR, ITEM_SACRED_ASH},
+    {ITEM_HYPER_POTION, ITEM_FULL_HEAL, ITEM_ETHER, ITEM_REVIVE, ITEM_X_DEFENSE, ITEM_SHELL_BELL, ITEM_CHOICE_SPECS, ITEM_CLEAR_AMULET, ITEM_FULL_RESTORE, ITEM_MAX_REVIVE},
+    {ITEM_HYPER_POTION, ITEM_LUM_BERRY, ITEM_ETHER, ITEM_REVIVE, ITEM_X_SP_DEF, ITEM_SITRUS_BERRY, ITEM_CROWBAR, ITEM_COVERT_CLOAK, ITEM_MAX_ELIXIR, ITEM_MAX_REVIVE},
+    {ITEM_HYPER_POTION, ITEM_FULL_HEAL, ITEM_ETHER, ITEM_REVIVE, ITEM_GUARD_SPEC, ITEM_LEFTOVERS, ITEM_LIFE_ORB, ITEM_ASSAULT_VEST, ITEM_FULL_RESTORE, ITEM_SACRED_ASH},
+    {ITEM_HYPER_POTION, ITEM_LUM_BERRY, ITEM_ETHER, ITEM_REVIVE, ITEM_X_ATTACK, ITEM_LEPPA_BERRY, ITEM_EXPERT_BELT, ITEM_PUZZLE_BOX, ITEM_MAX_ELIXIR, ITEM_MAX_REVIVE},
+    {ITEM_HYPER_POTION, ITEM_FULL_HEAL, ITEM_ETHER, ITEM_REVIVE, ITEM_X_SP_ATK, ITEM_SHELL_BELL, ITEM_CHOICE_BAND, ITEM_GLASS_ARMOR, ITEM_FULL_RESTORE, ITEM_MAX_REVIVE},
+    {ITEM_HYPER_POTION, ITEM_LUM_BERRY, ITEM_ETHER, ITEM_REVIVE, ITEM_X_SPEED, ITEM_SITRUS_BERRY, ITEM_BURGLARY_KIT, ITEM_FOCUS_SASH, ITEM_MAX_ELIXIR, ITEM_SACRED_ASH},
+    {ITEM_HYPER_POTION, ITEM_FULL_HEAL, ITEM_ETHER, ITEM_REVIVE, ITEM_DIRE_HIT, ITEM_LEFTOVERS, ITEM_SCOPE_LENS, ITEM_EVIOLITE, ITEM_FULL_RESTORE, ITEM_MAX_REVIVE},
+    {ITEM_HYPER_POTION, ITEM_LUM_BERRY, ITEM_ETHER, ITEM_REVIVE, ITEM_GUARD_SPEC, ITEM_LEPPA_BERRY, ITEM_CROWBAR, ITEM_ROCKY_HELMET, ITEM_MAX_ELIXIR, ITEM_SACRED_ASH},
 };
+STATIC_ASSERT(ARRAY_COUNT(sPyramidItems) == TOTAL_PYRAMID_ROUNDS, PyramidItemRotation);
 
-static const u16 sPickupItemsLvlOpen[TOTAL_PYRAMID_ROUNDS][PICKUP_ITEMS_PER_ROUND] =
+// Cumulative odds. All ten items remain available on every floor.
+static const u8 sPyramidItemOdds[][PICKUP_ITEMS_PER_ROUND] =
 {
-    {ITEM_HYPER_POTION, ITEM_FLUFFY_TAIL, ITEM_CHERI_BERRY, ITEM_ETHER, ITEM_LUM_BERRY, ITEM_REVIVE, ITEM_BRIGHT_POWDER, ITEM_SHELL_BELL, ITEM_MAX_REVIVE, ITEM_SACRED_ASH},
-    {ITEM_HYPER_POTION, ITEM_DIRE_HIT, ITEM_PECHA_BERRY, ITEM_ETHER, ITEM_LEPPA_BERRY, ITEM_REVIVE, ITEM_LEFTOVERS, ITEM_CHOICE_BAND, ITEM_FULL_RESTORE, ITEM_MAX_ELIXIR},
-    {ITEM_HYPER_POTION, ITEM_X_ATTACK, ITEM_RAWST_BERRY, ITEM_ETHER, ITEM_LUM_BERRY, ITEM_REVIVE, ITEM_SCOPE_LENS, ITEM_FOCUS_BAND, ITEM_MAX_REVIVE, ITEM_SACRED_ASH},
-    {ITEM_HYPER_POTION, ITEM_X_DEFENSE, ITEM_LUM_BERRY, ITEM_ETHER, ITEM_LEPPA_BERRY, ITEM_REVIVE, ITEM_QUICK_CLAW, ITEM_KINGS_ROCK, ITEM_FULL_RESTORE, ITEM_MAX_ELIXIR},
-    {ITEM_HYPER_POTION, ITEM_X_SPEED, ITEM_CHESTO_BERRY, ITEM_ETHER, ITEM_LUM_BERRY, ITEM_REVIVE, ITEM_BRIGHT_POWDER, ITEM_SHELL_BELL, ITEM_MAX_REVIVE, ITEM_SACRED_ASH},
-    {ITEM_HYPER_POTION, ITEM_X_ACCURACY, ITEM_LUM_BERRY, ITEM_ETHER, ITEM_LEPPA_BERRY, ITEM_REVIVE, ITEM_LEFTOVERS, ITEM_CHOICE_BAND, ITEM_FULL_RESTORE, ITEM_MAX_ELIXIR},
-    {ITEM_HYPER_POTION, ITEM_X_SP_ATK, ITEM_LUM_BERRY, ITEM_ETHER, ITEM_LUM_BERRY, ITEM_REVIVE, ITEM_SCOPE_LENS, ITEM_FOCUS_BAND, ITEM_MAX_REVIVE, ITEM_SACRED_ASH},
-    {ITEM_HYPER_POTION, ITEM_GUARD_SPEC, ITEM_LUM_BERRY, ITEM_ETHER, ITEM_LEPPA_BERRY, ITEM_REVIVE, ITEM_QUICK_CLAW, ITEM_KINGS_ROCK, ITEM_FULL_RESTORE, ITEM_MAX_ELIXIR},
-    {ITEM_HYPER_POTION, ITEM_FLUFFY_TAIL, ITEM_LUM_BERRY, ITEM_ETHER, ITEM_LUM_BERRY, ITEM_REVIVE, ITEM_BRIGHT_POWDER, ITEM_SHELL_BELL, ITEM_MAX_REVIVE, ITEM_SACRED_ASH},
-    {ITEM_HYPER_POTION, ITEM_DIRE_HIT, ITEM_LUM_BERRY, ITEM_ETHER, ITEM_LEPPA_BERRY, ITEM_REVIVE, ITEM_LEFTOVERS, ITEM_CHOICE_BAND, ITEM_FULL_RESTORE, ITEM_MAX_ELIXIR},
-    {ITEM_HYPER_POTION, ITEM_X_ATTACK, ITEM_LUM_BERRY, ITEM_ETHER, ITEM_LUM_BERRY, ITEM_REVIVE, ITEM_SCOPE_LENS, ITEM_FOCUS_BAND, ITEM_MAX_REVIVE, ITEM_SACRED_ASH},
-    {ITEM_HYPER_POTION, ITEM_X_DEFENSE, ITEM_LUM_BERRY, ITEM_ETHER, ITEM_LEPPA_BERRY, ITEM_REVIVE, ITEM_QUICK_CLAW, ITEM_KINGS_ROCK, ITEM_FULL_RESTORE, ITEM_MAX_ELIXIR},
-    {ITEM_HYPER_POTION, ITEM_X_SPEED, ITEM_LUM_BERRY, ITEM_ETHER, ITEM_LUM_BERRY, ITEM_REVIVE, ITEM_BRIGHT_POWDER, ITEM_SHELL_BELL, ITEM_MAX_REVIVE, ITEM_SACRED_ASH},
-    {ITEM_HYPER_POTION, ITEM_X_ACCURACY, ITEM_LUM_BERRY, ITEM_ETHER, ITEM_LEPPA_BERRY, ITEM_REVIVE, ITEM_LEFTOVERS, ITEM_CHOICE_BAND, ITEM_FULL_RESTORE, ITEM_MAX_ELIXIR},
-    {ITEM_HYPER_POTION, ITEM_X_SP_ATK, ITEM_LUM_BERRY, ITEM_ETHER, ITEM_LUM_BERRY, ITEM_REVIVE, ITEM_SCOPE_LENS, ITEM_FOCUS_BAND, ITEM_MAX_REVIVE, ITEM_SACRED_ASH},
-    {ITEM_HYPER_POTION, ITEM_GUARD_SPEC, ITEM_LUM_BERRY, ITEM_ETHER, ITEM_LEPPA_BERRY, ITEM_REVIVE, ITEM_QUICK_CLAW, ITEM_KINGS_ROCK, ITEM_FULL_RESTORE, ITEM_MAX_ELIXIR},
-    {ITEM_HYPER_POTION, ITEM_FLUFFY_TAIL, ITEM_LUM_BERRY, ITEM_ETHER, ITEM_LUM_BERRY, ITEM_REVIVE, ITEM_BRIGHT_POWDER, ITEM_SHELL_BELL, ITEM_MAX_REVIVE, ITEM_SACRED_ASH},
-    {ITEM_HYPER_POTION, ITEM_DIRE_HIT, ITEM_LUM_BERRY, ITEM_ETHER, ITEM_LEPPA_BERRY, ITEM_REVIVE, ITEM_LEFTOVERS, ITEM_CHOICE_BAND, ITEM_FULL_RESTORE, ITEM_MAX_ELIXIR},
-    {ITEM_HYPER_POTION, ITEM_X_ATTACK, ITEM_LUM_BERRY, ITEM_ETHER, ITEM_LUM_BERRY, ITEM_REVIVE, ITEM_SCOPE_LENS, ITEM_FOCUS_BAND, ITEM_MAX_REVIVE, ITEM_SACRED_ASH},
-    {ITEM_HYPER_POTION, ITEM_X_DEFENSE, ITEM_LUM_BERRY, ITEM_ETHER, ITEM_LEPPA_BERRY, ITEM_REVIVE, ITEM_QUICK_CLAW, ITEM_KINGS_ROCK, ITEM_FULL_RESTORE, ITEM_MAX_ELIXIR},
+    {20, 30, 42, 50, 62, 72, 82, 90, 97, 100}, // Floors 1-2
+    {18, 26, 38, 46, 56, 67, 78, 89, 96, 100}, // Floors 3-5
+    {16, 24, 36, 46, 54, 64, 74, 84, 94, 100}, // Floors 6-7
 };
-
-static const u8 sPickupItemSlots[][2] =
-{
-    // Floor 0
-    { 31, 0},
-    { 46, 1},
-    { 61, 2},
-    { 71, 3},
-    { 81, 4},
-    { 91, 5},
-    { 94, 6},
-    { 97, 7},
-    {100, 8},
-    // Floor 1
-    { 15, 0},
-    { 46, 1},
-    { 61, 2},
-    { 71, 3},
-    { 81, 4},
-    { 91, 5},
-    { 94, 6},
-    { 97, 8},
-    {100, 9},
-    // Floor 2
-    { 15, 0},
-    { 30, 1},
-    { 61, 2},
-    { 71, 3},
-    { 81, 4},
-    { 91, 5},
-    { 94, 6},
-    { 97, 7},
-    {100, 8},
-    // Floor 3
-    { 28, 0},
-    { 43, 1},
-    { 58, 2},
-    { 68, 3},
-    { 78, 4},
-    { 88, 5},
-    { 92, 7},
-    { 96, 8},
-    {100, 9},
-    // Floor 4
-    { 15, 0},
-    { 43, 1},
-    { 58, 2},
-    { 68, 3},
-    { 78, 4},
-    { 88, 5},
-    { 92, 6},
-    { 96, 7},
-    {100, 9},
-    // Floor 5
-    { 15, 0},
-    { 30, 1},
-    { 58, 2},
-    { 68, 3},
-    { 78, 4},
-    { 88, 5},
-    { 92, 6},
-    { 96, 7},
-    {100, 8},
-    // Floor 6
-    { 28, 0},
-    { 43, 1},
-    { 58, 2},
-    { 68, 3},
-    { 78, 4},
-    { 88, 5},
-    { 92, 6},
-    { 96, 8},
-    {100, 9},
-};
-
-static const u8 sPickupItemOffsets[FRONTIER_STAGES_PER_CHALLENGE] = {0, 9, 18, 27, 36, 45, 54};
 
 static const struct PyramidTrainerEncounterMusic sTrainerClassEncounterMusic[54] =
 {
@@ -803,12 +718,11 @@ static void (*const sBattlePyramidFunctions[])(void) =
     [BATTLE_PYRAMID_FUNC_SEED_FLOOR]        = SeedPyramidFloor,
     [BATTLE_PYRAMID_FUNC_SET_ITEM]          = SetPickupItem,
     [BATTLE_PYRAMID_FUNC_HIDE_ITEM]         = HidePyramidItem,
-    [BATTLE_PYRAMID_FUNC_SET_TRAINERS]      = SetPyramidFacilityTrainers,
     [BATTLE_PYRAMID_FUNC_SHOW_HINT_TEXT]    = ShowPostBattleHintText,
     [BATTLE_PYRAMID_FUNC_UPDATE_STREAK]     = UpdatePyramidWinStreak,
     [BATTLE_PYRAMID_FUNC_CURRENT_LOCATION]  = GetCurrentBattlePyramidLocation,
     [BATTLE_PYRAMID_FUNC_UPDATE_LIGHT]      = UpdatePyramidLightRadius,
-    [BATTLE_PYRAMID_FUNC_CLEAR_HELD_ITEMS]  = ClearPyramidPartyHeldItems,
+    [BATTLE_PYRAMID_FUNC_HELD_ITEMS]  = HandlePyramidHeldItems,
     [BATTLE_PYRAMID_FUNC_SET_FLOOR_PALETTE] = SetPyramidFloorPalette,
     [BATTLE_PYRAMID_FUNC_START_MENU]        = BattlePyramidStartMenu,
     [BATTLE_PYRAMID_FUNC_RESTORE_PARTY]     = RestorePyramidPlayerParty,
@@ -837,7 +751,6 @@ static const u8 sBorderedSquareIds[][4] =
     {11, 14, -1, -1},
 };
 
-static const u8 sPickupPercentages[PICKUP_ITEMS_PER_ROUND] = {30, 40, 50, 60, 70, 80, 85, 90, 95, 100};
 
 // code
 void CallBattlePyramidFunction(void)
@@ -852,7 +765,7 @@ static void InitPyramidChallenge(void)
 
     gSaveBlock2Ptr->frontier.challengeStatus = 0;
     gSaveBlock2Ptr->frontier.curChallengeBattleNum = 0;
-    gSaveBlock2Ptr->frontier.challengePaused = FALSE;
+    gSaveBlock2Ptr->frontier.progress[FRONTIER_FACILITY_PYRAMID].stage = 0;
     if (lvlMode != FRONTIER_LVL_50)
         isCurrent = gSaveBlock2Ptr->frontier.winStreakActiveFlags & STREAK_PYRAMID_OPEN;
     else
@@ -941,7 +854,6 @@ static void SavePyramidChallenge(void)
     ClearEnemyPartyAfterChallenge();
     gSaveBlock2Ptr->frontier.challengeStatus = gSpecialVar_0x8005;
     VarSet(VAR_TEMP_CHALLENGE_STATUS, 0);
-    gSaveBlock2Ptr->frontier.challengePaused = TRUE;
     SaveMapView();
     TrySavingData(SAVE_LINK);
 }
@@ -980,20 +892,36 @@ static void SeedPyramidFloor(void)
     gSaveBlock2Ptr->frontier.pyramidTrainerFlags = 0;
 }
 
+static u32 PyramidRound(void)
+{
+    u32 floors = gSaveBlock2Ptr->frontier.pyramidWinStreaks[gSaveBlock2Ptr->frontier.lvlMode];
+    return (floors / PYRAMID_FLOORS_PER_CHALLENGE) % TOTAL_PYRAMID_ROUNDS;
+}
+
+static u16 PyramidItemFromRoll(u32 roll)
+{
+    u32 floor = gSaveBlock2Ptr->frontier.curChallengeBattleNum;
+    const u8 *odds = sPyramidItemOdds[floor < 2 ? 0 : floor < 5 ? 1 : 2];
+    u32 slot = 0;
+    while (slot + 1 < PICKUP_ITEMS_PER_ROUND && roll >= odds[slot])
+        slot++;
+    return sPyramidItems[PyramidRound()][slot];
+}
+
+#if TESTING
+u16 PyramidTestItemFromRoll(u32 roll)
+{
+    return PyramidItemFromRoll(roll);
+}
+#endif
+
 static void SetPickupItem(void)
 {
     int i;
     int itemIndex;
-    int randVal;
     u32 randSeedIndex, randSeed;
     u8 id;
     rng_value_t rand;
-    u32 lvlMode = gSaveBlock2Ptr->frontier.lvlMode;
-    u32 floor = gSaveBlock2Ptr->frontier.curChallengeBattleNum;
-    u32 round = (gSaveBlock2Ptr->frontier.pyramidWinStreaks[lvlMode] / FRONTIER_STAGES_PER_CHALLENGE) % TOTAL_PYRAMID_ROUNDS;
-
-    if (round >= TOTAL_PYRAMID_ROUNDS)
-        round = TOTAL_PYRAMID_ROUNDS - 1;
 
     id = GetPyramidFloorTemplateId();
     itemIndex = (gSpecialVar_LastTalked - sPyramidFloorTemplates[id].numTrainers) - 1;
@@ -1005,18 +933,7 @@ static void SetPickupItem(void)
     for (i = 0; i < itemIndex / 2; i++)
         LocalRandom(&rand);
 
-    randVal = LocalRandom(&rand) % 100;
-
-    for (i = sPickupItemOffsets[floor]; i < ARRAY_COUNT(sPickupItemSlots); i++)
-    {
-        if (randVal < sPickupItemSlots[i][0])
-            break;
-    }
-
-    if (lvlMode != FRONTIER_LVL_50)
-        gSpecialVar_0x8000 = sPickupItemsLvlOpen[round][sPickupItemSlots[i][1]];
-    else
-        gSpecialVar_0x8000 = sPickupItemsLvl50[round][sPickupItemSlots[i][1]];
+    gSpecialVar_0x8000 = PyramidItemFromRoll(LocalRandom(&rand) % 100);
 
     // Quantity of item to give
     gSpecialVar_0x8001 = 1;
@@ -1043,11 +960,6 @@ static void HidePyramidItem(void)
     }
 }
 
-static void SetPyramidFacilityTrainers(void)
-{
-    gFacilityTrainers = gBattleFrontierTrainers;
-}
-
 static void ShowPostBattleHintText(void)
 {
     int i;
@@ -1060,7 +972,7 @@ static void ShowPostBattleHintText(void)
 
     for (i = 0; i < ARRAY_COUNT(sTrainerTextGroups); i++)
     {
-        if (sTrainerTextGroups[i][0] == gFacilityTrainers[trainerId].facilityClass)
+        if (sTrainerTextGroups[i][0] == GetFrontierTrainerFacilityClass(trainerId))
         {
             textGroup = sTrainerTextGroups[i][1];
             break;
@@ -1178,18 +1090,32 @@ static void UpdatePyramidLightRadius(void)
     }
 }
 
-static void ClearPyramidPartyHeldItems(void)
+// The Pike and Pyramid are mutually exclusive. Share their six backup
+// slots, indexing by original party position so a reorder is harmless.
+// The marker distinguishes old saves, whose entrants always held nothing.
+static void HandlePyramidHeldItems(void)
 {
-    int i, j;
-    u16 item = 0;
-
-    for (i = 0; i < PARTY_SIZE; i++)
+    struct BattleFrontier *frontier = &gSaveBlock2Ptr->frontier;
+    for (u32 i = 0; i < PYRAMID_ROSTER_SIZE; i++)
     {
-        for (j = 0; j < MAX_FRONTIER_PARTY_SIZE; j++)
+        u32 slot = frontier->selectedPartyMons[i] - 1;
+        if (slot >= PARTY_SIZE)
+            continue;
+        u16 *backup = &frontier->pikeHeldItemsBackup[slot];
+        u16 item = ITEM_NONE;
+        if (gSpecialVar_0x8005)
         {
-            if (gSaveBlock2Ptr->frontier.selectedPartyMons[j] != 0 && gSaveBlock2Ptr->frontier.selectedPartyMons[j] - 1 == i)
-                SetMonData(&gPlayerParty[i], MON_DATA_HELD_ITEM, &item);
+            *backup = PYRAMID_HELD_ITEM_MARKER | GetMonData(&gPlayerParty[slot], MON_DATA_HELD_ITEM);
         }
+        else
+        {
+            if (*backup & PYRAMID_HELD_ITEM_MARKER)
+                item = *backup & ~PYRAMID_HELD_ITEM_MARKER;
+            else if (frontier->challengeStatus == CHALLENGE_STATUS_SAVING)
+                continue; // The lobby save precedes item removal.
+            *backup = 0;
+        }
+        SetMonData(&gPlayerParty[slot], MON_DATA_HELD_ITEM, &item);
     }
 }
 
@@ -1217,10 +1143,10 @@ static void RestorePyramidPlayerParty(void)
 {
     int i, j, k, l;
 
-    for (i = 0; i < FRONTIER_PARTY_SIZE; i++)
+    for (i = 0; i < PYRAMID_ROSTER_SIZE; i++)
     {
         int partyIndex = gSaveBlock2Ptr->frontier.selectedPartyMons[i] - 1;
-        for (j = 0; j < FRONTIER_PARTY_SIZE; j++)
+        for (j = 0; j < PYRAMID_ROSTER_SIZE; j++)
         {
             if (GetMonData(GetSavedPlayerPartyMon(partyIndex), MON_DATA_SPECIES, NULL) == GetMonData(&gPlayerParty[j], MON_DATA_SPECIES, NULL))
             {
@@ -1234,14 +1160,14 @@ static void RestorePyramidPlayerParty(void)
                     if (l == MAX_MON_MOVES)
                         SetMonMoveSlot(&gPlayerParty[j], MOVE_SKETCH, k);
                 }
-                SavePlayerPartyMon(partyIndex, &gPlayerParty[j]);
+                FrontierSaveOriginalLevel(partyIndex, &gPlayerParty[j]);
                 gSelectedOrderFromParty[j] = partyIndex + 1;
                 break;
             }
         }
     }
 
-    for (i = 0; i < FRONTIER_PARTY_SIZE; i++)
+    for (i = 0; i < PYRAMID_ROSTER_SIZE; i++)
         gSaveBlock2Ptr->frontier.selectedPartyMons[i] = gSelectedOrderFromParty[i];
 }
 
@@ -1356,220 +1282,165 @@ static void MarkPyramidTrainerAsBattled(u16 trainerId)
 }
 
 #if BATTLE_PYRAMID_RANDOM_ENCOUNTERS == TRUE
-// check if given species evolved from a specific evolutionary stone
-// if nItems is passed as 0, it will check for any EVO_ITEM case
-static bool32 CheckBattlePyramidEvoRequirement(u16 species, const u16 *evoItems, u8 nItems)
+// The oracle predicts the lead. Its companion changes habitat on each floor,
+// cycling through all ordinary types before the first Gold Symbol.
+static const u8 sPyramidHabitats[] =
 {
-    u32 i, j, k;
-    for (i = 0; i < NUM_SPECIES; i++)
+    TYPE_GRASS, TYPE_ROCK, TYPE_WATER, TYPE_BUG, TYPE_FLYING, TYPE_FIGHTING,
+    TYPE_GHOST, TYPE_STEEL, TYPE_FIRE, TYPE_PSYCHIC, TYPE_GROUND, TYPE_ICE,
+    TYPE_DARK, TYPE_FAIRY, TYPE_ELECTRIC, TYPE_NORMAL, TYPE_POISON, TYPE_DRAGON,
+};
+
+static bool32 PyramidWildSpeciesAllowed(u16 species, u32 bstLimit)
+{
+    return species != SPECIES_NONE && IsSpeciesEnabled(species)
+        && !FrontierIsRestricted(species) && !FrontierIsSublegendary(species)
+        && GetTotalBaseStat(species) <= bstLimit;
+}
+
+// Check the candidate's evolutions once instead of searching every species
+// for each possible evolved form on the stone-themed ascent.
+static u16 PyramidStoneEvolution(u16 species, const struct BattlePyramidRequirement *theme)
+{
+    const struct Evolution *evos = GetSpeciesEvolutions(species);
+    if (evos != NULL)
     {
-        const struct Evolution *evolutions = GetSpeciesEvolutions(i);
-        if (evolutions == NULL)
+        for (u32 j = 0; evos[j].method != EVOLUTIONS_END; j++)
+            if (evos[j].method == EVO_ITEM)
+                for (u32 k = 0; k < theme->nEvoItems; k++)
+                    if (evos[j].param == theme->evoItems[k])
+                        return evos[j].targetSpecies;
+    }
+    return SPECIES_NONE;
+}
+
+#define PYRAMID_SPECIES_STRIDE 137
+STATIC_ASSERT(NUM_SPECIES % PYRAMID_SPECIES_STRIDE != 0, PyramidSpeciesStride);
+
+static bool32 CreatePyramidLead(u32 round, u32 level, u32 bstLimit)
+{
+    const struct BattlePyramidRequirement *theme = &sBattlePyramidRequirementsByRound[round];
+    // A prime stride avoids favoring the species after a long run of
+    // ineligible forms while still visiting every candidate at most once.
+    u32 start = Random() % NUM_SPECIES;
+    for (u32 i = 0; i < NUM_SPECIES; i++)
+    {
+        u16 species = (start + i * PYRAMID_SPECIES_STRIDE) % NUM_SPECIES;
+        if (!IsSpeciesEnabled(species) || species == SPECIES_NONE || GET_BASE_SPECIES_ID(species) != species)
             continue;
-        for (j = 0; evolutions[j].method != EVOLUTIONS_END; j++)
+        if (theme->nEvoItems)
+            species = PyramidStoneEvolution(species, theme);
+        if (!PyramidWildSpeciesAllowed(species, bstLimit))
+            continue;
+        if (theme->type != TYPE_MYSTERY && GetSpeciesType(species, 0) != theme->type && GetSpeciesType(species, 1) != theme->type)
+            continue;
+
+        // Either a signature ability or a compatible move can deliver the
+        // advertised theme. Apply both when the species has both.
+        u32 abilitySlot = NUM_ABILITY_SLOTS;
+        for (u32 j = 0; j < theme->nAbilities && abilitySlot == NUM_ABILITY_SLOTS; j++)
         {
-            if (evolutions[j].targetSpecies == species
-                && (evolutions[j].method == EVO_ITEM))
-            {
-                if (nItems == 0)
+            for (u32 slot = 0; slot < NUM_ABILITY_SLOTS; slot++)
+                if (GetSpeciesAbility(species, slot) == theme->abilities[j])
                 {
-                    // Any EVO_ITEM case will do
-                    return TRUE;
+                    abilitySlot = slot;
+                    break;
                 }
-                else
+        }
+        u16 move = MOVE_NONE;
+        if (theme->nMoves)
+        {
+            u32 offset = Random() % theme->nMoves;
+            for (u32 j = 0; j < theme->nMoves; j++)
+            {
+                u16 candidate = theme->moves[(offset + j) % theme->nMoves];
+                if (CanLearnTeachableMove(species, candidate))
                 {
-                    // Otherwise, need to match specific set provided
-                    for (k = 0; k < nItems; k++)
-                    {
-                        if (evolutions[j].param == evoItems[k])
-                            return TRUE;
-                    }
+                    move = candidate;
+                    break;
                 }
             }
         }
+        if ((theme->nMoves || theme->nAbilities) && move == MOVE_NONE && abilitySlot == NUM_ABILITY_SLOTS)
+            continue;
+        CreateWildMon(species, level);
+        if (abilitySlot != NUM_ABILITY_SLOTS)
+            SetMonData(&gEnemyParty[0], MON_DATA_ABILITY_NUM, &abilitySlot);
+        if (move != MOVE_NONE && !MonKnowsMove(&gEnemyParty[0], move))
+            SetMonMoveSlot(&gEnemyParty[0], move, 0);
+        return TRUE;
     }
     return FALSE;
 }
 
-extern u32 GetTotalBaseStat(u32 species);
-void GenerateBattlePyramidWildMon(void)
+// Use the shared roster for species and one attack. Wild partners keep
+// their natural stats and other moves, without rental items or trainer EVs.
+static void CreatePyramidPartner(u32 round, u32 level, u16 lead)
 {
-    u8 name[POKEMON_NAME_LENGTH + 1];
-    int i, j;
-    u32 id;
-    u32 lvl = gSaveBlock2Ptr->frontier.lvlMode;
-    u16 round = (gSaveBlock2Ptr->frontier.pyramidWinStreaks[lvl] / 7) % TOTAL_PYRAMID_ROUNDS;
-    const struct BattlePyramidRequirement *reqs = &sBattlePyramidRequirementsByRound[round];
-    u16 species;
-    u32 bstLim;
-    u16 *moves = NULL;
-    u16 *abilities = NULL;
-    int moveCount = 0, abilityCount = 0;
-
-    if (reqs->nMoves != 0)
-        moves = AllocZeroed(sizeof(u16) * reqs->nMoves);
-
-    if (reqs->nAbilities != 0)
-        abilities = AllocZeroed(sizeof(u16) * reqs->nAbilities);
-
-    if (round >= TOTAL_PYRAMID_ROUNDS)
-        round = TOTAL_PYRAMID_ROUNDS - 1;
-
-    id = GetMonData(&gEnemyParty[0], MON_DATA_SPECIES, NULL) - 1;   // index in table (0-11) -> higher index is lower probability
-    bstLim = 450 + (25*round) + (5*id);                             // higher BST limit for 'rarer' wild mon rolls
-
-    while (1)
+    u32 count;
+    const struct TrainerMon *sets = GetFrontierFacilitySets(&count);
+    u32 floor = gSaveBlock2Ptr->frontier.curChallengeBattleNum;
+    u32 habitat = sPyramidHabitats[(round * PYRAMID_FLOORS_PER_CHALLENGE + floor) % ARRAY_COUNT(sPyramidHabitats)];
+    u32 start = Random() % count;
+    const struct TrainerMon *partner = NULL;
+    for (u32 i = 0; i < count; i++)
     {
-        species = Random() % NUM_SPECIES;
-
-        // The random pool includes SPECIES_NONE, and placeholder species can
-        // pass broad filters like universal TMs unless explicitly skipped.
-        if (species == SPECIES_NONE || !IsSpeciesEnabled(species))
+        const struct TrainerMon *set = &sets[(start + i) % count];
+        u16 species = set->species;
+        if (GetSpeciesType(species, 0) != habitat && GetSpeciesType(species, 1) != habitat)
             continue;
-
-        // check if base species
-        if (GET_BASE_SPECIES_ID(species) != species)
+        if (GetItemHoldEffect(set->heldItem) == HOLD_EFFECT_MEGA_STONE
+            || GET_BASE_SPECIES_ID(species) == GET_BASE_SPECIES_ID(lead)
+            || !PyramidWildSpeciesAllowed(species, 600))
             continue;
-
-        // check type
-        if (reqs->type != TYPE_MYSTERY && GetSpeciesType(species, 0) != reqs->type && GetSpeciesType(species, 1) != reqs->type)
-            continue;
-
-        // check base stat total
-        if (GetTotalBaseStat(species) > bstLim)
-            continue;
-
-        // check moves
-        if (reqs->nMoves != 0)
+        partner = set;
+        if (GetTotalBaseStat(species) <= 500 + 15 * round + 5 * floor)
+            break;
+    }
+    if (partner == NULL)
+    {
+        // Reduced species configurations may omit an entire habitat.
+        CreateWildMon(lead == SPECIES_ZUBAT ? SPECIES_GEODUDE : SPECIES_ZUBAT, level);
+        return;
+    }
+    CreateWildMon(partner->species, level);
+    u32 offset = Random() % MAX_MON_MOVES;
+    for (u32 j = 0; j < MAX_MON_MOVES; j++)
+    {
+        u16 move = partner->moves[(offset + j) % MAX_MON_MOVES];
+        if (GetMovePower(move) && !MonKnowsMove(&gEnemyParty[0], move))
         {
-            moveCount = 0;
-            // get list of moves that can be learned
-            for (i = 0; i < reqs->nMoves; i++)
-            {
-                if (CanLearnTeachableMove(species, reqs->moves[i]))
-                {
-                    moves[moveCount] = reqs->moves[i];
-                    moveCount++;
-                }
-            }
-            if (moveCount == 0)
-                continue;
+            SetMonMoveSlot(&gEnemyParty[0], move, 0);
+            break;
         }
-
-        // check abilities
-        if (reqs->nAbilities != 0)
-        {
-            abilityCount = 0;
-            // get list of moves that can be learned
-            for (i = 0; i < reqs->nAbilities; i++)
-            {
-                for (j = 0; j < NUM_ABILITY_SLOTS; j++)
-                {
-                    if (GetSpeciesAbility(species, j) == reqs->abilities[i])
-                    {
-                        abilities[abilityCount] = reqs->abilities[i];
-                        abilityCount++;
-                        break;
-                    }
-                }
-            }
-            if (abilityCount == 0)
-                continue;
-        }
-        // check evos
-        if (reqs->evoItems != NULL && !CheckBattlePyramidEvoRequirement(species, reqs->evoItems, reqs->nEvoItems))
-            continue;
-
-        // we found a species we can use!
-        break;
     }
+}
 
-    // Set species, name
-    SetMonData(&gEnemyParty[0], MON_DATA_SPECIES, &species);
-    StringCopy(name, GetSpeciesName(species));
-    SetMonData(&gEnemyParty[0], MON_DATA_NICKNAME, &name);
+void GenerateBattlePyramidWildMon(u16 lead)
+{
+    u32 round = PyramidRound();
+    u32 level = 45 - Random() % (TOTAL_PYRAMID_ROUNDS - round) / 4;
+    u32 slot = GetMonData(&gEnemyParty[0], MON_DATA_SPECIES) - 1;
 
-    // set level
-    if (lvl != FRONTIER_LVL_50)
+    if (lead != SPECIES_NONE || !CreatePyramidLead(round, level, 450 + 25 * round + 5 * slot))
+        CreatePyramidPartner(round, level, lead);
+    if (gSaveBlock2Ptr->frontier.pyramidWinStreaks[gSaveBlock2Ptr->frontier.lvlMode] >= TOTAL_PYRAMID_ROUNDS * PYRAMID_FLOORS_PER_CHALLENGE)
     {
-        lvl = SetFacilityPtrsGetLevel();
-        lvl -= (5 + (Random() % (TOTAL_PYRAMID_ROUNDS - round)/2));
+        u32 iv = Random() % 17 + 15;
+        for (u32 i = 0; i < NUM_STATS; i++)
+            SetMonData(&gEnemyParty[0], MON_DATA_HP_IV + i, &iv);
+        CalculateMonStats(&gEnemyParty[0]);
     }
-    else
-    {
-        lvl = 50 - (5 + (Random() % (TOTAL_PYRAMID_ROUNDS - round)/4));
-    }
-    SetMonData(&gEnemyParty[0],
-               MON_DATA_EXP,
-               &gExperienceTables[gSpeciesInfo[species].growthRate][lvl]);
-
-    // Give initial moves and replace one with desired move
-    GiveBoxMonInitialMoveset(&gEnemyParty[0].box);
-    if (moves != NULL)
-    {
-        // get a random move to give
-        i = 0;
-        while (1)
-        {
-            id = moves[Random() % moveCount];
-            if (!MonKnowsMove(&gEnemyParty[0], id))
-            {
-                // replace random move
-                SetMonData(&gEnemyParty[0], MON_DATA_MOVE1 + Random() % MAX_MON_MOVES, &id);
-                break;
-            }
-            i++;
-            if (i == 20)
-                break;
-        }
-        Free(moves);
-    }
-
-    // Initialize a random ability num
-    if (GetSpeciesAbility(species, 1))
-    {
-        i = GetMonData(&gEnemyParty[0], MON_DATA_PERSONALITY, NULL) % 2;
-        SetMonData(&gEnemyParty[0], MON_DATA_ABILITY_NUM, &i);
-    }
-    else
-    {
-        i = 0;
-        SetMonData(&gEnemyParty[0], MON_DATA_ABILITY_NUM, &i);
-    }
-
-    // Try to replace with desired ability
-    if (abilities != NULL)
-    {
-        id = abilities[Random() % abilityCount];
-        for (j = 0; j < NUM_ABILITY_SLOTS; j++)
-        {
-            if (id == GetSpeciesAbility(species, j))
-            {
-                SetMonData(&gEnemyParty[0], MON_DATA_ABILITY_NUM, &j);
-                break;
-            }
-        }
-        Free(abilities);
-    }
-
-    if (gSaveBlock2Ptr->frontier.pyramidWinStreaks[gSaveBlock2Ptr->frontier.lvlMode] >= 140)
-    {
-        id = (Random() % 17) + 15;
-        for (i = 0; i < NUM_STATS; i++)
-            SetMonData(&gEnemyParty[0], MON_DATA_HP_IV + i, &id);
-    }
-
-    CalculateMonStats(&gEnemyParty[0]);
 }
 #else
-void GenerateBattlePyramidWildMon(void)
+void GenerateBattlePyramidWildMon(u16 lead)
 {
     u8 name[POKEMON_NAME_LENGTH + 1];
     int i;
     const struct PyramidWildMon *wildMons;
     u32 id;
     u32 lvl = gSaveBlock2Ptr->frontier.lvlMode;
-    u16 round = (gSaveBlock2Ptr->frontier.pyramidWinStreaks[lvl] / FRONTIER_STAGES_PER_CHALLENGE) % TOTAL_PYRAMID_ROUNDS;
+    u16 round = (gSaveBlock2Ptr->frontier.pyramidWinStreaks[lvl] / PYRAMID_FLOORS_PER_CHALLENGE) % TOTAL_PYRAMID_ROUNDS;
 
     if (round >= TOTAL_PYRAMID_ROUNDS)
         round = TOTAL_PYRAMID_ROUNDS - 1;
@@ -1585,7 +1456,7 @@ void GenerateBattlePyramidWildMon(void)
     SetMonData(&gEnemyParty[0], MON_DATA_NICKNAME, &name);
     if (lvl != FRONTIER_LVL_50)
     {
-        lvl = SetFacilityPtrsGetLevel();
+        lvl = GetFrontierEnemyMonLevel(gSaveBlock2Ptr->frontier.lvlMode);
         lvl -= wildMons[id].lvl;
         lvl = lvl - 5 + (Random() % 11);
     }
@@ -1677,17 +1548,17 @@ void SoftResetInBattlePyramid(void)
 
 void CopyPyramidTrainerSpeechBefore(u16 trainerId)
 {
-    FrontierSpeechToString(gFacilityTrainers[trainerId].speechBefore);
+    CopyFrontierTrainerText(FRONTIER_BEFORE_TEXT, trainerId);
 }
 
 void CopyPyramidTrainerWinSpeech(u16 trainerId)
 {
-    FrontierSpeechToString(gFacilityTrainers[trainerId].speechWin);
+    CopyFrontierTrainerText(FRONTIER_PLAYER_LOST_TEXT, trainerId);
 }
 
 void CopyPyramidTrainerLoseSpeech(u16 trainerId)
 {
-    FrontierSpeechToString(gFacilityTrainers[trainerId].speechLose);
+    CopyFrontierTrainerText(FRONTIER_PLAYER_WON_TEXT, trainerId);
 }
 
 u8 GetTrainerEncounterMusicIdInBattlePyramid(u16 trainerId)
@@ -1696,7 +1567,7 @@ u8 GetTrainerEncounterMusicIdInBattlePyramid(u16 trainerId)
 
     for (i = 0; i < ARRAY_COUNT(sTrainerClassEncounterMusic); i++)
     {
-        if (sTrainerClassEncounterMusic[i].trainerClass == gFacilityClassToTrainerClass[gFacilityTrainers[trainerId].facilityClass])
+        if (sTrainerClassEncounterMusic[i].trainerClass == gFacilityClassToTrainerClass[GetFrontierTrainerFacilityClass(trainerId)])
             return sTrainerClassEncounterMusic[i].trainerEncounterMusic;
     }
     return TRAINER_ENCOUNTER_MUSIC_MALE;
@@ -1711,33 +1582,15 @@ static u16 GetUniqueTrainerId(u8 objectEventId)
 {
     int i;
     u16 trainerId;
-    u32 lvlMode = gSaveBlock2Ptr->frontier.lvlMode;
-    u32 challengeNum = gSaveBlock2Ptr->frontier.pyramidWinStreaks[lvlMode] / FRONTIER_STAGES_PER_CHALLENGE;
-    u32 floor = gSaveBlock2Ptr->frontier.curChallengeBattleNum;
-    if (floor == FRONTIER_STAGES_PER_CHALLENGE)
+    do
     {
-        do
+        trainerId = GetRandomFrontierTrainerId();
+        for (i = 0; i < objectEventId; i++)
         {
-            trainerId = GetRandomScaledFrontierTrainerId(challengeNum + 1, floor);
-            for (i = 0; i < objectEventId; i++)
-            {
-                if (gSaveBlock2Ptr->frontier.trainerIds[i] == trainerId)
-                    break;
-            }
-        } while (i != objectEventId);
-    }
-    else
-    {
-        do
-        {
-            trainerId = GetRandomScaledFrontierTrainerId(challengeNum, floor);
-            for (i = 0; i < objectEventId; i++)
-            {
-                if (gSaveBlock2Ptr->frontier.trainerIds[i] == trainerId)
-                    break;
-            }
-        } while (i != objectEventId);
-    }
+            if (gSaveBlock2Ptr->frontier.trainerIds[i] == trainerId)
+                break;
+        }
+    } while (i != objectEventId);
 
     return trainerId;
 }
@@ -2181,27 +2034,5 @@ static void InitPyramidBagItems(u8 lvlMode)
 
 u16 GetBattlePyramidPickupItemId(void)
 {
-    int rand;
-    u32 i;
-    u32 lvlMode = gSaveBlock2Ptr->frontier.lvlMode;
-    int round = (gSaveBlock2Ptr->frontier.pyramidWinStreaks[lvlMode] / FRONTIER_STAGES_PER_CHALLENGE);
-
-    if (round >= TOTAL_PYRAMID_ROUNDS)
-        round = TOTAL_PYRAMID_ROUNDS - 1;
-
-    rand = Random() % 100;
-
-    for (i = 0; i < ARRAY_COUNT(sPickupPercentages); i++)
-    {
-        if (sPickupPercentages[i] > rand)
-            break;
-    }
-
-    if (i >= PICKUP_ITEMS_PER_ROUND)
-        i = PICKUP_ITEMS_PER_ROUND - 1;
-
-    if (lvlMode != FRONTIER_LVL_50)
-        return sPickupItemsLvlOpen[round][i];
-    else
-        return sPickupItemsLvl50[round][i];
+    return PyramidItemFromRoll(Random() % 100);
 }

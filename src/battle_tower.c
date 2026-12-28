@@ -1,4 +1,8 @@
 #include "global.h"
+#include "frontier_pics.h"
+#include "frontier_facility.h"
+#include "bxpy.h"
+#include "trainer_pools.h"
 #include "battle_tower.h"
 #include "apprentice.h"
 #include "event_data.h"
@@ -13,6 +17,7 @@
 #include "strings.h"
 #include "recorded_battle.h"
 #include "easy_chat.h"
+#include "line_break.h"
 #include "gym_leader_rematch.h"
 #include "battle_transition.h"
 #include "trainer_see.h"
@@ -29,12 +34,8 @@
 #include "constants/battle_ai.h"
 #include "constants/battle_dome.h"
 #include "constants/battle_frontier.h"
-#include "constants/battle_frontier_mons.h"
 #include "constants/battle_frontier_custom_mons.h"
 #include "constants/battle_move_effects.h"
-#include "constants/battle_tent.h"
-#include "constants/battle_tent_mons.h"
-#include "constants/battle_tent_trainers.h"
 #include "constants/battle_tower.h"
 #include "constants/battle_partner.h"
 #include "constants/frontier_util.h"
@@ -46,8 +47,6 @@
 #include "test/test_runner_battle.h"
 
 // EWRAM vars.
-EWRAM_DATA const struct BattleFrontierTrainer *gFacilityTrainers = NULL;
-EWRAM_DATA const struct TrainerMon *gFacilityTrainerMons = NULL;
 
 // IWRAM common
 COMMON_DATA u16 gFrontierTempParty[MAX_FRONTIER_PARTY_SIZE] = {0};
@@ -65,32 +64,23 @@ static void BattleTowerNop1(void);
 static void BattleTowerNop2(void);
 static void LoadMultiPartnerCandidatesData(void);
 static void ShowPartnerCandidateMessage(void);
-static void LoadLinkMultiOpponentsData(void);
-static void TowerTryCloseLink(void);
 static void SetMultiPartnerGfx(void);
 static void SetTowerInterviewData(void);
 static void ValidateBattleTowerRecordChecksums(void);
 static void SaveCurrentWinStreak(void);
 static void ValidateApprenticesChecksums(void);
-static void SetNextBattleTentOpponent(void);
 static void CopyEReaderTrainerFarewellMessage(void);
 static void ClearBattleTowerRecord(struct EmeraldBattleTowerRecord *record);
-static void FillTrainerParty(u16 trainerId, u8 firstMonId, u8 monCount);
-static void FillTentTrainerParty_(u16 trainerId, u8 firstMonId, u8 monCount);
+static void FillTrainerParty(u16 trainerId, u8 firstMonId, u8 monCount, u8 level);
 static void FillFactoryFrontierTrainerParty(u16 trainerId, u8 firstMonId);
-static void FillFactoryTentTrainerParty(u16 trainerId, u8 firstMonId);
-static u8 GetFrontierTrainerFixedIvs(u16 trainerId);
 static u32 GenerateFacilityMonPersonality(const struct TrainerMon *fmon);
 static bool32 IsBattleArenaBannedMoveEffect(enum BattleMoveEffects effect);
 #if FREE_BATTLE_TOWER_E_READER == FALSE
 static void SetEReaderTrainerChecksum(struct BattleTowerEReaderTrainer *ereaderTrainer);
 #endif //FREE_BATTLE_TOWER_E_READER
-static u8 SetTentPtrsGetLevel(void);
 
-#include "data/battle_frontier/battle_frontier_trainer_mons.h"
-#include "data/battle_frontier/battle_frontier_trainers.h"
-#include "data/battle_frontier/battle_frontier_mons.h"
-#include "data/battle_frontier/battle_frontier_custom_mons.h"
+#include "draft_house.h"
+#include "data/battle_frontier/frontiermons.h"
 
 const u8 gTowerMaleFacilityClasses[30] =
 {
@@ -703,7 +693,6 @@ static const u8 *const *const sPartnerApprenticeTextTables[NUM_APPRENTICES] =
     sPartnerApprenticeTexts16
 };
 
-#include "data/battle_frontier/battle_tent.h"
 
 #include "data/partner_parties.h"
 const struct Trainer gBattlePartners[DIFFICULTY_COUNT][PARTNER_COUNT] =
@@ -725,8 +714,6 @@ static void (*const sBattleTowerFuncs[])(void) =
     [BATTLE_TOWER_FUNC_NOP2]                = BattleTowerNop2,
     [BATTLE_TOWER_FUNC_LOAD_PARTNERS]       = LoadMultiPartnerCandidatesData,
     [BATTLE_TOWER_FUNC_PARTNER_MSG]         = ShowPartnerCandidateMessage,
-    [BATTLE_TOWER_FUNC_LOAD_LINK_OPPONENTS] = LoadLinkMultiOpponentsData,
-    [BATTLE_TOWER_FUNC_TRY_CLOSE_LINK]      = TowerTryCloseLink,
     [BATTLE_TOWER_FUNC_SET_PARTNER_GFX]     = SetMultiPartnerGfx,
     [BATTLE_TOWER_FUNC_SET_INTERVIEW_DATA]  = SetTowerInterviewData,
 };
@@ -753,51 +740,8 @@ static const u8 sApprenticeChallengeThreshold[MAX_APPRENTICE_QUESTIONS] =
     1, 2, 3, 4, 5, 8, 9, 10, 11, 12
 };
 
-// Unclear why this was duplicated
-static const u8 sBattleTowerPartySizes2[] =
-{
-    [FRONTIER_MODE_SINGLES]     = FRONTIER_PARTY_SIZE,
-    [FRONTIER_MODE_DOUBLES]     = FRONTIER_DOUBLES_PARTY_SIZE,
-    [FRONTIER_MODE_MULTIS]      = FRONTIER_MULTI_PARTY_SIZE,
-    [FRONTIER_MODE_LINK_MULTIS] = FRONTIER_MULTI_PARTY_SIZE,
-};
-
-// Trainer ID ranges for possible frontier trainers to encounter on particular challenges
-// Trainers are scaled by difficulty, so higher trainer IDs have better teams
-static const u16 sFrontierTrainerIdRanges[][2] =
-{
-    {FRONTIER_TRAINER_BRADY,   FRONTIER_TRAINER_JILL},   //   0 -  99
-    {FRONTIER_TRAINER_TREVIN,  FRONTIER_TRAINER_CHLOE},  //  80 - 119
-    {FRONTIER_TRAINER_ERIK,    FRONTIER_TRAINER_SOFIA},  // 100 - 139
-    {FRONTIER_TRAINER_NORTON,  FRONTIER_TRAINER_JAZLYN}, // 120 - 159
-    {FRONTIER_TRAINER_BRADEN,  FRONTIER_TRAINER_ALISON}, // 140 - 179
-    {FRONTIER_TRAINER_ZACHERY, FRONTIER_TRAINER_LAMAR},  // 160 - 199
-    {FRONTIER_TRAINER_HANK,    FRONTIER_TRAINER_TESS},   // 180 - 219
-    {FRONTIER_TRAINER_JAXON,   FRONTIER_TRAINER_GRETEL}, // 200 - 299
-};
-
-static const u16 sFrontierTrainerIdRangesHard[][2] =
-{
-    {FRONTIER_TRAINER_ERIK,    FRONTIER_TRAINER_CHLOE},  // 100 - 119
-    {FRONTIER_TRAINER_NORTON,  FRONTIER_TRAINER_SOFIA},  // 120 - 139
-    {FRONTIER_TRAINER_BRADEN,  FRONTIER_TRAINER_JAZLYN}, // 140 - 159
-    {FRONTIER_TRAINER_ZACHERY, FRONTIER_TRAINER_ALISON}, // 160 - 179
-    {FRONTIER_TRAINER_HANK,    FRONTIER_TRAINER_LAMAR},  // 180 - 199
-    {FRONTIER_TRAINER_JAXON,   FRONTIER_TRAINER_TESS},   // 200 - 219
-    {FRONTIER_TRAINER_LEON,    FRONTIER_TRAINER_RAUL},   // 220 - 239
-    {FRONTIER_TRAINER_JAXON,   FRONTIER_TRAINER_GRETEL}, // 200 - 299
-};
-
 // Unknown, unused data
 static const u16 sUnused[] = { 179, 141, 200, 183 };
-
-static const u8 sBattleTowerPartySizes[FRONTIER_MODE_COUNT] =
-{
-    [FRONTIER_MODE_SINGLES]     = FRONTIER_PARTY_SIZE,
-    [FRONTIER_MODE_DOUBLES]     = FRONTIER_DOUBLES_PARTY_SIZE,
-    [FRONTIER_MODE_MULTIS]      = FRONTIER_MULTI_PARTY_SIZE,
-    [FRONTIER_MODE_LINK_MULTIS] = FRONTIER_MULTI_PARTY_SIZE,
-};
 
 static const u16 sRecordTrainerSpeechWon[] =
 {
@@ -812,7 +756,8 @@ static const u16 sRecordTrainerSpeechLost[] =
 // code
 void CallBattleTowerFunc(void)
 {
-    sBattleTowerFuncs[gSpecialVar_0x8004]();
+    if (gSpecialVar_0x8004 < ARRAY_COUNT(sBattleTowerFuncs) && sBattleTowerFuncs[gSpecialVar_0x8004])
+        sBattleTowerFuncs[gSpecialVar_0x8004]();
 }
 
 static void InitTowerChallenge(void)
@@ -822,8 +767,7 @@ static void InitTowerChallenge(void)
 
     gSaveBlock2Ptr->frontier.challengeStatus = CHALLENGE_STATUS_SAVING;
     gSaveBlock2Ptr->frontier.curChallengeBattleNum = 0;
-    gSaveBlock2Ptr->frontier.challengePaused = FALSE;
-    gSaveBlock2Ptr->frontier.disableRecordBattle = FALSE;
+    gSaveBlock2Ptr->frontier.progress[FRONTIER_FACILITY_TOWER].stage = 0;
     ResetFrontierTrainerIds();
     if (!(gSaveBlock2Ptr->frontier.winStreakActiveFlags & sWinStreakFlags[battleMode][lvlMode]))
         gSaveBlock2Ptr->frontier.towerWinStreaks[battleMode][lvlMode] = 0;
@@ -844,6 +788,10 @@ static void GetTowerData(void)
         break;
     case TOWER_DATA_WIN_STREAK:
         gSpecialVar_Result = GetCurrentBattleTowerWinStreak(lvlMode, battleMode);
+        break;
+    case TOWER_DATA_BEST_WIN_STREAK:
+        gSpecialVar_Result = max(GetCurrentBattleTowerWinStreak(lvlMode, battleMode),
+                                 gSaveBlock2Ptr->frontier.towerRecordWinStreaks[battleMode][lvlMode]);
         break;
     case TOWER_DATA_WIN_STREAK_ACTIVE:
         gSpecialVar_Result = ((gSaveBlock2Ptr->frontier.winStreakActiveFlags & sWinStreakFlags[battleMode][lvlMode]) != 0);
@@ -885,287 +833,69 @@ static void SetTowerBattleWon(void)
         ClearEReaderTrainer(&gSaveBlock2Ptr->frontier.ereaderTrainer);
 #endif //FREE_BATTLE_TOWER_E_READER
 
-    // towerNumWins is never read outside this conditional
-    if (gSaveBlock2Ptr->frontier.towerNumWins < MAX_STREAK)
-        gSaveBlock2Ptr->frontier.towerNumWins++;
-
     gSaveBlock2Ptr->frontier.curChallengeBattleNum++;
     SaveCurrentWinStreak();
     gSpecialVar_Result = gSaveBlock2Ptr->frontier.curChallengeBattleNum;
 }
 
-static bool8 ChooseSpecialBattleTowerTrainer(void)
-{
-    s32 i, j, validMons;
-    s32 trainerIds[9];
-    s32 idsCount = 0;
-    s32 winStreak = 0;
-    u8 lvlMode = gSaveBlock2Ptr->frontier.lvlMode;
-    u8 battleMode = VarGet(VAR_FRONTIER_BATTLE_MODE);
-
-    if (VarGet(VAR_FRONTIER_FACILITY) != FRONTIER_FACILITY_TOWER)
-        return FALSE;
-
-    winStreak = GetCurrentBattleTowerWinStreak(lvlMode, battleMode);
-    for (i = 0; i < BATTLE_TOWER_RECORD_COUNT; i++)
-    {
-        u32 *record = (u32 *)(&gSaveBlock2Ptr->frontier.towerRecords[i]);
-        u32 recordHasData = 0;
-        u32 checksum = 0;
-        for (j = 0; j < (sizeof(struct EmeraldBattleTowerRecord) - 4) / 4; j++) // - 4, because of the last field being the checksum itself.
-        {
-            recordHasData |= record[j];
-            checksum += record[j];
-        }
-        validMons = 0;
-        for (j = 0; j < MAX_FRONTIER_PARTY_SIZE; j++)
-        {
-            if (gSaveBlock2Ptr->frontier.towerRecords[i].party[j].species != SPECIES_NONE
-                && gSaveBlock2Ptr->frontier.towerRecords[i].party[j].level <= GetFrontierEnemyMonLevel(lvlMode))
-                validMons++;
-        }
-
-        if (validMons >= sBattleTowerPartySizes2[battleMode]
-            && gSaveBlock2Ptr->frontier.towerRecords[i].winStreak == winStreak
-            && gSaveBlock2Ptr->frontier.towerRecords[i].lvlMode == lvlMode
-            && recordHasData
-            && gSaveBlock2Ptr->frontier.towerRecords[i].checksum == checksum)
-        {
-            trainerIds[idsCount] = i + TRAINER_RECORD_MIXING_FRIEND;
-            idsCount++;
-        }
-    }
-
-    if (battleMode == FRONTIER_MODE_SINGLES)
-    {
-        ValidateApprenticesChecksums();
-        for (i = 0; i < APPRENTICE_COUNT; i++)
-        {
-            if (gSaveBlock2Ptr->apprentices[i].lvlMode != 0
-                && sApprenticeChallengeThreshold[gSaveBlock2Ptr->apprentices[i].numQuestions] == winStreak
-                && gSaveBlock2Ptr->apprentices[i].lvlMode - 1 == lvlMode)
-            {
-                trainerIds[idsCount] = i + TRAINER_RECORD_MIXING_APPRENTICE;
-                idsCount++;
-            }
-        }
-    }
-
-    if (idsCount != 0)
-    {
-        TRAINER_BATTLE_PARAM.opponentA = trainerIds[Random() % idsCount];
-        return TRUE;
-    }
-    else
-    {
-        return FALSE;
-    }
-}
 
 static void SetNextFacilityOpponent(void)
 {
-    u32 lvlMode = gSaveBlock2Ptr->frontier.lvlMode;
-    if (lvlMode == FRONTIER_LVL_TENT)
+    u16 id;
+    u32 battleMode = VarGet(VAR_FRONTIER_BATTLE_MODE);
+
+    if (battleMode == FRONTIER_MODE_MULTIS || battleMode == FRONTIER_MODE_LINK_MULTIS)
     {
-        SetNextBattleTentOpponent();
+        id = gSaveBlock2Ptr->frontier.curChallengeBattleNum;
+        TRAINER_BATTLE_PARAM.opponentA = gSaveBlock2Ptr->frontier.trainerIds[id * 2];
+        TRAINER_BATTLE_PARAM.opponentB = gSaveBlock2Ptr->frontier.trainerIds[id * 2 + 1];
+        // Anabel takes the first seat. Her partner keeps the other seat and
+        // independently builds three legal picks for this desk.
+        if (GetFrontierBrainStatus() != FRONTIER_BRAIN_NOT_READY)
+            TRAINER_BATTLE_PARAM.opponentA = TRAINER_FRONTIER_BRAIN;
+        SetBattleFacilityTrainerGfxId(TRAINER_BATTLE_PARAM.opponentA, 0);
+        SetBattleFacilityTrainerGfxId(TRAINER_BATTLE_PARAM.opponentB, 1);
     }
     else
     {
-        u16 id;
-        u32 battleMode = VarGet(VAR_FRONTIER_BATTLE_MODE);
-        u16 winStreak = GetCurrentFacilityWinStreak();
-        u32 challengeNum = winStreak / FRONTIER_STAGES_PER_CHALLENGE;
-        SetFacilityPtrsGetLevel();
+        s32 i;
+        while (1)
+        {
+            id = GetRandomFrontierTrainerId();
 
-        if (battleMode == FRONTIER_MODE_MULTIS || battleMode == FRONTIER_MODE_LINK_MULTIS)
-        {
-            id = gSaveBlock2Ptr->frontier.curChallengeBattleNum;
-            TRAINER_BATTLE_PARAM.opponentA = gSaveBlock2Ptr->frontier.trainerIds[id * 2];
-            TRAINER_BATTLE_PARAM.opponentB = gSaveBlock2Ptr->frontier.trainerIds[id * 2 + 1];
-            SetBattleFacilityTrainerGfxId(TRAINER_BATTLE_PARAM.opponentA, 0);
-            SetBattleFacilityTrainerGfxId(TRAINER_BATTLE_PARAM.opponentB, 1);
-        }
-        else if (ChooseSpecialBattleTowerTrainer())
-        {
-            SetBattleFacilityTrainerGfxId(TRAINER_BATTLE_PARAM.opponentA, 0);
-            gSaveBlock2Ptr->frontier.trainerIds[gSaveBlock2Ptr->frontier.curChallengeBattleNum] = TRAINER_BATTLE_PARAM.opponentA;
-        }
-        else
-        {
-            s32 i;
-            while (1)
+            // Ensure trainer wasn't previously fought in this challenge.
+            for (i = 0; i < gSaveBlock2Ptr->frontier.curChallengeBattleNum; i++)
             {
-                id = GetRandomScaledFrontierTrainerId(challengeNum, gSaveBlock2Ptr->frontier.curChallengeBattleNum);
-
-                // Ensure trainer wasn't previously fought in this challenge.
-                for (i = 0; i < gSaveBlock2Ptr->frontier.curChallengeBattleNum; i++)
-                {
-                    if (gSaveBlock2Ptr->frontier.trainerIds[i] == id)
-                        break;
-                }
-                if (i == gSaveBlock2Ptr->frontier.curChallengeBattleNum)
+                if (gSaveBlock2Ptr->frontier.trainerIds[i] == id)
                     break;
             }
-
-            TRAINER_BATTLE_PARAM.opponentA = id;
-            SetBattleFacilityTrainerGfxId(TRAINER_BATTLE_PARAM.opponentA, 0);
-            if (gSaveBlock2Ptr->frontier.curChallengeBattleNum + 1 < FRONTIER_STAGES_PER_CHALLENGE)
-                gSaveBlock2Ptr->frontier.trainerIds[gSaveBlock2Ptr->frontier.curChallengeBattleNum] = TRAINER_BATTLE_PARAM.opponentA;
+            if (i == gSaveBlock2Ptr->frontier.curChallengeBattleNum)
+                break;
         }
+
+        TRAINER_BATTLE_PARAM.opponentA = id;
+        SetBattleFacilityTrainerGfxId(TRAINER_BATTLE_PARAM.opponentA, 0);
+        if (gSaveBlock2Ptr->frontier.curChallengeBattleNum + 1 < TOWER_MATCHES_PER_CHALLENGE)
+            gSaveBlock2Ptr->frontier.trainerIds[gSaveBlock2Ptr->frontier.curChallengeBattleNum] = TRAINER_BATTLE_PARAM.opponentA;
     }
 }
 
-u16 GetRandomScaledFrontierTrainerId(u8 challengeNum, u8 battleNum)
+// Trainer identity chooses a style. Difficulty comes from set points,
+// independent of the order of the trainers in the file.
+u16 GetRandomFrontierTrainerId(void)
 {
-    u16 trainerId;
-
-    if (challengeNum <= 7)
-    {
-        if (battleNum == FRONTIER_STAGES_PER_CHALLENGE - 1)
-        {
-            // The last battle in each challenge has a jump in difficulty, pulls from a table with higher ranges
-            trainerId = (sFrontierTrainerIdRangesHard[challengeNum][1] - sFrontierTrainerIdRangesHard[challengeNum][0]) + 1;
-            trainerId = sFrontierTrainerIdRangesHard[challengeNum][0] + (Random() % trainerId);
-        }
-        else
-        {
-            trainerId = (sFrontierTrainerIdRanges[challengeNum][1] - sFrontierTrainerIdRanges[challengeNum][0]) + 1;
-            trainerId = sFrontierTrainerIdRanges[challengeNum][0] + (Random() % trainerId);
-        }
-    }
-    else
-    {
-        // After challenge 7, trainer IDs always come from the last, hardest range, which is the same for both trainer ID tables
-        trainerId = (sFrontierTrainerIdRanges[7][1] - sFrontierTrainerIdRanges[7][0]) + 1;
-        trainerId = sFrontierTrainerIdRanges[7][0] + (Random() % trainerId);
-    }
-
-    return trainerId;
-}
-
-static void UNUSED GetRandomScaledFrontierTrainerIdRange(u8 challengeNum, u8 battleNum, u16 *trainerIdPtr, u8 *rangePtr)
-{
-    u16 trainerId, range;
-
-    if (challengeNum <= 7)
-    {
-        if (battleNum == FRONTIER_STAGES_PER_CHALLENGE - 1)
-        {
-            // The last battle in each challenge has a jump in difficulty, pulls from a table with higher ranges
-            range = (sFrontierTrainerIdRangesHard[challengeNum][1] - sFrontierTrainerIdRangesHard[challengeNum][0]) + 1;
-            trainerId = sFrontierTrainerIdRangesHard[challengeNum][0];
-        }
-        else
-        {
-            range = (sFrontierTrainerIdRanges[challengeNum][1] - sFrontierTrainerIdRanges[challengeNum][0]) + 1;
-            trainerId = sFrontierTrainerIdRanges[challengeNum][0];
-        }
-    }
-    else
-    {
-        // After challenge 7, trainer IDs always come from the last, hardest range, which is the same for both trainer ID tables
-        range = (sFrontierTrainerIdRanges[7][1] - sFrontierTrainerIdRanges[7][0]) + 1;
-        trainerId = sFrontierTrainerIdRanges[7][0];
-    }
-
-    *trainerIdPtr = trainerId;
-    *rangePtr = range;
+    return DrawFrontierOpponent(VarGet(VAR_FRONTIER_FACILITY), NULL, 0);
 }
 
 void SetBattleFacilityTrainerGfxId(u16 trainerId, u8 tempVarId)
 {
-    u32 i;
-    u8 facilityClass;
-    u8 trainerObjectGfxId;
-
-    SetFacilityPtrsGetLevel();
-#if FREE_BATTLE_TOWER_E_READER == FALSE
-    if (trainerId == TRAINER_EREADER)
-    {
-        facilityClass = gSaveBlock2Ptr->frontier.ereaderTrainer.facilityClass;
-    }
-    else if (trainerId == TRAINER_FRONTIER_BRAIN)
-#else
     if (trainerId == TRAINER_FRONTIER_BRAIN)
-#endif //FREE_BATTLE_TOWER_E_READER
     {
         SetFrontierBrainObjEventGfx_2();
         return;
     }
-    else if (trainerId < FRONTIER_TRAINERS_COUNT)
-    {
-        facilityClass = gFacilityTrainers[trainerId].facilityClass;
-    }
-    else if (trainerId < TRAINER_RECORD_MIXING_APPRENTICE)
-    {
-        facilityClass = gSaveBlock2Ptr->frontier.towerRecords[trainerId - TRAINER_RECORD_MIXING_FRIEND].facilityClass;
-    }
-    else
-    {
-        facilityClass = gApprentices[gSaveBlock2Ptr->apprentices[trainerId - TRAINER_RECORD_MIXING_APPRENTICE].id].facilityClass;
-    }
-
-    // Search male classes.
-    for (i = 0; i < ARRAY_COUNT(gTowerMaleFacilityClasses); i++)
-    {
-        if (gTowerMaleFacilityClasses[i] == facilityClass)
-            break;
-    }
-    if (i != ARRAY_COUNT(gTowerMaleFacilityClasses))
-    {
-        trainerObjectGfxId = gTowerMaleTrainerGfxIds[i];
-        switch (tempVarId)
-        {
-        case 0:
-        default:
-            VarSet(VAR_OBJ_GFX_ID_0, trainerObjectGfxId);
-            return;
-        case 1:
-            VarSet(VAR_OBJ_GFX_ID_1, trainerObjectGfxId);
-            return;
-        case 15:
-            VarSet(VAR_OBJ_GFX_ID_E, trainerObjectGfxId);
-            return;
-        }
-    }
-
-    // Search female classes.
-    for (i = 0; i < ARRAY_COUNT(gTowerFemaleFacilityClasses); i++)
-    {
-        if (gTowerFemaleFacilityClasses[i] == facilityClass)
-            break;
-    }
-    if (i != ARRAY_COUNT(gTowerFemaleFacilityClasses))
-    {
-        trainerObjectGfxId = gTowerFemaleTrainerGfxIds[i];
-        switch (tempVarId)
-        {
-        case 0:
-        default:
-            VarSet(VAR_OBJ_GFX_ID_0, trainerObjectGfxId);
-            return;
-        case 1:
-            VarSet(VAR_OBJ_GFX_ID_1, trainerObjectGfxId);
-            return;
-        case 15:
-            VarSet(VAR_OBJ_GFX_ID_E, trainerObjectGfxId);
-            return;
-        }
-    }
-
-    switch (tempVarId)
-    {
-    case 0:
-    default:
-        VarSet(VAR_OBJ_GFX_ID_0, OBJ_EVENT_GFX_BOY_1);
-        return;
-    case 1:
-        VarSet(VAR_OBJ_GFX_ID_1, OBJ_EVENT_GFX_BOY_1);
-        return;
-    case 15:
-        VarSet(VAR_OBJ_GFX_ID_E, OBJ_EVENT_GFX_BOY_1);
-        return;
-    }
+    u16 var = tempVarId == 1 ? VAR_OBJ_GFX_ID_1 : tempVarId == 15 ? VAR_OBJ_GFX_ID_E : VAR_OBJ_GFX_ID_0;
+    VarSet(var, GetBattleFacilityTrainerGfxId(trainerId));
 }
 
 void SetEReaderTrainerGfxId(void)
@@ -1173,61 +903,67 @@ void SetEReaderTrainerGfxId(void)
     SetBattleFacilityTrainerGfxId(TRAINER_EREADER, 0);
 }
 
+static u16 GetFacilityClassGraphics(u32 facilityClass)
+{
+    for (u32 i = 0; i < ARRAY_COUNT(gTowerMaleFacilityClasses); i++)
+        if (gTowerMaleFacilityClasses[i] == facilityClass)
+            return gTowerMaleTrainerGfxIds[i];
+    for (u32 i = 0; i < ARRAY_COUNT(gTowerFemaleFacilityClasses); i++)
+        if (gTowerFemaleFacilityClasses[i] == facilityClass)
+            return gTowerFemaleTrainerGfxIds[i];
+    return OBJ_EVENT_GFX_BOY_1;
+}
+
+static u8 FacilityClassForPic(u32 pic)
+{
+    for (u32 i = 0; i < FACILITY_CLASSES_COUNT; i++)
+        if (gFacilityClassToPicIndex[i] == pic)
+            return i;
+    return FACILITY_CLASS_YOUNGSTER;
+}
+
+u16 GetFrontierFacilityTrainerGraphics(const struct Trainer *trainer)
+{
+    if (trainer->trainerPic >= FRONTIER_PIC_FIRST && trainer->trainerPic <= FRONTIER_PIC_LAST)
+        return FRONTIER_GFX_FIRST + trainer->trainerPic - FRONTIER_PIC_FIRST;
+    switch (trainer->trainerPic)
+    {
+    case TRAINER_PIC_LEADER_ROXANNE: return OBJ_EVENT_GFX_ROXANNE;
+    case TRAINER_PIC_LEADER_BRAWLY: return OBJ_EVENT_GFX_BRAWLY;
+    case TRAINER_PIC_LEADER_WATTSON: return OBJ_EVENT_GFX_WATTSON;
+    case TRAINER_PIC_LEADER_FLANNERY: return OBJ_EVENT_GFX_FLANNERY;
+    case TRAINER_PIC_LEADER_NORMAN: return OBJ_EVENT_GFX_NORMAN;
+    case TRAINER_PIC_LEADER_WINONA: return OBJ_EVENT_GFX_WINONA;
+    case TRAINER_PIC_LEADER_TATE_AND_LIZA: return OBJ_EVENT_GFX_TATE;
+    case TRAINER_PIC_LEADER_JUAN: return OBJ_EVENT_GFX_JUAN;
+    case TRAINER_PIC_ELITE_FOUR_SIDNEY: return OBJ_EVENT_GFX_SIDNEY;
+    case TRAINER_PIC_ELITE_FOUR_PHOEBE: return OBJ_EVENT_GFX_PHOEBE;
+    case TRAINER_PIC_ELITE_FOUR_GLACIA: return OBJ_EVENT_GFX_GLACIA;
+    case TRAINER_PIC_ELITE_FOUR_DRAKE: return OBJ_EVENT_GFX_DRAKE;
+    case TRAINER_PIC_CHAMPION_WALLACE: return OBJ_EVENT_GFX_WALLACE;
+    case TRAINER_PIC_STEVEN: return OBJ_EVENT_GFX_STEVEN;
+    case TRAINER_PIC_AQUA_LEADER_ARCHIE: return OBJ_EVENT_GFX_ARCHIE;
+    case TRAINER_PIC_MAGMA_LEADER_MAXIE: return OBJ_EVENT_GFX_MAXIE;
+    case TRAINER_PIC_PROF_BIRCH: return OBJ_EVENT_GFX_PROF_BIRCH;
+    case TRAINER_PIC_WALLY: return OBJ_EVENT_GFX_WALLY;
+    case TRAINER_PIC_MAY: return OBJ_EVENT_GFX_MAY_NORMAL;
+    case TRAINER_PIC_BRENDAN: return OBJ_EVENT_GFX_BRENDAN_NORMAL;
+    case TRAINER_PIC_SALON_MAIDEN_ANABEL: return OBJ_EVENT_GFX_ANABEL;
+    case TRAINER_PIC_DOME_ACE_TUCKER: return OBJ_EVENT_GFX_TUCKER;
+    case TRAINER_PIC_PALACE_MAVEN_SPENSER: return OBJ_EVENT_GFX_SPENSER;
+    case TRAINER_PIC_ARENA_TYCOON_GRETA: return OBJ_EVENT_GFX_GRETA;
+    case TRAINER_PIC_FACTORY_HEAD_NOLAND: return OBJ_EVENT_GFX_NOLAND;
+    case TRAINER_PIC_PIKE_QUEEN_LUCY: return OBJ_EVENT_GFX_LUCY;
+    case TRAINER_PIC_PYRAMID_KING_BRANDON: return OBJ_EVENT_GFX_BRANDON;
+    default: return GetFacilityClassGraphics(FacilityClassForPic(trainer->trainerPic));
+    }
+}
+
 u16 GetBattleFacilityTrainerGfxId(u16 trainerId)
 {
-    u32 i;
-    u8 facilityClass;
-    u16 trainerObjectGfxId;
-
-    SetFacilityPtrsGetLevel();
-#if FREE_BATTLE_TOWER_E_READER == FALSE
-    if (trainerId == TRAINER_EREADER)
-    {
-        facilityClass = gSaveBlock2Ptr->frontier.ereaderTrainer.facilityClass;
-    }
-    else if (trainerId < FRONTIER_TRAINERS_COUNT)
-#else
-    if (trainerId < FRONTIER_TRAINERS_COUNT)
-#endif //FREE_BATTLE_TOWER_E_READER
-    {
-        facilityClass = gFacilityTrainers[trainerId].facilityClass;
-    }
-    else if (trainerId < TRAINER_RECORD_MIXING_APPRENTICE)
-    {
-        facilityClass = gSaveBlock2Ptr->frontier.towerRecords[trainerId - TRAINER_RECORD_MIXING_FRIEND].facilityClass;
-    }
-    else
-    {
-        facilityClass = gApprentices[gSaveBlock2Ptr->apprentices[trainerId - TRAINER_RECORD_MIXING_APPRENTICE].id].facilityClass;
-    }
-
-    // Search male classes.
-    for (i = 0; i < ARRAY_COUNT(gTowerMaleFacilityClasses); i++)
-    {
-        if (gTowerMaleFacilityClasses[i] == facilityClass)
-            break;
-    }
-    if (i != ARRAY_COUNT(gTowerMaleFacilityClasses))
-    {
-        trainerObjectGfxId = gTowerMaleTrainerGfxIds[i];
-        return trainerObjectGfxId;
-    }
-
-    // Search female classes.
-    for (i = 0; i < ARRAY_COUNT(gTowerFemaleFacilityClasses); i++)
-    {
-        if (gTowerFemaleFacilityClasses[i] == facilityClass)
-            break;
-    }
-    if (i != ARRAY_COUNT(gTowerFemaleFacilityClasses))
-    {
-        trainerObjectGfxId = gTowerFemaleTrainerGfxIds[i];
-        return trainerObjectGfxId;
-    }
-    else
-    {
-        return OBJ_EVENT_GFX_BOY_1;
-    }
+    if (IsFrontierTrainerId(trainerId))
+        return GetFrontierFacilityTrainerGraphics(GetFrontierOpponent(trainerId));
+    return GetFacilityClassGraphics(GetFrontierTrainerFacilityClass(trainerId));
 }
 
 void PutNewBattleTowerRecord(struct EmeraldBattleTowerRecord *newRecordEm)
@@ -1325,7 +1061,6 @@ void PutNewBattleTowerRecord(struct EmeraldBattleTowerRecord *newRecordEm)
 
 u8 GetFrontierTrainerFrontSpriteId(u16 trainerId)
 {
-    SetFacilityPtrsGetLevel();
 
 #if FREE_BATTLE_TOWER_E_READER == FALSE
     if (trainerId == TRAINER_EREADER)
@@ -1339,23 +1074,17 @@ u8 GetFrontierTrainerFrontSpriteId(u16 trainerId)
     {
         return GetFrontierBrainTrainerPicIndex();
     }
-    else if (trainerId < FRONTIER_TRAINERS_COUNT)
+    else if (IsFrontierTrainerId(trainerId))
     {
-        return gFacilityClassToPicIndex[gFacilityTrainers[trainerId].facilityClass];
+        return GetFrontierOpponent(trainerId)->trainerPic;
     }
     else if (trainerId < TRAINER_RECORD_MIXING_APPRENTICE)
     {
-        if (gBattleTypeFlags & BATTLE_TYPE_RECORDED)
-            return gFacilityClassToPicIndex[GetRecordedBattleRecordMixFriendClass()];
-        else
-            return gFacilityClassToPicIndex[gSaveBlock2Ptr->frontier.towerRecords[trainerId - TRAINER_RECORD_MIXING_FRIEND].facilityClass];
+        return gFacilityClassToPicIndex[gSaveBlock2Ptr->frontier.towerRecords[trainerId - TRAINER_RECORD_MIXING_FRIEND].facilityClass];
     }
     else
     {
-        if (gBattleTypeFlags & BATTLE_TYPE_RECORDED)
-            return gFacilityClassToPicIndex[gApprentices[GetRecordedBattleApprenticeId()].facilityClass];
-        else
-            return gFacilityClassToPicIndex[gApprentices[gSaveBlock2Ptr->apprentices[trainerId - TRAINER_RECORD_MIXING_APPRENTICE].id].facilityClass];
+        return gFacilityClassToPicIndex[gApprentices[gSaveBlock2Ptr->apprentices[trainerId - TRAINER_RECORD_MIXING_APPRENTICE].id].facilityClass];
     }
 }
 
@@ -1363,7 +1092,6 @@ enum TrainerClassID GetFrontierOpponentClass(u16 trainerId)
 {
     enum TrainerClassID trainerClass = 0;
     enum DifficultyLevel difficulty = GetBattlePartnerDifficultyLevel(trainerId);
-    SetFacilityPtrsGetLevel();
 
 #if FREE_BATTLE_TOWER_E_READER == FALSE
     if (trainerId == TRAINER_EREADER)
@@ -1381,40 +1109,25 @@ enum TrainerClassID GetFrontierOpponentClass(u16 trainerId)
     {
         trainerClass = gBattlePartners[difficulty][trainerId - TRAINER_PARTNER(PARTNER_NONE)].trainerClass;
     }
-    else if (trainerId < FRONTIER_TRAINERS_COUNT)
+    else if (IsFrontierTrainerId(trainerId))
     {
-        trainerClass = gFacilityClassToTrainerClass[gFacilityTrainers[trainerId].facilityClass];
+        trainerClass = GetFrontierOpponent(trainerId)->trainerClass;
     }
     else if (trainerId < TRAINER_RECORD_MIXING_APPRENTICE)
     {
-        if (gBattleTypeFlags & BATTLE_TYPE_RECORDED)
-        {
-            trainerClass = gFacilityClassToTrainerClass[GetRecordedBattleRecordMixFriendClass()];
-        }
-        else
-        {
-            trainerClass = gFacilityClassToTrainerClass[gSaveBlock2Ptr->frontier.towerRecords[trainerId - TRAINER_RECORD_MIXING_FRIEND].facilityClass];
-        }
+        trainerClass = gFacilityClassToTrainerClass[gSaveBlock2Ptr->frontier.towerRecords[trainerId - TRAINER_RECORD_MIXING_FRIEND].facilityClass];
     }
     else
     {
-        if (gBattleTypeFlags & BATTLE_TYPE_RECORDED)
-        {
-            trainerClass = gFacilityClassToTrainerClass[gApprentices[GetRecordedBattleApprenticeId()].facilityClass];
-        }
-        else
-        {
-            trainerClass = gFacilityClassToTrainerClass[gApprentices[gSaveBlock2Ptr->apprentices[trainerId - TRAINER_RECORD_MIXING_APPRENTICE].id].facilityClass];
-        }
+        trainerClass = gFacilityClassToTrainerClass[gApprentices[gSaveBlock2Ptr->apprentices[trainerId - TRAINER_RECORD_MIXING_APPRENTICE].id].facilityClass];
     }
 
     return trainerClass;
 }
 
-static u8 GetFrontierTrainerFacilityClass(u16 trainerId)
+u8 GetFrontierTrainerFacilityClass(u16 trainerId)
 {
     u8 facilityClass;
-    SetFacilityPtrsGetLevel();
 
     if (trainerId == TRAINER_EREADER)
     {
@@ -1424,33 +1137,35 @@ static u8 GetFrontierTrainerFacilityClass(u16 trainerId)
         facilityClass = 0;
     #endif //FREE_BATTLE_TOWER_E_READER
     }
-    else if (trainerId < FRONTIER_TRAINERS_COUNT)
+    else if (IsFrontierTrainerId(trainerId))
     {
-        facilityClass = gFacilityTrainers[trainerId].facilityClass;
+        facilityClass = FacilityClassForPic(GetFrontierOpponent(trainerId)->trainerPic);
     }
     else if (trainerId < TRAINER_RECORD_MIXING_APPRENTICE)
     {
-        if (gBattleTypeFlags & BATTLE_TYPE_RECORDED)
-            facilityClass = GetRecordedBattleRecordMixFriendClass();
-        else
-            facilityClass = gSaveBlock2Ptr->frontier.towerRecords[trainerId - TRAINER_RECORD_MIXING_FRIEND].facilityClass;
+        facilityClass = gSaveBlock2Ptr->frontier.towerRecords[trainerId - TRAINER_RECORD_MIXING_FRIEND].facilityClass;
     }
     else
     {
-        if (gBattleTypeFlags & BATTLE_TYPE_RECORDED)
-            facilityClass = gApprentices[GetRecordedBattleApprenticeId()].facilityClass;
-        else
-            facilityClass = gApprentices[gSaveBlock2Ptr->apprentices[trainerId - TRAINER_RECORD_MIXING_APPRENTICE].id].facilityClass;
+        facilityClass = gApprentices[gSaveBlock2Ptr->apprentices[trainerId - TRAINER_RECORD_MIXING_APPRENTICE].id].facilityClass;
     }
 
     return facilityClass;
+}
+
+void GetFrontierTrainerDisplayName(u8 *dst, u16 trainerId)
+{
+    const struct Trainer *trainer = GetFrontierOpponent(trainerId);
+    if (trainer != NULL)
+        StringCopy(dst, trainer->trainerName);
+    else
+        GetFrontierTrainerName(dst, trainerId);
 }
 
 void GetFrontierTrainerName(u8 *dst, u16 trainerId)
 {
     s32 i = 0;
     enum DifficultyLevel difficulty = GetBattlePartnerDifficultyLevel(trainerId);
-    SetFacilityPtrsGetLevel();
 
     if (trainerId == TRAINER_EREADER)
     {
@@ -1469,40 +1184,24 @@ void GetFrontierTrainerName(u8 *dst, u16 trainerId)
         for (i = 0; gBattlePartners[difficulty][trainerId - TRAINER_PARTNER(PARTNER_NONE)].trainerName[i] != EOS; i++)
             dst[i] = gBattlePartners[difficulty][trainerId - TRAINER_PARTNER(PARTNER_NONE)].trainerName[i];
     }
-    else if (trainerId < FRONTIER_TRAINERS_COUNT)
+    else if (IsFrontierTrainerId(trainerId))
     {
         for (i = 0; i < PLAYER_NAME_LENGTH; i++)
-            dst[i] = gFacilityTrainers[trainerId].trainerName[i];
+            dst[i] = GetFrontierOpponent(trainerId)->trainerName[i];
     }
     else if (trainerId < TRAINER_RECORD_MIXING_APPRENTICE)
     {
-        if (gBattleTypeFlags & BATTLE_TYPE_RECORDED)
-        {
-            GetRecordedBattleRecordMixFriendName(dst);
-            return;
-        }
-        else
-        {
-            struct EmeraldBattleTowerRecord *record = &gSaveBlock2Ptr->frontier.towerRecords[trainerId - TRAINER_RECORD_MIXING_FRIEND];
-            TVShowConvertInternationalString(dst, record->name, record->language);
-            return;
-        }
+        struct EmeraldBattleTowerRecord *record = &gSaveBlock2Ptr->frontier.towerRecords[trainerId - TRAINER_RECORD_MIXING_FRIEND];
+        TVShowConvertInternationalString(dst, record->name, record->language);
+        return;
     }
     else
     {
         u8 id, language;
 
-        if (gBattleTypeFlags & BATTLE_TYPE_RECORDED)
-        {
-            id = GetRecordedBattleApprenticeId();
-            language = GetRecordedBattleApprenticeLanguage();
-        }
-        else
-        {
-            struct Apprentice *apprentice = &gSaveBlock2Ptr->apprentices[trainerId - TRAINER_RECORD_MIXING_APPRENTICE];
-            id = apprentice->id;
-            language = apprentice->language;
-        }
+        struct Apprentice *apprentice = &gSaveBlock2Ptr->apprentices[trainerId - TRAINER_RECORD_MIXING_APPRENTICE];
+        id = apprentice->id;
+        language = apprentice->language;
         TVShowConvertInternationalString(dst, GetApprenticeNameInLanguage(id, language), language);
         return;
     }
@@ -1515,7 +1214,6 @@ static bool8 IsFrontierTrainerFemale(u16 trainerId)
     u32 i;
     u8 facilityClass;
 
-    SetFacilityPtrsGetLevel();
     if (trainerId == TRAINER_EREADER)
     {
     #if FREE_BATTLE_TOWER_E_READER == FALSE
@@ -1528,9 +1226,9 @@ static bool8 IsFrontierTrainerFemale(u16 trainerId)
     {
         return IsFrontierBrainFemale();
     }
-    else if (trainerId < FRONTIER_TRAINERS_COUNT)
+    else if (IsFrontierTrainerId(trainerId))
     {
-        facilityClass = gFacilityTrainers[trainerId].facilityClass;
+        return (GetFrontierOpponent(trainerId)->encounterMusic_gender & F_TRAINER_FEMALE) != 0;
     }
     else if (trainerId < TRAINER_RECORD_MIXING_APPRENTICE)
     {
@@ -1556,21 +1254,17 @@ static bool8 IsFrontierTrainerFemale(u16 trainerId)
 void FillFrontierTrainerParty(u8 monsCount)
 {
     ZeroEnemyPartyMons();
-    FillTrainerParty(TRAINER_BATTLE_PARAM.opponentA, 0, monsCount);
+    FillTrainerParty(TRAINER_BATTLE_PARAM.opponentA, 0, monsCount, GetFrontierEnemyMonLevel(gSaveBlock2Ptr->frontier.lvlMode));
 }
 
 void FillFrontierTrainersParties(u8 monsCount)
 {
+    u8 level = GetFrontierEnemyMonLevel(gSaveBlock2Ptr->frontier.lvlMode);
     ZeroEnemyPartyMons();
-    FillTrainerParty(TRAINER_BATTLE_PARAM.opponentA, 0, monsCount);
-    FillTrainerParty(TRAINER_BATTLE_PARAM.opponentB, 3, monsCount);
+    FillTrainerParty(TRAINER_BATTLE_PARAM.opponentA, 0, monsCount, level);
+    FillTrainerParty(TRAINER_BATTLE_PARAM.opponentB, MULTI_PARTY_SIZE, monsCount, level);
 }
 
-static void FillTentTrainerParty(u8 monsCount)
-{
-    ZeroEnemyPartyMons();
-    FillTentTrainerParty_(TRAINER_BATTLE_PARAM.opponentA, 0, monsCount);
-}
 
 void CreateFacilityMon(const struct TrainerMon *fmon, u16 level, u8 fixedIV, u32 otID, u32 flags, struct Pokemon *dst)
 {
@@ -1625,7 +1319,7 @@ void CreateFacilityMon(const struct TrainerMon *fmon, u16 level, u8 fixedIV, u32
         SetMonData(dst, MON_DATA_SPEED_EV, &(fmon->ev[5]));
     }
 
-    if (fmon->iv)
+    if (fmon->hasFixedIv || fmon->iv)
         SetMonData(dst, MON_DATA_IVS, &(fmon->iv));
 
     if (RandomUniform(RNG_NONE, 1, 256) == 69)
@@ -1633,25 +1327,28 @@ void CreateFacilityMon(const struct TrainerMon *fmon, u16 level, u8 fixedIV, u32
         bool32 data = TRUE;
         SetMonData(dst, MON_DATA_IS_SHINY, &data);
     }
-    if (fmon->dynamaxLevel > 0)
-    {
-        u32 data = fmon->dynamaxLevel;
-        SetMonData(dst, MON_DATA_DYNAMAX_LEVEL, &data);
-    }
-    if (fmon->gigantamaxFactor)
-    {
-        u32 data = fmon->gigantamaxFactor;
-        SetMonData(dst, MON_DATA_GIGANTAMAX_FACTOR, &data);
-    }
     if (fmon->teraType)
     {
         enum Type data = fmon->teraType;
+        if (fmon->teraDefense && fmon->teraFlex)
+        {
+            const enum Type options[] = {fmon->teraType, fmon->teraDefense, fmon->teraFlex};
+            data = options[RandomUniform(RNG_FRONTIER_TERA, 0, ARRAY_COUNT(options) - 1)];
+            dst->box.frontierTera = TRUE;
+        }
         SetMonData(dst, MON_DATA_TERA_TYPE, &data);
     }
 
     if (ball != BALL_STRANGE)
         SetMonData(dst, MON_DATA_POKEBALL, &ball);
     CalculateMonStats(dst);
+}
+
+void CreateFacilityMonSeeded(const struct TrainerMon *set, u16 level, u8 fixedIV, u32 otId, u32 seed, struct Pokemon *mon)
+{
+    rng_value_t oldRng = PushRandomSeed(seed);
+    CreateFacilityMon(set, level, fixedIV, otId, 0, mon);
+    PopRandomSeed(oldRng);
 }
 
 static u32 GenerateFacilityMonPersonality(const struct TrainerMon *fmon)
@@ -1708,21 +1405,17 @@ bool32 IsBattleArenaBannedTrainerMon(const struct TrainerMon *fmon)
     return FALSE;
 }
 
-static void FillTrainerParty(u16 trainerId, u8 firstMonId, u8 monCount)
+static void FillTrainerParty(u16 trainerId, u8 firstMonId, u8 monCount, u8 level)
 {
     s32 i, j;
-    u16 chosenMonIndices[MAX_FRONTIER_PARTY_SIZE];
-    u8 level = SetFacilityPtrsGetLevel();
+    u16 chosenMonIndices[FRONTIER_ROSTER_SIZE];
     u8 fixedIV = 0;
-    u8 bfMonCount;
-    const u16 *monSet = NULL;
     u32 otID = 0;
 
-    if (trainerId < FRONTIER_TRAINERS_COUNT)
+    if (IsFrontierTrainerId(trainerId))
     {
         // Normal battle frontier trainer.
-        fixedIV = GetFrontierTrainerFixedIvs(trainerId);
-        monSet = gFacilityTrainers[TRAINER_BATTLE_PARAM.opponentA].monSet;
+        fixedIV = MAX_PER_STAT_IVS;
     }
     else if (trainerId == TRAINER_EREADER)
     {
@@ -1740,12 +1433,11 @@ static void FillTrainerParty(u16 trainerId, u8 firstMonId, u8 monCount)
     else if (trainerId < TRAINER_RECORD_MIXING_APPRENTICE)
     {
         // Record mixed player.
-        for (j = 0, i = firstMonId; i < firstMonId + monCount; j++, i++)
+        for (j = 0, i = firstMonId; i < firstMonId + min(monCount, FRONTIER_ROSTER_SIZE); j++, i++)
         {
-            if (gSaveBlock2Ptr->frontier.towerRecords[trainerId - TRAINER_RECORD_MIXING_FRIEND].party[j].species != SPECIES_NONE
-                && gSaveBlock2Ptr->frontier.towerRecords[trainerId - TRAINER_RECORD_MIXING_FRIEND].party[j].level <= level)
+            if (gSaveBlock2Ptr->frontier.towerRecords[trainerId - TRAINER_RECORD_MIXING_FRIEND].party[j].species != SPECIES_NONE)
             {
-                CreateBattleTowerMon_HandleLevel(&gEnemyParty[i], &gSaveBlock2Ptr->frontier.towerRecords[trainerId - TRAINER_RECORD_MIXING_FRIEND].party[j], FALSE);
+                CreateBattleTowerMon_HandleLevel(&gEnemyParty[i], &gSaveBlock2Ptr->frontier.towerRecords[trainerId - TRAINER_RECORD_MIXING_FRIEND].party[j], TRUE);
             }
         }
         return;
@@ -1759,23 +1451,21 @@ static void FillTrainerParty(u16 trainerId, u8 firstMonId, u8 monCount)
     }
 
     // Regular battle frontier trainer.
-    // Attempt to fill the trainer's party with random Pokémon until 3 have been
-    // successfully chosen. The trainer's party may not have duplicate Pokémon species
-    // or duplicate held items.
-    for (bfMonCount = 0; monSet[bfMonCount] != 0xFFFF; bfMonCount++)
-        ;
+    // Check both teams for duplicate species and held items in multi battles.
     i = 0;
     otID = Random32();
     while (i != monCount)
     {
-        u16 monId = monSet[Random() % bfMonCount];
-
-        monId = RandomUniform(RNG_NONE, CUSTOM_FRONTIER_MON_GENERIC_START, CUSTOM_FRONTIER_MON_GENERIC_END);
+        // The two Pike opponents share one team allowance. Tower Multi
+        // trainers each receive their own allowance.
+        u16 monId = firstMonId && VarGet(VAR_FRONTIER_FACILITY) != FRONTIER_FACILITY_TOWER
+            ? ChooseFrontierSetWithLimit(trainerId, chosenMonIndices, i, 0)
+            : ChooseFrontierTrainerSet(trainerId, chosenMonIndices, i);
 
         // Ensure this Pokémon species isn't a duplicate.
         for (j = 0; j < i + firstMonId; j++)
         {
-            if (GetMonData(&gEnemyParty[j], MON_DATA_SPECIES, NULL) == gFacilityTrainerMons[monId].species)
+            if (GetMonData(&gEnemyParty[j], MON_DATA_SPECIES, NULL) == gCustomBattleFrontierMons[monId].species)
                 break;
         }
         if (j != i + firstMonId)
@@ -1785,30 +1475,21 @@ static void FillTrainerParty(u16 trainerId, u8 firstMonId, u8 monCount)
         for (j = 0; j < i + firstMonId; j++)
         {
             if (GetMonData(&gEnemyParty[j], MON_DATA_HELD_ITEM, NULL) != ITEM_NONE
-             && GetItemHoldEffect(GetMonData(&gEnemyParty[j], MON_DATA_HELD_ITEM, NULL)) == GetItemHoldEffect(gFacilityTrainerMons[monId].heldItem))
+             && GetMonData(&gEnemyParty[j], MON_DATA_HELD_ITEM, NULL) == gCustomBattleFrontierMons[monId].heldItem)
                 break;
         }
         if (j != i + firstMonId)
             continue;
 
-        // Ensure this exact Pokémon index isn't a duplicate. This check doesn't seem necessary
-        // because the species and held items were already checked directly above.
-        for (j = 0; j < i; j++)
-        {
-            if (chosenMonIndices[j] == monId)
-                break;
-        }
-        if (j != i)
-            continue;
-
         if (VarGet(VAR_FRONTIER_FACILITY) == FRONTIER_FACILITY_ARENA
-         && IsBattleArenaBannedTrainerMon(&gFacilityTrainerMons[monId]))
+         && IsBattleArenaBannedTrainerMon(&gCustomBattleFrontierMons[monId]))
             continue;
 
         chosenMonIndices[i] = monId;
+        SetFrontierPreviewSet(firstMonId + i, monId);
 
         // Place the chosen Pokémon into the trainer's party.
-        CreateFacilityMon(&gFacilityTrainerMons[monId], level, fixedIV, otID, 0, &gEnemyParty[i + firstMonId]);
+        CreateFacilityMon(&gCustomBattleFrontierMons[monId], level, fixedIV, otID, 0, &gEnemyParty[i + firstMonId]);
 
         // The Pokémon was successfully added to the trainer's party, so it's safe to move on to
         // the next party slot.
@@ -1816,46 +1497,24 @@ static void FillTrainerParty(u16 trainerId, u8 firstMonId, u8 monCount)
     }
 }
 
-u16 GetRandomFrontierMonFromSet(u16 trainerId)
-{
-    const u16 *monSet = gFacilityTrainers[trainerId].monSet;
-    u8 numMons = 0;
-    u32 monId = monSet[numMons];
 
-    monId = RandomUniform(RNG_NONE, CUSTOM_FRONTIER_MON_GENERIC_START, CUSTOM_FRONTIER_MON_GENERIC_END);
-
-    return monId;
-}
 
 static void FillFactoryTrainerParty(void)
 {
     ZeroEnemyPartyMons();
-    if (gSaveBlock2Ptr->frontier.lvlMode != FRONTIER_LVL_TENT)
-        FillFactoryFrontierTrainerParty(TRAINER_BATTLE_PARAM.opponentA, 0);
-    else
-        FillFactoryTentTrainerParty(TRAINER_BATTLE_PARAM.opponentA, 0);
+    FillFactoryFrontierTrainerParty(TRAINER_BATTLE_PARAM.opponentA, 0);
 }
 
 static void FillFactoryFrontierTrainerParty(u16 trainerId, u8 firstMonId)
 {
     u8 i;
-    u8 level;
     u8 fixedIV;
-    u32 otID;
 
-    if (trainerId < FRONTIER_TRAINERS_COUNT)
+    if (IsFrontierTrainerId(trainerId))
     {
-    // By mistake Battle Tower's Level 50 challenge number is used to determine the IVs for Battle Factory.
-    #ifdef BUGFIX
-        u8 lvlMode = gSaveBlock2Ptr->frontier.lvlMode;
         u8 battleMode = VarGet(VAR_FRONTIER_BATTLE_MODE);
-        u8 challengeNum = gSaveBlock2Ptr->frontier.factoryWinStreaks[battleMode][lvlMode] / FRONTIER_STAGES_PER_CHALLENGE;
-    #else
-        u8 UNUSED lvlMode = gSaveBlock2Ptr->frontier.lvlMode;
-        u8 battleMode = VarGet(VAR_FRONTIER_BATTLE_MODE);
-        u8 challengeNum = gSaveBlock2Ptr->frontier.towerWinStreaks[battleMode][FRONTIER_LVL_50] / FRONTIER_STAGES_PER_CHALLENGE;
-    #endif
-        if (gSaveBlock2Ptr->frontier.curChallengeBattleNum < FRONTIER_STAGES_PER_CHALLENGE - 1)
+        u8 challengeNum = gSaveBlock2Ptr->frontier.factoryWinStreaks[battleMode][FRONTIER_LVL_50] / FACTORY_MATCHES_PER_CHALLENGE;
+        if (gSaveBlock2Ptr->frontier.curChallengeBattleNum < FACTORY_MATCHES_PER_CHALLENGE - 1)
             fixedIV = GetFactoryMonFixedIV(challengeNum, FALSE);
         else
             fixedIV = GetFactoryMonFixedIV(challengeNum, TRUE); // Last trainer in challenge uses higher IVs
@@ -1877,80 +1536,284 @@ static void FillFactoryFrontierTrainerParty(u16 trainerId, u8 firstMonId)
     {
         fixedIV = MAX_PER_STAT_IVS;
     }
-
-    level = SetFacilityPtrsGetLevel();
-    otID = T1_READ_32(gSaveBlock2Ptr->playerTrainerId);
-    for (i = 0; i < FRONTIER_PARTY_SIZE; i++)
-    {
-        u16 monId = gFrontierTempParty[i];
-        CreateFacilityMon(&gCustomBattleFrontierMons[monId],
-                level, fixedIV, otID, FLAG_FRONTIER_MON_FACTORY,
-                &gEnemyParty[firstMonId + i]);
-    }
+    for (i = 0; i < FACTORY_TEAM_SIZE; i++)
+        CreateFactoryOpponent(i, gFrontierTempParty[i], fixedIV);
 }
 
-static void FillFactoryTentTrainerParty(u16 trainerId, u8 firstMonId)
-{
-    u8 i;
-    u8 level = TENT_MIN_LEVEL;
-    u8 fixedIV = 0;
-    u32 otID = T1_READ_32(gSaveBlock2Ptr->playerTrainerId);
 
-    for (i = 0; i < FRONTIER_PARTY_SIZE; i++)
+static bool32 KeepFrontierWordCase(u16 word)
+{
+    switch (EC_GROUP(word))
     {
-        u16 monId = gFrontierTempParty[i];
-        CreateFacilityMon(&gFacilityTrainerMons[monId],
-                level, fixedIV, otID, 0,
-                &gEnemyParty[firstMonId + i]);
+    case EC_GROUP_POKEMON:
+    case EC_GROUP_POKEMON_NATIONAL:
+    case EC_GROUP_MOVE_1:
+    case EC_GROUP_MOVE_2:
+        return TRUE;
     }
+
+    switch (word)
+    {
+    case EC_WORD_POKEMON:
+    case EC_WORD_POKENAV:
+    case EC_WORD_POKEDEX:
+    case EC_WORD_POKEBLOCK:
+    case EC_WORD_PC:
+    case EC_WORD_MC:
+    case EC_WORD_MR:
+    case EC_WORD_MRS:
+    case EC_WORD_BATTLE_TOWER:
+    case EC_WORD_BATTLE_ROOM:
+    case EC_WORD_HALL_OF_FAME:
+    case EC_WORD_SECRET_BASE:
+    case EC_WORD_SP_ABILITY:
+        return TRUE;
+    }
+    return FALSE;
+}
+
+static bool32 IsFrontierPunctuation(u8 c)
+{
+    return c == CHAR_EXCL_MARK || c == CHAR_QUESTION_MARK || c == CHAR_ELLIPSIS || c == CHAR_PERIOD;
 }
 
 void FrontierSpeechToString(const u16 *words)
 {
-    ConvertEasyChatWordsToString(gStringVar4, words, 3, 2);
-    if (GetStringWidth(FONT_NORMAL, gStringVar4, -1) > 204u)
+    // Easy Chat entries can be whole phrases. Case them before wrapping so
+    // moving a word to the next line doesn't start a new sentence.
+    u8 *dest = gStringVar4;
+    bool32 sentenceStart = TRUE;
+    for (u32 i = 0; i < EASY_CHAT_BATTLE_WORDS_COUNT; i++)
     {
-        s32 i = 0;
+        u16 word = words[i];
+        const u8 *text = GetEasyChatWordText(word);
+        if (*text == EOS)
+            continue;
+        if (dest != gStringVar4 && !IsFrontierPunctuation(*text))
+            *dest++ = CHAR_SPACE;
 
-        ConvertEasyChatWordsToString(gStringVar4, words, 2, 3);
-        while (gStringVar4[i++] != CHAR_NEWLINE)
-            ;
-        while (gStringVar4[i] != CHAR_NEWLINE)
-            i++;
-
-        gStringVar4[i] = CHAR_PROMPT_SCROLL;
+        bool32 keepCase = KeepFrontierWordCase(word);
+        for (u32 j = 0; text[j] != EOS; j++)
+        {
+            u8 c = text[j];
+            bool32 pronoun = c == CHAR_I && (j == 0 || text[j - 1] == CHAR_SPACE)
+                          && (text[j + 1] == EOS || text[j + 1] == CHAR_SPACE || text[j + 1] == CHAR_SGL_QUOTE_RIGHT);
+            if (!keepCase && !sentenceStart && !pronoun && c >= CHAR_A && c <= CHAR_Z)
+                c += CHAR_a - CHAR_A;
+            *dest++ = c;
+            if (c != CHAR_SPACE)
+                sentenceStart = IsFrontierPunctuation(c) && word != EC_WORD_MR && word != EC_WORD_MRS;
+        }
     }
+    *dest = EOS;
+    BreakStringNaive(gStringVar4, 204, 2, FONT_NORMAL, SHOW_SCROLL_PROMPT);
 }
 
 static void GetOpponentIntroSpeech(void)
 {
-    u16 trainerId;
-    SetFacilityPtrsGetLevel();
+    u16 trainerId = gSpecialVar_0x8005 ? TRAINER_BATTLE_PARAM.opponentB : TRAINER_BATTLE_PARAM.opponentA;
+    CopyFrontierTrainerText(FRONTIER_BEFORE_TEXT, trainerId);
+}
 
-    if (gSpecialVar_0x8005)
-        trainerId = TRAINER_BATTLE_PARAM.opponentB;
-    else
-        trainerId = TRAINER_BATTLE_PARAM.opponentA;
+// Keep the full rosters separate from the party backed up at registration.
+// A new game of a series always starts from the same two teams.
+static EWRAM_DATA struct
+{
+    struct Pokemon player[PARTY_SIZE];
+    struct Pokemon opponent[PARTY_SIZE];
+    u32 flags;
+    u16 opponentA, opponentB, partner;
+    u8 source[PARTY_SIZE];
+    u8 selected[PARTY_SIZE];
+    u8 facility, mode, type;
+    struct FrontierScore score;
+    bool8 active;
+} sFrontierMatch = {0};
 
-#if FREE_BATTLE_TOWER_E_READER == FALSE
-    if (trainerId == TRAINER_EREADER)
-        FrontierSpeechToString(gSaveBlock2Ptr->frontier.ereaderTrainer.greeting);
-    else if (trainerId < FRONTIER_TRAINERS_COUNT)
-#else
-    if (trainerId < FRONTIER_TRAINERS_COUNT)
-#endif //FREE_BATTLE_TOWER_E_READER
-        FrontierSpeechToString(gFacilityTrainers[trainerId].speechBefore);
-    else if (trainerId < TRAINER_RECORD_MIXING_APPRENTICE)
-        FrontierSpeechToString(gSaveBlock2Ptr->frontier.towerRecords[trainerId - TRAINER_RECORD_MIXING_FRIEND].greeting);
+u32 FrontierBringSize(u32 facility, u32 mode)
+{
+    if (facility == FRONTIER_FACILITY_TOWER && (mode == FRONTIER_MODE_MULTIS || mode == FRONTIER_MODE_LINK_MULTIS))
+        return MULTI_PARTY_SIZE;
+    if (facility == FRONTIER_FACILITY_FACTORY)
+        return 0;
+    if (facility == FRONTIER_FACILITY_PYRAMID)
+        return PYRAMID_ROSTER_SIZE;
+    return FRONTIER_ROSTER_SIZE;
+}
+
+u32 FrontierPickSize(u32 facility, u32 mode, u32 available, bool32 brain)
+{
+    if (facility == FRONTIER_FACILITY_PIKE)
+        return min(available, brain ? FRONTIER_DOUBLES_PARTY_SIZE : FRONTIER_PARTY_SIZE);
+    if (facility == FRONTIER_FACILITY_TOWER && (mode == FRONTIER_MODE_MULTIS || mode == FRONTIER_MODE_LINK_MULTIS))
+        return min(available, FRONTIER_MULTI_PARTY_SIZE);
+    return min(available, FRONTIER_DOUBLES_PARTY_SIZE);
+}
+
+static bool32 IsFrontierSeries(u32 facility)
+{
+    return facility == FRONTIER_FACILITY_TOWER || facility == FRONTIER_FACILITY_DOME || facility == FRONTIER_FACILITY_PALACE;
+}
+
+enum FrontierMatchResult FrontierRecordGame(struct FrontierScore *score, u32 facility, u32 outcome)
+{
+    u32 target = IsFrontierSeries(facility) ? 2 : 1;
+    if (outcome == B_OUTCOME_WON)
+        score->player++;
+    else if (outcome == B_OUTCOME_LOST || outcome == B_OUTCOME_FORFEITED)
+        score->opponent++;
     else
-        BufferApprenticeChallengeText(trainerId - TRAINER_RECORD_MIXING_APPRENTICE);
+        return FRONTIER_MATCH_ABORTED;
+
+    if (score->player >= target)
+        return FRONTIER_MATCH_WON;
+    if (score->opponent >= target)
+        return FRONTIER_MATCH_LOST;
+    return FRONTIER_MATCH_NEXT_GAME;
+}
+
+// Called exactly once per resolved match, independently of game count.
+void FrontierTrackMatch(u32 facility, enum FrontierMatchResult result, bool32 brain)
+{
+    if (facility >= NUM_FRONTIER_FACILITIES)
+        return;
+    struct FrontierProgress *progress = &gSaveBlock2Ptr->frontier.progress[facility];
+    if (result == FRONTIER_MATCH_WON)
+    {
+        if (progress->matchesWon < UINT32_MAX)
+            progress->matchesWon++;
+        if (brain && progress->brainWins < UINT16_MAX)
+            progress->brainWins++;
+        if (progress->stage < UINT16_MAX)
+            progress->stage++;
+        progress->bestStage = max(progress->stage, progress->bestStage);
+    }
+    else if (result == FRONTIER_MATCH_LOST)
+    {
+        if (progress->matchesLost < UINT32_MAX)
+            progress->matchesLost++;
+        if (brain && progress->brainLosses < UINT16_MAX)
+            progress->brainLosses++;
+    }
+}
+
+void FrontierTrackClear(u32 facility, u32 points)
+{
+    if (facility >= NUM_FRONTIER_FACILITIES)
+        return;
+    struct FrontierProgress *progress = &gSaveBlock2Ptr->frontier.progress[facility];
+    if (progress->clears < UINT16_MAX)
+        progress->clears++;
+    progress->bpEarned += min(points, UINT32_MAX - progress->bpEarned);
+}
+
+void FrontierAppendScore(u8 *text)
+{
+    if (sFrontierMatch.active && IsFrontierSeries(sFrontierMatch.facility))
+    {
+        u8 score[] = _(" 0-0");
+        score[1] += sFrontierMatch.score.player;
+        score[3] += sFrontierMatch.score.opponent;
+        StringAppend(text, score);
+    }
+}
+
+static void PrepareFrontierGame(void)
+{
+    u32 count = 0;
+    u32 flags = sFrontierMatch.flags;
+    u32 bring = sFrontierMatch.facility == FRONTIER_FACILITY_FACTORY
+        ? FACTORY_TEAM_SIZE : FrontierBringSize(sFrontierMatch.facility, sFrontierMatch.mode);
+    u32 pick;
+    TRAINER_BATTLE_PARAM.opponentA = sFrontierMatch.opponentA;
+    TRAINER_BATTLE_PARAM.opponentB = sFrontierMatch.opponentB;
+    gPartnerTrainerId = sFrontierMatch.partner;
+    gBattleScripting.specialTrainerBattleType = sFrontierMatch.type;
+    memcpy(gEnemyParty, sFrontierMatch.opponent, sizeof(sFrontierMatch.opponent));
+    ZeroPlayerPartyMons();
+    for (u32 i = 0; i < bring; i++)
+    {
+        if (BXPY_IsValid(&sFrontierMatch.player[i]))
+        {
+            sFrontierMatch.source[count] = i;
+            gPlayerParty[count++] = sFrontierMatch.player[i];
+        }
+    }
+    if (flags & BATTLE_TYPE_INGAME_PARTNER)
+        memcpy(&gPlayerParty[MULTI_PARTY_SIZE], &sFrontierMatch.player[MULTI_PARTY_SIZE], MULTI_PARTY_SIZE * sizeof(struct Pokemon));
+    CalculatePlayerPartyCount();
+    CalculateEnemyPartyCount();
+
+    pick = FrontierPickSize(sFrontierMatch.facility, sFrontierMatch.mode, count,
+                            sFrontierMatch.opponentA == TRAINER_FRONTIER_BRAIN);
+    BXPY_InitFrontier(bring, pick, flags);
+}
+
+static void FrontierStartPreview(u32 type)
+{
+    sFrontierMatch.active = TRUE;
+    sFrontierMatch.score = (struct FrontierScore){0};
+    sFrontierMatch.type = type;
+    sFrontierMatch.facility = VarGet(VAR_FRONTIER_FACILITY);
+    sFrontierMatch.mode = VarGet(VAR_FRONTIER_BATTLE_MODE);
+    if (sFrontierMatch.facility == FRONTIER_FACILITY_PIKE)
+        sFrontierMatch.mode = FRONTIER_MODE_DOUBLES;
+    sFrontierMatch.flags = gBattleTypeFlags;
+    sFrontierMatch.opponentA = TRAINER_BATTLE_PARAM.opponentA;
+    sFrontierMatch.opponentB = TRAINER_BATTLE_PARAM.opponentB;
+    sFrontierMatch.partner = gPartnerTrainerId;
+    memcpy(sFrontierMatch.player, gPlayerParty, sizeof(sFrontierMatch.player));
+    memcpy(sFrontierMatch.opponent, gEnemyParty, sizeof(sFrontierMatch.opponent));
+    PrepareFrontierGame();
+}
+
+void FrontierTrackSelection(const u8 *slots)
+{
+    memcpy(sFrontierMatch.selected, slots, sizeof(sFrontierMatch.selected));
+}
+
+static void RestoreFrontierRosters(bool32 played)
+{
+    // Pike and Pyramid carry damage, status, PP and held items between rooms.
+    if (played && (sFrontierMatch.facility == FRONTIER_FACILITY_PIKE || sFrontierMatch.facility == FRONTIER_FACILITY_PYRAMID))
+    {
+        for (u32 i = 0; i < PARTY_SIZE; i++)
+        {
+            u32 slot = sFrontierMatch.selected[i];
+            if (slot < PARTY_SIZE)
+                sFrontierMatch.player[sFrontierMatch.source[slot]] = gPlayerParty[i];
+        }
+    }
+    if (sFrontierMatch.flags & BATTLE_TYPE_INGAME_PARTNER)
+    {
+        ZeroPlayerPartyMons();
+        memcpy(gPlayerParty, sFrontierMatch.player, MULTI_PARTY_SIZE * sizeof(struct Pokemon));
+    }
+    else
+        memcpy(gPlayerParty, sFrontierMatch.player, sizeof(sFrontierMatch.player));
+    memcpy(gEnemyParty, sFrontierMatch.opponent, sizeof(sFrontierMatch.opponent));
+    CalculatePlayerPartyCount();
+    CalculateEnemyPartyCount();
+    sFrontierMatch.active = FALSE;
 }
 
 static void HandleSpecialTrainerBattleEnd(void)
 {
     s32 i;
 
-    RecordedBattle_SaveBattleOutcome();
+    if (sFrontierMatch.active)
+    {
+        gBattleScripting.specialTrainerBattleType = sFrontierMatch.type;
+        enum FrontierMatchResult result = FrontierRecordGame(&sFrontierMatch.score, sFrontierMatch.facility, gBattleOutcome);
+        FrontierTrackMatch(sFrontierMatch.facility, result, sFrontierMatch.opponentA == TRAINER_FRONTIER_BRAIN);
+        if (result == FRONTIER_MATCH_NEXT_GAME)
+        {
+            PrepareFrontierGame();
+            return;
+        }
+        RestoreFrontierRosters(TRUE);
+    }
+
     switch (gBattleScripting.specialTrainerBattleType)
     {
     case SPECIAL_BATTLE_TOWER:
@@ -1994,6 +1857,27 @@ static void HandleSpecialTrainerBattleEnd(void)
     SetMainCallback2(CB2_ReturnToFieldContinueScriptPlayMapMusic);
 }
 
+void FrontierPreviewExit(bool32 confirmed)
+{
+    if (!confirmed)
+    {
+        RestoreFrontierRosters(FALSE);
+        gBattleTypeFlags = 0;
+        gBattleOutcome = B_OUTCOME_FORFEITED;
+        SetMainCallback2(CB2_ReturnToFieldContinueScriptPlayMapMusic);
+        return;
+    }
+
+    gBattleTypeFlags = sFrontierMatch.flags;
+    CalculatePlayerPartyCount();
+    CalculateEnemyPartyCount();
+    gMain.savedCallback = HandleSpecialTrainerBattleEnd;
+    // Preview has already faded to black and freed the field display.
+    // Starting another overworld transition here would wait on field tasks.
+    PlayMapChosenOrBattleBGM(0);
+    SetMainCallback2(CB2_InitBattle);
+}
+
 static void Task_StartBattleAfterTransition(u8 taskId)
 {
     if (IsBattleTransitionDone() == TRUE)
@@ -2016,26 +1900,19 @@ void DoSpecialTrainerBattle(void)
         switch (VarGet(VAR_FRONTIER_BATTLE_MODE))
         {
         case FRONTIER_MODE_SINGLES:
-            FillFrontierTrainerParty(FRONTIER_PARTY_SIZE);
-            break;
         case FRONTIER_MODE_DOUBLES:
-            FillFrontierTrainerParty(FRONTIER_DOUBLES_PARTY_SIZE);
+            FillFrontierTrainerParty(TRAINER_BATTLE_PARAM.opponentA == TRAINER_FRONTIER_BRAIN ? FRONTIER_DOUBLES_PARTY_SIZE : FRONTIER_ROSTER_SIZE);
             gBattleTypeFlags |= BATTLE_TYPE_DOUBLE;
             break;
         case FRONTIER_MODE_MULTIS:
-            FillFrontierTrainersParties(FRONTIER_MULTI_PARTY_SIZE);
-            gPartnerTrainerId = gSaveBlock2Ptr->frontier.trainerIds[17];
+        case FRONTIER_MULTI_RESTRICTED:
+            FillFrontierTrainersParties(MULTI_PARTY_SIZE);
+            gPartnerTrainerId = gSaveBlock2Ptr->frontier.trainerIds[TOWER_PARTNER_ID];
             FillPartnerParty(gPartnerTrainerId);
             gBattleTypeFlags |= BATTLE_TYPE_DOUBLE | BATTLE_TYPE_INGAME_PARTNER | BATTLE_TYPE_MULTI | BATTLE_TYPE_TWO_OPPONENTS;
             break;
-        case FRONTIER_MODE_LINK_MULTIS:
-            gBattleTypeFlags |= BATTLE_TYPE_DOUBLE | BATTLE_TYPE_LINK | BATTLE_TYPE_MULTI | BATTLE_TYPE_TOWER_LINK_MULTI | BATTLE_TYPE_TWO_OPPONENTS;
-            FillFrontierTrainersParties(FRONTIER_MULTI_PARTY_SIZE);
-            break;
         }
-        CreateTask(Task_StartBattleAfterTransition, 1);
-        PlayMapChosenOrBattleBGM(0);
-        BattleTransition_StartOnField(GetSpecialBattleTransition(B_TRANSITION_GROUP_B_TOWER));
+        FrontierStartPreview(gSpecialVar_0x8004);
         break;
     case SPECIAL_BATTLE_SECRET_BASE:
         for (i = 0; i < PARTY_SIZE; i++)
@@ -2060,66 +1937,46 @@ void DoSpecialTrainerBattle(void)
     #endif //FREE_BATTLE_TOWER_E_READER
         break;
     case SPECIAL_BATTLE_DOME:
-        gBattleTypeFlags = BATTLE_TYPE_TRAINER | BATTLE_TYPE_DOME;
-        if (VarGet(VAR_FRONTIER_BATTLE_MODE) == FRONTIER_MODE_DOUBLES)
-            gBattleTypeFlags |= BATTLE_TYPE_DOUBLE;
+        gBattleTypeFlags = BATTLE_TYPE_TRAINER | BATTLE_TYPE_DOME | BATTLE_TYPE_DOUBLE;
         if (TRAINER_BATTLE_PARAM.opponentA == TRAINER_FRONTIER_BRAIN)
-            FillFrontierTrainerParty(DOME_BATTLE_PARTY_SIZE);
-        CreateTask(Task_StartBattleAfterTransition, 1);
-        CreateTask_PlayMapChosenOrBattleBGM(0);
-        BattleTransition_StartOnField(GetSpecialBattleTransition(B_TRANSITION_GROUP_B_DOME));
+            FillFrontierTrainerParty(FRONTIER_DOUBLES_PARTY_SIZE);
+        FrontierStartPreview(gSpecialVar_0x8004);
         break;
     case SPECIAL_BATTLE_PALACE:
         gBattleTypeFlags = BATTLE_TYPE_TRAINER | BATTLE_TYPE_PALACE;
         if (VarGet(VAR_FRONTIER_BATTLE_MODE) == FRONTIER_MODE_DOUBLES)
             gBattleTypeFlags |= BATTLE_TYPE_DOUBLE;
-        if (gSaveBlock2Ptr->frontier.lvlMode != FRONTIER_LVL_TENT)
-            FillFrontierTrainerParty(FRONTIER_PARTY_SIZE);
-        else
-            FillTentTrainerParty(FRONTIER_PARTY_SIZE);
+        FillFrontierTrainerParty(FRONTIER_PARTY_SIZE);
         CreateTask(Task_StartBattleAfterTransition, 1);
         PlayMapChosenOrBattleBGM(0);
         BattleTransition_StartOnField(GetSpecialBattleTransition(B_TRANSITION_GROUP_B_PALACE));
         break;
     case SPECIAL_BATTLE_ARENA:
         gBattleTypeFlags = BATTLE_TYPE_TRAINER | BATTLE_TYPE_ARENA;
-        if (gSaveBlock2Ptr->frontier.lvlMode != FRONTIER_LVL_TENT)
-            FillFrontierTrainerParty(FRONTIER_PARTY_SIZE);
-        else
-            FillTentTrainerParty(FRONTIER_PARTY_SIZE);
+        FillFrontierTrainerParty(FRONTIER_PARTY_SIZE);
         CreateTask(Task_StartBattleAfterTransition, 1);
         PlayMapChosenOrBattleBGM(0);
         BattleTransition_StartOnField(GetSpecialBattleTransition(B_TRANSITION_GROUP_B_ARENA));
         break;
     case SPECIAL_BATTLE_FACTORY:
-        gBattleTypeFlags = BATTLE_TYPE_TRAINER | BATTLE_TYPE_FACTORY;
-        if (VarGet(VAR_FRONTIER_BATTLE_MODE) == FRONTIER_MODE_DOUBLES)
-            gBattleTypeFlags |= BATTLE_TYPE_DOUBLE;
+        gBattleTypeFlags = BATTLE_TYPE_TRAINER | BATTLE_TYPE_FACTORY | BATTLE_TYPE_DOUBLE;
         FillFactoryTrainerParty();
-        CreateTask(Task_StartBattleAfterTransition, 1);
-        PlayMapChosenOrBattleBGM(0);
-        BattleTransition_StartOnField(GetSpecialBattleTransition(B_TRANSITION_GROUP_B_FACTORY));
+        FrontierStartPreview(gSpecialVar_0x8004);
         break;
     case SPECIAL_BATTLE_PIKE_SINGLE:
-        gBattleTypeFlags = BATTLE_TYPE_TRAINER | BATTLE_TYPE_BATTLE_TOWER;
-        FillFrontierTrainerParty(FRONTIER_PARTY_SIZE);
-        CreateTask(Task_StartBattleAfterTransition, 1);
-        PlayMapChosenOrBattleBGM(0);
-        BattleTransition_StartOnField(GetSpecialBattleTransition(B_TRANSITION_GROUP_B_PIKE));
+        gBattleTypeFlags = BATTLE_TYPE_TRAINER | BATTLE_TYPE_BATTLE_TOWER | BATTLE_TYPE_DOUBLE;
+        FillFrontierTrainerParty(TRAINER_BATTLE_PARAM.opponentA == TRAINER_FRONTIER_BRAIN ? FRONTIER_DOUBLES_PARTY_SIZE : FRONTIER_ROSTER_SIZE);
+        FrontierStartPreview(gSpecialVar_0x8004);
         break;
     case SPECIAL_BATTLE_PYRAMID:
-        gBattleTypeFlags = BATTLE_TYPE_TRAINER | BATTLE_TYPE_PYRAMID;
-        FillFrontierTrainerParty(FRONTIER_PARTY_SIZE);
-        CreateTask(Task_StartBattleAfterTransition, 1);
-        PlayMapChosenOrBattleBGM(0);
-        BattleTransition_StartOnField(GetSpecialBattleTransition(B_TRANSITION_GROUP_B_PYRAMID));
+        gBattleTypeFlags = BATTLE_TYPE_TRAINER | BATTLE_TYPE_PYRAMID | BATTLE_TYPE_DOUBLE;
+        FillFrontierTrainerParty(PYRAMID_ROSTER_SIZE);
+        FrontierStartPreview(gSpecialVar_0x8004);
         break;
     case SPECIAL_BATTLE_PIKE_DOUBLE:
         gBattleTypeFlags = BATTLE_TYPE_TRAINER | BATTLE_TYPE_BATTLE_TOWER | BATTLE_TYPE_DOUBLE | BATTLE_TYPE_TWO_OPPONENTS;
-        FillFrontierTrainersParties(1);
-        CreateTask(Task_StartBattleAfterTransition, 1);
-        PlayMapChosenOrBattleBGM(0);
-        BattleTransition_StartOnField(GetSpecialBattleTransition(B_TRANSITION_GROUP_B_PIKE));
+        FillFrontierTrainersParties(MULTI_PARTY_SIZE);
+        FrontierStartPreview(gSpecialVar_0x8004);
         break;
     case SPECIAL_BATTLE_MULTI:
         if (gSpecialVar_0x8005 & MULTI_BATTLE_2_VS_WILD) // Player + AI against wild mon
@@ -2197,10 +2054,11 @@ static void SaveBattleTowerRecord(void)
         playerRecord->speechLost[i] = gSaveBlock1Ptr->easyChatBattleLost[i];
     }
 
-    for (i = 0; i < MAX_FRONTIER_PARTY_SIZE; i++)
+    for (i = 0; i < (s32)FrontierBringSize(FRONTIER_FACILITY_TOWER, battleMode); i++)
     {
-        if (gSaveBlock2Ptr->frontier.selectedPartyMons[i] != 0)
-            ConvertPokemonToBattleTowerPokemon(&gPlayerParty[gSaveBlock2Ptr->frontier.selectedPartyMons[i] - 1], &playerRecord->party[i]);
+        u16 slot = gSaveBlock2Ptr->frontier.selectedPartyMons[i];
+        if (slot != 0 && slot <= PARTY_SIZE)
+            ConvertPokemonToBattleTowerPokemon(&gPlayerParty[slot - 1], &playerRecord->party[i]);
     }
 
     playerRecord->language = gGameLanguage;
@@ -2212,7 +2070,7 @@ static void SaveTowerChallenge(void)
 {
     u16 lvlMode = gSaveBlock2Ptr->frontier.lvlMode;
     u16 battleMode = VarGet(VAR_FRONTIER_BATTLE_MODE);
-    s32 challengeNum = (signed)(gSaveBlock2Ptr->frontier.towerWinStreaks[battleMode][lvlMode] / FRONTIER_STAGES_PER_CHALLENGE);
+    s32 challengeNum = (signed)(gSaveBlock2Ptr->frontier.towerWinStreaks[battleMode][lvlMode] / TOWER_MATCHES_PER_CHALLENGE);
 
     if (gSpecialVar_0x8005 == 0 && (challengeNum > 1 || gSaveBlock2Ptr->frontier.curChallengeBattleNum != 0))
         SaveBattleTowerRecord();
@@ -2220,7 +2078,6 @@ static void SaveTowerChallenge(void)
     ClearEnemyPartyAfterChallenge();
     gSaveBlock2Ptr->frontier.challengeStatus = gSpecialVar_0x8005;
     VarSet(VAR_TEMP_CHALLENGE_STATUS, 0);
-    gSaveBlock2Ptr->frontier.challengePaused = TRUE;
     SaveGameFrontier();
 }
 
@@ -2234,162 +2091,136 @@ static void BattleTowerNop2(void)
 
 }
 
-static void GetApprenticeMultiPartnerParty(u16 trainerId)
+static bool32 IsMultiPartnerSpeciesAvailable(u16 species)
 {
-    s32 i, count;
-    u32 validSpecies[MULTI_PARTY_SIZE];
-    u16 species1 = GetMonData(&gPlayerParty[0], MON_DATA_SPECIES, NULL);
-    u16 species2 = GetMonData(&gPlayerParty[1], MON_DATA_SPECIES, NULL);
-
-    count = 0;
-    for (i = 0; i < MULTI_PARTY_SIZE; i++)
-    {
-        u16 apprenticeSpecies = gSaveBlock2Ptr->apprentices[trainerId - TRAINER_RECORD_MIXING_APPRENTICE].party[i].species;
-        if (apprenticeSpecies != species1 && apprenticeSpecies != species2)
-        {
-            validSpecies[count] = i;
-            count++;
-        }
-    }
-
-    gFrontierTempParty[0] = validSpecies[Random() % count];
-    do
-    {
-        gFrontierTempParty[1] = validSpecies[Random() % count];
-    } while (gFrontierTempParty[0] == gFrontierTempParty[1]);
+    if (!FrontierSpeciesAllowed(FRONTIER_FACILITY_TOWER, VarGet(VAR_FRONTIER_BATTLE_MODE), species))
+        return FALSE;
+    for (u32 i = 0; i < MULTI_PARTY_SIZE; i++)
+        if (GetMonData(&gPlayerParty[i], MON_DATA_SPECIES) == species)
+            return FALSE;
+    return TRUE;
 }
 
-static void GetRecordMixFriendMultiPartnerParty(u16 trainerId)
+// The Salon offers six local Trainers, an Apprentice and a mixed record.
+// Only the accepted roster needs to survive leaving the Salon.
+enum { SALON_TRAINERS = 6, SALON_APPRENTICE = SALON_TRAINERS, SALON_FRIEND, SALON_CANDIDATES };
+static EWRAM_DATA u16 sSalonRosters[SALON_CANDIDATES][MULTI_PARTY_SIZE] = {0};
+
+// Use the same pass when qualifying a mixed record and building its offer.
+// A record can contain more restricted species than the current desk allows.
+static u32 GetSalonRecordIndices(const struct EmeraldBattleTowerRecord *record, u16 *indices)
 {
-    s32 i, count;
-    u32 validSpecies[3];
-    u32 lvlMode = gSaveBlock2Ptr->frontier.lvlMode;
-    u16 species1 = GetMonData(&gPlayerParty[0], MON_DATA_SPECIES, NULL);
-    u16 species2 = GetMonData(&gPlayerParty[1], MON_DATA_SPECIES, NULL);
-
-    count = 0;
-    for (i = 0; i < MAX_FRONTIER_PARTY_SIZE; i++)
+    u32 count = 0;
+    u32 remaining = FrontierRestrictedLimit(FRONTIER_FACILITY_TOWER, VarGet(VAR_FRONTIER_BATTLE_MODE));
+    for (u32 j = 0; j < FRONTIER_ROSTER_SIZE; j++)
     {
-        if (gSaveBlock2Ptr->frontier.towerRecords[trainerId - TRAINER_RECORD_MIXING_FRIEND].party[i].species != species1
-            && gSaveBlock2Ptr->frontier.towerRecords[trainerId - TRAINER_RECORD_MIXING_FRIEND].party[i].species != species2
-            && gSaveBlock2Ptr->frontier.towerRecords[trainerId - TRAINER_RECORD_MIXING_FRIEND].party[i].level <= GetFrontierEnemyMonLevel(lvlMode)
-            && gSaveBlock2Ptr->frontier.towerRecords[trainerId - TRAINER_RECORD_MIXING_FRIEND].party[i].species != SPECIES_NONE)
+        u16 species = record->party[j].species;
+        if (!IsMultiPartnerSpeciesAvailable(species))
+            continue;
+        if (FrontierIsRestricted(species))
         {
-            validSpecies[count] = i;
-            count++;
+            if (!remaining)
+                continue;
+            remaining--;
         }
+        if (indices)
+            indices[count] = j;
+        count++;
     }
+    return count;
+}
 
-    gFrontierTempParty[2] = validSpecies[Random() % count];
-    do
-    {
-        gFrontierTempParty[3] = validSpecies[Random() % count];
-    } while (gFrontierTempParty[2] == gFrontierTempParty[3]);
+// Filter before scoring. Rerolling a finished pick can loop forever if the
+// only compatible partner for a strategy is already in the room.
+static void ChooseSalonRoster(u32 candidate, u16 trainerId)
+{
+    u16 excluded[(SALON_TRAINERS + 1) * MULTI_PARTY_SIZE];
+    u32 n = 0;
+    for (u32 i = 0; i < MULTI_PARTY_SIZE; i++)
+        excluded[n++] = SpeciesToNationalPokedexNum(GetMonData(&gPlayerParty[i], MON_DATA_SPECIES));
+    for (u32 i = 0; i < candidate; i++)
+        for (u32 j = 0; j < MULTI_PARTY_SIZE; j++)
+            excluded[n++] = SpeciesToNationalPokedexNum(gCustomBattleFrontierMons[sSalonRosters[i][j]].species);
+    u16 *roster = sSalonRosters[candidate];
+    for (u32 slot = 0; slot < MULTI_PARTY_SIZE; slot++)
+        roster[slot] = ChooseFrontierPartnerSet(trainerId, roster, slot, excluded, n);
 }
 
 static void LoadMultiPartnerCandidatesData(void)
 {
     s32 i, j, k;
-    u32 spArray[5];
-    s32 r10;
+    u32 candidates[max(BATTLE_TOWER_RECORD_COUNT, APPRENTICE_COUNT)];
+    s32 candidateCount;
     u16 trainerId;
-    u16 monId;
     u32 lvlMode, battleMode;
     s32 challengeNum;
-    u32 species1, species2;
-    u32 UNUSED level;
     struct ObjectEventTemplate *objEventTemplates;
 
     objEventTemplates = gSaveBlock1Ptr->objectEventTemplates;
     lvlMode = gSaveBlock2Ptr->frontier.lvlMode;
     battleMode = VarGet(VAR_FRONTIER_BATTLE_MODE);
-    challengeNum = gSaveBlock2Ptr->frontier.towerWinStreaks[battleMode][lvlMode] / FRONTIER_STAGES_PER_CHALLENGE;
-    species1 = GetMonData(&gPlayerParty[0], MON_DATA_SPECIES, NULL);
-    species2 = GetMonData(&gPlayerParty[1], MON_DATA_SPECIES, NULL);
-    level = SetFacilityPtrsGetLevel();
+    challengeNum = gSaveBlock2Ptr->frontier.towerWinStreaks[battleMode][lvlMode] / TOWER_MATCHES_PER_CHALLENGE;
 
-    j = 0;
-    do
+    // Use the same rival, visitor and Gold unlock rules as the opponents.
+    // Distinct field graphics keep the six offers easy to identify.
+    u16 *ids = gSaveBlock2Ptr->frontier.trainerIds;
+    u32 total = GetFrontierOpponentCount(FRONTIER_FACILITY_TOWER);
+    for (j = 0; j < SALON_TRAINERS; j++)
     {
-        do
+        u32 start = RandomUniform(RNG_NONE, 0, total - 1);
+        for (u32 offset = 0; offset < total; offset++)
         {
-            trainerId = GetRandomScaledFrontierTrainerId(challengeNum, 0);
+            trainerId = GetFrontierOpponentId(FRONTIER_FACILITY_TOWER, (start + offset) % total);
+            u16 graphics = GetBattleFacilityTrainerGfxId(trainerId);
             for (i = 0; i < j; i++)
+                if (objEventTemplates[i + 1].graphicsId == graphics)
+                    break;
+            if (i == j)
             {
-                if (gSaveBlock2Ptr->frontier.trainerIds[i] == trainerId)
-                    break;
-                if (gFacilityTrainers[gSaveBlock2Ptr->frontier.trainerIds[i]].facilityClass == gFacilityTrainers[trainerId].facilityClass)
-                    break;
+                ids[j] = trainerId;
+                objEventTemplates[j + 1].graphicsId = graphics;
+                break;
             }
-        } while (i != j);
-        gSaveBlock2Ptr->frontier.trainerIds[j] = trainerId;
-        j++;
-    } while (j < 6);
-
-    r10 = 8;
-    for (i = 0; i < 6; i++)
-    {
-        trainerId = gSaveBlock2Ptr->frontier.trainerIds[i];
-        objEventTemplates[i + 1].graphicsId = GetBattleFacilityTrainerGfxId(trainerId);
-        for (j = 0; j < 2; j++)
-        {
-            while (1)
-            {
-                monId = GetRandomFrontierMonFromSet(trainerId);
-                if (j % 2 != 0 && gFacilityTrainerMons[gSaveBlock2Ptr->frontier.trainerIds[r10 - 1]].heldItem == gFacilityTrainerMons[monId].heldItem)
-                    continue;
-
-                for (k = 8; k < r10; k++)
-                {
-                    if (gFacilityTrainerMons[gSaveBlock2Ptr->frontier.trainerIds[k]].species == gFacilityTrainerMons[monId].species)
-                        break;
-                    if (species1 == gFacilityTrainerMons[monId].species)
-                        break;
-                    if (species2 == gFacilityTrainerMons[monId].species)
-                        break;
-                }
-                if (k == r10)
-                    break;
-            }
-
-            gSaveBlock2Ptr->frontier.trainerIds[r10] = monId;
-            r10++;
         }
     }
 
-    r10 = 0;
+    for (i = 0; i < SALON_TRAINERS; i++)
+        ChooseSalonRoster(i, ids[i]);
+
+    candidateCount = 0;
     ValidateApprenticesChecksums();
     for (i = 0; i < APPRENTICE_COUNT; i++)
     {
         if (gSaveBlock2Ptr->apprentices[i].lvlMode != 0
-            && sApprenticeChallengeThreshold[gSaveBlock2Ptr->apprentices[i].numQuestions] / FRONTIER_STAGES_PER_CHALLENGE <= challengeNum
+            && sApprenticeChallengeThreshold[gSaveBlock2Ptr->apprentices[i].numQuestions] / TOWER_MATCHES_PER_CHALLENGE <= challengeNum
             && gSaveBlock2Ptr->apprentices[i].lvlMode - 1 == lvlMode)
         {
             k = 0;
+            u32 restricted = 0;
             for (j = 0; j < MULTI_PARTY_SIZE; j++)
             {
-                if (species1 != gSaveBlock2Ptr->apprentices[i].party[j].species
-                    && species2 != gSaveBlock2Ptr->apprentices[i].party[j].species)
-                {
+                u16 species = gSaveBlock2Ptr->apprentices[i].party[j].species;
+                if (IsMultiPartnerSpeciesAvailable(species))
                     k++;
-                }
+                restricted += FrontierIsRestricted(species);
             }
-            if (k > 2)
+            if (k == MULTI_PARTY_SIZE && restricted <= FrontierRestrictedLimit(FRONTIER_FACILITY_TOWER, VarGet(VAR_FRONTIER_BATTLE_MODE)))
             {
-                spArray[r10] = i + TRAINER_RECORD_MIXING_APPRENTICE;
-                r10++;
+                candidates[candidateCount] = i + TRAINER_RECORD_MIXING_APPRENTICE;
+                candidateCount++;
             }
         }
     }
-    if (r10 != 0)
+    if (candidateCount != 0)
     {
-        gSaveBlock2Ptr->frontier.trainerIds[6] = spArray[Random() % r10];
-        objEventTemplates[7].graphicsId = GetBattleFacilityTrainerGfxId(gSaveBlock2Ptr->frontier.trainerIds[6]);
+        gSaveBlock2Ptr->frontier.trainerIds[SALON_APPRENTICE] = candidates[Random() % candidateCount];
+        objEventTemplates[7].graphicsId = GetBattleFacilityTrainerGfxId(gSaveBlock2Ptr->frontier.trainerIds[SALON_APPRENTICE]);
         FlagClear(FLAG_HIDE_BATTLE_TOWER_MULTI_BATTLE_PARTNER_ALT_1);
-        GetApprenticeMultiPartnerParty(gSaveBlock2Ptr->frontier.trainerIds[6]);
+        for (j = 0; j < MULTI_PARTY_SIZE; j++)
+            sSalonRosters[SALON_APPRENTICE][j] = j;
     }
 
-    r10 = 0;
+    candidateCount = 0;
     for (i = 0; i < BATTLE_TOWER_RECORD_COUNT; i++)
     {
         u32 *record = (u32 *)(&gSaveBlock2Ptr->frontier.towerRecords[i]);
@@ -2401,35 +2232,30 @@ static void LoadMultiPartnerCandidatesData(void)
             checksum += record[j];
         }
 
-        if (gSaveBlock2Ptr->frontier.towerRecords[i].winStreak / FRONTIER_STAGES_PER_CHALLENGE <= challengeNum
+        if (gSaveBlock2Ptr->frontier.towerRecords[i].winStreak / TOWER_MATCHES_PER_CHALLENGE <= challengeNum
             && gSaveBlock2Ptr->frontier.towerRecords[i].lvlMode == lvlMode
             && recordHasData
             && gSaveBlock2Ptr->frontier.towerRecords[i].checksum == checksum)
         {
-            k = 0;
-            for (j = 0; j < MAX_FRONTIER_PARTY_SIZE; j++)
+            k = GetSalonRecordIndices(&gSaveBlock2Ptr->frontier.towerRecords[i], NULL);
+            if (k >= MULTI_PARTY_SIZE)
             {
-                if (species1 != gSaveBlock2Ptr->frontier.towerRecords[i].party[j].species
-                    && species2 != gSaveBlock2Ptr->frontier.towerRecords[i].party[j].species
-                    && gSaveBlock2Ptr->frontier.towerRecords[i].party[j].level <= GetFrontierEnemyMonLevel(lvlMode)
-                    && gSaveBlock2Ptr->frontier.towerRecords[i].party[j].species != SPECIES_NONE)
-                {
-                    k++;
-                }
-            }
-            if (k > 1)
-            {
-                spArray[r10] = i + TRAINER_RECORD_MIXING_FRIEND;
-                r10++;
+                candidates[candidateCount] = i + TRAINER_RECORD_MIXING_FRIEND;
+                candidateCount++;
             }
         }
     }
-    if (r10 != 0)
+    if (candidateCount != 0)
     {
-        gSaveBlock2Ptr->frontier.trainerIds[7] = spArray[Random() % r10];
-        objEventTemplates[8].graphicsId = GetBattleFacilityTrainerGfxId(gSaveBlock2Ptr->frontier.trainerIds[7]);
+        gSaveBlock2Ptr->frontier.trainerIds[SALON_FRIEND] = candidates[Random() % candidateCount];
+        objEventTemplates[8].graphicsId = GetBattleFacilityTrainerGfxId(gSaveBlock2Ptr->frontier.trainerIds[SALON_FRIEND]);
         FlagClear(FLAG_HIDE_BATTLE_TOWER_MULTI_BATTLE_PARTNER_ALT_2);
-        GetRecordMixFriendMultiPartnerParty(gSaveBlock2Ptr->frontier.trainerIds[7]);
+        u16 indices[FRONTIER_ROSTER_SIZE];
+        u32 count = 0;
+        const struct EmeraldBattleTowerRecord *record = &gSaveBlock2Ptr->frontier.towerRecords[gSaveBlock2Ptr->frontier.trainerIds[SALON_FRIEND] - TRAINER_RECORD_MIXING_FRIEND];
+        count = GetSalonRecordIndices(record, indices);
+        Shuffle(indices, count, sizeof(indices[0]));
+        memcpy(sSalonRosters[SALON_FRIEND], indices, sizeof(sSalonRosters[SALON_FRIEND]));
     }
 }
 
@@ -2437,26 +2263,25 @@ static void GetPotentialPartnerMoveAndSpecies(u16 trainerId, u16 monId)
 {
     u16 move = MOVE_NONE;
     u16 species = 0;
-    SetFacilityPtrsGetLevel();
 
     if (trainerId != TRAINER_EREADER)
     {
-        if (trainerId < FRONTIER_TRAINERS_COUNT)
+        if (IsFrontierTrainerId(trainerId))
         {
-            move = gFacilityTrainerMons[monId].moves[0];
-            species = gFacilityTrainerMons[monId].species;
+            move = gCustomBattleFrontierMons[monId].moves[0];
+            species = gCustomBattleFrontierMons[monId].species;
         }
         else if (trainerId < TRAINER_RECORD_MIXING_APPRENTICE)
         {
-            move = gSaveBlock2Ptr->frontier.towerRecords[trainerId - TRAINER_RECORD_MIXING_FRIEND].party[gFrontierTempParty[gSpecialVar_0x8005 + 1]].moves[0];
-            species = gSaveBlock2Ptr->frontier.towerRecords[trainerId - TRAINER_RECORD_MIXING_FRIEND].party[gFrontierTempParty[gSpecialVar_0x8005 + 1]].species;
+            move = gSaveBlock2Ptr->frontier.towerRecords[trainerId - TRAINER_RECORD_MIXING_FRIEND].party[monId].moves[0];
+            species = gSaveBlock2Ptr->frontier.towerRecords[trainerId - TRAINER_RECORD_MIXING_FRIEND].party[monId].species;
         }
         else
         {
             s32 i;
 
-            move = gSaveBlock2Ptr->apprentices[trainerId - TRAINER_RECORD_MIXING_APPRENTICE].party[gFrontierTempParty[gSpecialVar_0x8005 - 1]].moves[0];
-            species = gSaveBlock2Ptr->apprentices[trainerId - TRAINER_RECORD_MIXING_APPRENTICE].party[gFrontierTempParty[gSpecialVar_0x8005 - 1]].species;
+            move = gSaveBlock2Ptr->apprentices[trainerId - TRAINER_RECORD_MIXING_APPRENTICE].party[monId].moves[0];
+            species = gSaveBlock2Ptr->apprentices[trainerId - TRAINER_RECORD_MIXING_APPRENTICE].party[monId].species;
             for (i = 0; i < PLAYER_NAME_LENGTH; i++)
                 gStringVar3[i] = gSaveBlock2Ptr->apprentices[trainerId - TRAINER_RECORD_MIXING_APPRENTICE].playerName[i];
             gStringVar3[i] = EOS;
@@ -2470,26 +2295,43 @@ static void GetPotentialPartnerMoveAndSpecies(u16 trainerId, u16 monId)
 
 // For multi battles in the Battle Tower, the player may choose a partner by talking to them
 // These partners can be an NPC or a former/record-mixed Apprentice
-// When talked to, their response consists of:
-// PARTNER_MSGID_INTRO - A greeting
-// PARTNER_MSGID_MON1 - Naming one Pokémon on their team, and a move it has
-// PARTNER_MSGID_MON2_ASK - Naming a second Pokémon on their team, a move it has, and asking if they'd like to be their partner
-// PARTNER_MSGID_ACCEPT - If the player agrees to be their partner
-// PARTNER_MSGID_REJECT - If the player declines to be their partner
+// Show all three choices before committing the selected roster.
 static void ShowPartnerCandidateMessage(void)
 {
-    s32 i, j, partnerId;
-    s32 monId;
-    s32 UNUSED level = SetFacilityPtrsGetLevel();
-    u16 winStreak = GetCurrentFacilityWinStreak();
-    s32 challengeNum = winStreak / FRONTIER_STAGES_PER_CHALLENGE;
+    s32 i, partnerId;
     s32 k = gSpecialVar_LastTalked - 2;
     s32 trainerId = gSaveBlock2Ptr->frontier.trainerIds[k];
 
-    for (partnerId = 0; partnerId < ARRAY_COUNT(sPartnerTrainerTextTables); partnerId++)
+    const struct FrontierDialogue *lines = GetFrontierDialogue(trainerId);
+    if (lines != NULL)
     {
-        if (sPartnerTrainerTextTables[partnerId].facilityClass == GetFrontierTrainerFacilityClass(trainerId))
-            break;
+        switch (gSpecialVar_0x8005)
+        {
+        case PARTNER_MSGID_INTRO:
+            GetFrontierTrainerDisplayName(gStringVar1, trainerId);
+            StringCopy(gStringVar2, lines->offer);
+            static const u8 offer[] = _("{STR_VAR_1}: {STR_VAR_2}");
+            ShowFieldMessage(offer);
+            return;
+        case PARTNER_MSGID_MON1:
+        case PARTNER_MSGID_MON2:
+        case PARTNER_MSGID_MON3_ASK:
+        {
+            u32 index = gSpecialVar_0x8005 == PARTNER_MSGID_MON1 ? 0 : gSpecialVar_0x8005 == PARTNER_MSGID_MON2 ? 1 : 2;
+            GetPotentialPartnerMoveAndSpecies(trainerId, sSalonRosters[k][index]);
+            static const u8 introductions[][48] =
+            {
+                _("First up is {STR_VAR_2}\nwith {STR_VAR_1}."),
+                _("Then there's {STR_VAR_2}\nwith {STR_VAR_1}."),
+                _("And finally, {STR_VAR_2}\nwith {STR_VAR_1}.\pShall we team up?"),
+            };
+            ShowFieldMessage(introductions[index]);
+            return;
+        }
+        case PARTNER_MSGID_REJECT:
+            ShowFieldMessage(lines->decline);
+            return;
+        }
     }
 
     switch (gSpecialVar_0x8005)
@@ -2497,13 +2339,9 @@ static void ShowPartnerCandidateMessage(void)
     case PARTNER_MSGID_INTRO:
         if (trainerId == TRAINER_EREADER)
             return;
-        if (trainerId < FRONTIER_TRAINERS_COUNT)
+        if (IsFrontierTrainerId(trainerId) || trainerId < TRAINER_RECORD_MIXING_APPRENTICE)
         {
-            GetFrontierTrainerName(gStringVar1, trainerId);
-        }
-        else if (trainerId < TRAINER_RECORD_MIXING_APPRENTICE)
-        {
-            GetFrontierTrainerName(gStringVar1, trainerId);
+            GetFrontierTrainerDisplayName(gStringVar1, trainerId);
         }
         else
         {
@@ -2517,49 +2355,38 @@ static void ShowPartnerCandidateMessage(void)
         }
         break;
     case PARTNER_MSGID_MON1:
-        monId = gSaveBlock2Ptr->frontier.trainerIds[8 + k * 2];
-        GetPotentialPartnerMoveAndSpecies(trainerId, monId);
+        GetPotentialPartnerMoveAndSpecies(trainerId, sSalonRosters[k][0]);
         break;
-    case PARTNER_MSGID_MON2_ASK:
-        monId = gSaveBlock2Ptr->frontier.trainerIds[9 + k * 2];
-        GetPotentialPartnerMoveAndSpecies(trainerId, monId);
+    case PARTNER_MSGID_MON2:
+    {
+        static const u8 sSecondMon[] = _("{STR_VAR_2} with {STR_VAR_1},\nand…");
+        GetPotentialPartnerMoveAndSpecies(trainerId, sSalonRosters[k][1]);
+        ShowFieldMessage(sSecondMon);
+        return;
+    }
+    case PARTNER_MSGID_MON3_ASK:
+        GetPotentialPartnerMoveAndSpecies(trainerId, sSalonRosters[k][2]);
         break;
     case PARTNER_MSGID_ACCEPT:
         gPartnerTrainerId = trainerId;
-        if (trainerId < FRONTIER_TRAINERS_COUNT)
+        memcpy(&gSaveBlock2Ptr->frontier.trainerIds[TOWER_PARTNER_MONS], sSalonRosters[k], sizeof(sSalonRosters[k]));
+        // The two special record slots are outside the opponent pool.
+        u16 previous[1 + TOWER_MATCHES_PER_CHALLENGE * 2];
+        u32 count = 0;
+        if (IsFrontierTrainerId(trainerId))
+            previous[count++] = trainerId;
+        for (i = 0; i < TOWER_MATCHES_PER_CHALLENGE * 2; i++)
         {
-            gSaveBlock2Ptr->frontier.trainerIds[18] = gSaveBlock2Ptr->frontier.trainerIds[8 + k * 2];
-            gSaveBlock2Ptr->frontier.trainerIds[19] = gSaveBlock2Ptr->frontier.trainerIds[9 + k * 2];
+            u16 id = DrawFrontierOpponent(FRONTIER_FACILITY_TOWER, previous, count);
+            previous[count++] = id;
+            gSaveBlock2Ptr->frontier.trainerIds[i] = id;
         }
-        else if (trainerId < TRAINER_RECORD_MIXING_APPRENTICE)
+        gSaveBlock2Ptr->frontier.trainerIds[TOWER_PARTNER_ID] = trainerId;
+        if (lines != NULL)
         {
-            gSaveBlock2Ptr->frontier.trainerIds[18] = gFrontierTempParty[2];
-            gSaveBlock2Ptr->frontier.trainerIds[19] = gFrontierTempParty[3];
+            ShowFieldMessage(lines->accept);
+            return;
         }
-        else
-        {
-            gSaveBlock2Ptr->frontier.trainerIds[18] = gFrontierTempParty[0];
-            gSaveBlock2Ptr->frontier.trainerIds[19] = gFrontierTempParty[1];
-        }
-        for (k = 0; k < FRONTIER_STAGES_PER_CHALLENGE * 2; k++)
-        {
-            while (1)
-            {
-                i = GetRandomScaledFrontierTrainerId(challengeNum, k / 2);
-                if (gPartnerTrainerId == i)
-                    continue;
-
-                for (j = 0; j < k; j++)
-                {
-                    if (gSaveBlock2Ptr->frontier.trainerIds[j] == i)
-                        break;
-                }
-                if (j == k)
-                    break;
-            }
-            gSaveBlock2Ptr->frontier.trainerIds[k] = i;
-        }
-        gSaveBlock2Ptr->frontier.trainerIds[17] = trainerId;
         break;
     case PARTNER_MSGID_REJECT:
         break;
@@ -2568,13 +2395,14 @@ static void ShowPartnerCandidateMessage(void)
     if (trainerId == TRAINER_EREADER)
         return;
 
-    // First check is redundant, only needs to make sure it's not an Apprentice
-    if (trainerId < FRONTIER_TRAINERS_COUNT)
+    if (IsFrontierTrainerId(trainerId) || trainerId < TRAINER_RECORD_MIXING_APPRENTICE)
     {
-        ShowFieldMessage(sPartnerTrainerTextTables[partnerId].strings[gSpecialVar_0x8005]);
-    }
-    else if (trainerId < TRAINER_RECORD_MIXING_APPRENTICE)
-    {
+        u8 cls = GetFrontierTrainerFacilityClass(trainerId);
+        for (partnerId = 0; partnerId < ARRAY_COUNT(sPartnerTrainerTextTables); partnerId++)
+            if (sPartnerTrainerTextTables[partnerId].facilityClass == cls)
+                break;
+        if (partnerId == ARRAY_COUNT(sPartnerTrainerTextTables))
+            partnerId = 0;
         ShowFieldMessage(sPartnerTrainerTextTables[partnerId].strings[gSpecialVar_0x8005]);
     }
     // Trainer is a former/record-mixed Apprentice, do Apprentice message
@@ -2585,105 +2413,12 @@ static void ShowPartnerCandidateMessage(void)
     }
 }
 
-static void LoadLinkMultiOpponentsData(void)
-{
-    s32 challengeNum;
-    s32 i, j;
-    s32 trainerId = 0;
-    u32 lvlMode = gSaveBlock2Ptr->frontier.lvlMode;
-    u32 battleMode = VarGet(VAR_FRONTIER_BATTLE_MODE);
-    u32 battleNum = gSaveBlock2Ptr->frontier.curChallengeBattleNum;
-    GetMultiplayerId(); // Yet another pointless function call.
 
-    switch (gSpecialVar_Result)
-    {
-    case 0:
-        if (battleMode == FRONTIER_MODE_LINK_MULTIS)
-        {
-            challengeNum = gSaveBlock2Ptr->frontier.towerWinStreaks[battleMode][lvlMode] / FRONTIER_STAGES_PER_CHALLENGE;
-            if (IsLinkTaskFinished())
-            {
-                SendBlock(BitmaskAllOtherLinkPlayers(), &challengeNum, sizeof(challengeNum));
-                gSpecialVar_Result = 1;
-            }
-        }
-        else
-        {
-            gSpecialVar_Result = 6;
-        }
-        break;
-    case 1:
-        if ((GetBlockReceivedStatus() & 3) == 3)
-        {
-            ResetBlockReceivedFlags();
-            if (gBlockRecvBuffer[0][0] > gBlockRecvBuffer[1][0])
-                challengeNum = gBlockRecvBuffer[0][0];
-            else
-                challengeNum = gBlockRecvBuffer[1][0];
-            for (i = 0; i < FRONTIER_STAGES_PER_CHALLENGE * 2; i++)
-            {
-                do
-                {
-                    trainerId = GetRandomScaledFrontierTrainerId(challengeNum, i / 2);
-                    for (j = 0; j < i; j++)
-                    {
-                        if (gSaveBlock2Ptr->frontier.trainerIds[j] == trainerId)
-                            break;
-                    }
-                } while (i != j);
-                if (i == j) // This condition is always true, because of the loop above.
-                    gSaveBlock2Ptr->frontier.trainerIds[i] = trainerId;
-            }
-            gSpecialVar_Result = 2;
-        }
-        break;
-    case 2:
-        if (IsLinkTaskFinished())
-        {
-            SendBlock(BitmaskAllOtherLinkPlayers(), &gSaveBlock2Ptr->frontier.trainerIds, sizeof(gSaveBlock2Ptr->frontier.trainerIds));
-            gSpecialVar_Result = 3;
-        }
-        break;
-    case 3:
-        if ((GetBlockReceivedStatus() & 3) == 3)
-        {
-            ResetBlockReceivedFlags();
-            memcpy(&gSaveBlock2Ptr->frontier.trainerIds, gBlockRecvBuffer, sizeof(gSaveBlock2Ptr->frontier.trainerIds));
-            TRAINER_BATTLE_PARAM.opponentA = gSaveBlock2Ptr->frontier.trainerIds[battleNum * 2];
-            TRAINER_BATTLE_PARAM.opponentB = gSaveBlock2Ptr->frontier.trainerIds[battleNum * 2 + 1];
-            SetBattleFacilityTrainerGfxId(TRAINER_BATTLE_PARAM.opponentA, 0);
-            SetBattleFacilityTrainerGfxId(TRAINER_BATTLE_PARAM.opponentB, 1);
-            if (gReceivedRemoteLinkPlayers && gWirelessCommType == 0)
-                gSpecialVar_Result = 4;
-            else
-                gSpecialVar_Result = 6;
-        }
-        break;
-    case 4:
-        SetCloseLinkCallback();
-        gSpecialVar_Result = 5;
-        break;
-    case 5:
-        if (gReceivedRemoteLinkPlayers == 0)
-        {
-            gSpecialVar_Result = 6;
-        }
-        break;
-    case 6:
-        return;
-    }
-}
-
-static void TowerTryCloseLink(void)
-{
-    if (gWirelessCommType != 0)
-        SetCloseLinkCallback();
-}
 
 static void SetMultiPartnerGfx(void)
 {
     // 0xF below means use VAR_OBJ_GFX_ID_E
-    SetBattleFacilityTrainerGfxId(gSaveBlock2Ptr->frontier.trainerIds[17], 0xF);
+    SetBattleFacilityTrainerGfxId(gSaveBlock2Ptr->frontier.trainerIds[TOWER_PARTNER_ID], 0xF);
 }
 
 static void SetTowerInterviewData(void)
@@ -2767,16 +2502,6 @@ u16 GetCurrentBattleTowerWinStreak(u8 lvlMode, u8 battleMode)
         return winStreak;
 }
 
-static u8 GetMonCountForBattleMode(u8 battleMode)
-{
-    u8 partySizes[ARRAY_COUNT(sBattleTowerPartySizes)];
-    memcpy(partySizes, sBattleTowerPartySizes, sizeof(sBattleTowerPartySizes));
-
-    if (battleMode < ARRAY_COUNT(sBattleTowerPartySizes))
-        return partySizes[battleMode];
-    else
-        return FRONTIER_PARTY_SIZE;
-}
 
 struct RibbonCounter
 {
@@ -2788,15 +2513,11 @@ static void AwardBattleTowerRibbons(void)
 {
     s32 i;
     u32 partyIndex;
-#ifdef BUGFIX
-    struct RibbonCounter ribbons[MAX_FRONTIER_PARTY_SIZE];
-#else
-    struct RibbonCounter ribbons[3]; // BUG: 4 Pokémon can receive ribbons in a double battle mode.
-#endif
+    struct RibbonCounter ribbons[FRONTIER_ROSTER_SIZE];
     u8 ribbonType = 0;
     u8 lvlMode = gSaveBlock2Ptr->frontier.lvlMode;
     u8 battleMode = VarGet(VAR_FRONTIER_BATTLE_MODE);
-    u8 monCount = GetMonCountForBattleMode(battleMode);
+    u8 monCount = FrontierBringSize(FRONTIER_FACILITY_TOWER, battleMode);
 
     if (lvlMode != FRONTIER_LVL_50)
         ribbonType = MON_DATA_VICTORY_RIBBON;
@@ -2805,7 +2526,7 @@ static void AwardBattleTowerRibbons(void)
 
     gSpecialVar_Result = FALSE;
 
-    if (GetCurrentBattleTowerWinStreak(lvlMode, battleMode) > 55)
+    if (GetCurrentBattleTowerWinStreak(lvlMode, battleMode) >= 4 * TOWER_MATCHES_PER_CHALLENGE)
     {
         for (i = 0; i < monCount; i++)
         {
@@ -3010,7 +2731,6 @@ void FillPartnerParty(u16 trainerId)
     u8 trainerName[(PLAYER_NAME_LENGTH * 3) + 1];
     s32 ball = -1;
     enum DifficultyLevel difficulty = GetBattlePartnerDifficultyLevel(trainerId);
-    SetFacilityPtrsGetLevel();
 
     if (trainerId > TRAINER_PARTNER(PARTNER_NONE))
     {
@@ -3102,17 +2822,18 @@ void FillPartnerParty(u16 trainerId)
         // Scrapped, lol.
         trainerName[0] = gGameLanguage;
     }
-    else if (trainerId < FRONTIER_TRAINERS_COUNT)
+    else if (IsFrontierTrainerId(trainerId))
     {
-        level = SetFacilityPtrsGetLevel();
-        ivs = GetFrontierTrainerFixedIvs(trainerId);
+        level = GetFrontierEnemyMonLevel(gSaveBlock2Ptr->frontier.lvlMode);
+        ivs = MAX_PER_STAT_IVS;
         otID = Random32();
-        for (i = 0; i < FRONTIER_MULTI_PARTY_SIZE; i++)
+        for (i = 0; i < MULTI_PARTY_SIZE; i++)
         {
-            monId = gSaveBlock2Ptr->frontier.trainerIds[i + 18];
-            CreateFacilityMon(&gFacilityTrainerMons[monId], level, ivs, otID, 0, &gPlayerParty[MULTI_PARTY_SIZE + i]);
+            monId = gSaveBlock2Ptr->frontier.trainerIds[TOWER_PARTNER_MONS + i];
+            SetFrontierPreviewSet(PARTY_SIZE + i, monId);
+            CreateFacilityMon(&gCustomBattleFrontierMons[monId], level, ivs, otID, 0, &gPlayerParty[MULTI_PARTY_SIZE + i]);
             for (j = 0; j < PLAYER_NAME_LENGTH + 1; j++)
-                trainerName[j] = gFacilityTrainers[trainerId].trainerName[j];
+                trainerName[j] = GetFrontierOpponent(trainerId)->trainerName[j];
             SetMonData(&gPlayerParty[MULTI_PARTY_SIZE + i], MON_DATA_OT_NAME, &trainerName);
             j = IsFrontierTrainerFemale(trainerId);
             SetMonData(&gPlayerParty[MULTI_PARTY_SIZE + i], MON_DATA_OT_GENDER, &j);
@@ -3121,10 +2842,10 @@ void FillPartnerParty(u16 trainerId)
     else if (trainerId < TRAINER_RECORD_MIXING_APPRENTICE)
     {
         trainerId -= TRAINER_RECORD_MIXING_FRIEND;
-        for (i = 0; i < FRONTIER_MULTI_PARTY_SIZE; i++)
+        for (i = 0; i < MULTI_PARTY_SIZE; i++)
         {
             struct EmeraldBattleTowerRecord *record = &gSaveBlock2Ptr->frontier.towerRecords[trainerId];
-            struct BattleTowerPokemon monData = record->party[gSaveBlock2Ptr->frontier.trainerIds[18 + i]];
+            struct BattleTowerPokemon monData = record->party[gSaveBlock2Ptr->frontier.trainerIds[TOWER_PARTNER_MONS + i]];
             StringCopy(trainerName, record->name);
             if (record->language == LANGUAGE_JAPANESE)
             {
@@ -3148,45 +2869,43 @@ void FillPartnerParty(u16 trainerId)
     else
     {
         trainerId -= TRAINER_RECORD_MIXING_APPRENTICE;
-        for (i = 0; i < FRONTIER_MULTI_PARTY_SIZE; i++)
+        for (i = 0; i < MULTI_PARTY_SIZE; i++)
         {
-            CreateApprenticeMon(&gPlayerParty[MULTI_PARTY_SIZE + i], &gSaveBlock2Ptr->apprentices[trainerId], gSaveBlock2Ptr->frontier.trainerIds[18 + i]);
+            CreateApprenticeMon(&gPlayerParty[MULTI_PARTY_SIZE + i], &gSaveBlock2Ptr->apprentices[trainerId], gSaveBlock2Ptr->frontier.trainerIds[TOWER_PARTNER_MONS + i]);
             j = IsFrontierTrainerFemale(trainerId + TRAINER_RECORD_MIXING_APPRENTICE);
             SetMonData(&gPlayerParty[MULTI_PARTY_SIZE + i], MON_DATA_OT_GENDER, &j);
         }
     }
 }
 
+STATIC_ASSERT(sizeof(struct RSBattleTowerPokemon) == 44, RubyTowerMonSize);
+STATIC_ASSERT(offsetof(struct BattleTowerPokemon, nickname) == 32, SharedTowerMonPrefix);
+
 bool32 RubyBattleTowerRecordToEmerald(struct RSBattleTowerRecord *src, struct EmeraldBattleTowerRecord *dst)
 {
     s32 i, validMons = 0;
+    memset(dst, 0, sizeof(*dst));
 
     for (i = 0; i < FRONTIER_PARTY_SIZE; i++)
     {
-        if (src->party[i].species)
+        if ((src->party[i].data[0] & 0xFFFF))
             validMons++;
     }
 
     if (validMons != FRONTIER_PARTY_SIZE)
     {
-        memset(dst, 0, sizeof(*dst));
         return FALSE;
     }
     else
     {
         dst->lvlMode = src->lvlMode;
         dst->winStreak = src->winStreak;
-        // UB: Reading outside the array. sRubyFacilityClassToEmerald has less than FACILITY_CLASSES_COUNT entries.
-        #ifdef UBFIX
         for (i = 0; i < ARRAY_COUNT(sRubyFacilityClassToEmerald); i++)
-        #else
-        for (i = 0; i < FACILITY_CLASSES_COUNT; i++)
-        #endif
         {
             if (sRubyFacilityClassToEmerald[i][0] == src->facilityClass)
                 break;
         }
-        if (i != FACILITY_CLASSES_COUNT)
+        if (i != ARRAY_COUNT(sRubyFacilityClassToEmerald))
             dst->facilityClass = sRubyFacilityClassToEmerald[i][1];
         else
             dst->facilityClass = FACILITY_CLASS_YOUNGSTER;
@@ -3202,9 +2921,17 @@ bool32 RubyBattleTowerRecordToEmerald(struct RSBattleTowerRecord *src, struct Em
         for (i = 0; i < EASY_CHAT_BATTLE_WORDS_COUNT; i++)
             dst->speechLost[i] = sRecordTrainerSpeechLost[i];
         for (i = 0; i < FRONTIER_PARTY_SIZE; i++)
-            dst->party[i] = src->party[i];
-
-        CpuFill32(0, &dst->party[FRONTIER_PARTY_SIZE], sizeof(dst->party[FRONTIER_PARTY_SIZE]));
+        {
+            const struct RSBattleTowerPokemon *old = &src->party[i];
+            struct BattleTowerPokemon *mon = &dst->party[i];
+            memcpy(mon, old->data, sizeof(old->data));
+            mon->abilityNum = old->data[6] >> 31;
+            mon->nature = GetNatureFromPersonality(mon->personality);
+            mon->teraType = TYPE_NONE;
+            memcpy(mon->nickname, old->nickname, VANILLA_POKEMON_NAME_LENGTH);
+            mon->nickname[VANILLA_POKEMON_NAME_LENGTH] = EOS;
+            mon->friendship = old->friendship;
+        }
         CalcEmeraldBattleTowerChecksum(dst);
         return TRUE;
     }
@@ -3213,6 +2940,7 @@ bool32 RubyBattleTowerRecordToEmerald(struct RSBattleTowerRecord *src, struct Em
 bool32 EmeraldBattleTowerRecordToRuby(struct EmeraldBattleTowerRecord *src, struct RSBattleTowerRecord *dst)
 {
     s32 i, validMons = 0;
+    memset(dst, 0, sizeof(*dst));
 
     for (i = 0; i < FRONTIER_PARTY_SIZE; i++)
     {
@@ -3222,24 +2950,18 @@ bool32 EmeraldBattleTowerRecordToRuby(struct EmeraldBattleTowerRecord *src, stru
 
     if (validMons != FRONTIER_PARTY_SIZE)
     {
-        memset(dst, 0, sizeof(*dst));
         return FALSE;
     }
     else
     {
         dst->lvlMode = src->lvlMode;
         dst->winStreak = src->winStreak;
-        // UB: Reading outside the array. sRubyFacilityClassToEmerald has less than FACILITY_CLASSES_COUNT entries.
-        #ifdef UBFIX
         for (i = 0; i < ARRAY_COUNT(sRubyFacilityClassToEmerald); i++)
-        #else
-        for (i = 0; i < FACILITY_CLASSES_COUNT; i++)
-        #endif
         {
             if (sRubyFacilityClassToEmerald[i][1] == src->facilityClass)
                 break;
         }
-        if (i != FACILITY_CLASSES_COUNT)
+        if (i != ARRAY_COUNT(sRubyFacilityClassToEmerald))
             dst->facilityClass = sRubyFacilityClassToEmerald[i][0];
         else
             dst->facilityClass = RS_FACILITY_CLASS_YOUNGSTER;
@@ -3251,7 +2973,15 @@ bool32 EmeraldBattleTowerRecordToRuby(struct EmeraldBattleTowerRecord *src, stru
         for (i = 0; i < EASY_CHAT_BATTLE_WORDS_COUNT; i++)
             dst->greeting[i] = src->greeting[i];
         for (i = 0; i < FRONTIER_PARTY_SIZE; i++)
-            dst->party[i] = src->party[i];
+        {
+            const struct BattleTowerPokemon *mon = &src->party[i];
+            struct RSBattleTowerPokemon *old = &dst->party[i];
+            memcpy(old->data, mon, sizeof(old->data));
+            old->data[6] = (old->data[6] & 0x3FFFFFFF) | ((u32)(mon->abilityNum == 1) << 31);
+            memcpy(old->nickname, mon->nickname, VANILLA_POKEMON_NAME_LENGTH);
+            old->nickname[VANILLA_POKEMON_NAME_LENGTH] = EOS;
+            old->friendship = mon->friendship;
+        }
 
         CalcRubyBattleTowerChecksum(dst);
         return TRUE;
@@ -3297,58 +3027,23 @@ void GetBattleTowerTrainerLanguage(u8 *dst, u16 trainerId)
     {
         *dst = gGameLanguage;
     }
-    else if (trainerId < FRONTIER_TRAINERS_COUNT)
+    else if (IsFrontierTrainerId(trainerId))
     {
         *dst = gGameLanguage;
     }
     else if (trainerId < TRAINER_RECORD_MIXING_APPRENTICE)
     {
-        if (gBattleTypeFlags & BATTLE_TYPE_RECORDED)
-            *dst = GetRecordedBattleRecordMixFriendLanguage();
-        else
-            *dst = gSaveBlock2Ptr->frontier.towerRecords[trainerId - TRAINER_RECORD_MIXING_FRIEND].language;
+        *dst = gSaveBlock2Ptr->frontier.towerRecords[trainerId - TRAINER_RECORD_MIXING_FRIEND].language;
     }
     else
     {
-        if (gBattleTypeFlags & BATTLE_TYPE_RECORDED)
-            *dst = GetRecordedBattleApprenticeLanguage();
-        else
-            *dst = gSaveBlock2Ptr->apprentices[trainerId - TRAINER_RECORD_MIXING_APPRENTICE].language;
-    }
-}
-
-u8 SetFacilityPtrsGetLevel(void)
-{
-    if (gSaveBlock2Ptr->frontier.lvlMode == FRONTIER_LVL_TENT)
-    {
-        return SetTentPtrsGetLevel();
-    }
-    else
-    {
-        gFacilityTrainers = gBattleFrontierTrainers;
-        gFacilityTrainerMons = gCustomBattleFrontierMons;
-        return GetFrontierEnemyMonLevel(gSaveBlock2Ptr->frontier.lvlMode);
+        *dst = gSaveBlock2Ptr->apprentices[trainerId - TRAINER_RECORD_MIXING_APPRENTICE].language;
     }
 }
 
 u8 GetFrontierEnemyMonLevel(u8 lvlMode)
 {
-    u8 level;
-
-    switch (lvlMode)
-    {
-    default:
-    case FRONTIER_LVL_50:
-        level = FRONTIER_MAX_LEVEL_50;
-        break;
-    case FRONTIER_LVL_OPEN:
-        level = GetHighestLevelInPlayerParty();
-        if (level < FRONTIER_MIN_LEVEL_OPEN)
-            level = FRONTIER_MIN_LEVEL_OPEN;
-        break;
-    }
-
-    return level;
+    return FRONTIER_MAX_LEVEL_50;
 }
 
 s32 GetHighestLevelInPlayerParty(void)
@@ -3368,171 +3063,6 @@ s32 GetHighestLevelInPlayerParty(void)
     }
 
     return highestLevel;
-}
-
-// Frontier Trainer parties are roughly scaled in difficulty with higher trainer IDs, so scale IVs as well
-// Duplicated in Battle Dome as GetDomeTrainerMonIvs
-static u8 GetFrontierTrainerFixedIvs(u16 trainerId)
-{
-    u8 fixedIv;
-
-    if (trainerId <= FRONTIER_TRAINER_JILL)         // 0 - 99
-        fixedIv = 3;
-    else if (trainerId <= FRONTIER_TRAINER_CHLOE)   // 100 - 119
-        fixedIv = 6;
-    else if (trainerId <= FRONTIER_TRAINER_SOFIA)   // 120 - 139
-        fixedIv = 9;
-    else if (trainerId <= FRONTIER_TRAINER_JAZLYN)  // 140 - 159
-        fixedIv = 12;
-    else if (trainerId <= FRONTIER_TRAINER_ALISON)  // 160 - 179
-        fixedIv = 15;
-    else if (trainerId <= FRONTIER_TRAINER_LAMAR)   // 180 - 199
-        fixedIv = 18;
-    else if (trainerId <= FRONTIER_TRAINER_TESS)    // 200 - 219
-        fixedIv = 21;
-    else                                            // 220+ (- 299)
-        fixedIv = MAX_PER_STAT_IVS;
-
-    return fixedIv;
-}
-
-static u16 GetBattleTentTrainerId(void)
-{
-    u32 facility = VarGet(VAR_FRONTIER_FACILITY);
-
-    if (facility == FRONTIER_FACILITY_PALACE)       // Verdanturf Tent; uses Palace mechanics
-        return Random() % NUM_BATTLE_TENT_TRAINERS;
-    else if (facility == FRONTIER_FACILITY_ARENA)   // Fallarbor Tent; uses Arena mechanics
-        return Random() % NUM_BATTLE_TENT_TRAINERS;
-    else if (facility == FRONTIER_FACILITY_FACTORY) // Slateport Tent; uses Factory mechanics
-        return Random() % NUM_BATTLE_TENT_TRAINERS;
-    else if (facility == FRONTIER_FACILITY_TOWER)
-        return 0;
-    else
-        return 0;
-}
-
-static u8 SetTentPtrsGetLevel(void)
-{
-    u8 level = TENT_MIN_LEVEL;
-    u32 facility = VarGet(VAR_FRONTIER_FACILITY);
-
-    if (facility == FRONTIER_FACILITY_FACTORY)
-    {
-        gFacilityTrainers = gSlateportBattleTentTrainers;
-        gFacilityTrainerMons = gSlateportBattleTentMons;
-    }
-    else if (facility == FRONTIER_FACILITY_PALACE)
-    {
-        gFacilityTrainers = gVerdanturfBattleTentTrainers;
-        gFacilityTrainerMons = gVerdanturfBattleTentMons;
-    }
-    else if (facility == FRONTIER_FACILITY_ARENA)
-    {
-        gFacilityTrainers = gFallarborBattleTentTrainers;
-        gFacilityTrainerMons = gFallarborBattleTentMons;
-    }
-    else
-    {
-        gFacilityTrainers = gBattleFrontierTrainers;
-        gFacilityTrainerMons = gCustomBattleFrontierMons;
-    }
-
-    level = GetHighestLevelInPlayerParty();
-    if (level < TENT_MIN_LEVEL)
-        level = TENT_MIN_LEVEL;
-
-    return level;
-}
-
-static void SetNextBattleTentOpponent(void)
-{
-    s32 i;
-    u16 trainerId;
-
-    do
-    {
-        trainerId = GetBattleTentTrainerId();
-        for (i = 0; i < gSaveBlock2Ptr->frontier.curChallengeBattleNum; i++)
-        {
-            if (gSaveBlock2Ptr->frontier.trainerIds[i] == trainerId)
-                break;
-        }
-    } while (i != gSaveBlock2Ptr->frontier.curChallengeBattleNum);
-
-    TRAINER_BATTLE_PARAM.opponentA = trainerId;
-    SetBattleFacilityTrainerGfxId(TRAINER_BATTLE_PARAM.opponentA, 0);
-    if (gSaveBlock2Ptr->frontier.curChallengeBattleNum + 1 < TENT_STAGES_PER_CHALLENGE)
-       gSaveBlock2Ptr->frontier.trainerIds[gSaveBlock2Ptr->frontier.curChallengeBattleNum] = TRAINER_BATTLE_PARAM.opponentA;
-}
-
-static void FillTentTrainerParty_(u16 trainerId, u8 firstMonId, u8 monCount)
-{
-    s32 i, j;
-    u16 chosenMonIndices[MAX_FRONTIER_PARTY_SIZE];
-    u8 level = SetTentPtrsGetLevel();
-    u8 fixedIV = 0;
-    u8 bfMonCount;
-    const u16 *monSet = NULL;
-    u32 otID = 0;
-    u16 monId;
-
-    monSet = gFacilityTrainers[TRAINER_BATTLE_PARAM.opponentA].monSet;
-
-    bfMonCount = 0;
-    monId = monSet[bfMonCount];
-    while (monId != 0xFFFF)
-    {
-        bfMonCount++;
-        monId = monSet[bfMonCount];
-        if (monId == 0xFFFF)
-            break;
-    }
-
-    i = 0;
-    otID = Random32();
-    while (i != monCount)
-    {
-        u16 monId = monSet[Random() % bfMonCount];
-
-        // Ensure this Pokémon species isn't a duplicate.
-        for (j = 0; j < i + firstMonId; j++)
-        {
-            if (GetMonData(&gEnemyParty[j], MON_DATA_SPECIES, NULL) == gFacilityTrainerMons[monId].species)
-                break;
-        }
-        if (j != i + firstMonId)
-            continue;
-
-        // Ensure this Pokemon's held item isn't a duplicate.
-        for (j = 0; j < i + firstMonId; j++)
-        {
-            if (GetMonData(&gEnemyParty[j], MON_DATA_HELD_ITEM, NULL) != ITEM_NONE
-             && GetMonData(&gEnemyParty[j], MON_DATA_HELD_ITEM, NULL) == gFacilityTrainerMons[monId].heldItem)
-                break;
-        }
-        if (j != i + firstMonId)
-            continue;
-
-        // Ensure this exact Pokémon index isn't a duplicate. This check doesn't seem necessary
-        // because the species and held items were already checked directly above.
-        for (j = 0; j < i; j++)
-        {
-            if (chosenMonIndices[j] == monId)
-                break;
-        }
-        if (j != i)
-            continue;
-
-        chosenMonIndices[i] = monId;
-        CreateFacilityMon(&gFacilityTrainerMons[monId],
-                level, fixedIV, otID, 0,
-                &gEnemyParty[i + firstMonId]);
-
-        // The Pokémon was successfully added to the trainer's party, so it's safe to move on to
-        // the next party slot.
-        i++;
-    }
 }
 
 u16 FacilityClassToGraphicsId(u8 facilityClass)
@@ -3598,11 +3128,15 @@ bool32 ValidateBattleTowerRecord(u8 recordId) // unused
 
 void TrySetLinkBattleTowerEnemyPartyLevel(void)
 {
+    // The Tower already synchronized the level for preview. A high-level
+    // reserve left on the bench must not change the opposing roster.
+    if (gBattleTypeFlags & BATTLE_TYPE_TOWER_LINK_MULTI)
+        return;
     if (!IsMultibattleTest())
     {
         if (gBattleTypeFlags & (BATTLE_TYPE_LINK | BATTLE_TYPE_RECORDED_LINK))
         {
-            u8 enemyLevel = SetFacilityPtrsGetLevel();
+            u8 enemyLevel = GetFrontierEnemyMonLevel(gSaveBlock2Ptr->frontier.lvlMode);
 
             for (u32 i = 0; i < PARTY_SIZE; i++)
             {

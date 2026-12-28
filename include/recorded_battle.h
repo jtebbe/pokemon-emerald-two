@@ -5,6 +5,9 @@
 #include "link.h"
 #include "random.h"
 
+extern rng_value_t gBattlePalaceMoveSelectionRngValue;
+
+// In-memory input used by the scripted battle test runner only.
 #define BATTLER_RECORD_SIZE 664
 
 struct RecordedBattleSave
@@ -51,45 +54,19 @@ enum
     RECORDED_ITEM_MOVE,
 };
 
-extern rng_value_t gRecordedBattleRngSeed;
-extern rng_value_t gBattlePalaceMoveSelectionRngValue;
+#if TESTING
 extern u8 gRecordedBattleMultiplayerId;
-
-#define B_RECORD_MODE_RECORDING 1
-#define B_RECORD_MODE_PLAYBACK 2
-
-void RecordedBattle_Init(u8 mode);
-void RecordedBattle_SetTrainerInfo(void);
-void RecordedBattle_SetBattlerAction(u8 battler, u8 action);
-void RecordedBattle_ClearBattlerAction(u8 battler, u8 bytesToClear);
-u8 RecordedBattle_GetBattlerAction(u32 actionType, u8 battler);
-u8 RecordedBattle_BufferNewBattlerData(u8 *dst);
-void RecordedBattle_RecordAllBattlerData(u8 *src);
-bool32 CanCopyRecordedBattleSaveData(void);
-bool32 MoveRecordedBattleToSaveData(void);
+void SetVariablesForRecordedBattle(struct RecordedBattleSave *src);
 void SetPartiesFromRecordedSave(struct RecordedBattleSave *src);
-void SetVariablesForRecordedBattle(struct RecordedBattleSave *);
-void PlayRecordedBattle(void (*CB2_After)(void));
-u8 GetRecordedBattleFrontierFacility(void);
-u8 GetRecordedBattleFronterBrainSymbol(void);
-void RecordedBattle_SaveParties(void);
+u8 RecordedBattle_GetBattlerAction(u32 actionType, u8 battler);
 u8 GetBattlerLinkPlayerGender(u32 battler);
-void RecordedBattle_ClearFrontierPassFlag(void);
-void RecordedBattle_SetFrontierPassFlagFromHword(u16 flags);
-u8 RecordedBattle_GetFrontierPassFlag(void);
 u8 GetBattleSceneInRecordedBattle(void);
 u8 GetTextSpeedInRecordedBattle(void);
-void RecordedBattle_CopyBattlerMoves(u32 battler);
-void RecordedBattle_CheckMovesetChanges(u8 mode);
 u64 GetAiScriptsInRecordedBattle(u32 battler);
-void RecordedBattle_SetPlaybackFinished(void);
-bool8 RecordedBattle_CanStopPlayback(void);
-void GetRecordedBattleRecordMixFriendName(u8 *dst);
-u8 GetRecordedBattleRecordMixFriendClass(void);
-u8 GetRecordedBattleApprenticeId(void);
-u8 GetRecordedBattleRecordMixFriendLanguage(void);
-u8 GetRecordedBattleApprenticeLanguage(void);
-void RecordedBattle_SaveBattleOutcome(void);
-u16 *GetRecordedBattleEasyChatSpeech(void);
-
-#endif // GUARD_RECORDED_BATTLE_H
+#else
+#define gRecordedBattleMultiplayerId 0
+#define GetBattleSceneInRecordedBattle() FALSE
+#define GetTextSpeedInRecordedBattle() 0
+#define GetAiScriptsInRecordedBattle(battler) 0
+#endif
+#endif

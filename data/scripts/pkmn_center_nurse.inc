@@ -20,8 +20,7 @@ EventScript_PkmnCenterNurse_HealPkmn::
 	call_if_eq VAR_0x8004, 1, EventScript_PkmnCenterNurse_IllTakeYourPkmn2
 	waitmessage
 	call EventScript_PkmnCenterNurse_TakeAndHealPkmn
-	goto_if_unset FLAG_POKERUS_EXPLAINED, EventScript_PkmnCenterNurse_CheckPokerus
-	goto EventScript_PkmnCenterNurse_CheckTrainerHillAndUnionRoom
+	goto EventScript_PkmnCenterNurse_CheckUnionRoom
 	end
 
 EventScript_PkmnCenterNurse_IllTakeYourPkmn::
@@ -49,9 +48,7 @@ EventScript_PkmnCenterNurse_TakeAndHealPkmn::
 	callnative UpdateFollowingPokemon
 	return
 
-EventScript_PkmnCenterNurse_CheckTrainerHillAndUnionRoom::
-	specialvar VAR_RESULT, PlayerNotAtTrainerHillEntrance
-	goto_if_eq VAR_RESULT, 0, EventScript_PkmnCenterNurse_ReturnPkmn
+EventScript_PkmnCenterNurse_CheckUnionRoom::
 	specialvar VAR_RESULT, BufferUnionRoomPlayerName
 	copyvar VAR_0x8008, VAR_RESULT
 	goto_if_eq VAR_0x8008, 0, EventScript_PkmnCenterNurse_ReturnPkmn
@@ -85,17 +82,6 @@ EventScript_PkmnCenterNurse_PlayerWaitingInUnionRoom::
 	applymovement VAR_0x800B, Movement_PkmnCenterNurse_Bow
 	waitmovement 0
 	message gText_WeHopeToSeeYouAgain
-	return
-
-EventScript_PkmnCenterNurse_CheckPokerus::
-	specialvar VAR_RESULT, IsPokerusInParty
-	goto_if_eq VAR_RESULT, TRUE, EventScript_PkmnCenterNurse_ExplainPokerus
-	goto_if_eq VAR_RESULT, FALSE, EventScript_PkmnCenterNurse_CheckTrainerHillAndUnionRoom
-	end
-
-EventScript_PkmnCenterNurse_ExplainPokerus::
-	message gText_PokerusExplanation
-	setflag FLAG_POKERUS_EXPLAINED
 	return
 
 EventScript_PkmnCenterNurse_GoldCard::

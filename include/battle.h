@@ -160,6 +160,7 @@ struct ProtectStruct
     u32 touchedProtectLike:1;
     u32 disableEjectPack:1;
     u32 pranksterElevated:1;
+    u32 cheapShotElevated:1;
     u32 quickDraw:1;
     u32 quash:1;
     u32 shellTrap:1;
@@ -172,7 +173,8 @@ struct ProtectStruct
     u16 assuranceDoubled:1;
     u16 myceliumMight:1;
     u16 revengeDoubled:4;
-    u16 padding:7;
+    u16 lostHPToDamage:1; // Unlike Assurance, a zero-damage hit does not count.
+    u16 padding:6;
     // End of 16-bit bitfield
     u16 physicalDmg;
     u16 specialDmg;
@@ -213,7 +215,8 @@ struct SpecialStatus
     u8 criticalHit:1;
     // End of byte
     u8 dancerOriginalTarget:3;
-    u8 padding3:5;
+    u8 criticalHitCalculated:1;
+    u8 padding3:4;
     // End of byte
     u8 oneTwoState:2;
 };
@@ -341,6 +344,11 @@ struct AiLogicData
     u8 shouldSwitch:4; // Stores result of ShouldSwitch, which decides whether a mon should be switched out
     u8 padding2:4;
     u16 predictedMove[MAX_BATTLERS_COUNT];
+    u16 doublesTeraKoChoices[MAX_BATTLERS_COUNT];
+    u8 doublesTeraPlannedTrainers;
+    u8 doublesTeraBattlers;
+    u8 doublesTeraDefensiveBattlers;
+    u8 battlerMovesScored;
 };
 
 struct AiThinkingStruct
@@ -602,10 +610,11 @@ struct PartyState
     u32 battleBondBoost:1;
     u32 transformZeroToHero:1;
     u32 supersweetSyrup:1;
+    u32 stampede:1;
     u32 timesGotHit:5;
     u32 changedSpecies:11; // For forms when multiple mons can change into the same pokemon.
     u32 sentOut:1;
-    u32 padding:9;
+    u32 padding:8;
     u16 usedHeldItem;
 };
 
@@ -628,6 +637,12 @@ struct EventStates
 // Cleared at the beginning of the battle. Fields need to be cleared when needed manually otherwise.
 struct BattleStruct
 {
+    bool8 inverseFieldToggled;
+    u8 meteoricWrathTimer;
+    u8 meteoricWrathBattler;
+    bool8 hauntingShrieksBgActive;
+    u8 sappingVinesStat;
+    u8 naturalGiftPartyIndex;
     struct BattlerState battlerState[MAX_BATTLERS_COUNT];
     struct PartyState partyState[NUM_BATTLE_SIDES][PARTY_SIZE];
     struct EventStates eventState;
@@ -693,6 +708,7 @@ struct BattleStruct
         struct LinkBattlerHeader linkBattlerHeader;
         struct BattleVideo battleVideo;
     } multiBuffer;
+    u8 startingWeather; // WEATHER_* override for the opening field
     u8 startingStatus; // status to apply at battle start. defined in constants/battle.h
     u8 battlerKOAnimsRunning:3;
     u8 friskedAbility:1; // If identifies two mons, show the ability pop-up only once.
@@ -765,8 +781,8 @@ struct BattleStruct
     u8 pursuitStoredSwitch; // Stored id for the Pursuit target's switch
     s32 battlerExpReward;
     u16 prevTurnSpecies[MAX_BATTLERS_COUNT]; // Stores species the AI has in play at start of turn
-    s16 passiveHpUpdate[MAX_BATTLERS_COUNT]; // non-move damage and healing
-    s16 moveDamage[MAX_BATTLERS_COUNT];
+    s32 passiveHpUpdate[MAX_BATTLERS_COUNT]; // non-move damage and healing
+    s32 moveDamage[MAX_BATTLERS_COUNT];
     s16 critChance[MAX_BATTLERS_COUNT];
     u16 moveResultFlags[MAX_BATTLERS_COUNT];
     u8 missStringId[MAX_BATTLERS_COUNT];
@@ -1111,6 +1127,7 @@ extern u8 gMoveSelectionCursor[MAX_BATTLERS_COUNT];
 extern u8 gBattlerStatusSummaryTaskId[MAX_BATTLERS_COUNT];
 extern u8 gBattlerInMenuId;
 extern bool8 gDoingBattleAnim;
+extern bool8 gBattleCaptureSuccessActive;
 extern u32 gTransformedPersonalities[MAX_BATTLERS_COUNT];
 extern bool8 gTransformedShininess[MAX_BATTLERS_COUNT];
 extern u8 gPlayerDpadHoldFrames;

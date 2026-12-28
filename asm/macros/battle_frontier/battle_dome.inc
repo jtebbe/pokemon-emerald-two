@@ -101,24 +101,6 @@
 	special CallBattleDomeFunction
 	.endm
 
-	@ If any moves were copied using Sketch during the challenge then restore them to Sketch
-	.macro dome_resetsketch
-	setvar VAR_0x8004, BATTLE_DOME_FUNC_RESET_SKETCH
-	special CallBattleDomeFunction
-	.endm
-
-	@ Reset the held items of the mons that just battled to what they were prior to battling
-	.macro dome_restorehelditems
-	setvar VAR_0x8004, BATTLE_DOME_FUNC_RESTORE_HELD_ITEMS
-	special CallBattleDomeFunction
-	.endm
-
-	@ Reduce the players party to the selected mons, used to reduce down to the 2 selected for battle
-	.macro dome_reduceparty
-	setvar VAR_0x8004, BATTLE_DOME_FUNC_REDUCE_PARTY
-	special CallBattleDomeFunction
-	.endm
-
 	@ Compares the initial tournament ranking (seed) of the player to opponent A. Returns 1 if the player's seed is better, 2 if the opponent's seed is better.
 	.macro dome_compareseeds
 	setvar VAR_0x8004, BATTLE_DOME_FUNC_COMPARE_SEEDS

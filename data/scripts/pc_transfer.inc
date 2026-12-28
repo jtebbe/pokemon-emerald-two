@@ -13,6 +13,47 @@ Common_EventScript_NameReceivedBoxMon::
 	faceplayer
 	return
 
+Common_EventScript_MaybeNameReceivedPartyMon::
+	call Common_EventScript_GetGiftMonPartySlot
+	goto Common_EventScript_MaybeNameSelectedPartyMon
+
+Common_EventScript_MaybeNameSelectedPartyMon::
+	specialvar VAR_RESULT, Script_IsHardcoreNuzlockeEnabled
+	goto_if_eq VAR_RESULT, TRUE, Common_EventScript_ForceNameSelectedPartyMon
+	msgbox gText_NicknameThisPokemon, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, NO, Common_EventScript_MaybeNamePokemonReturn
+
+Common_EventScript_ForceNameSelectedPartyMon::
+	call Common_EventScript_NameReceivedPartyMon
+	specialvar VAR_RESULT, Script_IsNuzlockeSelectedPartyNicknameValid
+	goto_if_eq VAR_RESULT, FALSE, Common_EventScript_SelectedPartyNicknameInvalid
+	special Script_RegisterSelectedPartyNuzlockeFamily
+	return
+
+Common_EventScript_SelectedPartyNicknameInvalid::
+	msgbox gText_NuzlockeNicknameRequired, MSGBOX_DEFAULT
+	goto Common_EventScript_ForceNameSelectedPartyMon
+
+Common_EventScript_MaybeNameReceivedBoxMon::
+	specialvar VAR_RESULT, Script_IsHardcoreNuzlockeEnabled
+	goto_if_eq VAR_RESULT, TRUE, Common_EventScript_ForceNameReceivedBoxMon
+	msgbox gText_NicknameThisPokemon, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, NO, Common_EventScript_MaybeNamePokemonReturn
+
+Common_EventScript_ForceNameReceivedBoxMon::
+	call Common_EventScript_NameReceivedBoxMon
+	specialvar VAR_RESULT, Script_IsNuzlockeSelectedBoxNicknameValid
+	goto_if_eq VAR_RESULT, FALSE, Common_EventScript_BoxNicknameInvalid
+	special Script_RegisterSelectedBoxNuzlockeFamily
+	return
+
+Common_EventScript_BoxNicknameInvalid::
+	msgbox gText_NuzlockeNicknameRequired, MSGBOX_DEFAULT
+	goto Common_EventScript_ForceNameReceivedBoxMon
+
+Common_EventScript_MaybeNamePokemonReturn::
+	return
+
 Common_EventScript_TransferredToPC::
 	bufferboxname STR_VAR_1, VAR_PC_BOX_TO_SEND_MON
 	bufferspeciesname STR_VAR_2, VAR_TEMP_TRANSFERRED_SPECIES
@@ -48,3 +89,7 @@ Common_EventScript_NoMoreRoomForPokemon::
 	msgbox gText_NoMoreRoomForPokemon, MSGBOX_DEFAULT
 	release
 	end
+
+gText_NuzlockeNicknameRequired::
+	.string "A hardcore nuzlocke Pokémon\n"
+	.string "needs a real nickname.$"

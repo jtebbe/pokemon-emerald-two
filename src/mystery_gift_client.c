@@ -25,7 +25,10 @@ static void MysteryGiftClient_Init(struct MysteryGiftClient *, u32, u32);
 static u32 MysteryGiftClient_CallFunc(struct MysteryGiftClient *);
 static void MysteryGiftClient_Free(struct MysteryGiftClient *);
 
-extern const struct MysteryGiftClientCmd gMysteryGiftClientScript_Init[];
+static const struct MysteryGiftClientCmd sClientScript_Init[] = {
+    {CLI_RECV, MG_LINKID_CLIENT_SCRIPT},
+    {CLI_COPY_RECV}
+};
 
 void MysteryGiftClient_Create(bool32 isWonderNews)
 {
@@ -99,7 +102,7 @@ static void MysteryGiftClient_InitSendWord(struct MysteryGiftClient *client, u32
 
 static u32 Client_Init(struct MysteryGiftClient *client)
 {
-    memcpy(client->script, gMysteryGiftClientScript_Init, MG_LINK_BUFFER_SIZE);
+    memcpy(client->script, sClientScript_Init, sizeof(sClientScript_Init));
     client->cmdidx = 0;
     client->funcId = FUNC_RUN;
     client->funcState = 0;

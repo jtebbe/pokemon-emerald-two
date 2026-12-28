@@ -33,6 +33,7 @@
 #include "daycare.h"
 #include "international_string_util.h"
 #include "constants/battle_frontier.h"
+#include "frontier_facility.h"
 #include "dewford_trend.h"
 
 // Number of bytes of the record transferred at a time
@@ -64,19 +65,19 @@ struct PlayerRecordRS
 
 struct PlayerRecordEmerald
 {
-    /* 0x0000 */ struct SecretBase secretBases[SECRET_BASES_COUNT];
-    /* 0x0C80 */ TVShow tvShows[TV_SHOWS_COUNT];
-    /* 0x1004 */ PokeNews pokeNews[POKE_NEWS_COUNT];
-    /* 0x1044 */ OldMan oldMan;
-    /* 0x1084 */ struct DewfordTrend dewfordTrends[SAVED_TRENDS_COUNT];
-    /* 0x10AC */ struct RecordMixingDaycareMail daycareMail;
-    /* 0x1124 */ struct EmeraldBattleTowerRecord battleTowerRecord;
-    /* 0x1210 */ u16 giftItem;
-    /* 0x1214 */ LilycoveLady lilycoveLady;
-    /* 0x1254 */ struct Apprentice apprentices[2];
-    /* 0x12DC */ struct PlayerHallRecords hallRecords;
-    /* 0x1434 */ u8 filler_1434[16];
-}; // 0x1444
+    struct SecretBase secretBases[SECRET_BASES_COUNT];
+    TVShow tvShows[TV_SHOWS_COUNT];
+    PokeNews pokeNews[POKE_NEWS_COUNT];
+    OldMan oldMan;
+    struct DewfordTrend dewfordTrends[SAVED_TRENDS_COUNT];
+    struct RecordMixingDaycareMail daycareMail;
+    struct EmeraldBattleTowerRecord battleTowerRecord;
+    u16 giftItem;
+    LilycoveLady lilycoveLady;
+    struct Apprentice apprentices[2];
+    struct PlayerHallRecords hallRecords;
+    u8 filler_1434[16];
+};
 
 union PlayerRecord
 {
@@ -499,7 +500,9 @@ static void Task_SendPacket(u8 taskId)
         {
             void *recordData = LoadPtrFromTaskData((u16*)&task->tSentRecord) + task->tNumChunksSent * BUFFER_CHUNK_SIZE;
 
-            memcpy(gBlockSendBuffer, recordData, BUFFER_CHUNK_SIZE);
+            u32 remaining = sRecordStructSize - task->tNumChunksSent * BUFFER_CHUNK_SIZE;
+            memset(gBlockSendBuffer, 0, BUFFER_CHUNK_SIZE);
+            memcpy(gBlockSendBuffer, recordData, min(remaining, BUFFER_CHUNK_SIZE));
             task->tState++;
         }
         break;
@@ -651,34 +654,35 @@ static void ReceiveOldManData(OldMan *records, size_t recordSize, u8 multiplayer
 
 static void ReceiveBattleTowerData(void *records, size_t recordSize, u8 multiplayerId)
 {
-    struct EmeraldBattleTowerRecord *battleTowerRecord;
-    struct BattleTowerPokemon *btPokemon;
+    struct EmeraldBattleTowerRecord record;
     u32 mixIndices[MAX_LINK_PLAYERS];
-    s32 i;
 
     ShufflePlayerIndices(mixIndices);
+    u32 partner = mixIndices[multiplayerId];
+    void *src = (u8 *)records + recordSize * partner;
+    // An expanded record will not fit in the original Ruby packet.
     if (Link_AnyPartnersPlayingRubyOrSapphire())
     {
-        if (RubyBattleTowerRecordToEmerald((void *)records + recordSize * mixIndices[multiplayerId], (void *)records + recordSize * multiplayerId) == TRUE)
-        {
-            battleTowerRecord = (void *)records + recordSize * multiplayerId;
-            battleTowerRecord->language = gLinkPlayers[mixIndices[multiplayerId]].language;
-            CalcEmeraldBattleTowerChecksum(battleTowerRecord);
-        }
+        if (!RubyBattleTowerRecordToEmerald(src, &record))
+            return;
+        record.language = gLinkPlayers[partner].language;
     }
     else
     {
-        memcpy((void *)records + recordSize * multiplayerId, (void *)records + recordSize * mixIndices[multiplayerId], sizeof(struct EmeraldBattleTowerRecord));
-        battleTowerRecord = (void *)records + recordSize * multiplayerId;
-        for (i = 0; i < MAX_FRONTIER_PARTY_SIZE; i++)
+        memcpy(&record, src, sizeof(record));
+        for (u32 i = 0; i < ARRAY_COUNT(record.party); i++)
         {
-            btPokemon = &battleTowerRecord->party[i];
-            if (btPokemon->species != SPECIES_NONE && IsStringJapanese(btPokemon->nickname))
-                ConvertInternationalString(btPokemon->nickname, LANGUAGE_JAPANESE);
+            struct BattleTowerPokemon *mon = &record.party[i];
+            mon->nickname[POKEMON_NAME_LENGTH] = EOS;
+            if (mon->species != SPECIES_NONE && IsStringJapanese(mon->nickname))
+            {
+                mon->nickname[5] = EOS;
+                ConvertInternationalString(mon->nickname, LANGUAGE_JAPANESE);
+            }
         }
-        CalcEmeraldBattleTowerChecksum(battleTowerRecord);
     }
-    PutNewBattleTowerRecord((void *)records + recordSize * multiplayerId);
+    CalcEmeraldBattleTowerChecksum(&record);
+    PutNewBattleTowerRecord(&record);
 }
 
 static void ReceiveLilycoveLadyData(LilycoveLady *records, size_t recordSize, u8 multiplayerId)
@@ -1126,7 +1130,7 @@ void GetPlayerHallRecords(struct PlayerHallRecords *dst)
         CopyTrainerId(dst->twoPlayers[j].id1, gSaveBlock2Ptr->playerTrainerId);
         CopyTrainerId(dst->twoPlayers[j].id2, gSaveBlock2Ptr->frontier.opponentTrainerIds[j]);
         StringCopy(dst->twoPlayers[j].name1, gSaveBlock2Ptr->playerName);
-        StringCopy(dst->twoPlayers[j].name2, gSaveBlock2Ptr->frontier.opponentNames[j]);
+        *StringCopyN(dst->twoPlayers[j].name2, gSaveBlock2Ptr->frontier.opponentNames[j], PLAYER_NAME_LENGTH) = EOS;
     }
 
     for (i = 0; i < FRONTIER_LVL_MODE_COUNT; i++)
@@ -1134,10 +1138,15 @@ void GetPlayerHallRecords(struct PlayerHallRecords *dst)
         dst->onePlayer[RANKING_HALL_TOWER_SINGLES][i].winStreak = gSaveBlock2Ptr->frontier.towerRecordWinStreaks[FRONTIER_MODE_SINGLES][i];
         dst->onePlayer[RANKING_HALL_TOWER_DOUBLES][i].winStreak = gSaveBlock2Ptr->frontier.towerRecordWinStreaks[FRONTIER_MODE_DOUBLES][i];
         dst->onePlayer[RANKING_HALL_TOWER_MULTIS][i].winStreak = gSaveBlock2Ptr->frontier.towerRecordWinStreaks[FRONTIER_MODE_MULTIS][i];
-        dst->onePlayer[RANKING_HALL_DOME][i].winStreak = gSaveBlock2Ptr->frontier.domeRecordWinStreaks[FRONTIER_MODE_SINGLES][i];
-        dst->onePlayer[RANKING_HALL_PALACE][i].winStreak = gSaveBlock2Ptr->frontier.palaceRecordWinStreaks[FRONTIER_MODE_SINGLES][i];
-        dst->onePlayer[RANKING_HALL_ARENA][i].winStreak = gSaveBlock2Ptr->frontier.arenaRecordStreaks[i];
-        dst->onePlayer[RANKING_HALL_FACTORY][i].winStreak = gSaveBlock2Ptr->frontier.factoryRecordWinStreaks[FRONTIER_MODE_SINGLES][i];
+        // Dome and Factory each have one board shared by the two desks.
+        dst->onePlayer[RANKING_HALL_DOME][i].winStreak = max(
+            gSaveBlock2Ptr->frontier.domeRecordWinStreaks[FRONTIER_MODE_SINGLES][i],
+            gSaveBlock2Ptr->frontier.domeRecordWinStreaks[FRONTIER_MODE_DOUBLES][i]);
+        dst->onePlayer[RANKING_HALL_PALACE][i].winStreak = i == FRONTIER_LVL_50 ? GetPreparedFrontierClearRecord(FRONTIER_FACILITY_PALACE) : 0;
+        dst->onePlayer[RANKING_HALL_ARENA][i].winStreak = i == FRONTIER_LVL_50 ? GetPreparedFrontierClearRecord(FRONTIER_FACILITY_ARENA) : 0;
+        dst->onePlayer[RANKING_HALL_FACTORY][i].winStreak = max(
+            gSaveBlock2Ptr->frontier.factoryRecordWinStreaks[FRONTIER_MODE_SINGLES][i],
+            gSaveBlock2Ptr->frontier.factoryRecordWinStreaks[FRONTIER_MODE_DOUBLES][i]);
         dst->onePlayer[RANKING_HALL_PIKE][i].winStreak = gSaveBlock2Ptr->frontier.pikeRecordStreaks[i];
         dst->onePlayer[RANKING_HALL_PYRAMID][i].winStreak = gSaveBlock2Ptr->frontier.pyramidRecordStreaks[i];
 
@@ -1395,7 +1404,7 @@ static void SanitizeEmeraldBattleTowerRecord(struct EmeraldBattleTowerRecord *ds
 {
     s32 i;
 
-    for (i = 0; i < MAX_FRONTIER_PARTY_SIZE; i++)
+    for (i = 0; i < FRONTIER_ROSTER_SIZE; i++)
     {
         struct BattleTowerPokemon *towerMon = &dst->party[i];
         if (towerMon->species != SPECIES_NONE)

@@ -131,7 +131,8 @@ struct MoveInfo
     bool32 dampBanned:1;
     //Other
     bool32 validApprenticeMove:1;
-    u32 padding:5;
+    bool32 kickingMove:1;
+    u32 padding:4;
     // end of word
 
     union {
@@ -288,6 +289,11 @@ static inline bool32 IsPunchingMove(u32 moveId)
     return gMovesInfo[SanitizeMoveId(moveId)].punchingMove;
 }
 
+static inline bool32 IsKickingMove(u32 moveId)
+{
+    return gMovesInfo[SanitizeMoveId(moveId)].kickingMove;
+}
+
 static inline bool32 IsBitingMove(u32 moveId)
 {
     return gMovesInfo[SanitizeMoveId(moveId)].bitingMove;
@@ -436,6 +442,14 @@ static inline bool32 IsMoveMetronomeBanned(u32 moveId)
 static inline bool32 IsMoveCopycatBanned(u32 moveId)
 {
     return gMovesInfo[SanitizeMoveId(moveId)].copycatBanned;
+}
+
+static inline bool32 IsMoveDarkImitationBanned(u32 move)
+{
+    enum BattleMoveEffects effect = GetMoveEffect(move);
+    return move == MOVE_NONE || move == MOVE_STRUGGLE || move >= MOVES_COUNT
+        || IsMoveCopycatBanned(move) || IsMoveMeFirstBanned(move)
+        || effect == EFFECT_DARK_IMITATION || effect == EFFECT_NATURE_POWER || effect == EFFECT_SLEEP_TALK;
 }
 
 static inline bool32 IsMoveAssistBanned(u32 moveId)

@@ -30,6 +30,7 @@
 #include "field_name_box.h"
 #include "constants/abilities.h"
 #include "constants/battle_frontier.h"
+#include "frontier_facility.h"
 #include "constants/event_objects.h"
 #include "constants/region_map_sections.h"
 #include "constants/songs.h"
@@ -72,6 +73,7 @@ enum {
     GEN_TOPIC_B_DOME,
     GEN_TOPIC_B_PIKE,
     GEN_TOPIC_B_PYRAMID,
+    GEN_TOPIC_CLEAR_RECORD,
 };
 
 // Topic IDs for sMatchCallBattleTopics
@@ -947,6 +949,25 @@ static const struct MatchCallText sMatchCallBattleFrontierRecordStreakTexts[] =
     { .text = MatchCall_BattleFrontierRecordStreakText14, .stringVarFuncIds = STRS_FRONTIER },
 };
 
+static const struct MatchCallText sMatchCallClearRecordTexts[] =
+{
+    { .text = COMPOUND_STRING("Hi, it's {STR_VAR_1}!\pI heard you cleared the\n{STR_VAR_2} {STR_VAR_3} times in a row!\pWhat a run!"), .stringVarFuncIds = STRS_FRONTIER },
+    { .text = COMPOUND_STRING("Hey! {STR_VAR_1} here.\p{STR_VAR_3} straight clears at the\n{STR_VAR_2}?\pSave some BP for the rest of us!"), .stringVarFuncIds = STRS_FRONTIER },
+    { .text = COMPOUND_STRING("It's {STR_VAR_1}!\pEveryone at the {STR_VAR_2}\nis talking about your streak!\p{STR_VAR_3} clears in a row! Amazing!"), .stringVarFuncIds = STRS_FRONTIER },
+    { .text = COMPOUND_STRING("This is {STR_VAR_1}.\pI saw your record at the\n{STR_VAR_2}.\pHow did you pull off {STR_VAR_3}\nstraight clears?"), .stringVarFuncIds = STRS_FRONTIER },
+    { .text = COMPOUND_STRING("Hello! It's {STR_VAR_1}.\pI finally made it to the finals\nat the {STR_VAR_2}.\pThen I heard you cleared it\n{STR_VAR_3} times in a row!"), .stringVarFuncIds = STRS_FRONTIER },
+    { .text = COMPOUND_STRING("Hi! {STR_VAR_1} speaking.\pThe {STR_VAR_2} can be rough.\pYou cleared it {STR_VAR_3} times in a row?\nI could use a few tips!"), .stringVarFuncIds = STRS_FRONTIER },
+    { .text = COMPOUND_STRING("Hey, it's {STR_VAR_1}!\pYou set quite a record at the\n{STR_VAR_2}!\p{STR_VAR_3} straight clears! I'll have to\ntrain harder!"), .stringVarFuncIds = STRS_FRONTIER },
+    { .text = COMPOUND_STRING("Hi there! It's {STR_VAR_1}.\pIs the news true? {STR_VAR_3} straight\nclears at the {STR_VAR_2}?\pThat's incredible!"), .stringVarFuncIds = STRS_FRONTIER },
+    { .text = COMPOUND_STRING("It's me, {STR_VAR_1}!\pI just heard about your run at\nthe {STR_VAR_2}.\p{STR_VAR_3} clears without a loss!\nWere you nervous in the final?"), .stringVarFuncIds = STRS_FRONTIER },
+    { .text = COMPOUND_STRING("This is {STR_VAR_1}!\pI've got a new goal. I'm going to\nbeat your {STR_VAR_2} record!\p{STR_VAR_3} straight clears, right?"), .stringVarFuncIds = STRS_FRONTIER },
+    { .text = COMPOUND_STRING("Hello, it's {STR_VAR_1}.\pYou know what impressed me?\nYour {STR_VAR_2} streak!\p{STR_VAR_3} clears in a row. Well done!"), .stringVarFuncIds = STRS_FRONTIER },
+    { .text = COMPOUND_STRING("Hi, {STR_VAR_1} here!\pI was cheering for you at the\n{STR_VAR_2}!\p{STR_VAR_3} straight clears! Did you hear\nme in the crowd?"), .stringVarFuncIds = STRS_FRONTIER },
+    { .text = COMPOUND_STRING("It's {STR_VAR_1}.\pMy friends keep asking me about\nyour {STR_VAR_2} record.\pThey can hardly believe you\nmanaged {STR_VAR_3} straight clears!"), .stringVarFuncIds = STRS_FRONTIER },
+    { .text = COMPOUND_STRING("Hey! This is {STR_VAR_1}.\pNext time I'm at the {STR_VAR_2},\nI'm aiming for {STR_VAR_3} straight clears.\pThen we'll be tied!"), .stringVarFuncIds = STRS_FRONTIER },
+};
+STATIC_ASSERT(ARRAY_COUNT(sMatchCallClearRecordTexts) == ARRAY_COUNT(sMatchCallBattleFrontierRecordStreakTexts), ClearRecordCallerCount);
+
 static const struct MatchCallText sMatchCallBattleDomeTexts[] =
 {
     { .text = MatchCall_BattleDomeText1,  .stringVarFuncIds = STRS_FRONTIER },
@@ -1019,6 +1040,7 @@ static const struct MatchCallText *const sMatchCallGeneralTopics[] =
     [GEN_TOPIC_PERSONAL - 1]      = sMatchCallPersonalizedTexts,
     [GEN_TOPIC_STREAK - 1]        = sMatchCallBattleFrontierStreakTexts,
     [GEN_TOPIC_STREAK_RECORD - 1] = sMatchCallBattleFrontierRecordStreakTexts,
+    [GEN_TOPIC_CLEAR_RECORD - 1]  = sMatchCallClearRecordTexts,
     [GEN_TOPIC_B_DOME - 1]        = sMatchCallBattleDomeTexts,
     [GEN_TOPIC_B_PIKE - 1]        = sMatchCallBattlePikeTexts,
     [GEN_TOPIC_B_PYRAMID - 1]     = sMatchCallBattlePyramidTexts,
@@ -1952,15 +1974,9 @@ static u16 GetFrontierStreakInfo(u16 facilityId, u32 *topicTextId)
         *topicTextId = GEN_TOPIC_STREAK_RECORD - 1;
         break;
     case FRONTIER_FACILITY_PALACE:
-        for (i = 0; i < (int)ARRAY_COUNT(gSaveBlock2Ptr->frontier.palaceRecordWinStreaks); i++)
-        {
-            for (j = 0; j < FRONTIER_LVL_MODE_COUNT; j++)
-            {
-                if (streak < gSaveBlock2Ptr->frontier.palaceRecordWinStreaks[i][j])
-                    streak = gSaveBlock2Ptr->frontier.palaceRecordWinStreaks[i][j];
-            }
-        }
-        *topicTextId = GEN_TOPIC_STREAK_RECORD - 1;
+    case FRONTIER_FACILITY_ARENA:
+        streak = GetPreparedFrontierClearRecord(facilityId);
+        *topicTextId = GEN_TOPIC_CLEAR_RECORD - 1;
         break;
     case MATCH_CALL_FACTORY:
         for (i = 0; i < (int)ARRAY_COUNT(gSaveBlock2Ptr->frontier.factoryRecordWinStreaks); i++)
@@ -1970,14 +1986,6 @@ static u16 GetFrontierStreakInfo(u16 facilityId, u32 *topicTextId)
                 if (streak < gSaveBlock2Ptr->frontier.factoryRecordWinStreaks[i][j])
                     streak = gSaveBlock2Ptr->frontier.factoryRecordWinStreaks[i][j];
             }
-        }
-        *topicTextId = GEN_TOPIC_STREAK_RECORD - 1;
-        break;
-    case FRONTIER_FACILITY_ARENA:
-        for (i = 0; i < FRONTIER_LVL_MODE_COUNT; i++)
-        {
-            if (streak < gSaveBlock2Ptr->frontier.arenaRecordStreaks[i])
-                streak = gSaveBlock2Ptr->frontier.arenaRecordStreaks[i];
         }
         *topicTextId = GEN_TOPIC_STREAK_RECORD - 1;
         break;

@@ -1,4 +1,5 @@
 #include "global.h"
+#include "frontier_facility.h"
 #include "battle_pike.h"
 #include "event_data.h"
 #include "frontier_util.h"
@@ -12,6 +13,7 @@
 #include "malloc.h"
 #include "palette.h"
 #include "script.h"
+#include "string_util.h"
 #include "battle_setup.h"
 #include "constants/event_objects.h"
 #include "constants/battle_frontier.h"
@@ -27,9 +29,9 @@
 struct PikeRoomNPC
 {
     u16 graphicsId;
-    u8 speechId1;
-    u8 speechId2;
-    u8 speechId3;
+    const u8 *early;
+    const u8 *middle;
+    const u8 *late;
 };
 
 struct PikeWildMon
@@ -77,7 +79,7 @@ static void SaveMonHeldItems(void);
 static void RestoreMonHeldItems(void);
 static void InitPikeChallenge(void);
 static u8 GetNextRoomType(void);
-static void PrepareOneTrainer(bool8 difficult);
+static void PrepareOneTrainer(void);
 static u16 GetNPCRoomGraphicsId(void);
 static void PrepareTwoTrainers(void);
 static void TryHealMons(u8 healCount);
@@ -268,212 +270,154 @@ static const struct PikeRoomNPC sNPCTable[] =
 {
     {
         .graphicsId = OBJ_EVENT_GFX_POKEFAN_F,
-        .speechId1 = 3,
-        .speechId2 = 5,
-        .speechId3 = 6
+        .early = COMPOUND_STRING("My little darlings picked this path.\nThey all leaned to the left!"),
+        .middle = COMPOUND_STRING("They've gone very quiet\nin their Poké Balls…"),
+        .late = COMPOUND_STRING("My team carried me this far.\nI can be brave for one more door."),
     },
     {
         .graphicsId = OBJ_EVENT_GFX_NINJA_BOY,
-        .speechId1 = 13,
-        .speechId2 = 32,
-        .speechId3 = 37
+        .early = COMPOUND_STRING("You saw me? Oh. I forgot\nto hide my scarf."),
+        .middle = COMPOUND_STRING("I sent a decoy down the other path.\nIt hasn't come back."),
+        .late = COMPOUND_STRING("I'm saving my smoke bomb\nfor the victory pose."),
     },
     {
         .graphicsId = OBJ_EVENT_GFX_FAT_MAN,
-        .speechId1 = 8,
-        .speechId2 = 11,
-        .speechId3 = 12
+        .early = COMPOUND_STRING("I tied a thread to the\nentrance. Clever, eh?"),
+        .middle = COMPOUND_STRING("I ran out of thread two rooms ago."),
+        .late = COMPOUND_STRING("Hold on. Is that the other\nend of my thread?"),
     },
     {
         .graphicsId = OBJ_EVENT_GFX_BUG_CATCHER,
-        .speechId1 = 34,
-        .speechId2 = 30,
-        .speechId3 = 33
+        .early = COMPOUND_STRING("A little Wurmple crawled under\nthat door. I'm following it!"),
+        .middle = COMPOUND_STRING("I found a Silcoon. How long\nhave I been in here?"),
+        .late = COMPOUND_STRING("A Beautifly flew past me.\nI hope it knows the way out."),
     },
     {
         .graphicsId = OBJ_EVENT_GFX_EXPERT_M,
-        .speechId1 = 0,
-        .speechId2 = 0,
-        .speechId3 = 0
+        .early = COMPOUND_STRING("I taught my pupils never to rely\non luck. Then I came here."),
+        .middle = COMPOUND_STRING("I've studied every turn.\nWould you lend me a coin?"),
+        .late = COMPOUND_STRING("My pupils need never hear\nabout that coin."),
     },
     {
         .graphicsId = OBJ_EVENT_GFX_OLD_WOMAN,
-        .speechId1 = 1,
-        .speechId2 = 1,
-        .speechId3 = 1
+        .early = COMPOUND_STRING("Would you mind telling me\nwhich way I came in, dear?"),
+        .middle = COMPOUND_STRING("The guide says I've made progress.\nEvery room looks the same to me."),
+        .late = COMPOUND_STRING("Oh, there you are again.\nOr was that someone else?"),
     },
     {
         .graphicsId = OBJ_EVENT_GFX_BLACK_BELT,
-        .speechId1 = 22,
-        .speechId2 = 23,
-        .speechId3 = 27
+        .early = COMPOUND_STRING("I chose this path without\na moment's hesitation."),
+        .middle = COMPOUND_STRING("Each door takes a little\nlonger to choose."),
+        .late = COMPOUND_STRING("One breath to settle my nerves.\nOne step through the door."),
     },
     {
         .graphicsId = OBJ_EVENT_GFX_HIKER,
-        .speechId1 = 8,
-        .speechId2 = 22,
-        .speechId3 = 31
+        .early = COMPOUND_STRING("I've never met a fork in\nthe trail I didn't like!"),
+        .middle = COMPOUND_STRING("A mountain gives you landmarks.\nHere I get curtains."),
+        .late = COMPOUND_STRING("I'll be glad to see the sky again."),
     },
     {
         .graphicsId = OBJ_EVENT_GFX_GIRL_3,
-        .speechId1 = 13,
-        .speechId2 = 39,
-        .speechId3 = 21
+        .early = COMPOUND_STRING("My sister went the other way.\nWe're racing!"),
+        .middle = COMPOUND_STRING("Did you see a girl who\nlooks just like me?"),
+        .late = COMPOUND_STRING("I can hear her laughing.\nDid she beat me here?"),
     },
     {
         .graphicsId = OBJ_EVENT_GFX_WOMAN_2,
-        .speechId1 = 2,
-        .speechId2 = 4,
-        .speechId3 = 17
+        .early = COMPOUND_STRING("I made a list of lucky numbers.\nThere are only three doors…"),
+        .middle = COMPOUND_STRING("I've crossed every\nnumber off my list."),
+        .late = COMPOUND_STRING("I let my Pokémon choose this time.\nLook how far we got!"),
     },
     {
         .graphicsId = OBJ_EVENT_GFX_CYCLING_TRIATHLETE_M,
-        .speechId1 = 30,
-        .speechId2 = 20,
-        .speechId3 = 36
+        .early = COMPOUND_STRING("I keep reaching for my\nhandlebars at every turn."),
+        .middle = COMPOUND_STRING("I could've ridden to Mauville by now."),
+        .late = COMPOUND_STRING("The finish is so close I can\nalmost hear the bell."),
     },
     {
         .graphicsId = OBJ_EVENT_GFX_MAN_5,
-        .speechId1 = 28,
-        .speechId2 = 34,
-        .speechId3 = 25
+        .early = COMPOUND_STRING("Someone told me the\nmiddle path was lucky."),
+        .middle = COMPOUND_STRING("Someone else said to avoid\nthe middle at all costs."),
+        .late = COMPOUND_STRING("Next time I'll keep my\nlucky path to myself."),
     },
     {
         .graphicsId = OBJ_EVENT_GFX_SCHOOL_KID_M,
-        .speechId1 = 23,
-        .speechId2 = 38,
-        .speechId3 = 26
+        .early = COMPOUND_STRING("Three paths each time…\nHow many ways through is that?"),
+        .middle = COMPOUND_STRING("I'm running out of room on my paper."),
+        .late = COMPOUND_STRING("I got the answer, but I forgot\nwhich door I wanted."),
     },
     {
         .graphicsId = OBJ_EVENT_GFX_FISHERMAN,
-        .speechId1 = 23,
-        .speechId2 = 30,
-        .speechId3 = 11
+        .early = COMPOUND_STRING("A quiet room like this reminds\nme of a good fishing hole."),
+        .middle = COMPOUND_STRING("I've had a few nibbles.\nNothing I couldn't handle."),
+        .late = COMPOUND_STRING("I know better than to celebrate\nbefore the catch is in the boat."),
     },
     {
         .graphicsId = OBJ_EVENT_GFX_LASS,
-        .speechId1 = 15,
-        .speechId2 = 19,
-        .speechId3 = 14
+        .early = COMPOUND_STRING("The woman at the door whispered\nsomething. Did you catch it?"),
+        .middle = COMPOUND_STRING("I wish she'd speak up. I thought\nshe said there'd be cake."),
+        .late = COMPOUND_STRING("She said I'd come a long way.\nI heard that part clearly!"),
     },
     {
         .graphicsId = OBJ_EVENT_GFX_MANIAC,
-        .speechId1 = 2,
-        .speechId2 = 29,
-        .speechId3 = 26
+        .early = COMPOUND_STRING("My costume tail got caught\nin the door. Don't laugh!"),
+        .middle = COMPOUND_STRING("I heard a low growl behind me.\nIt was my stomach."),
+        .late = COMPOUND_STRING("I can see the exit through\none of these eyeholes!"),
     },
     {
         .graphicsId = OBJ_EVENT_GFX_RUNNING_TRIATHLETE_M,
-        .speechId1 = 37,
-        .speechId2 = 12,
-        .speechId3 = 32
+        .early = COMPOUND_STRING("I was going to run the whole way,\nbut the guide gave me a look."),
+        .middle = COMPOUND_STRING("I'm walking. Very, very quickly."),
+        .late = COMPOUND_STRING("Just a few more steps…\nSurely I can sprint now?"),
     },
     {
         .graphicsId = OBJ_EVENT_GFX_MAN_3,
-        .speechId1 = 24,
-        .speechId2 = 23,
-        .speechId3 = 38
+        .early = COMPOUND_STRING("I knocked before I came in.\nHabit, I suppose."),
+        .middle = COMPOUND_STRING("I just knocked on a door and\nsomething knocked back."),
+        .late = COMPOUND_STRING("I'm going to open the next\none very quietly."),
     },
     {
         .graphicsId = OBJ_EVENT_GFX_WOMAN_3,
-        .speechId1 = 5,
-        .speechId2 = 22,
-        .speechId3 = 4
+        .early = COMPOUND_STRING("The guide smiled when I chose\nthis path. Is that good?"),
+        .middle = COMPOUND_STRING("She smiled at the other\ntwo Trainers as well."),
+        .late = COMPOUND_STRING("I think I'll smile back this time."),
     },
     {
         .graphicsId = OBJ_EVENT_GFX_LITTLE_BOY,
-        .speechId1 = 41,
-        .speechId2 = 37,
-        .speechId3 = 35
+        .early = COMPOUND_STRING("I can whistle in here and\nhear it come back!"),
+        .middle = COMPOUND_STRING("My echo just whistled\na different tune."),
+        .late = COMPOUND_STRING("I'm done whistling for today."),
     },
     {
         .graphicsId = OBJ_EVENT_GFX_TUBER_F,
-        .speechId1 = 39,
-        .speechId2 = 14,
-        .speechId3 = 13
+        .early = COMPOUND_STRING("I thought the Pike was\na big water slide!"),
+        .middle = COMPOUND_STRING("I'm glad I brought my tube.\nIt's a nice place to sit."),
+        .late = COMPOUND_STRING("When I get out, I'm going\nstraight to the beach!"),
     },
     {
         .graphicsId = OBJ_EVENT_GFX_GENTLEMAN,
-        .speechId1 = 10,
-        .speechId2 = 7,
-        .speechId3 = 9
+        .early = COMPOUND_STRING("Oh! I was expecting an opponent.\nHow do you do?"),
+        .middle = COMPOUND_STRING("It's a pleasure to meet someone\nwho simply wants to chat."),
+        .late = COMPOUND_STRING("Should you arrive first,\nplease hold the door for me."),
     },
     {
         .graphicsId = OBJ_EVENT_GFX_LITTLE_GIRL,
-        .speechId1 = 40,
-        .speechId2 = 20,
-        .speechId3 = 16
+        .early = COMPOUND_STRING("I'm counting the rooms on my fingers."),
+        .middle = COMPOUND_STRING("I'm on my second hand now!"),
+        .late = COMPOUND_STRING("I only have ten fingers.\nCan I borrow one?"),
     },
     {
         .graphicsId = OBJ_EVENT_GFX_RUNNING_TRIATHLETE_F,
-        .speechId1 = 18,
-        .speechId2 = 13,
-        .speechId3 = 21
+        .early = COMPOUND_STRING("I'm timing myself from door to door."),
+        .middle = COMPOUND_STRING("I spend more time choosing\nthan running!"),
+        .late = COMPOUND_STRING("I'm putting my watch away.\nI want to enjoy this last stretch."),
     },
     {
         .graphicsId = OBJ_EVENT_GFX_MAN_1,
-        .speechId1 = 22,
-        .speechId2 = 31,
-        .speechId3 = 27
-    }
-};
-
-static const u16 sNPCSpeeches[][EASY_CHAT_BATTLE_WORDS_COUNT] =
-{
-    {EC_WORD_I_AM, EC_WORD_LOST, EC_WORD_I, EC_WORD_NEED, EC_WORD_A, EC_MOVE2(HELPING_HAND)},
-    {EC_WORD_I_VE, EC_WORD_NO, EC_WORD_SENSE, EC_WORD_OF, EC_WORD_WHERE, EC_WORD_I_AM},
-    {EC_WORD_WHAT, EC_WORD_SHOULD, EC_WORD_I, EC_WORD_DO, EC_WORD_NOW, EC_WORD_QUES},
-    {EC_WORD_THIS, EC_WORD_IS, EC_WORD_TOO, EC_WORD_EXCITING, EC_WORD_FOR, EC_WORD_ME},
-    {EC_WORD_DID, EC_WORD_YOU, EC_WORD_MAKE, EC_WORD_A, EC_WORD_MISTAKE, EC_WORD_QUES},
-    {EC_WORD_IT_S, EC_WORD_MEAN, EC_WORD_AND, EC_WORD_AWFUL, EC_WORD_IN, EC_WORD_HERE},
-    {EC_WORD_I_AM, EC_WORD_SO, EC_WORD_TIRED, EC_WORD_OF, EC_WORD_THIS, EC_WORD_PLACE},
-    {EC_WORD_I, EC_WORD_QUITE, EC_WORD_ENJOY, EC_WORD_THIS, EC_WORD_CHALLENGE, EC_EMPTY_WORD},
-    {EC_WORD_LOOK, EC_WORD_AT, EC_WORD_HOW, EC_WORD_I, EC_MOVE2(TACKLE), EC_WORD_THIS},
-    {EC_WORD_READY, EC_WORD_TO, EC_WORD_GIVE_UP, EC_WORD_YET, EC_WORD_QUES, EC_EMPTY_WORD},
-    {EC_WORD_OH, EC_WORD_NO, EC_WORD_WHO, EC_WORD_ARE, EC_WORD_YOU, EC_WORD_QUES},
-    {EC_WORD_I_VE, EC_WORD_BEEN, EC_WORD_WANDERING, EC_WORD_ABOUT, EC_WORD_FOREVER, EC_WORD_ELLIPSIS},
-    {EC_WORD_I, EC_WORD_THINK, EC_WORD_I, EC_WORD_WILL, EC_WORD_GIVE_UP, EC_EMPTY_WORD},
-    {EC_WORD_WHAT, EC_WORD_SHOULD, EC_WORD_I, EC_WORD_DO, EC_WORD_NEXT, EC_WORD_QUES},
-    {EC_WORD_I, EC_WORD_CAN_WIN, EC_WORD_WITH, EC_WORD_MY, EC_MOVE(SHEER_COLD), EC_WORD_GENIUS},
-    {EC_WORD_WON_T, EC_WORD_SOMEONE, EC_WORD_COOL, EC_WORD_SHOW, EC_WORD_UP, EC_WORD_QUES},
-    {EC_WORD_BATTLE, EC_WORD_GAME, EC_WORD_IS, EC_WORD_AWESOME, EC_WORD_EXCL, EC_EMPTY_WORD},
-    {EC_WORD_I, EC_WORD_CAN_T, EC_WORD_TAKE, EC_WORD_THIS, EC_WORD_ANY, EC_WORD_MORE},
-    {EC_WORD_I, EC_WORD_DON_T, EC_WORD_KNOW, EC_WORD_IF, EC_WORD_IT_S, EC_WORD_OKAY},
-    {EC_WORD_OH, EC_WORD_NO, EC_WORD_EXCL, EC_WORD_NOT, EC_WORD_ANOTHER, EC_WORD_TRAINER},
-    {EC_WORD_IT, EC_WORD_HAS, EC_WORD_TO, EC_WORD_BE, EC_WORD_LEFT, EC_WORD_NEXT},
-    {EC_WORD_IT, EC_WORD_MUST_BE, EC_WORD_OVER, EC_WORD_SOON, EC_WORD_RIGHT, EC_WORD_QUES},
-    {EC_WORD_THIS, EC_WORD_IS, EC_WORD_TOTALLY, EC_WORD_EASY, EC_WORD_ISN_T_IT_QUES, EC_EMPTY_WORD},
-    {EC_WORD_I_AM, EC_WORD_GOING, EC_WORD_TO, EC_WORD_POWER, EC_WORD_ON, EC_EMPTY_WORD},
-    {EC_WORD_THERE, EC_WORD_IS, EC_WORD_NO, EC_WORD_GIVE_UP, EC_WORD_IN, EC_WORD_ME},
-    {EC_WORD_I_AM, EC_WORD_NOT, EC_WORD_GOING, EC_WORD_TO, EC_WORD_MAKE, EC_WORD_IT},
-    {EC_WORD_GO, EC_WORD_ON, EC_WORD_I, EC_WORD_CAN_T, EC_WORD_ANY, EC_WORD_MORE},
-    {EC_WORD_A, EC_WORD_TRAINER, EC_WORD_AFTER, EC_WORD_ANOTHER, EC_WORD_ELLIPSIS, EC_EMPTY_WORD},
-    {EC_WORD_DO, EC_WORD_YOU, EC_WORD_LIKE, EC_WORD_STEEL, EC_WORD_POKEMON, EC_WORD_QUES},
-    {EC_WORD_EVERY, EC_WORD_TRAINER, EC_WORD_HERE, EC_WORD_IS, EC_WORD_TOO_WEAK, EC_EMPTY_WORD},
-    {EC_WORD_YOU, EC_WORD_THINK, EC_WORD_THIS, EC_WORD_IS, EC_WORD_EASY, EC_WORD_QUES},
-    {EC_WORD_WHAT, EC_WORD_WILL, EC_WORD_COME, EC_WORD_AFTER, EC_WORD_THIS, EC_WORD_QUES},
-    {EC_WORD_I_AM, EC_WORD_JUST, EC_WORD_SO, EC_WORD_CONFUSED, EC_WORD_EXCL, EC_EMPTY_WORD},
-    {EC_WORD_I, EC_WORD_JUST, EC_WORD_WANT, EC_WORD_TO, EC_WORD_GO_HOME, EC_WORD_ELLIPSIS},
-    {EC_WORD_YEEHAW_EXCL, EC_WORD_THIS, EC_WORD_PLACE, EC_WORD_IS, EC_WORD_A, EC_WORD_PUSHOVER},
-    {EC_WORD_I, EC_WORD_HAVEN_T, EC_WORD_BEEN, EC_WORD_IN, EC_WORD_A, EC_WORD_BATTLE},
-    {EC_WORD_MAYBE, EC_WORD_IT_S, EC_WORD_RIGHT, EC_WORD_NEXT, EC_WORD_I, EC_WORD_THINK},
-    {EC_WORD_WAAAH, EC_WORD_EXCL, EC_WORD_IT, EC_WORD_WASN_T, EC_WORD_THIS, EC_WORD_WAY},
-    {EC_WORD_MY, EC_WORD_POKEMON, EC_WORD_ARE, EC_WORD_TOO, EC_WORD_TIRED, EC_WORD_ELLIPSIS},
-    {EC_WORD_MY, EC_WORD_POKEMON, EC_WORD_ARE, EC_WORD_STRONG, EC_WORD_TO, EC_WORD_POISON},
-    {EC_WORD_LALALA, EC_WORD_LALALA, EC_WORD_EXCL, EC_WORD_I_AM, EC_WORD_AWESOME, EC_WORD_LALALA},
-    {EC_MOVE2(TOXIC), EC_WORD_IS, EC_WORD_A, EC_WORD_TERRIBLE, EC_WORD_THING, EC_WORD_ISN_T_IT_QUES},
-};
-
-// Table duplicated from frontier_util, only Battle Pike entry used
-static const u8 sFrontierBrainStreakAppearances[NUM_FRONTIER_FACILITIES][4] =
-{
-    [FRONTIER_FACILITY_TOWER]   = {35,  70, 35, 1},
-    [FRONTIER_FACILITY_DOME]    = { 4,   9,  5, 0},
-    [FRONTIER_FACILITY_PALACE]  = {21,  42, 21, 1},
-    [FRONTIER_FACILITY_ARENA]   = {28,  56, 28, 1},
-    [FRONTIER_FACILITY_FACTORY] = {21,  42, 21, 1},
-    [FRONTIER_FACILITY_PIKE]    = {28, 140, 56, 1},
-    [FRONTIER_FACILITY_PYRAMID] = {21,  70, 35, 0},
+        .early = COMPOUND_STRING("Keep a hand on the wall.\nThat's how I get through mazes."),
+        .middle = COMPOUND_STRING("I followed the wall right\nback to this spot."),
+        .late = COMPOUND_STRING("I finally let go of the wall.\nLook where I am!"),
+    },
 };
 
 static void (*const sBattlePikeFunctions[])(void) =
@@ -566,7 +510,7 @@ static void SetupRoomObjectEvents(void)
     switch (sRoomType)
     {
     case PIKE_ROOM_SINGLE_BATTLE:
-        PrepareOneTrainer(FALSE);
+        PrepareOneTrainer();
         setObjGfx1 = FALSE;
         break;
     case PIKE_ROOM_HEAL_FULL:
@@ -590,7 +534,7 @@ static void SetupRoomObjectEvents(void)
         setObjGfx1 = FALSE;
         break;
     case PIKE_ROOM_HARD_BATTLE:
-        PrepareOneTrainer(TRUE);
+        PrepareOneTrainer();
         objGfx2 = OBJ_EVENT_GFX_LINK_RECEPTIONIST;
         setObjGfx1 = FALSE;
         setObjGfx2 = TRUE;
@@ -710,7 +654,6 @@ static void SavePikeChallenge(void)
     ClearEnemyPartyAfterChallenge();
     gSaveBlock2Ptr->frontier.challengeStatus = gSpecialVar_0x8005;
     VarSet(VAR_TEMP_CHALLENGE_STATUS, 0);
-    gSaveBlock2Ptr->frontier.challengePaused = TRUE;
     SaveMapView();
     TrySavingData(SAVE_LINK);
 }
@@ -762,16 +705,14 @@ static void HealOneOrTwoMons(void)
 
 static void BufferNPCMessage(void)
 {
-    int speechId;
-
-    if (gSaveBlock2Ptr->frontier.curChallengeBattleNum <= 4)
-        speechId = sNPCTable[sNpcId].speechId1;
-    else if (gSaveBlock2Ptr->frontier.curChallengeBattleNum <= 10)
-        speechId = sNPCTable[sNpcId].speechId2;
+    const struct PikeRoomNPC *npc = &sNPCTable[sNpcId];
+    u32 room = gSaveBlock2Ptr->frontier.curChallengeBattleNum;
+    if (room <= 4)
+        StringCopy(gStringVar4, npc->early);
+    else if (room <= NUM_PIKE_ROOMS - 3)
+        StringCopy(gStringVar4, npc->middle);
     else
-        speechId = sNPCTable[sNpcId].speechId3;
-
-    FrontierSpeechToString(sNPCSpeeches[speechId]);
+        StringCopy(gStringVar4, npc->late);
 }
 
 static void StatusInflictionScreenFlash(void)
@@ -879,16 +820,16 @@ static bool8 TryInflictRandomStatus(void)
 {
     u8 j, i;
     u8 count;
-    u8 indices[FRONTIER_PARTY_SIZE];
+    u8 indices[FRONTIER_ROSTER_SIZE];
     u32 status;
     u16 species;
     bool8 statusChosen;
     struct Pokemon *mon;
 
-    for (i = 0; i < FRONTIER_PARTY_SIZE; i++)
+    for (i = 0; i < FRONTIER_ROSTER_SIZE; i++)
         indices[i] = i;
 
-    Shuffle(indices, FRONTIER_PARTY_SIZE, sizeof(indices[0]));
+    Shuffle(indices, FRONTIER_ROSTER_SIZE, sizeof(indices[0]));
 
     if (gSaveBlock2Ptr->frontier.curChallengeBattleNum <= 4)
         count = 1;
@@ -920,7 +861,7 @@ static bool8 TryInflictRandomStatus(void)
         {
             status = sStatusFlags;
             j = 0;
-            for (i = 0; i < FRONTIER_PARTY_SIZE; i++)
+            for (i = 0; i < FRONTIER_ROSTER_SIZE; i++)
             {
                 mon = &gPlayerParty[indices[i]];
                 if (GetAilmentFromStatus(GetMonData(mon, MON_DATA_STATUS)) == AILMENT_NONE
@@ -963,7 +904,7 @@ static bool8 TryInflictRandomStatus(void)
     }
 
     j = 0;
-    for (i = 0; i < FRONTIER_PARTY_SIZE; i++)
+    for (i = 0; i < FRONTIER_ROSTER_SIZE; i++)
     {
         mon = &gPlayerParty[indices[i]];
         if (GetAilmentFromStatus(GetMonData(mon, MON_DATA_STATUS)) == AILMENT_NONE
@@ -995,7 +936,7 @@ static bool8 AtLeastOneHealthyMon(void)
         count = 3;
 
     healthyMonsCount = 0;
-    for (i = 0; i < FRONTIER_PARTY_SIZE; i++)
+    for (i = 0; i < FRONTIER_ROSTER_SIZE; i++)
     {
         struct Pokemon *mon = &gPlayerParty[i];
         if (GetAilmentFromStatus(GetMonData(mon, MON_DATA_STATUS)) == AILMENT_NONE
@@ -1261,19 +1202,19 @@ static void Task_DoStatusInflictionScreenFlash(u8 taskId)
 static void TryHealMons(u8 healCount)
 {
     u8 j, i;
-    u8 indices[FRONTIER_PARTY_SIZE];
+    u8 indices[FRONTIER_ROSTER_SIZE];
 
     if (healCount == 0)
         return;
 
-    for (i = 0; i < FRONTIER_PARTY_SIZE; i++)
+    for (i = 0; i < FRONTIER_ROSTER_SIZE; i++)
         indices[i] = i;
 
     // Only 'healCount' number of Pokémon will be healed.
     // The order in which they're (attempted to be) healed is random,
-    Shuffle(indices, FRONTIER_PARTY_SIZE, sizeof(indices[0]));
+    Shuffle(indices, FRONTIER_ROSTER_SIZE, sizeof(indices[0]));
 
-    for (i = 0; i < FRONTIER_PARTY_SIZE; i++)
+    for (i = 0; i < FRONTIER_ROSTER_SIZE; i++)
     {
         bool32 canBeHealed = FALSE;
         struct Pokemon *mon = &gPlayerParty[indices[i]];
@@ -1378,24 +1319,18 @@ static void GetRoomTypeHint(void)
     gSpecialVar_Result = sRoomTypeHints[gSaveBlock2Ptr->frontier.pikeHintedRoomType];
 }
 
-static void PrepareOneTrainer(bool8 difficult)
+bool32 IsHardPikeBattle(void)
+{
+    return sRoomType == PIKE_ROOM_HARD_BATTLE;
+}
+
+static void PrepareOneTrainer(void)
 {
     int i;
-    u8 lvlMode;
-    u8 battleNum;
-    u16 challengeNum;
     u16 trainerId;
-
-    if (!difficult)
-        battleNum = 1;
-    else
-        battleNum = FRONTIER_STAGES_PER_CHALLENGE - 1;
-
-    lvlMode = gSaveBlock2Ptr->frontier.lvlMode;
-    challengeNum = gSaveBlock2Ptr->frontier.pikeWinStreaks[lvlMode] / NUM_PIKE_ROOMS;
     do
     {
-        trainerId = GetRandomScaledFrontierTrainerId(challengeNum, battleNum);
+        trainerId = GetRandomFrontierTrainerId();
         for (i = 0; i < gSaveBlock2Ptr->frontier.curChallengeBattleNum - 1; i++)
         {
             if (gSaveBlock2Ptr->frontier.trainerIds[i] == trainerId)
@@ -1404,7 +1339,6 @@ static void PrepareOneTrainer(bool8 difficult)
     } while (i != gSaveBlock2Ptr->frontier.curChallengeBattleNum - 1);
 
     TRAINER_BATTLE_PARAM.opponentA = trainerId;
-    gFacilityTrainers = gBattleFrontierTrainers;
     SetBattleFacilityTrainerGfxId(TRAINER_BATTLE_PARAM.opponentA, 0);
     if (gSaveBlock2Ptr->frontier.curChallengeBattleNum < NUM_PIKE_ROOMS)
         gSaveBlock2Ptr->frontier.trainerIds[gSaveBlock2Ptr->frontier.curChallengeBattleNum - 1] = TRAINER_BATTLE_PARAM.opponentA;
@@ -1414,14 +1348,11 @@ static void PrepareTwoTrainers(void)
 {
     int i;
     u16 trainerId;
-    u8 lvlMode = gSaveBlock2Ptr->frontier.lvlMode;
-    u16 challengeNum = gSaveBlock2Ptr->frontier.pikeWinStreaks[lvlMode] / NUM_PIKE_ROOMS;
 
-    gFacilityTrainers = gBattleFrontierTrainers;
     do
     {
         // Pick the 1st trainer, making sure it's not one that's been encountered yet in this challenge.
-        trainerId = GetRandomScaledFrontierTrainerId(challengeNum, 1);
+        trainerId = GetRandomFrontierTrainerId();
         for (i = 0; i < gSaveBlock2Ptr->frontier.curChallengeBattleNum - 1; i++)
         {
             if (gSaveBlock2Ptr->frontier.trainerIds[i] == trainerId)
@@ -1437,7 +1368,7 @@ static void PrepareTwoTrainers(void)
     do
     {
         // Pick the 2nd trainer, making sure it's not one that's been encountered yet in this challenge.
-        trainerId = GetRandomScaledFrontierTrainerId(challengeNum, 1);
+        trainerId = GetRandomFrontierTrainerId();
         for (i = 0; i < gSaveBlock2Ptr->frontier.curChallengeBattleNum; i++)
         {
             if (gSaveBlock2Ptr->frontier.trainerIds[i] == trainerId)
@@ -1448,7 +1379,7 @@ static void PrepareTwoTrainers(void)
     TRAINER_BATTLE_PARAM.opponentB = trainerId;
     SetBattleFacilityTrainerGfxId(TRAINER_BATTLE_PARAM.opponentB, 1);
     if (gSaveBlock2Ptr->frontier.curChallengeBattleNum < NUM_PIKE_ROOMS)
-        gSaveBlock2Ptr->frontier.trainerIds[gSaveBlock2Ptr->frontier.curChallengeBattleNum - 2] = TRAINER_BATTLE_PARAM.opponentB;
+        gSaveBlock2Ptr->frontier.trainerIds[gSaveBlock2Ptr->frontier.curChallengeBattleNum] = TRAINER_BATTLE_PARAM.opponentB;
 }
 
 static void ClearPikeTrainerIds(void)
@@ -1463,13 +1394,13 @@ static void BufferTrainerIntro(void)
 {
     if (gSpecialVar_0x8005 == 0)
     {
-        if (TRAINER_BATTLE_PARAM.opponentA < FRONTIER_TRAINERS_COUNT)
-            FrontierSpeechToString(gFacilityTrainers[TRAINER_BATTLE_PARAM.opponentA].speechBefore);
+        if (IsFrontierTrainerId(TRAINER_BATTLE_PARAM.opponentA))
+            CopyFrontierTrainerText(FRONTIER_BEFORE_TEXT, TRAINER_BATTLE_PARAM.opponentA);
     }
     else if (gSpecialVar_0x8005 == 1)
     {
-        if (TRAINER_BATTLE_PARAM.opponentB < FRONTIER_TRAINERS_COUNT)
-            FrontierSpeechToString(gFacilityTrainers[TRAINER_BATTLE_PARAM.opponentB].speechBefore);
+        if (IsFrontierTrainerId(TRAINER_BATTLE_PARAM.opponentB))
+            CopyFrontierTrainerText(FRONTIER_BEFORE_TEXT, TRAINER_BATTLE_PARAM.opponentB);
     }
 }
 
@@ -1480,7 +1411,7 @@ static bool8 AtLeastTwoAliveMons(void)
 
     mon = &gPlayerParty[0];
     countDead = 0;
-    for (i = 0; i < FRONTIER_PARTY_SIZE; i++, mon++)
+    for (i = 0; i < FRONTIER_ROSTER_SIZE; i++, mon++)
     {
         if (GetMonData(mon, MON_DATA_HP) == 0)
             countDead++;
@@ -1494,34 +1425,12 @@ static bool8 AtLeastTwoAliveMons(void)
 
 static u8 GetPikeQueenFightType(u8 nextRoom)
 {
-    u8 numPikeSymbols;
-
-    u8 facility = FRONTIER_FACILITY_PIKE;
-    u8 ret = FRONTIER_BRAIN_NOT_READY;
-    u8 lvlMode = gSaveBlock2Ptr->frontier.lvlMode;
-    u16 winStreak = gSaveBlock2Ptr->frontier.pikeWinStreaks[lvlMode];
-    winStreak += nextRoom;
-    numPikeSymbols = GetPlayerSymbolCountForFacility(FRONTIER_FACILITY_PIKE);
-
-    switch (numPikeSymbols)
-    {
-    case 0:
-    case 1:
-        if (winStreak == sFrontierBrainStreakAppearances[facility][numPikeSymbols] - sFrontierBrainStreakAppearances[facility][3])
-            ret = numPikeSymbols + 1; // FRONTIER_BRAIN_SILVER and FRONTIER_BRAIN_GOLD
-        break;
-    case 2:
-    default:
-        if (winStreak == sFrontierBrainStreakAppearances[facility][0] - sFrontierBrainStreakAppearances[facility][3])
-            ret = FRONTIER_BRAIN_STREAK;
-        else if (winStreak == sFrontierBrainStreakAppearances[facility][1] - sFrontierBrainStreakAppearances[facility][3]
-                 || (winStreak > sFrontierBrainStreakAppearances[facility][1]
-                     && (winStreak - sFrontierBrainStreakAppearances[facility][1] + sFrontierBrainStreakAppearances[facility][3]) % sFrontierBrainStreakAppearances[facility][2] == 0))
-            ret = FRONTIER_BRAIN_STREAK_LONG;
-        break;
-    }
-
-    return ret;
+    // The hint is given at the last junction, before entering the Queen's room.
+    const struct BattleFrontier *frontier = &gSaveBlock2Ptr->frontier;
+    if (frontier->curChallengeBattleNum + nextRoom != NUM_PIKE_ROOMS)
+        return FRONTIER_BRAIN_NOT_READY;
+    u32 streak = frontier->pikeWinStreaks[frontier->lvlMode];
+    return GetFrontierBrainStatusForClear(FRONTIER_FACILITY_PIKE, (streak + nextRoom) / NUM_PIKE_ROOMS + 1);
 }
 
 static void GetCurrentRoomPikeQueenFightType(void)
@@ -1547,7 +1456,7 @@ static void IsPartyFullHealed(void)
     u8 i, j;
 
     gSpecialVar_Result = TRUE;
-    for (i = 0; i < FRONTIER_PARTY_SIZE; i++)
+    for (i = 0; i < FRONTIER_ROSTER_SIZE; i++)
     {
         bool32 canBeHealed = FALSE;
         struct Pokemon *mon = &gPlayerParty[i];
@@ -1585,7 +1494,7 @@ static void SaveMonHeldItems(void)
 {
     u8 i;
 
-    for (i = 0; i < FRONTIER_PARTY_SIZE; i++)
+    for (i = 0; i < FRONTIER_ROSTER_SIZE; i++)
     {
         int heldItem = GetMonData(GetSavedPlayerPartyMon(gSaveBlock2Ptr->frontier.selectedPartyMons[i] - 1),
                                   MON_DATA_HELD_ITEM);
@@ -1597,7 +1506,7 @@ static void RestoreMonHeldItems(void)
 {
     u8 i;
 
-    for (i = 0; i < FRONTIER_PARTY_SIZE; i++)
+    for (i = 0; i < FRONTIER_ROSTER_SIZE; i++)
     {
         SetMonData(&gPlayerParty[gSaveBlock2Ptr->frontier.selectedPartyMons[i] - 1],
                    MON_DATA_HELD_ITEM,
@@ -1611,7 +1520,7 @@ static void InitPikeChallenge(void)
 
     gSaveBlock2Ptr->frontier.challengeStatus = 0;
     gSaveBlock2Ptr->frontier.curChallengeBattleNum = 0;
-    gSaveBlock2Ptr->frontier.challengePaused = FALSE;
+    gSaveBlock2Ptr->frontier.progress[FRONTIER_FACILITY_PIKE].stage = 0;
     if (!(gSaveBlock2Ptr->frontier.winStreakActiveFlags & sWinStreakFlags[lvlMode]))
         gSaveBlock2Ptr->frontier.pikeWinStreaks[lvlMode] = 0;
 

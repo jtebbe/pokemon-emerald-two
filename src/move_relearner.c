@@ -1,4 +1,9 @@
 #include "global.h"
+#include "swsh_utils.h"
+#include "swsh_storage_system.h"
+#include "swsh_summary_screen.h"
+#include "constants/party_menu.h"
+#include "move.h"
 #include "main.h"
 #include "battle.h"
 #include "battle_util.h"
@@ -26,6 +31,7 @@
 #include "string_util.h"
 #include "strings.h"
 #include "task.h"
+#include "constants/flags.h"
 #include "constants/rgb.h"
 #include "constants/songs.h"
 
@@ -170,7 +176,7 @@ static EWRAM_DATA struct
     u8 partyMon;                                             /*0x044*/
     u8 moveSlot;                                             /*0x045*/
     struct ListMenuItem menuItems[MAX_RELEARNER_MOVES + 1];  /*0x0E8*/
-    u8 numMenuChoices;                                       /*0x110*/
+    u16 numMenuChoices;                                       /*0x110*/
     u8 numToShowAtOnce;                                      /*0x111*/
     u8 moveListMenuTask;                                     /*0x112*/
     u8 moveListScrollArrowTask;                              /*0x113*/
@@ -375,6 +381,54 @@ static void VBlankCB_MoveRelearner(void)
     TransferPlttBuffer();
 }
 
+// The picker can open Summary, which may change the active relearner tab.
+void ChooseStorageMonForRelearner(void)
+{
+    gSpecialVar_0x8006 = gMoveRelearnerState;
+    gSpecialVar_0x8004 = PARTY_NOTHING_CHOSEN;
+    gSpecialVar_Result = FALSE;
+    CleanupOverworldWindowsAndTilemaps();
+    ChooseMonFromStorage_SwSh();
+}
+
+void CheckStorageMonForRelearner(void)
+{
+    gMoveRelearnerState = gSpecialVar_0x8006;
+    gSpecialVar_0x8005 = FALSE;
+    if (!gSpecialVar_Result
+     || (gSpecialVar_0x8004 >= PARTY_SIZE && gSpecialVar_0x8004 != PC_MON_CHOSEN)
+     || (gSpecialVar_0x8004 == PC_MON_CHOSEN && !SWSH_SUMMARY_SCREEN))
+    {
+        gSpecialVar_0x8004 = PARTY_NOTHING_CHOSEN;
+        return;
+    }
+
+    struct Pokemon mon;
+    BoxMonToMon(GetSelectedBoxMonFromPcOrParty(gSpecialVar_0x8004), &mon);
+    gSpecialVar_Result = GetMonData(&mon, MON_DATA_IS_EGG);
+    gRelearnMode = RELEARN_MODE_SCRIPT;
+    if (!gSpecialVar_Result)
+        gSpecialVar_0x8005 = SwShCanRelearnMoves(&mon, gMoveRelearnerState);
+}
+
+// VAR_0x8005 is reused by the summary move selector. Keep the offered move
+// in VAR_0x8006 through replacement and cancellation.
+bool16 CanTeachSelectedStorageMon(void)
+{
+    if ((gSpecialVar_0x8004 >= PARTY_SIZE && gSpecialVar_0x8004 != PC_MON_CHOSEN)
+     || (gSpecialVar_0x8004 == PC_MON_CHOSEN && !SWSH_SUMMARY_SCREEN)
+     || gSpecialVar_0x8006 == MOVE_NONE || gSpecialVar_0x8006 >= MOVES_COUNT)
+        return FALSE;
+    struct Pokemon mon;
+    BoxMonToMon(GetSelectedBoxMonFromPcOrParty(gSpecialVar_0x8004), &mon);
+    if (GetMonData(&mon, MON_DATA_IS_EGG) || MonKnowsMove(&mon, gSpecialVar_0x8006)
+     || !CanLearnTeachableMove(GetMonData(&mon, MON_DATA_SPECIES), gSpecialVar_0x8006))
+        return FALSE;
+    gRelearnMode = RELEARN_MODE_BOX_TUTOR;
+    gMoveRelearnerState = MOVE_RELEARNER_TUTOR_MOVES;
+    return TRUE;
+}
+
 // Script arguments: The Pokémon to teach is in VAR_0x8004
 void TeachMoveRelearnerMove(void)
 {
@@ -499,7 +553,7 @@ static void RemoveRelearnerTMFromBag(u16 move)
 {
     u16 item = GetTMHMItemIdFromMoveId(move);
 
-    if (!I_REUSABLE_TMS && !P_ENABLE_ALL_TM_MOVES
+    if (!I_REUSABLE_TMS && !(P_ENABLE_ALL_TM_MOVES || (gRelearnMode == RELEARN_MODE_SCRIPT && FlagGet(FLAG_IS_CHAMPION)))
      && gMoveRelearnerState == MOVE_RELEARNER_TM_MOVES && GetItemTMHMIndex(item) <= NUM_TECHNICAL_MACHINES)
     {
         RemoveBagItem(item, 1);
@@ -559,7 +613,7 @@ static void DoMoveRelearnerMain(void)
 
             if (selection == 0)
             {
-                if (GiveMoveToMon(&gPlayerParty[sMoveRelearnerStruct->partyMon], GetCurrentSelectedMove()) != MON_HAS_MAX_MOVES)
+                if (GiveMoveToBoxMon(GetSelectedBoxMonFromPcOrParty(sMoveRelearnerStruct->partyMon), GetCurrentSelectedMove()) != MON_HAS_MAX_MOVES)
                 {
                     PrintMessageWithPlaceholders(gText_MoveRelearnerPkmnLearnedMove);
                     gSpecialVar_0x8004 = TRUE;
@@ -731,7 +785,7 @@ static void DoMoveRelearnerMain(void)
     case MENU_STATE_RETURN_TO_FIELD:
         if (!gPaletteFade.active)
         {
-            if (gInitialSummaryScreenCallback != NULL)
+            if (gInitialSummaryScreenCallback != NULL && gRelearnMode != RELEARN_MODE_BOX_TUTOR && gRelearnMode != RELEARN_MODE_SCRIPT)
             {
                 switch (gRelearnMode)
                 {
@@ -778,16 +832,21 @@ static void DoMoveRelearnerMain(void)
             }
             else
             {
-                u16 move = GetMonData(&gPlayerParty[sMoveRelearnerStruct->partyMon], MON_DATA_MOVE1 + sMoveRelearnerStruct->moveSlot);
-                u8 originalPP = GetMonData(&gPlayerParty[sMoveRelearnerStruct->partyMon], MON_DATA_PP1 + sMoveRelearnerStruct->moveSlot);
+                struct BoxPokemon *box = GetSelectedBoxMonFromPcOrParty(sMoveRelearnerStruct->partyMon);
+                u32 slot = sMoveRelearnerStruct->moveSlot;
+                u16 move = GetBoxMonData(box, MON_DATA_MOVE1 + slot);
+                u8 originalPP = GetBoxMonData(box, MON_DATA_PP1 + slot);
+                u8 bonuses = GetBoxMonData(box, MON_DATA_PP_BONUSES) & gPPUpClearMask[slot];
+                u16 replacement = GetCurrentSelectedMove();
+                u8 pp = GetMovePP(replacement);
 
                 StringCopy(gStringVar3, GetMoveName(move));
-                RemoveMonPPBonus(&gPlayerParty[sMoveRelearnerStruct->partyMon], sMoveRelearnerStruct->moveSlot);
-                SetMonMoveSlot(&gPlayerParty[sMoveRelearnerStruct->partyMon], GetCurrentSelectedMove(), sMoveRelearnerStruct->moveSlot);
-                u8 newPP = GetMonData(&gPlayerParty[sMoveRelearnerStruct->partyMon], MON_DATA_PP1 + sMoveRelearnerStruct->moveSlot);
                 if (!P_SUMMARY_MOVE_RELEARNER_FULL_PP
-                 && (gRelearnMode == RELEARN_MODE_PSS_PAGE_BATTLE_MOVES || gRelearnMode == RELEARN_MODE_PSS_PAGE_BATTLE_MOVES) && originalPP < newPP)
-                    SetMonData(&gPlayerParty[sMoveRelearnerStruct->partyMon], MON_DATA_PP1 + sMoveRelearnerStruct->moveSlot, &originalPP);
+                 && (gRelearnMode == RELEARN_MODE_PSS_PAGE_BATTLE_MOVES || gRelearnMode == RELEARN_MODE_PSS_PAGE_CONTEST_MOVES))
+                    pp = min(pp, originalPP);
+                SetBoxMonData(box, MON_DATA_PP_BONUSES, &bonuses);
+                SetBoxMonData(box, MON_DATA_MOVE1 + slot, &replacement);
+                SetBoxMonData(box, MON_DATA_PP1 + slot, &pp);
                 StringCopy(gStringVar2, GetMoveName(GetCurrentSelectedMove()));
                 PrintMessageWithPlaceholders(gText_MoveRelearnerAndPoof);
                 sMoveRelearnerStruct->state = MENU_STATE_DOUBLE_FANFARE_FORGOT_MOVE;
@@ -986,22 +1045,37 @@ static void CreateLearnableMovesList(void)
     s32 i;
     u8 nickname[POKEMON_NAME_LENGTH + 1];
 
-    switch (gMoveRelearnerState)
+    struct Pokemon copy;
+    struct Pokemon *mon;
+    if (sMoveRelearnerStruct->partyMon == PC_MON_CHOSEN)
+    {
+        BoxMonToMon(GetSelectedBoxMonFromPcOrParty(PC_MON_CHOSEN), &copy);
+        mon = &copy;
+    }
+    else
+        mon = &gPlayerParty[sMoveRelearnerStruct->partyMon];
+
+    if (gRelearnMode == RELEARN_MODE_BOX_TUTOR)
+    {
+        sMoveRelearnerStruct->movesToLearn[0] = gSpecialVar_0x8006;
+        sMoveRelearnerStruct->numMenuChoices = 1;
+    }
+    else switch (gMoveRelearnerState)
     {
         case MOVE_RELEARNER_EGG_MOVES:
-            sMoveRelearnerStruct->numMenuChoices = GetRelearnerEggMoves(&gPlayerParty[sMoveRelearnerStruct->partyMon], sMoveRelearnerStruct->movesToLearn);
+            sMoveRelearnerStruct->numMenuChoices = GetRelearnerEggMoves(mon, sMoveRelearnerStruct->movesToLearn);
         break;
 
         case MOVE_RELEARNER_TM_MOVES:
-            sMoveRelearnerStruct->numMenuChoices = GetRelearnerTMMoves(&gPlayerParty[sMoveRelearnerStruct->partyMon], sMoveRelearnerStruct->movesToLearn);
+            sMoveRelearnerStruct->numMenuChoices = GetRelearnerTMMoves(mon, sMoveRelearnerStruct->movesToLearn);
         break;
 
         case MOVE_RELEARNER_TUTOR_MOVES:
-            sMoveRelearnerStruct->numMenuChoices = GetRelearnerTutorMoves(&gPlayerParty[sMoveRelearnerStruct->partyMon], sMoveRelearnerStruct->movesToLearn);
+            sMoveRelearnerStruct->numMenuChoices = GetRelearnerTutorMoves(mon, sMoveRelearnerStruct->movesToLearn);
         break;
 
         default:
-            sMoveRelearnerStruct->numMenuChoices = GetRelearnerLevelUpMoves(&gPlayerParty[sMoveRelearnerStruct->partyMon], sMoveRelearnerStruct->movesToLearn);
+            sMoveRelearnerStruct->numMenuChoices = GetRelearnerLevelUpMoves(mon, sMoveRelearnerStruct->movesToLearn);
         break;
 	}
 
@@ -1011,7 +1085,7 @@ static void CreateLearnableMovesList(void)
         sMoveRelearnerStruct->menuItems[i].id = sMoveRelearnerStruct->movesToLearn[i];
     }
 
-    GetMonData(&gPlayerParty[sMoveRelearnerStruct->partyMon], MON_DATA_NICKNAME, nickname);
+    GetMonData(mon, MON_DATA_NICKNAME, nickname);
     StringCopy_Nickname(gStringVar1, nickname);
     sMoveRelearnerStruct->menuItems[sMoveRelearnerStruct->numMenuChoices].name = gText_Cancel;
     sMoveRelearnerStruct->menuItems[sMoveRelearnerStruct->numMenuChoices].id = LIST_CANCEL;

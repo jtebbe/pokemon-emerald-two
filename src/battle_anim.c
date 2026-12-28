@@ -261,6 +261,8 @@ static const u8* const sBattleAnims_General[NUM_B_ANIMS_GENERAL] =
     [B_ANIM_SAFEGUARD]              = gBattleAnimGeneral_Safeguard,
     [B_ANIM_UPROAR]                 = gBattleAnimGeneral_Uproar,
     [B_ANIM_GLASS_ARMOR_SPIKES]     = gBattleAnimGeneral_GlassArmorSpikes,
+    [B_ANIM_METEORIC_WRATH_IMPACT]  = gBattleAnimGeneral_MeteoricWrathImpact,
+    [B_ANIM_HAUNTING_SHRIEKS_END]   = gBattleAnimGeneral_RestoreBg,
     [B_ANIM_SWAP_TO_SUBSTITUTE]     = gBattleAnimGeneral_SwapToSubstitute,
     [B_ANIM_SWAP_FROM_SUBSTITUTE]   = gBattleAnimGeneral_SwapFromSubstitute,
 };
@@ -310,6 +312,72 @@ void ClearBattleAnimationVars(void)
     gAnimCustomPanning = 0;
 }
 
+static bool32 IsSpreadAnimTarget(u32 battler)
+{
+    return IsBattlerAlive(battler)
+        && !(gBattleStruct->moveResultFlags[battler] & MOVE_RESULT_NO_EFFECT)
+        && gBattleStruct->noResultString[battler] == CAN_DAMAGE;
+}
+
+// These are visual cues only. Never advance the battle or roll effects here.
+void AnimTask_MoveAccent(u8 taskId)
+{
+    u32 user = gBattleAnimAttacker;
+    u32 target = gBattleAnimTarget;
+    bool32 accent = FALSE;
+    if (!IsContest())
+    {
+        switch (gAnimMoveIndex)
+        {
+        case MOVE_JUMP_START:
+            accent = gDisableStructs[user].isFirstTurn != 0;
+            break;
+        case MOVE_WYRM_FANG:
+            accent = IsBattlerAtMaxHp(target);
+            break;
+        case MOVE_STAMPEDE:
+            accent = IsDoubleBattle() && IsBattlerAlive(BATTLE_PARTNER(user)) && DoBattlersShareType(user, BATTLE_PARTNER(user));
+            break;
+        case MOVE_KI_WAVE:
+            accent = gProtectStructs[user].lostHPToDamage;
+            break;
+        case MOVE_WING_SWEEP:
+            accent = (gSideStatuses[GetBattlerSide(target)] & SIDE_STATUS_TAILWIND) != 0;
+            break;
+        case MOVE_NEEDLE_ONSLAUGHT:
+            accent = (gBattleMons[target].status1 & STATUS1_PSN_ANY) != 0;
+            break;
+        case MOVE_DUST_DEVIL:
+            accent = HasWeatherEffect() && (gBattleWeather & B_WEATHER_SANDSTORM);
+            break;
+        case MOVE_SILKFALL:
+            accent = !IsBattlerGrounded(target, GetBattlerAbility(target), GetBattlerHoldEffect(target));
+            break;
+        case MOVE_CINDER_SWEEP:
+            accent = gBattleAnimArgs[0] ? (gFieldStatuses & STATUS_FIELD_GRASSY_TERRAIN) != 0
+                                       : IsHazardOnSide(GetBattlerSide(user), HAZARDS_STICKY_WEB);
+            break;
+        }
+    }
+    gBattleAnimArgs[ARG_RET_ID] = accent;
+    DestroyAnimVisualTask(taskId);
+}
+
+void AnimTask_TryCustomSpreadPartner(u8 taskId)
+{
+    u32 partner = GetPartnerBattler(gBattleAnimTarget);
+
+    gBattleAnimArgs[ARG_RET_ID] = FALSE;
+    if (!IsContest() && IsDoubleBattle()
+     && GetBattlerMoveTargetType(gBattleAnimAttacker, gAnimMoveIndex) == MOVE_TARGET_BOTH
+     && IsSpreadAnimTarget(partner))
+    {
+        gBattleAnimTarget = partner;
+        gBattleAnimArgs[ARG_RET_ID] = TRUE;
+    }
+    DestroyAnimVisualTask(taskId);
+}
+
 void DoMoveAnim(u16 move)
 {
     gBattleAnimAttacker = gBattlerAttacker;
@@ -323,6 +391,14 @@ void DoMoveAnim(u16 move)
                 gBattleAnimTarget = 0;
         }
     }
+    // The first opponent may have protected against a spread move.
+    if ((move == MOVE_GEMSHOT || move == MOVE_HARSH_ZEPHYR || (move >= MOVE_STAMPEDE && move <= MOVE_SNOWBALL_BARRAGE))
+     && !IsContest() && IsDoubleBattle()
+     && GetBattlerMoveTargetType(gBattleAnimAttacker, move) == MOVE_TARGET_BOTH
+     && !IsSpreadAnimTarget(gBattleAnimTarget)
+     && IsSpreadAnimTarget(GetPartnerBattler(gBattleAnimTarget)))
+        gBattleAnimTarget = GetPartnerBattler(gBattleAnimTarget);
+
     LaunchBattleAnimation(ANIM_TYPE_MOVE, move);
 }
 

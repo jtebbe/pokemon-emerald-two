@@ -1786,6 +1786,12 @@ BattleScript_EffectSoak::
 	accuracycheck BattleScript_MoveMissedPause, ACC_CURR_MOVE
 	jumpifability BS_TARGET, ABILITY_MULTITYPE, BattleScript_ButItFailed
 	jumpifability BS_TARGET, ABILITY_RKS_SYSTEM, BattleScript_ButItFailed
+	goto BattleScript_OverwriteType
+
+BattleScript_EffectOverwriteType::
+	attackcanceler
+	accuracycheck BattleScript_MoveMissedPause, ACC_CURR_MOVE
+BattleScript_OverwriteType:
 	jumpifsubstituteblocks BattleScript_ButItFailed
 	attackanimation
 	waitanimation
@@ -1793,6 +1799,140 @@ BattleScript_EffectSoak::
 	printstring STRINGID_TARGETCHANGEDTYPE
 	waitmessage B_WAIT_TIME_LONG
 	goto BattleScript_MoveEnd
+
+BattleScript_EffectDazzlingDash::
+	call BattleScript_EffectHit_Ret
+	callnative BS_CheckDazzlingDashSpeed
+	.4byte BattleScript_TryFaintMon
+	setstatchanger STAT_SPEED, 1, FALSE
+	statbuffchange BS_ATTACKER, STAT_CHANGE_ALLOW_PTR, BattleScript_TryFaintMon
+	playanimation BS_ATTACKER, B_ANIM_STATS_CHANGE, sB_ANIM_ARG1
+	printfromtable gStatUpStringIds
+	waitmessage B_WAIT_TIME_LONG
+	goto BattleScript_TryFaintMon
+
+BattleScript_EffectSunbloom::
+	call BattleScript_EffectHit_Ret
+	callnative BS_StartSunbloomWeather
+	.4byte BattleScript_TryFaintMon
+	call BattleScript_MoveWeatherChangeRet
+	goto BattleScript_TryFaintMon
+
+BattleScript_EffectSappingVines::
+	call BattleScript_EffectHit_Ret
+	callnative BS_RollSappingVinesStat
+	.4byte BattleScript_TryFaintMon
+	statbuffchange BS_ATTACKER, STAT_CHANGE_ALLOW_PTR, BattleScript_SappingVinesLower
+	playanimation BS_ATTACKER, B_ANIM_STATS_CHANGE, sB_ANIM_ARG1
+	printfromtable gStatUpStringIds
+	waitmessage B_WAIT_TIME_LONG
+BattleScript_SappingVinesLower:
+	callnative BS_SetSappingVinesStatDrop
+	.4byte BattleScript_TryFaintMon
+	statbuffchange BS_TARGET, STAT_CHANGE_CHECK_PREVENTION | STAT_CHANGE_ALLOW_PTR, BattleScript_TryFaintMon
+	playanimation BS_TARGET, B_ANIM_STATS_CHANGE, sB_ANIM_ARG1
+	printfromtable gStatDownStringIds
+	waitmessage B_WAIT_TIME_LONG
+	goto BattleScript_TryFaintMon
+
+BattleScript_EffectStormSacrifice::
+	attackcanceler
+	callnative BS_TryStormSacrifice
+	.4byte BattleScript_ButItFailed
+	attackanimation
+	waitanimation
+	healthbarupdate BS_ATTACKER, PASSIVE_HP_UPDATE
+	datahpupdate BS_ATTACKER, PASSIVE_HP_UPDATE
+	printstring STRINGID_ELECTRICCURRENTISRUNNING
+	waitmessage B_WAIT_TIME_LONG
+	playanimation BS_ATTACKER, B_ANIM_RESTORE_BG
+	call BattleScript_MoveWeatherChangeRet
+	call BattleScript_ActivateTerrainEffects
+	tryfaintmon BS_ATTACKER
+	goto BattleScript_MoveEnd
+
+BattleScript_EffectDarkImitation::
+	attackcanceler
+	accuracycheck BattleScript_MoveMissedPause, ACC_CURR_MOVE
+	callnative BS_TryDarkImitation
+	.4byte BattleScript_ButItFailed
+	attackanimation
+	waitanimation
+	jumptocalledmove TRUE
+
+BattleScript_EffectMudBath::
+	attackcanceler
+	callnative BS_TryMudBath
+	.4byte BattleScript_ButItFailed
+	attackanimation
+	waitanimation
+	copybyte gBattlerTarget, gBattlerAttacker
+	printstring STRINGID_TARGETCHANGEDTYPE
+	waitmessage B_WAIT_TIME_LONG
+	jumpifstatus BS_ATTACKER, STATUS1_ANY, BattleScript_MudBathCureStatus
+	goto BattleScript_MudBathHeal
+BattleScript_MudBathCureStatus:
+	curestatus BS_ATTACKER
+	updatestatusicon BS_ATTACKER
+	printstring STRINGID_PKMNSTATUSNORMAL
+	waitmessage B_WAIT_TIME_LONG
+BattleScript_MudBathHeal:
+	jumpiffullhp BS_ATTACKER, BattleScript_MoveEnd
+	goto BattleScript_RestoreHp
+
+BattleScript_EffectInversion::
+	attackcanceler
+	callnative BS_TryInvertTypeChart
+	.4byte BattleScript_ButItFailed
+	attackanimation
+	waitanimation
+	jumpifbyte CMP_EQUAL, cMULTISTRING_CHOOSER, 0, BattleScript_InversionRestored
+	printstring STRINGID_TYPECHARTINVERTED
+	waitmessage B_WAIT_TIME_LONG
+	goto BattleScript_MoveEnd
+BattleScript_InversionRestored:
+	printstring STRINGID_TYPECHARTRESTORED
+	waitmessage B_WAIT_TIME_LONG
+	goto BattleScript_MoveEnd
+
+BattleScript_HauntingShrieksEnd::
+	playanimation BS_ATTACKER, B_ANIM_HAUNTING_SHRIEKS_END
+	waitanimation
+	return
+
+BattleScript_EffectMeteoricWrath::
+	attackcanceler
+	callnative BS_TryMeteoricWrath
+	.4byte BattleScript_ButItFailed
+	attackanimation
+	waitanimation
+	printstring STRINGID_METEORAPPROACHING
+	waitmessage B_WAIT_TIME_LONG
+	goto BattleScript_MoveEnd
+
+BattleScript_MeteoricWrathImpact::
+	printstring STRINGID_METEORIMPACT
+	waitmessage B_WAIT_TIME_LONG
+	playanimation BS_EFFECT_BATTLER, B_ANIM_METEORIC_WRATH_IMPACT
+	waitanimation
+	setbyte gBattlerTarget, 0
+BattleScript_MeteoricWrathDamage:
+	jumpifabsent BS_TARGET, BattleScript_MeteoricWrathNextTarget
+	callnative BS_SetMeteoricWrathDamage
+	.4byte BattleScript_MeteoricWrathNextTarget
+	healthbarupdate BS_TARGET, PASSIVE_HP_UPDATE
+	datahpupdate BS_TARGET, PASSIVE_HP_UPDATE
+BattleScript_MeteoricWrathNextTarget:
+	addbyte gBattlerTarget, 1
+	jumpifbytenotequal gBattlerTarget, gBattlersCount, BattleScript_MeteoricWrathDamage
+	setbyte gBattlerTarget, 0
+BattleScript_MeteoricWrathFaint:
+	jumpifabsent BS_TARGET, BattleScript_MeteoricWrathNextFaint
+	tryfaintmon BS_TARGET
+BattleScript_MeteoricWrathNextFaint:
+	addbyte gBattlerTarget, 1
+	jumpifbytenotequal gBattlerTarget, gBattlersCount, BattleScript_MeteoricWrathFaint
+	end2
 
 BattleScript_EffectReflectType::
 	attackcanceler
@@ -2475,6 +2615,7 @@ BattleScript_Hit_RetFromAtkAnimation::
 	return
 
 BattleScript_EffectNaturalGift::
+	callnative BS_RecordNaturalGiftUser
 	attackcanceler
 	jumpifnotberry BS_ATTACKER, BattleScript_ButItFailed
 	jumpifword CMP_COMMON_BITS, gFieldStatuses, STATUS_FIELD_MAGIC_ROOM, BattleScript_ButItFailed
@@ -4586,6 +4727,7 @@ BattleScript_HandleFaintedMonLoop::
 	waitstate
 	switchineffects BS_FAINTED_MULTIPLE_1
 	jumpifbytenotequal gBattlerFainted, gBattlersCount, BattleScript_HandleFaintedMonLoop
+	setbyte gBattlerFainted, 0
 BattleScript_HandleFaintedMonMultipleEnd::
 	switchineffects BS_FAINTED_MULTIPLE_2
 	end2
@@ -4616,9 +4758,9 @@ BattleScript_PayDayMoneyAndPickUpItems::
 	end2
 
 BattleScript_LocalBattleLost::
+	jumpifbattletype BATTLE_TYPE_PREPARED_FACILITY, BattleScript_LocalBattleLostEnd_
 	jumpifbattletype BATTLE_TYPE_DOME, BattleScript_CheckDomeDrew
 	jumpifbattletype BATTLE_TYPE_FRONTIER, BattleScript_LocalBattleLostPrintTrainersWinText
-	jumpifbattletype BATTLE_TYPE_TRAINER_HILL, BattleScript_LocalBattleLostPrintTrainersWinText
 	jumpifbattletype BATTLE_TYPE_EREADER_TRAINER, BattleScript_LocalBattleLostEnd
 	jumpifhalfword CMP_EQUAL, gTrainerBattleParameter + 2, TRAINER_SECRET_BASE, BattleScript_LocalBattleLostEnd
 	jumpifnowhiteout BattleScript_LocalBattleLostEnd_
@@ -4713,6 +4855,11 @@ BattleScript_TowerLinkBattleWon::
 	jumpifbattletype BATTLE_TYPE_RECORDED, BattleScript_TowerLinkBattleWonEnd
 	endlinkbattle
 BattleScript_TowerLinkBattleWonEnd::
+	waitmessage B_WAIT_TIME_LONG
+	end2
+
+BattleScript_PreparedFrontierWon::
+	printstring STRINGID_PLAYERDEFEATEDTRAINER1
 	waitmessage B_WAIT_TIME_LONG
 	end2
 
@@ -4924,6 +5071,34 @@ BattleScript_LuckyChantEnds::
 	printstring STRINGID_LUCKYCHANTENDS
 	waitmessage B_WAIT_TIME_LONG
 	end2
+
+BattleScript_WingSweep::
+	swapattackerwithtarget
+	printstring STRINGID_TAILWINDENDS
+	waitmessage B_WAIT_TIME_LONG
+	swapattackerwithtarget
+	return
+
+BattleScript_CinderSweep::
+	call BattleScript_SpinHazardsAway
+	jumpifword CMP_COMMON_BITS, gFieldStatuses, STATUS_FIELD_GRASSY_TERRAIN, BattleScript_RemoveTerrain
+	return
+
+BattleScript_PollenDrift::
+	callnative BS_TryPollenDriftHeal
+	.byte FALSE
+	.4byte PollenDriftPartner
+	call PollenDriftRestore
+PollenDriftPartner:
+	callnative BS_TryPollenDriftHeal
+	.byte TRUE
+	.4byte PollenDriftEnd
+PollenDriftRestore:
+	playanimation BS_SCRIPTING, B_ANIM_SIMPLE_HEAL
+	healthbarupdate BS_SCRIPTING, PASSIVE_HP_UPDATE
+	datahpupdate BS_SCRIPTING, PASSIVE_HP_UPDATE
+PollenDriftEnd:
+	return
 
 BattleScript_TailwindEnds::
 	printstring STRINGID_TAILWINDENDS
@@ -6991,6 +7166,51 @@ BattleScript_SupersweetSyrupWontDecrease:
 	printstring STRINGID_STATSWONTDECREASE
 	goto BattleScript_SupersweetSyrupEffect_WaitString
 
+BattleScript_WitchsBrewActivates::
+	savetarget
+	call BattleScript_AbilityPopUp
+	printstring STRINGID_WITCHSBREWACTIVATES
+	waitmessage B_WAIT_TIME_LONG
+	setbyte gBattlerTarget, 0
+BattleScript_WitchsBrewLoop:
+	jumpifabsent BS_TARGET, BattleScript_WitchsBrewLoopIncrement
+	jumpifbyteequal gBattlerTarget, gBattlerAttacker, BattleScript_WitchsBrewLoopIncrement
+	jumpiftargetally BattleScript_WitchsBrewRaiseAccuracy
+	copybyte sBATTLER, gBattlerAttacker
+	setstatchanger STAT_ACC, 1, TRUE
+	statbuffchange BS_TARGET, STAT_CHANGE_NOT_PROTECT_AFFECTED | STAT_CHANGE_ALLOW_PTR, BattleScript_WitchsBrewLowerEvasion
+	jumpifbyte CMP_EQUAL, cMULTISTRING_CHOOSER, B_MSG_STAT_WONT_CHANGE, BattleScript_WitchsBrewLowerEvasion
+	printfromtable gStatDownStringIds
+	waitmessage B_WAIT_TIME_LONG
+BattleScript_WitchsBrewLowerEvasion:
+	copybyte sBATTLER, gBattlerAttacker
+	setstatchanger STAT_EVASION, 1, TRUE
+	statbuffchange BS_TARGET, STAT_CHANGE_NOT_PROTECT_AFFECTED | STAT_CHANGE_ALLOW_PTR, BattleScript_WitchsBrewLoopIncrement
+	jumpifbyte CMP_EQUAL, cMULTISTRING_CHOOSER, B_MSG_STAT_WONT_CHANGE, BattleScript_WitchsBrewLoopIncrement
+	printfromtable gStatDownStringIds
+	waitmessage B_WAIT_TIME_LONG
+	goto BattleScript_WitchsBrewLoopIncrement
+BattleScript_WitchsBrewRaiseAccuracy:
+	setstatchanger STAT_ACC, 1, FALSE
+	statbuffchange BS_TARGET, STAT_CHANGE_NOT_PROTECT_AFFECTED | STAT_CHANGE_ALLOW_PTR, BattleScript_WitchsBrewRaiseEvasion
+	jumpifbyte CMP_EQUAL, cMULTISTRING_CHOOSER, B_MSG_STAT_WONT_CHANGE, BattleScript_WitchsBrewRaiseEvasion
+	printfromtable gStatUpStringIds
+	waitmessage B_WAIT_TIME_LONG
+BattleScript_WitchsBrewRaiseEvasion:
+	setstatchanger STAT_EVASION, 1, FALSE
+	statbuffchange BS_TARGET, STAT_CHANGE_NOT_PROTECT_AFFECTED | STAT_CHANGE_ALLOW_PTR, BattleScript_WitchsBrewLoopIncrement
+	jumpifbyte CMP_EQUAL, cMULTISTRING_CHOOSER, B_MSG_STAT_WONT_CHANGE, BattleScript_WitchsBrewLoopIncrement
+	printfromtable gStatUpStringIds
+	waitmessage B_WAIT_TIME_LONG
+BattleScript_WitchsBrewLoopIncrement:
+	addbyte gBattlerTarget, 1
+	jumpifbytenotequal gBattlerTarget, gBattlersCount, BattleScript_WitchsBrewLoop
+	destroyabilitypopup
+	restoretarget
+	restoreattacker
+	pause B_WAIT_TIME_MED
+	end3
+
 BattleScript_DroughtActivates::
 	pause B_WAIT_TIME_SHORT
 	call BattleScript_AbilityPopUp
@@ -7138,6 +7358,13 @@ BattleScript_MimicryActivates::
 	waitmessage B_WAIT_TIME_SHORT
 	end3
 
+BattleScript_GenreBlenderActivates::
+	pause B_WAIT_TIME_SHORT
+	call BattleScript_AbilityPopUp
+	printstring STRINGID_GENREBLENDERCHANGEDTYPE
+	waitmessage B_WAIT_TIME_LONG
+	end3
+
 BattleScript_SnowWarningActivatesHail::
 	pause B_WAIT_TIME_SHORT
 	call BattleScript_AbilityPopUp
@@ -7268,6 +7495,164 @@ BattleScript_BadDreams_HidePopUp:
 	destroyabilitypopup
 	tryfaintmon BS_TARGET
 	goto BattleScript_BadDreamsIncrement
+
+BattleScript_ToxicFumesActivates::
+	call BattleScript_AbilityPopUp
+	printstring STRINGID_TOXICFUMESACTIVATES
+	waitmessage B_WAIT_TIME_LONG
+	setbyte sFIXED_ABILITY_POPUP, TRUE
+	setbyte gBattlerTarget, 0
+BattleScript_ToxicFumesLoop:
+	jumpifabsent BS_TARGET, BattleScript_ToxicFumesIncrement
+	jumpifbyteequal gBattlerTarget, gBattlerAttacker, BattleScript_ToxicFumesIncrement
+	trysettoxic BattleScript_ToxicFumesIncrement
+BattleScript_ToxicFumesIncrement:
+	addbyte gBattlerTarget, 1
+	jumpifbytenotequal gBattlerTarget, gBattlersCount, BattleScript_ToxicFumesLoop
+	destroyabilitypopup
+	pause 15
+	end2
+
+BattleScript_ClearSkiesActivates::
+	call BattleScript_AbilityPopUp
+	printstring STRINGID_CLEARSKIESACTIVATES
+	waitmessage B_WAIT_TIME_LONG
+	saveattacker
+	copybyte gBattlerAttacker, sBATTLER
+	playmoveanimation MOVE_DEFOG
+	waitanimation
+	restoreattacker
+	end3
+
+BattleScript_ClearSkiesActivatesTerrain::
+	call BattleScript_AbilityPopUp
+	printstring STRINGID_CLEARSKIESACTIVATES
+	waitmessage B_WAIT_TIME_LONG
+	saveattacker
+	copybyte gBattlerAttacker, sBATTLER
+	playmoveanimation MOVE_DEFOG
+	waitanimation
+	restoreattacker
+	playanimation BS_ABILITY_BATTLER, B_ANIM_RESTORE_BG
+	waitanimation
+	end3
+
+BattleScript_RockLauncherSetsRocks::
+	call BattleScript_AbilityPopUp
+	printstring STRINGID_ROCKLAUNCHERACTIVATES
+	waitmessage B_WAIT_TIME_LONG
+	playmoveanimation MOVE_STEALTH_ROCK
+	waitanimation
+	printstring STRINGID_POINTEDSTONESFLOAT
+	waitmessage B_WAIT_TIME_LONG
+	return
+
+BattleScript_RockLauncherSetsSpikes::
+	call BattleScript_AbilityPopUp
+	printstring STRINGID_ROCKLAUNCHERSPIKES
+	waitmessage B_WAIT_TIME_LONG
+	playmoveanimation MOVE_SPIKES
+	waitanimation
+	printstring STRINGID_SPIKESSCATTERED
+	waitmessage B_WAIT_TIME_LONG
+	return
+
+BattleScript_VolcanicFuryActivates::
+	call BattleScript_AbilityPopUp
+	printstring STRINGID_VOLCANICFURYACTIVATES
+	waitmessage B_WAIT_TIME_LONG
+	printstring STRINGID_SEAOFFIREENVELOPEDSIDE
+	waitmessage B_WAIT_TIME_LONG
+	playanimation BS_TARGET, B_ANIM_SEA_OF_FIRE
+	waitanimation
+	return
+
+BattleScript_VolcanicFuryActivatesOnHit::
+	call BattleScript_AbilityPopUp
+	printstring STRINGID_VOLCANICFURYACTIVATES
+	waitmessage B_WAIT_TIME_LONG
+	swapattackerwithtarget
+	printstring STRINGID_SEAOFFIREENVELOPEDSIDE
+	waitmessage B_WAIT_TIME_LONG
+	playanimation BS_TARGET, B_ANIM_SEA_OF_FIRE
+	waitanimation
+	swapattackerwithtarget
+	return
+
+BattleScript_VolcanicFuryExtends::
+	call BattleScript_AbilityPopUp
+	printstring STRINGID_VOLCANICFURYACTIVATES
+	waitmessage B_WAIT_TIME_LONG
+	return
+
+BattleScript_SweetTreatActivates::
+	call BattleScript_AbilityPopUp
+	printstring STRINGID_SWEETTREATACTIVATES
+	waitmessage B_WAIT_TIME_LONG
+	playanimation BS_ATTACKER, B_ANIM_SIMPLE_HEAL
+	healthbarupdate BS_ATTACKER, PASSIVE_HP_UPDATE
+	datahpupdate BS_ATTACKER, PASSIVE_HP_UPDATE
+	end2
+
+BattleScript_DustDevilDamage::
+	call BattleScript_AbilityPopUp
+	healthbarupdate BS_TARGET, PASSIVE_HP_UPDATE
+	datahpupdate BS_TARGET, PASSIVE_HP_UPDATE
+	tryfaintmon BS_TARGET
+	return
+
+BattleScript_StampedeActivates::
+	savetarget
+	call BattleScript_AbilityPopUp
+	printstring STRINGID_STAMPEDEACTIVATES
+	waitmessage B_WAIT_TIME_LONG
+	setbyte gBattlerTarget, 0
+BattleScript_StampedeLoop:
+	jumpiftargetally BattleScript_StampedeIncrement
+	jumpifabsent BS_TARGET, BattleScript_StampedeIncrement
+	jumpifhasnohp BS_TARGET, BattleScript_StampedeIncrement
+	setstampededamage BS_TARGET, BattleScript_StampedeIncrement
+	healthbarupdate BS_TARGET, PASSIVE_HP_UPDATE
+	datahpupdate BS_TARGET, PASSIVE_HP_UPDATE
+	tryfaintmon BS_TARGET
+BattleScript_StampedeIncrement:
+	addbyte gBattlerTarget, 1
+	jumpifbytenotequal gBattlerTarget, gBattlersCount, BattleScript_StampedeLoop
+	restoretarget
+	restoreattacker
+	end3
+
+BattleScript_EncoreCriticalHit::
+	call BattleScript_AbilityPopUpScripting
+	jumpifstat BS_SCRIPTING, CMP_LESS_THAN, STAT_SPATK, MAX_STAT_STAGE, BattleScript_EncoreRaiseSpAtk
+	jumpifstat BS_SCRIPTING, CMP_EQUAL, STAT_SPEED, MAX_STAT_STAGE, BattleScript_EncoreCriticalHitEnd
+BattleScript_EncoreRaiseSpAtk:
+	setstatchanger STAT_SPATK, 1, FALSE
+	statbuffchange BS_SCRIPTING, STAT_CHANGE_ALLOW_PTR, BattleScript_EncoreTrySpeed, BIT_SPEED
+	jumpifbyte CMP_EQUAL, cMULTISTRING_CHOOSER, B_MSG_STAT_WONT_CHANGE, BattleScript_EncoreTrySpeed
+	printstring STRINGID_ATTACKERABILITYSTATRAISE
+	waitmessage B_WAIT_TIME_LONG
+BattleScript_EncoreTrySpeed:
+	setstatchanger STAT_SPEED, 1, FALSE
+	statbuffchange BS_SCRIPTING, STAT_CHANGE_ALLOW_PTR, BattleScript_EncoreCriticalHitEnd
+	jumpifbyte CMP_EQUAL, cMULTISTRING_CHOOSER, B_MSG_STAT_WONT_CHANGE, BattleScript_EncoreCriticalHitEnd
+	printstring STRINGID_ATTACKERABILITYSTATRAISE
+	waitmessage B_WAIT_TIME_LONG
+BattleScript_EncoreCriticalHitEnd:
+	return
+
+BattleScript_BindingInfernoBurnsAndTraps::
+	call BattleScript_AbilityPopUp
+	setnonvolatilestatus TRIGGER_ON_ABILITY
+	printstring STRINGID_PKMNWRAPPEDBY
+	waitmessage B_WAIT_TIME_LONG
+	return
+
+BattleScript_BindingInfernoTraps::
+	call BattleScript_AbilityPopUp
+	printstring STRINGID_PKMNWRAPPEDBY
+	waitmessage B_WAIT_TIME_LONG
+	return
 
 BattleScript_UmbralGripActivates::
 	setbyte gBattlerTarget, 0
@@ -7635,6 +8020,17 @@ BattleScript_AttackerAbilityStatRaise::
 BattleScript_AttackerAbilityStatRaise_End:
 	return
 
+BattleScript_JungleBeatsActivates::
+	statbuffchange BS_SCRIPTING, STAT_CHANGE_ALLOW_PTR | STAT_CHANGE_ONLY_CHECKING, BattleScript_JungleBeatsActivates_End
+	call BattleScript_AbilityPopUpScripting
+	printstring STRINGID_JUNGLEBEATSACTIVATES
+	waitmessage B_WAIT_TIME_LONG
+	statbuffchange BS_SCRIPTING, STAT_CHANGE_ALLOW_PTR, BattleScript_JungleBeatsActivates_End
+	printstring STRINGID_ATTACKERABILITYSTATRAISE
+	waitmessage B_WAIT_TIME_LONG
+BattleScript_JungleBeatsActivates_End:
+	return
+
 BattleScript_FellStingerRaisesStat::
 	statbuffchange BS_ATTACKER, STAT_CHANGE_ALLOW_PTR, BattleScript_FellStingerRaisesAtkEnd
 	jumpifbyte CMP_GREATER_THAN, cMULTISTRING_CHOOSER, B_MSG_DEFENDER_STAT_CHANGED, BattleScript_FellStingerRaisesAtkEnd
@@ -7652,6 +8048,22 @@ BattleScript_AttackerAbilityStatRaiseEnd2::
 	call BattleScript_AttackerAbilityStatRaise
 	restoreattacker
 	end2
+
+BattleScript_CuriousMedicine::
+	call BattleScript_AbilityPopUp
+	printfromtable gSwitchInAbilityStringIds
+	waitmessage B_WAIT_TIME_LONG
+	jumpifstatus BS_EFFECT_BATTLER, STATUS1_ANY, BattleScript_CuriousMedicineHeal
+	end3
+
+BattleScript_CuriousMedicineCure::
+	call BattleScript_AbilityPopUp
+BattleScript_CuriousMedicineHeal:
+	curestatus BS_EFFECT_BATTLER
+	updatestatusicon BS_EFFECT_BATTLER
+	printstring STRINGID_HEALERCURE
+	waitmessage B_WAIT_TIME_LONG
+	end3
 
 BattleScript_SwitchInAbilityMsg::
 	call BattleScript_AbilityPopUp
@@ -7769,6 +8181,16 @@ BattleScript_CuteCharmActivates::
 	call BattleScript_TryDestinyKnotTarget
 	return
 
+BattleScript_SirensSongActivates::
+	call BattleScript_AbilityPopUp
+	printstring STRINGID_SIRENSSONGACTIVATES
+	waitmessage B_WAIT_TIME_LONG
+	volatileanimation BS_TARGET, VOLATILE_INFATUATION
+	printstring STRINGID_PKMNFELLINLOVE
+	waitmessage B_WAIT_TIME_LONG
+	call BattleScript_TryDestinyKnotAttacker
+	return
+
 BattleScript_GooeyActivates::
 	statbuffchange BS_ATTACKER, STAT_CHANGE_ONLY_CHECKING, BattleScript_GooeyActivatesRet
 	waitstate
@@ -7782,6 +8204,14 @@ BattleScript_GooeyActivatesRet:
 BattleScript_AbilityStatusEffect::
 	waitstate
 	call BattleScript_AbilityPopUp
+	setnonvolatilestatus TRIGGER_ON_ABILITY
+	return
+
+BattleScript_BefuddlingDustActivates::
+	waitstate
+	call BattleScript_AbilityPopUp
+	printstring STRINGID_BEFUDDLINGDUSTACTIVATES
+	waitmessage B_WAIT_TIME_LONG
 	setnonvolatilestatus TRIGGER_ON_ABILITY
 	return
 
@@ -7807,6 +8237,24 @@ BattleScript_BattleBondActivatesOnMoveEndAttacker::
 	waitanimation
 	handleformchange BS_ATTACKER, 2
 	printstring STRINGID_ATTACKERBECAMEASHSPECIES
+	return
+
+BattleScript_PathAbilityActivates::
+	pause 5
+	copybyte gBattlerAbility, gBattlerAttacker
+	call BattleScript_AbilityPopUp
+	statbuffchange BS_ATTACKER, STAT_CHANGE_ALLOW_PTR, BattleScript_PathAbilityFormChange
+	jumpifbyte CMP_EQUAL, cMULTISTRING_CHOOSER, B_MSG_STAT_WONT_CHANGE, BattleScript_PathAbilityFormChange
+	printfromtable gStatUpStringIds
+	waitmessage B_WAIT_TIME_LONG
+BattleScript_PathAbilityFormChange:
+	handleformchange BS_ATTACKER, 0
+	handleformchange BS_ATTACKER, 1
+	playanimation BS_ATTACKER, B_ANIM_FORM_CHANGE
+	waitanimation
+	handleformchange BS_ATTACKER, 2
+	printstring STRINGID_PKMNTRANSFORMED
+	waitmessage B_WAIT_TIME_LONG
 	return
 
 BattleScript_EffectBattleBondStatIncrease::
@@ -8420,6 +8868,11 @@ BattleScript_AnnounceAirLockCloudNine::
 	waitmessage B_WAIT_TIME_LONG
 	call BattleScript_ActivateWeatherAbilities
 	end3
+
+BattleScript_ActivateTeraformZeroRemovesOnlyTerrain::
+	call BattleScript_AbilityPopUp
+	waitmessage B_WAIT_TIME_LONG
+	goto BattleScript_ActivateTeraformZero_RemoveTerrain
 
 BattleScript_ActivateTeraformZero::
 	call BattleScript_AbilityPopUp

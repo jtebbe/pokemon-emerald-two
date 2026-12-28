@@ -537,14 +537,10 @@
     "BattleFrontier_BattleDomePreBattleRoom",
     "BattleFrontier_BattleDomeBattleRoom",
     "BattleFrontier_BattlePalaceLobby",
-    "BattleFrontier_BattlePalaceCorridor",
-    "BattleFrontier_BattlePalaceBattleRoom",
     "BattleFrontier_BattlePyramidLobby",
     "BattleFrontier_BattlePyramidFloor",
     "BattleFrontier_BattlePyramidTop",
     "BattleFrontier_BattleArenaLobby",
-    "BattleFrontier_BattleArenaCorridor",
-    "BattleFrontier_BattleArenaBattleRoom",
     "BattleFrontier_BattleFactoryLobby",
     "BattleFrontier_BattleFactoryPreBattleRoom",
     "BattleFrontier_BattleFactoryBattleRoom",
@@ -602,7 +598,11 @@
     "NavelRock_Down10",
     "NavelRock_Down11",
     "NavelRock_Bottom",
-    "TrainerHill_Elevator"
+    "TrainerHill_Elevator",
+    "BattleFrontier_BattleArenaBattleRoom",
+    "BattleFrontier_BattlePalaceBattleRoom",
+    "BattleFrontier_BattleArenaCorridor",
+    "BattleFrontier_BattlePalaceCorridor"
   ],
   "gMapGroup_IndoorRoute104Prototype": [
     "Route104_Prototype",

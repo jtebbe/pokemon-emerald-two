@@ -1,0 +1,96 @@
+#ifndef GUARD_FRONTIER_PICS_H
+#define GUARD_FRONTIER_PICS_H
+
+#include "constants/trainers.h"
+
+// Keep field IDs outside the variable sprites and below the follower flags.
+#define FRONTIER_GFX_FIRST 0x400
+#define FRONTIER_PIC_FIRST TRAINER_PIC_JOHTO_ARCHER
+#define FRONTIER_PIC_LAST TRAINER_PIC_KASEN_KORRINA
+#define FRONTIER_GFX_INDEX(pic) (TRAINER_PIC_##pic - FRONTIER_PIC_FIRST)
+#define FOREACH_FRONTIER_PIC(F) \
+    F(JOHTO_ARCHER) \
+    F(JOHTO_ARIANA) \
+    F(JOHTO_BUGSY) \
+    F(JOHTO_CHUCK) \
+    F(JOHTO_CLAIR) \
+    F(JOHTO_FALKNER) \
+    F(JOHTO_JANINE) \
+    F(JOHTO_JASMINE) \
+    F(JOHTO_KAREN) \
+    F(JOHTO_MORTY) \
+    F(JOHTO_PETREL) \
+    F(JOHTO_PROTON) \
+    F(JOHTO_PRYCE) \
+    F(JOHTO_WHITNEY) \
+    F(JOHTO_WILL) \
+    F(DP_ACE_TRAINER_F) \
+    F(DP_ACE_TRAINER_M) \
+    F(DP_ACE_TRAINER_SNOW_M) \
+    F(DP_BARRY) \
+    F(DP_BATTLE_GIRL) \
+    F(DP_BEAUTY) \
+    F(DP_BERTHA) \
+    F(DP_BLACK_BELT) \
+    F(DP_BREEDER_F) \
+    F(DP_BUG_CATCHER) \
+    F(DP_BYRON) \
+    F(DP_CAMPER) \
+    F(DP_CHERYL) \
+    F(DP_COWGIRL) \
+    F(DP_CRASHER_WAKE) \
+    F(DP_CYNTHIA) \
+    F(DP_CYRUS) \
+    F(DP_DAWN) \
+    F(DP_DRAGON_TAMER) \
+    F(DP_FANTINA) \
+    F(DP_FISHERMAN) \
+    F(DP_GALACTIC_GRUNT_F) \
+    F(DP_GALACTIC_GRUNT_M) \
+    F(DP_GENTLEMAN) \
+    F(DP_HIKER) \
+    F(DP_JUPITER) \
+    F(DP_LADY) \
+    F(DP_LUCAS) \
+    F(DP_LUCIAN) \
+    F(DP_MARLEY) \
+    F(DP_MARS) \
+    F(DP_MAYLENE) \
+    F(DP_MIRA) \
+    F(DP_OFFICER) \
+    F(DP_PAINTER_ARTIST) \
+    F(DP_PALMER) \
+    F(DP_PARASOL_LADY) \
+    F(DP_PICNICKER) \
+    F(DP_POKEFAN_F) \
+    F(DP_POKEFAN_M) \
+    F(DP_POKEMON_RANGER_F) \
+    F(DP_POKEMON_RANGER_M) \
+    F(DP_POKE_KID) \
+    F(DP_PSYCHIC_M) \
+    F(DP_RANCHER) \
+    F(DP_RICH_BOY) \
+    F(DP_ROCKER_GUITARIST) \
+    F(DP_ROUGHNECK) \
+    F(DP_RUIN_MANIAC) \
+    F(DP_SAILOR) \
+    F(DP_SATURN) \
+    F(DP_SCIENTIST) \
+    F(DP_SKIER_F) \
+    F(DP_SKIER_M) \
+    F(DP_SOCIALITE) \
+    F(DP_SWIMMER_F) \
+    F(DP_SWIMMER_M) \
+    F(DP_VOLKNER) \
+    F(DP_WAITER) \
+    F(DP_WAITRESS) \
+    F(DP_WORKER) \
+    F(DP_YOUNGSTER) \
+    F(KASEN_MINA) \
+    F(KASEN_ACEROLA) \
+    F(KASEN_DRAYDEN) \
+    F(KASEN_IRIS_BW2) \
+    F(KASEN_CLAY) \
+    F(KASEN_KORRINA)
+
+#endif

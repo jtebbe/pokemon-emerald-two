@@ -486,10 +486,10 @@ u32 CreateSpriteAt(u32 index, const struct SpriteTemplate *template, s16 x, s16 
 
     sprite->subpriority = subpriority;
     sprite->oam = *template->oam;
-    sprite->anims = template->anims;
-    sprite->affineAnims = template->affineAnims;
+    sprite->anims = template->anims ? template->anims : gDummySpriteAnimTable;
+    sprite->affineAnims = template->affineAnims ? template->affineAnims : gDummySpriteAffineAnimTable;
     sprite->template = template;
-    sprite->callback = template->callback;
+    sprite->callback = template->callback ? template->callback : SpriteCallbackDummy;
     sprite->x = x;
     sprite->y = y;
 
@@ -1492,6 +1492,23 @@ u16 LoadSpriteSheetByTemplate(const struct SpriteTemplate *template, u32 frame, 
     sheet.size = template->images[frame].size;
     sheet.tag = template->tileTag;
     return LoadSpriteSheetWithOffset(&sheet, offset);
+}
+
+// Like LoadSpriteSheet, but checks if already loaded, and uses template image frames.
+u16 LoadSpriteSheetByTemplateKeyItem(const struct SpriteTemplate *template, u8 frame)
+{
+    u16 tileStart;
+    struct SpriteSheet sheet;
+
+    if (!template || template->tileTag == TAG_NONE || !template->images)
+        return TAG_NONE;
+    if ((tileStart = GetSpriteTileStartByTag(template->tileTag)) != TAG_NONE)
+        return tileStart;
+
+    sheet.data = template->images[frame].data;
+    sheet.size = template->images[frame].size;
+    sheet.tag = template->tileTag;
+    return LoadSpriteSheet(&sheet);
 }
 
 void LoadSpriteSheets(const struct SpriteSheet *sheets)

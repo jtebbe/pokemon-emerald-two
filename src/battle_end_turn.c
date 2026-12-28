@@ -419,6 +419,37 @@ static bool32 HandleEndTurnAquaRing(u32 battler)
     return effect;
 }
 
+static bool32 HandleEndTurnSweetTreat(u32 battler)
+{
+    bool32 effect = FALSE;
+    u32 abilityBattler = MAX_BATTLERS_COUNT;
+    u32 partner = BATTLE_PARTNER(battler);
+
+    gBattleStruct->eventState.endTurnBattler++;
+
+    if (GetBattlerAbility(battler) == ABILITY_SWEET_TREAT)
+        abilityBattler = battler;
+    else if (partner < gBattlersCount
+          && IsBattlerAlive(partner)
+          && GetBattlerAbility(partner) == ABILITY_SWEET_TREAT)
+        abilityBattler = partner;
+
+    if (abilityBattler < gBattlersCount
+     && IsBattlerAlive(battler)
+     && !IsBattlerAtMaxHp(battler)
+     && !gBattleMons[battler].volatiles.healBlock)
+    {
+        gBattlerAbility = abilityBattler;
+        gBattleScripting.battler = abilityBattler;
+        gLastUsedAbility = ABILITY_SWEET_TREAT;
+        SetHealAmount(battler, GetNonDynamaxMaxHP(battler) / 16);
+        BattleScriptExecute(BattleScript_SweetTreatActivates);
+        effect = TRUE;
+    }
+
+    return effect;
+}
+
 static bool32 HandleEndTurnIngrain(u32 battler)
 {
     bool32 effect = FALSE;
@@ -953,6 +984,17 @@ static bool32 HandleEndTurnPerishSong(u32 battler)
     return effect;
 }
 
+static bool32 HandleEndTurnMeteoricWrath(u32 battler)
+{
+    gBattleStruct->eventState.endTurn++;
+    if (gBattleStruct->meteoricWrathTimer == 0 || --gBattleStruct->meteoricWrathTimer != 0)
+        return FALSE;
+
+    gEffectBattler = gBattleStruct->meteoricWrathBattler;
+    BattleScriptExecute(BattleScript_MeteoricWrathImpact);
+    return TRUE;
+}
+
 static bool32 HandleEndTurnRoost(u32 battler)
 {
     bool32 effect = FALSE;
@@ -1287,6 +1329,8 @@ static bool32 HandleEndTurnThirdEventBlock(u32 battler)
         case ABILITY_POWER_HOARD:
         case ABILITY_MIND_ETERNAL:
         case ABILITY_PHONETIC_MAGIC:
+        case ABILITY_GENRE_BLENDER:
+        case ABILITY_TOXIC_FUMES:
             if (AbilityBattleEffects(ABILITYEFFECT_ENDTURN, battler, ability, 0, MOVE_NONE))
                 effect = TRUE;
             break;
@@ -1396,6 +1440,7 @@ static bool32 (*const sEndTurnEffectHandlers[])(u32 battler) =
     [ENDTURN_WISH] = HandleEndTurnWish,
     [ENDTURN_FIRST_EVENT_BLOCK] = HandleEndTurnFirstEventBlock,
     [ENDTURN_EMERGENCY_EXIT_2] = HandleEndTurnEmergencyExit,
+    [ENDTURN_SWEET_TREAT] = HandleEndTurnSweetTreat,
     [ENDTURN_AQUA_RING] = HandleEndTurnAquaRing,
     [ENDTURN_INGRAIN] = HandleEndTurnIngrain,
     [ENDTURN_LEECH_SEED] = HandleEndTurnLeechSeed,
@@ -1418,6 +1463,7 @@ static bool32 (*const sEndTurnEffectHandlers[])(u32 battler) =
     [ENDTURN_EMBARGO] = HandleEndTurnEmbargo,
     [ENDTURN_YAWN] = HandleEndTurnYawn,
     [ENDTURN_PERISH_SONG] = HandleEndTurnPerishSong,
+    [ENDTURN_METEORIC_WRATH] = HandleEndTurnMeteoricWrath,
     [ENDTURN_ROOST] = HandleEndTurnRoost,
     [ENDTURN_EMERGENCY_EXIT_3] = HandleEndTurnEmergencyExit,
     [ENDTURN_SECOND_EVENT_BLOCK] = HandleEndTurnSecondEventBlock,

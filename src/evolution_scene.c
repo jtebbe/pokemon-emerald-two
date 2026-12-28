@@ -574,7 +574,7 @@ static void CreateShedinja(u32 preEvoSpecies, u32 postEvoSpecies, struct Pokemon
 
             for (j = MON_DATA_COOL_RIBBON; j < MON_DATA_COOL_RIBBON + CONTEST_CATEGORIES_COUNT; j++)
                 SetMonData(&gPlayerParty[gPlayerPartyCount], j, &data);
-            for (j = MON_DATA_CHAMPION_RIBBON; j <= MON_DATA_WORLD_RIBBON; j++)
+            for (j = MON_DATA_CHAMPION_RIBBON; j <= MON_DATA_EFFORT_RIBBON; j++)
                 SetMonData(&gPlayerParty[gPlayerPartyCount], j, &data);
 
             SetMonData(&gPlayerParty[gPlayerPartyCount], MON_DATA_STATUS, &data);

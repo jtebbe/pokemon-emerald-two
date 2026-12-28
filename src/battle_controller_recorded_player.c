@@ -1,3 +1,4 @@
+#if TESTING
 #include "global.h"
 #include "battle.h"
 #include "battle_ai_main.h"
@@ -435,3 +436,5 @@ static void RecordedPlayerHandleEndLinkBattle(u32 battler)
     BtlController_Complete(battler);
     gBattlerControllerFuncs[battler] = SetBattleEndCallbacks;
 }
+
+#endif

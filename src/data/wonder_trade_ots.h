@@ -916,7 +916,7 @@ const struct WonderTradeTrainer wonderTradeTrainer[] =
         .otGender = MALE,
     },
     {
-        .otName = COMPOUND_STRING("JID"),
+        .otName = COMPOUND_STRING("Jid"),
         .otId = 2238361377,
         .otGender =MALE,
     },
@@ -936,7 +936,7 @@ const struct WonderTradeTrainer wonderTradeTrainer[] =
         .otGender = MALE,
     },
     {
-        .otName = COMPOUND_STRING("MF DOOM"),
+        .otName = COMPOUND_STRING("Mf Doom"),
         .otId = 2262047348,
         .otGender = MALE,
     },
@@ -991,7 +991,7 @@ const struct WonderTradeTrainer wonderTradeTrainer[] =
         .otGender = MALE,
     },
     {
-        .otName = COMPOUND_STRING("JME"),
+        .otName = COMPOUND_STRING("Jme"),
         .otId = 2528839516,
         .otGender = MALE,
     },

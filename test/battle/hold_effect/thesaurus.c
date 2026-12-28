@@ -152,6 +152,96 @@ SINGLE_BATTLE_TEST("Thesaurus works when held by an opposing Pokemon")
     }
 }
 
+SINGLE_BATTLE_TEST("Thesaurus does not replace the attack turn of a rolled semi-invulnerable move")
+{
+    GIVEN {
+        ASSUME(IsMoveValidForThesaurus(MOVE_ASTONISH, MOVE_PHANTOM_FORCE));
+        ASSUME(GetMoveEffect(MOVE_PHANTOM_FORCE) == EFFECT_SEMI_INVULNERABLE);
+        ASSUME(GetMoveTwoTurnAttackStatus(MOVE_PHANTOM_FORCE) == STATE_PHANTOM_FORCE);
+        PLAYER(SPECIES_WOBBUFFET) { Item(ITEM_THESAURUS); Moves(MOVE_ASTONISH); }
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(player, MOVE_ASTONISH, WITH_RNG(RNG_THESAURUS, MOVE_PHANTOM_FORCE)); }
+        TURN { SKIP_TURN(player); }
+    } SCENE {
+        MESSAGE("Wobbuffet is checking its thesaurus!");
+        MESSAGE("Wobbuffet used Phantom Force!");
+        MESSAGE("Wobbuffet used Phantom Force!");
+        HP_BAR(opponent);
+    } THEN {
+        EXPECT(!player->volatiles.multipleTurns);
+        EXPECT(player->volatiles.semiInvulnerable == STATE_NONE);
+    }
+}
+
+SINGLE_BATTLE_TEST("Thesaurus does not replace the drop turn of a rolled Sky Drop")
+{
+    GIVEN {
+        ASSUME(IsMoveValidForThesaurus(MOVE_PECK, MOVE_SKY_DROP));
+        ASSUME(GetMoveEffect(MOVE_SKY_DROP) == EFFECT_SKY_DROP);
+        PLAYER(SPECIES_WOBBUFFET) { Item(ITEM_THESAURUS); Moves(MOVE_PECK); }
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(player, MOVE_PECK, WITH_RNG(RNG_THESAURUS, MOVE_SKY_DROP)); }
+        TURN { SKIP_TURN(player); }
+    } SCENE {
+        MESSAGE("Wobbuffet is checking its thesaurus!");
+        MESSAGE("Wobbuffet used Sky Drop!");
+        MESSAGE("Wobbuffet took the opposing Wobbuffet into the sky!");
+        MESSAGE("Wobbuffet used Sky Drop!");
+        HP_BAR(opponent);
+    } THEN {
+        u32 playerBattler = GetBattlerAtPosition(B_POSITION_PLAYER_LEFT);
+        u32 opponentBattler = GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT);
+
+        EXPECT(!player->volatiles.multipleTurns);
+        EXPECT(player->volatiles.semiInvulnerable == STATE_NONE);
+        EXPECT(opponent->volatiles.semiInvulnerable == STATE_NONE);
+        EXPECT_EQ(gBattleStruct->skyDropTargets[playerBattler], SKY_DROP_NO_TARGET);
+        EXPECT_EQ(gBattleStruct->skyDropTargets[opponentBattler], SKY_DROP_NO_TARGET);
+    }
+}
+
+SINGLE_BATTLE_TEST("Thesaurus queues the increased priority of its replacement move")
+{
+    GIVEN {
+        ASSUME(IsMoveValidForThesaurus(MOVE_TACKLE, MOVE_QUICK_ATTACK));
+        ASSUME(GetMovePriority(MOVE_TACKLE) == 0);
+        ASSUME(GetMovePriority(MOVE_QUICK_ATTACK) > 0);
+        PLAYER(SPECIES_WOBBUFFET) { Speed(50); Item(ITEM_THESAURUS); Moves(MOVE_TACKLE); }
+        OPPONENT(SPECIES_WOBBUFFET) { Speed(100); Moves(MOVE_TACKLE); }
+    } WHEN {
+        TURN {
+            MOVE(player, MOVE_TACKLE, WITH_RNG(RNG_THESAURUS, MOVE_QUICK_ATTACK));
+            MOVE(opponent, MOVE_TACKLE, WITH_RNG(RNG_THESAURUS, MOVE_QUICK_ATTACK));
+        }
+    } SCENE {
+        MESSAGE("Wobbuffet is checking its thesaurus!");
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_QUICK_ATTACK, player);
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_TACKLE, opponent);
+    }
+}
+
+SINGLE_BATTLE_TEST("Thesaurus does not queue the priority of the original move")
+{
+    GIVEN {
+        ASSUME(IsMoveValidForThesaurus(MOVE_QUICK_ATTACK, MOVE_TACKLE));
+        ASSUME(GetMovePriority(MOVE_QUICK_ATTACK) > 0);
+        ASSUME(GetMovePriority(MOVE_TACKLE) == 0);
+        PLAYER(SPECIES_WOBBUFFET) { Speed(50); Item(ITEM_THESAURUS); Moves(MOVE_QUICK_ATTACK); }
+        OPPONENT(SPECIES_WOBBUFFET) { Speed(100); Moves(MOVE_TACKLE); }
+    } WHEN {
+        TURN {
+            MOVE(player, MOVE_QUICK_ATTACK, WITH_RNG(RNG_THESAURUS, MOVE_TACKLE));
+            MOVE(opponent, MOVE_TACKLE);
+        }
+    } SCENE {
+        MESSAGE("Wobbuffet is checking its thesaurus!");
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_TACKLE, opponent);
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_TACKLE, player);
+    }
+}
+
 SINGLE_BATTLE_TEST("Thesaurus is suppressed by Klutz")
 {
     GIVEN {

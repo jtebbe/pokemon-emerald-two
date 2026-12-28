@@ -19,11 +19,8 @@
 #define MSG_WIN_TOP 12
 #define CLOCK_WIN_TOP (MSG_WIN_TOP - 4)
 
-extern const u8 gText_SaveFailedCheckingBackup[];
-extern const u8 gText_BackupMemoryDamaged[];
-extern const u8 gText_CheckCompleted[];
-extern const u8 gText_SaveCompleteGameCannotContinue[];
-extern const u8 gText_SaveCompletePressA[];
+static const u8 sSaveLogFull[] = _("Too many changes. Your last save\nis safe. Press A to restart.");
+static const u8 sSaveError[] = _("Save data could not be read or\nwritten. Press A to restart.");
 extern const u8 gText_GamePlayCannotBeContinued[];
 
 // sClockInfo enum
@@ -40,7 +37,6 @@ enum
     CLOCK_WIN_ID
 };
 
-static EWRAM_DATA u16 sSaveFailedType = {0};
 static EWRAM_DATA u16 sClockInfo[2] = {0};
 static EWRAM_DATA u8 sWindowIds[2] = {0};
 
@@ -136,13 +132,10 @@ static const u8 sSaveFailedClockPal[] = INCBIN_U8("graphics/misc/clock_small.gba
 static const u32 sSaveFailedClockGfx[] = INCBIN_U32("graphics/misc/clock_small.4bpp.smol");
 
 static void CB2_SaveFailedScreen(void);
-static void CB2_WipeSave(void);
 static void CB2_GameplayCannotBeContinued(void);
 static void CB2_FadeAndReturnToTitleScreen(void);
 static void CB2_ReturnToTitleScreen(void);
 static void VBlankCB_UpdateClockGraphics(void);
-static bool8 VerifySectorWipe(u16 sector);
-static bool8 WipeSectors(u32);
 
 // Although this is a general text printer, it's only used in this file.
 static void SaveFailedScreenTextPrint(const u8 *text, u8 x, u8 y)
@@ -158,7 +151,6 @@ static void SaveFailedScreenTextPrint(const u8 *text, u8 x, u8 y)
 void DoSaveFailedScreen(u8 saveType)
 {
     SetMainCallback2(CB2_SaveFailedScreen);
-    sSaveFailedType = saveType;
     sClockInfo[CLOCK_RUNNING] = FALSE;
     sClockInfo[DEBUG_TIMER] = 0;
     sWindowIds[TEXT_WIN_ID] = 0;
@@ -233,7 +225,7 @@ static void CB2_SaveFailedScreen(void)
         FillWindowPixelBuffer(sWindowIds[TEXT_WIN_ID], PIXEL_FILL(1));
         CopyWindowToVram(sWindowIds[CLOCK_WIN_ID], COPYWIN_GFX); // again?
         CopyWindowToVram(sWindowIds[TEXT_WIN_ID], COPYWIN_MAP);
-        SaveFailedScreenTextPrint(gText_SaveFailedCheckingBackup, 1, 0);
+        SaveFailedScreenTextPrint(SaveLogFull() ? sSaveLogFull : sSaveError, 1, 0);
         BeginNormalPaletteFade(PALETTES_ALL, 0, 16, 0, RGB_BLACK);
         EnableInterrupts(1);
         SetVBlankCallback(VBlankCB);
@@ -246,59 +238,13 @@ static void CB2_SaveFailedScreen(void)
     case 1:
         if (!UpdatePaletteFade())
         {
-            SetMainCallback2(CB2_WipeSave);
+            SetMainCallback2(CB2_GameplayCannotBeContinued);
             SetVBlankCallback(VBlankCB_UpdateClockGraphics);
         }
         break;
     }
 }
 
-static void CB2_WipeSave(void)
-{
-    u8 wipeTries = 0;
-
-    sClockInfo[CLOCK_RUNNING] = TRUE;
-
-    while (gDamagedSaveSectors != 0 && wipeTries < 3)
-    {
-        if (WipeSectors(gDamagedSaveSectors))
-        {
-            FillWindowPixelBuffer(sWindowIds[TEXT_WIN_ID], PIXEL_FILL(1));
-            SaveFailedScreenTextPrint(gText_BackupMemoryDamaged, 1, 0);
-            SetMainCallback2(CB2_GameplayCannotBeContinued);
-            return;
-        }
-
-        FillWindowPixelBuffer(sWindowIds[TEXT_WIN_ID], PIXEL_FILL(1));
-        SaveFailedScreenTextPrint(gText_CheckCompleted, 1, 0);
-        HandleSavingData(sSaveFailedType);
-
-        if (gDamagedSaveSectors != 0)
-        {
-            FillWindowPixelBuffer(sWindowIds[TEXT_WIN_ID], PIXEL_FILL(1));
-            SaveFailedScreenTextPrint(gText_SaveFailedCheckingBackup, 1, 0);
-        }
-
-        wipeTries++;
-    }
-
-    if (wipeTries == 3)
-    {
-        FillWindowPixelBuffer(sWindowIds[TEXT_WIN_ID], PIXEL_FILL(1));
-        SaveFailedScreenTextPrint(gText_BackupMemoryDamaged, 1, 0);
-    }
-    else
-    {
-        FillWindowPixelBuffer(sWindowIds[TEXT_WIN_ID], PIXEL_FILL(1));
-
-        if (gGameContinueCallback == NULL)
-            SaveFailedScreenTextPrint(gText_SaveCompleteGameCannotContinue, 1, 0);
-        else
-            SaveFailedScreenTextPrint(gText_SaveCompletePressA, 1, 0);
-    }
-
-    SetMainCallback2(CB2_FadeAndReturnToTitleScreen);
-}
 
 static void CB2_GameplayCannotBeContinued(void)
 {
@@ -330,15 +276,7 @@ static void CB2_ReturnToTitleScreen(void)
     if (!UpdatePaletteFade())
     {
         TRY_FREE_AND_SET_NULL(sSaveFailedBuffers);
-        if (gGameContinueCallback == NULL) // no callback exists, so do a soft reset.
-        {
-            DoSoftReset();
-        }
-        else
-        {
-            SetMainCallback2(gGameContinueCallback);
-            gGameContinueCallback = NULL;
-        }
+        DoSoftReset();
     }
 }
 
@@ -364,52 +302,6 @@ static void VBlankCB_UpdateClockGraphics(void)
 
     if (sClockInfo[DEBUG_TIMER])
         sClockInfo[DEBUG_TIMER]--;
-}
-
-static bool8 VerifySectorWipe(u16 sector)
-{
-    u32 *ptr = (u32 *)&gSaveDataBuffer;
-    u16 i;
-
-    ReadFlash(sector, 0, (u8 *)ptr, SECTOR_SIZE);
-
-    // 1/4 because ptr is u32
-    for (i = 0; i < SECTOR_SIZE / 4; i++, ptr++)
-        if (*ptr)
-            return TRUE; // Sector has nonzero data, failed
-
-    return FALSE;
-}
-
-static bool8 WipeSector(u16 sector)
-{
-    u16 i, j;
-    bool8 failed = TRUE;
-
-    // Attempt to wipe sector with an arbitrary attempt limit of 130
-    for (i = 0; failed && i < 130; i++)
-    {
-        for (j = 0; j < SECTOR_SIZE; j++)
-            ProgramFlashByte(sector, j, 0);
-
-        failed = VerifySectorWipe(sector);
-    }
-
-    return failed;
-}
-
-static bool8 WipeSectors(u32 sectorBits)
-{
-    u16 i;
-
-    for (i = 0; i < SECTORS_COUNT; i++)
-        if ((sectorBits & (1 << i)) && !WipeSector(i))
-            sectorBits &= ~(1 << i);
-
-    if (sectorBits == 0)
-        return FALSE;
-    else
-        return TRUE;
 }
 
 void CB2_FlashNotDetectedScreen(void)
@@ -449,7 +341,7 @@ void CB2_FlashNotDetectedScreen(void)
     InitWindows(textWin);
     DrawStdFrameWithCustomTileAndPalette(0, TRUE, 0x214, 0xE);
     static const u8 saveFailedMessage[] =_(
-        "{COLOR RED}ERROR! {COLOR DARK_GRAY}Flash memory not detected!\n"
+        "{COLOR RED}Error! {COLOR DARK_GRAY}Flash memory not detected!\n"
         "\n"
         "If playing on an emulator, set your\n"
         "save type setting to\n"

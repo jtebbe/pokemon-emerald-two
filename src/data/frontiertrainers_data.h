@@ -1,0 +1,39 @@
+#ifndef GUARD_FRONTIERTRAINERS_DATA_H
+#define GUARD_FRONTIERTRAINERS_DATA_H
+
+#define FRONTIER_TRAINER_MAX_PREFERENCES 3
+
+// Shared by trainerproc and the generated Frontier trainer table.
+#define FOREACH_FRONTIER_TEAM_PREFERENCE(F) \
+    F(TRICK_ROOM) \
+    F(TAILWIND) \
+    F(SUN) \
+    F(RAIN) \
+    F(SNOW) \
+    F(SAND) \
+    F(STALL) \
+    F(BALANCE) \
+    F(HYPER_OFFENSE) \
+    F(BULKY_OFFENSE) \
+    F(SETUP) \
+    F(SCREENS) \
+    F(PERISH_TRAP) \
+    F(ELECTRIC_TERRAIN) \
+    F(PSYCHIC_TERRAIN) \
+    F(GRASSY_TERRAIN) \
+    F(MISTY_TERRAIN) \
+    F(TAILROOM) \
+    F(PIVOT_BALANCE) \
+    F(SPREAD_OFFENSE) \
+    F(COMMANDER)
+
+enum FrontierTeamPreference
+{
+    FRONTIER_TEAM_NONE,
+#define FRONTIER_TEAM_ENUM(name) FRONTIER_TEAM_##name,
+    FOREACH_FRONTIER_TEAM_PREFERENCE(FRONTIER_TEAM_ENUM)
+#undef FRONTIER_TEAM_ENUM
+    FRONTIER_TEAM_COUNT,
+};
+
+#endif // GUARD_FRONTIERTRAINERS_DATA_H

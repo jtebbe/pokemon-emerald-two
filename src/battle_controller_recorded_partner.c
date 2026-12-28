@@ -1,3 +1,4 @@
+#if TESTING
 #include "global.h"
 #include "battle.h"
 #include "battle_ai_main.h"
@@ -278,3 +279,5 @@ static void RecordedPartnerHandleStatusIconUpdate(u32 battler)
             TestRunner_Battle_RecordStatus1(battler, GetMonData(GetBattlerMon(battler), MON_DATA_STATUS));
     }
 }
+
+#endif

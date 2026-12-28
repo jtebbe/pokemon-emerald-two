@@ -122,6 +122,7 @@ struct EasyChatWordsByLetter
 
 void InitEasyChatPhrases(void);
 void ShowEasyChatScreen(void);
+const u8 *GetEasyChatWordText(u16 easyChatWord);
 u8 *CopyEasyChatWord(u8 *dest, u16 easyChatWord);
 bool32 IsEasyChatAnswerUnlocked(int easyChatWord);
 void InitializeEasyChatWordArray(u16 *words, u16 length);

@@ -598,7 +598,9 @@
 #define B_ANIM_SAFEGUARD                57
 #define B_ANIM_UPROAR                   58
 #define B_ANIM_GLASS_ARMOR_SPIKES       59
-#define NUM_B_ANIMS_GENERAL             60
+#define B_ANIM_METEORIC_WRATH_IMPACT    60
+#define B_ANIM_HAUNTING_SHRIEKS_END     61
+#define NUM_B_ANIMS_GENERAL             62
 
 // special animations table (sBattleAnims_Special)
 #define B_ANIM_LVL_UP                   0

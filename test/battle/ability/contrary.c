@@ -269,4 +269,22 @@ AI_SINGLE_BATTLE_TEST("AI sees Contrary-effected moves correctly in MoveEffectIn
     }
 }
 
+SINGLE_BATTLE_TEST("Contrarian reverses and doubles a two-stage boost and respects the stage limit")
+{
+    bool32 repeat;
+    PARAMETRIZE { repeat = FALSE; }
+    PARAMETRIZE { repeat = TRUE; }
+    GIVEN {
+        PLAYER(SPECIES_MALAMAR) { Item(ITEM_MALAMARITE); }
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(player, MOVE_SWORDS_DANCE, gimmick: GIMMICK_MEGA); }
+        if (repeat)
+            TURN { MOVE(player, MOVE_SWORDS_DANCE); }
+    } THEN {
+        EXPECT_EQ(player->ability, ABILITY_CONTRARIAN);
+        EXPECT_EQ(player->statStages[STAT_ATK], repeat ? MIN_STAT_STAGE : DEFAULT_STAT_STAGE - 4);
+    }
+}
+
 TO_DO_BATTLE_TEST("Contrary does not invert stat changes that have been Baton-passed")

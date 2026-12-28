@@ -63,6 +63,8 @@ bool8 StandardWildEncounter_Debug(void);
 u32 CalculateChainFishingShinyRolls(void);
 void CreateWildMon(u16 species, u8 level);
 u16 GetCurrentMapWildMonHeaderId(void);
+u16 GetRandomizedWildEncounterSlotSpecies(const struct WildPokemon *wildPokemon, u8 wildMonIndex, enum WildPokemonArea area);
+bool32 IsWildEncounterSlotType(const struct WildPokemon *wildPokemon, u8 wildMonIndex, enum WildPokemonArea area, enum Type type);
 u32 ChooseWildMonIndex_Land(void);
 u32 ChooseWildMonIndex_Water(void);
 u32 ChooseWildMonIndex_Rocks(void);

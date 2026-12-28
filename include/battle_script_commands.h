@@ -43,6 +43,7 @@ union TRANSPARENT StatChangeFlags
 s32 CalcCritChanceStage(u32 battlerAtk, u32 battlerDef, u32 move, bool32 recordAbility, enum Ability abilityAtk, enum Ability abilityDef, enum HoldEffect holdEffectAtk);
 s32 CalcCritChanceStageGen1(u32 battlerAtk, u32 battlerDef, u32 move, bool32 recordAbility, enum Ability abilityAtk, enum Ability abilityDef, enum HoldEffect holdEffectAtk);
 s32 GetCritHitOdds(s32 critChanceIndex);
+bool32 CalculateCriticalHit(u32 battlerAtk, u32 battlerDef, u32 move, bool32 recordAbility);
 bool32 HasBattlerActedThisTurn(u32 battler);
 u32 GetBattlerTurnOrderNum(u32 battler);
 bool32 NoAliveMonsForBattlerSide(u32 battler);
@@ -76,6 +77,7 @@ void SaveBattlerTarget(u32 battler);
 void SaveBattlerAttacker(u32 battler);
 bool32 CanBurnHitThaw(u16 move);
 bool32 EmergencyExitCanBeTriggered(u32 battler);
+u32 CalculateTrainerPrizeMoney(u32 trainerClass, u32 moneyMultiplier);
 
 extern void (*const gBattleScriptingCommandsTable[])(void);
 extern const struct StatFractions gAccuracyStageRatios[];

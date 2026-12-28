@@ -1,5 +1,15 @@
 #include "global.h"
+#include "draft_house.h"
+#include "bxpy.h"
+#include "constants/battle_partner.h"
+#include "frontier_facility.h"
+#include "field_specials.h"
+#include "party_menu.h"
+#include "grand_casino.h"
+#include "tv.h"
 #include "battle.h"
+#include "battle_util.h"
+#include "move.h"
 #include "load_save.h"
 #include "battle_setup.h"
 #include "battle_tower.h"
@@ -25,7 +35,6 @@
 #include "field_message_box.h"
 #include "sound.h"
 #include "strings.h"
-#include "trainer_hill.h"
 #include "secret_base.h"
 #include "string_util.h"
 #include "overworld.h"
@@ -38,12 +47,15 @@
 #include "fldeff_misc.h"
 #include "field_control_avatar.h"
 #include "mirage_tower.h"
+#include "nuzlocke.h"
 #include "field_screen_effect.h"
 #include "data.h"
 #include "vs_seeker.h"
 #include "item.h"
 #include "field_name_box.h"
 #include "constants/battle_frontier.h"
+#include "frontier_util.h"
+#include "constants/frontier_util.h"
 #include "constants/battle_setup.h"
 #include "constants/event_objects.h"
 #include "constants/game_stat.h"
@@ -51,7 +63,6 @@
 #include "constants/items.h"
 #include "constants/songs.h"
 #include "constants/trainers.h"
-#include "constants/trainer_hill.h"
 #include "constants/weather.h"
 #include "fishing.h"
 
@@ -299,6 +310,7 @@ static void CreateBattleStartTask_Debug(u8 transition, u16 song)
     PlayMapChosenOrBattleBGM(song);
 }
 
+
 #undef tState
 #undef tTransition
 
@@ -338,6 +350,7 @@ static void DoStandardWildBattle(bool32 isDouble)
         VarSet(VAR_TEMP_E, 0);
         gBattleTypeFlags |= BATTLE_TYPE_PYRAMID;
     }
+    HardcoreNuzlockePrepareWildBattle(isDouble);
     CreateBattleStartTask(GetWildBattleTransition(), 0);
     IncrementGameStat(GAME_STAT_TOTAL_BATTLES);
     IncrementGameStat(GAME_STAT_WILD_BATTLES);
@@ -394,7 +407,8 @@ static void DoBattlePikeWildBattle(void)
     FreezeObjectEvents();
     StopPlayerAvatar();
     gMain.savedCallback = CB2_EndWildBattle;
-    gBattleTypeFlags = BATTLE_TYPE_PIKE;
+    gBattleTypeFlags = BATTLE_TYPE_PIKE | BATTLE_TYPE_DOUBLE;
+    HardcoreNuzlockePrepareWildBattle(TRUE);
     CreateBattleStartTask(GetWildBattleTransition(), 0);
     IncrementGameStat(GAME_STAT_TOTAL_BATTLES);
     IncrementGameStat(GAME_STAT_WILD_BATTLES);
@@ -410,12 +424,9 @@ static void DoTrainerBattle(void)
     TryUpdateGymLeaderRematchFromTrainer();
 }
 
-static void DoBattlePyramidTrainerHillBattle(void)
+static void DoBattlePyramidBattle(void)
 {
-    if (CurrentBattlePyramidLocation() != PYRAMID_LOCATION_NONE)
-        CreateBattleStartTask(GetSpecialBattleTransition(B_TRANSITION_GROUP_B_PYRAMID), 0);
-    else
-        CreateBattleStartTask(GetSpecialBattleTransition(B_TRANSITION_GROUP_TRAINER_HILL), 0);
+    CreateBattleStartTask(GetSpecialBattleTransition(B_TRANSITION_GROUP_B_PYRAMID), 0);
 
     IncrementGameStat(GAME_STAT_TOTAL_BATTLES);
     IncrementGameStat(GAME_STAT_TRAINER_BATTLES);
@@ -980,7 +991,6 @@ enum BattleTransition GetSpecialBattleTransition(enum BattleTransitionGroup id)
     {
         switch (id)
         {
-        case B_TRANSITION_GROUP_TRAINER_HILL:
         case B_TRANSITION_GROUP_SECRET_BASE:
         case B_TRANSITION_GROUP_E_READER:
             return B_TRANSITION_POKEBALLS_TRAIL;
@@ -999,7 +1009,6 @@ enum BattleTransition GetSpecialBattleTransition(enum BattleTransitionGroup id)
     {
         switch (id)
         {
-        case B_TRANSITION_GROUP_TRAINER_HILL:
         case B_TRANSITION_GROUP_SECRET_BASE:
         case B_TRANSITION_GROUP_E_READER:
             return B_TRANSITION_BIG_POKEBALL;
@@ -1033,6 +1042,7 @@ static void CB2_GiveStarter(void)
 
     *GetVarPointer(VAR_STARTER_MON) = gSpecialVar_Result;
     starterMon = GetStarterPokemon(gSpecialVar_Result);
+    VarSet(VAR_STARTER_SPECIES, starterMon);
     ScriptGiveMon(starterMon, 5, ITEM_ORAN_BERRY);
     ResetTasks();
     PlayBattleBGM();
@@ -1077,16 +1087,6 @@ static void TryUpdateGymLeaderRematchFromTrainer(void)
 {
     if (GetGameStat(GAME_STAT_TRAINER_BATTLES) % 20 == 0)
         UpdateGymLeaderRematch();
-}
-
-static u16 GetTrainerAFlag(void)
-{
-    return TRAINER_FLAGS_START + TRAINER_BATTLE_PARAM.opponentA;
-}
-
-static u16 GetTrainerBFlag(void)
-{
-    return TRAINER_FLAGS_START + TRAINER_BATTLE_PARAM.opponentB;
 }
 
 static bool32 IsPlayerDefeated(u32 battleOutcome)
@@ -1227,17 +1227,6 @@ const u8 *BattleSetup_ConfigureTrainerBattle(const u8 *data)
         return EventScript_TryDoNormalTrainerBattle;
     case TRAINER_BATTLE_SET_TRAINERS_FOR_MULTI_BATTLE:
         return sTrainerBattleEndScript;
-    case TRAINER_BATTLE_HILL:
-        if (gApproachingTrainerId == 0)
-        {
-            SetMapVarsToTrainerA();
-            TRAINER_BATTLE_PARAM.opponentA = LocalIdToHillTrainerId(gSpecialVar_LastTalked);
-        }
-        else
-        {
-            TRAINER_BATTLE_PARAM.opponentB = LocalIdToHillTrainerId(gSpecialVar_LastTalked);
-        }
-        return EventScript_TryDoNormalTrainerBattle;
     case TRAINER_BATTLE_TWO_TRAINERS_NO_INTRO:
         gNoOfApproachingTrainers = 2; // set TWO_OPPONENTS gBattleTypeFlags
         gApproachingTrainerId = 1; // prevent trainer approach
@@ -1284,7 +1273,7 @@ void SetUpTwoTrainersBattle(void)
 bool32 GetTrainerFlagFromScriptPointer(const u8 *data)
 {
     TrainerBattleParameter *temp = (TrainerBattleParameter*)(data + OPCODE_OFFSET);
-    return FlagGet(TRAINER_FLAGS_START + temp->params.opponentA);
+    return HasTrainerBeenFought(temp->params.opponentA);
 }
 
 bool32 GetRematchFromScriptPointer(const u8 *data)
@@ -1317,37 +1306,32 @@ bool8 GetTrainerFlag(void)
 {
     if (CurrentBattlePyramidLocation() != PYRAMID_LOCATION_NONE)
         return GetBattlePyramidTrainerFlag(gSelectedObjectEvent);
-    else if (InTrainerHill())
-        return GetHillTrainerFlag(gSelectedObjectEvent);
     else
-        return FlagGet(GetTrainerAFlag());
+        return HasTrainerBeenFought(TRAINER_BATTLE_PARAM.opponentA);
 }
 
 static void SetBattledTrainersFlags(void)
 {
-    if (TRAINER_BATTLE_PARAM.opponentB != 0)
-        FlagSet(GetTrainerBFlag());
-    FlagSet(GetTrainerAFlag());
-}
-
-static void UNUSED SetBattledTrainerFlag(void)
-{
-    FlagSet(GetTrainerAFlag());
+    if (TRAINER_BATTLE_PARAM.opponentB != TRAINER_NONE && TRAINER_BATTLE_PARAM.opponentB != 0xFFFF)
+        SetTrainerFlag(TRAINER_BATTLE_PARAM.opponentB);
+    SetTrainerFlag(TRAINER_BATTLE_PARAM.opponentA);
 }
 
 bool8 HasTrainerBeenFought(u16 trainerId)
 {
-    return FlagGet(TRAINER_FLAGS_START + trainerId);
+    return trainerId < TRAINERS_COUNT && FlagGet(TRAINER_FLAGS_START + trainerId);
 }
 
 void SetTrainerFlag(u16 trainerId)
 {
-    FlagSet(TRAINER_FLAGS_START + trainerId);
+    if (trainerId < TRAINERS_COUNT)
+        FlagSet(TRAINER_FLAGS_START + trainerId);
 }
 
 void ClearTrainerFlag(u16 trainerId)
 {
-    FlagClear(TRAINER_FLAGS_START + trainerId);
+    if (trainerId < TRAINERS_COUNT)
+        FlagClear(TRAINER_FLAGS_START + trainerId);
 }
 
 void BattleSetup_StartTrainerBattle(void)
@@ -1375,7 +1359,7 @@ void BattleSetup_StartTrainerBattle(void)
     if (CurrentBattlePyramidLocation() != PYRAMID_LOCATION_NONE)
     {
         VarSet(VAR_TEMP_PLAYING_PYRAMID_MUSIC, 0);
-        gBattleTypeFlags |= BATTLE_TYPE_PYRAMID;
+        gBattleTypeFlags |= BATTLE_TYPE_PYRAMID | BATTLE_TYPE_DOUBLE;
 
         if (gNoOfApproachingTrainers == 2)
         {
@@ -1387,23 +1371,10 @@ void BattleSetup_StartTrainerBattle(void)
         }
         else
         {
-            FillFrontierTrainerParty(1);
-            ZeroMonData(&gEnemyParty[1]);
-            ZeroMonData(&gEnemyParty[2]);
+            FillFrontierTrainerParty(2);
         }
 
         MarkApproachingPyramidTrainersAsBattled();
-    }
-    else if (InTrainerHillChallenge())
-    {
-        gBattleTypeFlags |= BATTLE_TYPE_TRAINER_HILL;
-
-        if (gNoOfApproachingTrainers == 2)
-            FillHillTrainersParties();
-        else
-            FillHillTrainerParty();
-
-        SetHillTrainerFlag();
     }
 
     sNoOfPossibleTrainerRetScripts = gNoOfApproachingTrainers;
@@ -1412,11 +1383,150 @@ void BattleSetup_StartTrainerBattle(void)
     gWhichTrainerToFaceAfterBattle = 0;
     gMain.savedCallback = CB2_EndTrainerBattle;
 
-    if (CurrentBattlePyramidLocation() != PYRAMID_LOCATION_NONE || InTrainerHillChallenge())
-        DoBattlePyramidTrainerHillBattle();
+    if (CurrentBattlePyramidLocation() != PYRAMID_LOCATION_NONE)
+        DoBattlePyramidBattle();
     else
         DoTrainerBattle();
 
+    ScriptContext_Stop();
+}
+
+const struct Trainer *GetPreparedFrontierTrainer(void)
+{
+    if (gBattleTypeFlags & BATTLE_TYPE_GRAND_CASINO)
+        return GetGrandCasinoOpponent();
+    return GetDraftHouseOpponent();
+}
+
+static void CB2_EndPreparedFrontierBattle(void)
+{
+    RestoreGrandCasinoPlayerParty();
+    RestoreDraftHousePlayerParty();
+    CB2_ReturnToFieldContinueScriptPlayMapMusic();
+}
+
+void FrontierAwardSymbol(u32 facility)
+{
+    if (facility >= NUM_FRONTIER_FACILITIES)
+        return;
+    u16 silverFlag = FLAG_SYS_TOWER_SILVER + facility * 2;
+    u32 rank = FlagGet(silverFlag) ? 1 : 0;
+    FlagSet(silverFlag + rank);
+    gSaveBlock2Ptr->frontier.progress[facility].rewardFlags |= 1u << rank;
+}
+
+static u16 PreparedFrontierStreakVar(u32 facility)
+{
+    return facility == FRONTIER_FACILITY_PALACE ? VAR_DRAFT_HOUSE_CLEAR_STREAK : VAR_GRAND_CASINO_CLEAR_STREAK;
+}
+
+static u16 PreparedFrontierRecordVar(u32 facility)
+{
+    return facility == FRONTIER_FACILITY_PALACE ? VAR_DRAFT_HOUSE_CLEAR_RECORD : VAR_GRAND_CASINO_CLEAR_RECORD;
+}
+
+u16 GetPreparedFrontierClearStreak(u32 facility)
+{
+    return VarGet(PreparedFrontierStreakVar(facility));
+}
+
+u16 GetPreparedFrontierClearRecord(u32 facility)
+{
+    // Saves predating the record slots still have a valid active streak.
+    return max(GetPreparedFrontierClearStreak(facility), VarGet(PreparedFrontierRecordVar(facility)));
+}
+
+static void SetPreparedFrontierStreak(u32 facility, u16 streak)
+{
+    u16 record = GetPreparedFrontierClearRecord(facility);
+    VarSet(PreparedFrontierRecordVar(facility), max(record, streak));
+    VarSet(PreparedFrontierStreakVar(facility), streak);
+}
+
+// These two facilities select their entrants before the lobby sets VAR_FRONTIER_FACILITY.
+u8 GetPreparedFrontierBrainStatus(u32 facility)
+{
+    return GetFrontierBrainStatusForClear(facility, GetPreparedFrontierClearStreak(facility) + 1);
+}
+
+void ResetPreparedFrontierStreak(u32 facility)
+{
+    SetPreparedFrontierStreak(facility, 0);
+    ResolveFrontierWager(facility, 0, FALSE);
+}
+
+void AwardPreparedFrontierClear(u32 facility, u8 brainStatus)
+{
+    u32 streak = min(GetPreparedFrontierClearStreak(facility) + 1, MAX_STREAK);
+    if (streak > 1 && streak > GetPreparedFrontierClearRecord(facility) && ShouldAirFrontierTVShow())
+    {
+        u32 show = facility == FRONTIER_FACILITY_ARENA ? FRONTIER_SHOW_ARENA
+                 : VarGet(VAR_FRONTIER_BATTLE_MODE) == FRONTIER_MODE_DOUBLES ? FRONTIER_SHOW_PALACE_DOUBLES
+                 : FRONTIER_SHOW_PALACE_SINGLES;
+        TryPutFrontierTVShowOnAir(streak, show);
+    }
+    SetPreparedFrontierStreak(facility, streak);
+    if (brainStatus == FRONTIER_BRAIN_SILVER || brainStatus == FRONTIER_BRAIN_GOLD)
+        FrontierAwardSymbol(facility);
+    AwardFrontierClear(facility, facility == FRONTIER_FACILITY_PALACE ? 9 : 6);
+    ResolveFrontierWager(facility, 0, TRUE);
+}
+
+void PrepareFrontierFacilityMatch(u32 battleType)
+{
+    TRAINER_BATTLE_PARAM.opponentA = TRAINER_PREPARED_FACILITY;
+    TRAINER_BATTLE_PARAM.opponentB = TRAINER_NONE;
+    gBattleTypeFlags = BATTLE_TYPE_TRAINER | BATTLE_TYPE_DOUBLE | battleType;
+
+}
+
+void ChoosePreparedFrontierParty(void)
+{
+    BXPY_InitPreparedFacility(TRAINER_PREPARED_FACILITY, gBattleTypeFlags & BATTLE_TYPE_PREPARED_FACILITY);
+}
+
+void BXPY_Exit(u32 battleFlags, bool32 confirmed)
+{
+    if (battleFlags & BATTLE_TYPE_FRONTIER)
+    {
+        FrontierPreviewExit(confirmed);
+        return;
+    }
+
+    gSpecialVar_Result = confirmed;
+    gBattleTypeFlags = confirmed ? battleFlags : 0;
+    if (!confirmed)
+    {
+        if (battleFlags & BATTLE_TYPE_PREPARED_FACILITY)
+        {
+            RestoreGrandCasinoPlayerParty();
+            RestoreDraftHousePlayerParty();
+        }
+        else
+            BXPY_RestoreParty();
+        gPartnerTrainerId = PARTNER_NONE;
+    }
+    else
+    {
+        CalculatePlayerPartyCount();
+        CalculateEnemyPartyCount();
+        if (!(battleFlags & BATTLE_TYPE_PREPARED_FACILITY))
+        {
+            FlagSet(B_FLAG_BXPY);
+            gMain.savedCallback = CB2_EndTrainerBattle;
+            CreateBattleStartTask_Debug(GetTrainerBattleTransition(), 0);
+            IncrementGameStat(GAME_STAT_TOTAL_BATTLES);
+            IncrementGameStat(GAME_STAT_TRAINER_BATTLES);
+            return;
+        }
+    }
+    SetMainCallback2(CB2_ReturnToFieldContinueScriptPlayMapMusic);
+}
+
+void LaunchPreparedFrontierBattle(void)
+{
+    gMain.savedCallback = CB2_EndPreparedFrontierBattle;
+    CreateBattleStartTask_Debug(GetTrainerBattleTransition(), MUS_VS_TRAINER);
     ScriptContext_Stop();
 }
 
@@ -1458,7 +1568,10 @@ static void HandleBattleVariantEndParty(void)
 
 static void CB2_EndTrainerBattle(void)
 {
-    HandleBattleVariantEndParty();
+    if (FlagGet(B_FLAG_BXPY))
+        BXPY_RestoreParty();
+    else
+        HandleBattleVariantEndParty();
 
     gIsDebugBattle = FALSE;
     if (FollowerNPCIsBattlePartner())
@@ -1477,7 +1590,7 @@ static void CB2_EndTrainerBattle(void)
     }
     else if (IsPlayerDefeated(gBattleOutcome) == TRUE)
     {
-        if (CurrentBattlePyramidLocation() != PYRAMID_LOCATION_NONE || InTrainerHillChallenge() || (!NoAliveMonsForPlayer()) || FlagGet(B_FLAG_NO_WHITEOUT))
+        if (CurrentBattlePyramidLocation() != PYRAMID_LOCATION_NONE || (!NoAliveMonsForPlayer()) || FlagGet(B_FLAG_NO_WHITEOUT))
             SetMainCallback2(CB2_ReturnToFieldContinueScriptPlayMapMusic);
         else
             SetMainCallback2(CB2_WhiteOut);
@@ -1490,7 +1603,7 @@ static void CB2_EndTrainerBattle(void)
     {
         SetMainCallback2(CB2_ReturnToFieldContinueScriptPlayMapMusic);
         DowngradeBadPoison();
-        if (CurrentBattlePyramidLocation() == PYRAMID_LOCATION_NONE && !InTrainerHillChallenge())
+        if (CurrentBattlePyramidLocation() == PYRAMID_LOCATION_NONE)
         {
             RegisterTrainerInMatchCall();
             SetBattledTrainersFlags();
@@ -1535,15 +1648,6 @@ void ShowTrainerIntroSpeech(void)
             CopyPyramidTrainerSpeechBefore(LocalIdToPyramidTrainerId(gSpecialVar_LastTalked));
         else
             CopyPyramidTrainerSpeechBefore(LocalIdToPyramidTrainerId(gObjectEvents[gApproachingTrainers[gApproachingTrainerId].objectEventId].localId));
-
-        ShowFieldMessageFromBuffer();
-    }
-    else if (InTrainerHillChallenge())
-    {
-        if (gNoOfApproachingTrainers == 0 || gNoOfApproachingTrainers == 1)
-            CopyTrainerHillTrainerText(TRAINER_HILL_TEXT_INTRO, LocalIdToHillTrainerId(gSpecialVar_LastTalked));
-        else
-            CopyTrainerHillTrainerText(TRAINER_HILL_TEXT_INTRO, LocalIdToHillTrainerId(gObjectEvents[gApproachingTrainers[gApproachingTrainerId].objectEventId].localId));
 
         ShowFieldMessageFromBuffer();
     }

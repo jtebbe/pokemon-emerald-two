@@ -6471,3 +6471,7 @@ DirectSoundWaveData_megalovania_orchestra_cymbal_crash_quiet::
 	.align 2
 DirectSoundWaveData_megalovania_open_hihat_quiet::
 	.incbin "sound/direct_sound_samples/megalovania_open_hihat_quiet.bin"
+
+	.align 2
+DirectSoundWaveData_fart_with_reverb::
+	.incbin "sound/direct_sound_samples/fart_with_reverb.bin"

@@ -1,0 +1,1264 @@
+/*
+Fixed teams use the same set syntax as frontiermons.party. Keep section names
+and team sizes intact. Standard allows sublegendaries, Nonlegendary excludes
+them. Single and Double allow one and two restricted Pokemon respectively.
+Tower Multi teams bring three per trainer. Greta brings six. Other fixed teams
+bring four. Use Tera Type for a fixed choice or Tera Types for three options.
+
+Noland builds from legal rentals. Spenser takes six turns on the draft board.
+Their Preference lists are ordered, with fallback when plans are unavailable.
+*/
+
+=== Anabel Standard Silver ===
+
+Indeedee F @ Psychic Seed
+Ability: Psychic Surge
+Relaxed Nature
+EVs: 252 HP / 0 Atk / 252 Def / 0 SpA / 4 SpD / 0 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 0 Spe
+Tera Types: Psychic / Fairy / Stellar
+- Follow Me
+- Psyshock
+- Helping Hand
+- Trick Room
+
+Armarouge @ Life Orb
+Ability: Flash Fire
+Quiet Nature
+EVs: 252 HP / 0 Atk / 0 Def / 252 SpA / 4 SpD / 0 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 0 Spe
+Tera Types: Fire / Grass / Fighting
+- Expanding Force
+- Armor Cannon
+- Trick Room
+- Wide Guard
+
+Urshifu Rapid Strike @ Mystic Water
+Ability: Unseen Fist
+Jolly Nature
+EVs: 0 HP / 252 Atk / 0 Def / 0 SpA / 4 SpD / 252 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Fighting / Steel / Electric
+- Detect
+- Surging Strikes
+- Close Combat
+- Aqua Jet
+
+Tornadus @ Covert Cloak
+Ability: Prankster
+Calm Nature
+EVs: 252 HP / 0 Atk / 4 Def / 0 SpA / 252 SpD / 0 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Flying / Steel / Electric
+- Tailwind
+- Foul Play
+- Taunt
+- Protect
+
+=== Anabel Standard Gold ===
+
+Alakazam @ Alakazite
+Ability: Synchronize
+Timid Nature
+EVs: 0 HP / 0 Atk / 0 Def / 252 SpA / 4 SpD / 252 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Psychic / Fairy / Normal
+- Expanding Force
+- Protect
+- Dazzling Gleam
+- Energy Ball
+
+Tapu Lele @ Choice Scarf
+Ability: Psychic Surge
+Modest Nature
+EVs: 0 HP / 0 Atk / 0 Def / 252 SpA / 4 SpD / 252 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Fairy / Steel / Normal
+- Moonblast
+- Psyshock
+- Energy Ball
+- Thunderbolt
+
+Metagross @ Assault Vest
+Ability: Clear Body
+Brave Nature
+EVs: 252 HP / 252 Atk / 0 Def / 0 SpA / 4 SpD / 0 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 0 Spe
+Tera Types: Steel / Dark / Flying
+- Psychic Fangs
+- Stomping Tantrum
+- Hard Press
+- Bullet Punch
+
+Mienshao @ Crowbar
+Ability: Inner Focus
+Jolly Nature
+EVs: 0 HP / 252 Atk / 0 Def / 0 SpA / 4 SpD / 252 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Fighting / Steel / Fire
+- Psy Palm
+- Close Combat
+- Triple Axel
+- Knock Off
+
+=== Anabel Double Silver ===
+
+Miraidon @ Burglary Kit
+Ability: Hadron Engine
+Timid Nature
+EVs: 0 HP / 0 Atk / 4 Def / 252 SpA / 0 SpD / 252 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Electric / Steel / Bug
+- Electro Drift
+- Volt Switch
+- Dragon Pulse
+- Protect
+
+Iron Hands @ Assault Vest
+Ability: Quark Drive
+Adamant Nature
+EVs: 248 HP / 252 Atk / 0 Def / 0 SpA / 8 SpD / 0 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Fighting / Flying / Steel
+- Fake Out
+- Volt Switch
+- Drain Punch
+- Ice Punch
+
+Farigiraf @ Sitrus Berry
+Ability: Armor Tail
+Quiet Nature
+EVs: 252 HP / 0 Atk / 0 Def / 252 SpA / 4 SpD / 0 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 0 Spe
+Tera Types: Normal / Fairy / Psychic
+- Psychic
+- Hyper Voice
+- Helping Hand
+- Trick Room
+
+Kyogre @ Choice Scarf
+Ability: Drizzle
+Timid Nature
+EVs: 4 HP / 0 Atk / 0 Def / 252 SpA / 0 SpD / 252 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Water / Grass / Electric
+- Water Spout
+- Origin Pulse
+- Thunder
+- Ice Beam
+
+=== Anabel Double Gold ===
+
+Lunala @ Power Herb
+Ability: Shadow Shield
+Quiet Nature
+EVs: 252 HP / 0 Atk / 4 Def / 252 SpA / 0 SpD / 0 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 0 Spe
+Tera Types: Ghost / Dark / Rock
+- Moongeist Beam
+- Meteor Beam
+- Trick Room
+- Wide Guard
+
+Zamazenta @ Leftovers
+Ability: Dauntless Shield
+Bold Nature
+EVs: 252 HP / 0 Atk / 252 Def / 0 SpA / 4 SpD / 0 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Fighting / Steel / Fire
+- Body Press
+- Iron Defense
+- Snarl
+- Protect
+
+Incineroar @ Safety Goggles
+Ability: Intimidate
+Adamant Nature
+EVs: 252 HP / 252 Atk / 0 Def / 0 SpA / 4 SpD / 0 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Fire / Ghost / Grass
+- Fake Out
+- Knock Off
+- Flare Blitz
+- Parting Shot
+
+Amoonguss @ Sitrus Berry
+Ability: Regenerator
+Relaxed Nature
+EVs: 252 HP / 0 Atk / 196 Def / 0 SpA / 60 SpD / 0 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 0 Spe
+Tera Types: Bug / Fire / Steel
+- Pollen Puff
+- Spore
+- Rage Powder
+- Protect
+
+=== Anabel Multi Silver ===
+
+Espeon @ Life Orb
+Ability: Magic Bounce
+Timid Nature
+EVs: 4 HP / 0 Atk / 0 Def / 252 SpA / 0 SpD / 252 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Psychic / Fairy / Normal
+- Expanding Force
+- Dazzling Gleam
+- Grass Knot
+- Protect
+
+Hitmontop @ Assault Vest
+Ability: Intimidate
+Adamant Nature
+EVs: 188 HP / 252 Atk / 0 Def / 0 SpA / 0 SpD / 68 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Fighting / Steel / Fire
+- Fake Out
+- Close Combat
+- Feint
+- Sucker Punch
+
+Dragonite @ Loaded Dice
+Ability: Inner Focus
+Jolly Nature
+EVs: 0 HP / 252 Atk / 0 Def / 0 SpA / 4 SpD / 252 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Dragon / Steel / Water
+- Tailwind
+- Dual Wingbeat
+- Scale Shot
+- Protect
+
+=== Anabel Multi Gold ===
+
+Latios @ Soul Dew
+Ability: Levitate
+Timid Nature
+EVs: 0 HP / 0 Atk / 0 Def / 252 SpA / 4 SpD / 252 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Dragon / Steel / Fairy
+- Tailwind
+- Aura Sphere
+- Draco Meteor
+- Luster Purge
+
+Entei @ Assault Vest
+Ability: Inner Focus
+Adamant Nature
+EVs: 252 HP / 252 Atk / 4 Def / 0 SpA / 0 SpD / 0 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Fire / Grass / Fighting
+- Sacred Fire
+- Snarl
+- Extreme Speed
+- Stone Edge
+
+Scizor @ Scizorite
+Ability: Technician
+Adamant Nature
+EVs: 248 HP / 252 Atk / 0 Def / 0 SpA / 8 SpD / 0 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Bug / Fire / Dark
+- Swords Dance
+- Bullet Punch
+- Knock Off
+- Serrated Slice
+
+=== Anabel Multi Restricted Silver ===
+
+Solgaleo @ Weakness Policy
+Ability: Full Metal Body
+Adamant Nature
+EVs: 196 HP / 196 Atk / 4 Def / 0 SpA / 4 SpD / 108 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Steel / Dark / Flying
+- Sunsteel Strike
+- Psychic Fangs
+- Earthquake
+- Protect
+
+Whimsicott @ Covert Cloak
+Ability: Prankster
+Calm Nature
+EVs: 252 HP / 0 Atk / 60 Def / 0 SpA / 196 SpD / 0 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Fairy / Steel / Fire
+- Tailwind
+- Encore
+- Moonblast
+- Helping Hand
+
+Gastrodon @ Leftovers
+Ability: Storm Drain
+Quiet Nature
+EVs: 252 HP / 0 Atk / 4 Def / 252 SpA / 0 SpD / 0 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 0 Spe
+Tera Types: Water / Steel / Ground
+- Muddy Water
+- Earth Power
+- Ice Beam
+- Protect
+
+=== Anabel Multi Restricted Gold ===
+
+Mewtwo @ Life Orb
+Ability: Overwhelm
+Timid Nature
+EVs: 0 HP / 0 Atk / 0 Def / 252 SpA / 4 SpD / 252 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Psychic / Fairy / Normal
+- Psystrike
+- Expanding Force
+- Thunderbolt
+- Protect
+
+Indeedee F @ Psychic Seed
+Ability: Psychic Surge
+Relaxed Nature
+EVs: 252 HP / 0 Atk / 252 Def / 0 SpA / 4 SpD / 0 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 0 Spe
+Tera Types: Psychic / Fairy / Stellar
+- Follow Me
+- Psyshock
+- Helping Hand
+- Trick Room
+
+Urshifu Rapid Strike @ Urshifuite Rapid Strike
+Ability: Unseen Fist
+Jolly Nature
+EVs: 4 HP / 252 Atk / 0 Def / 0 SpA / 0 SpD / 252 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Fighting / Steel / Electric
+- Surging Strikes
+- Close Combat
+- Ice Spinner
+- Detect
+
+=== Tucker Single Silver ===
+
+Pelipper @ Focus Sash
+Ability: Drizzle
+Timid Nature
+EVs: 0 HP / 0 Atk / 0 Def / 252 SpA / 4 SpD / 252 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Flying / Ground / Water
+- Tailwind
+- Wide Guard
+- Hurricane
+- Weather Ball
+
+Swampert @ Swampertite
+Ability: Torrent
+Adamant Nature
+EVs: 0 HP / 252 Atk / 0 Def / 0 SpA / 4 SpD / 252 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Ground / Steel / Water
+- Rain Dance
+- Ice Punch
+- Liquidation
+- High Horsepower
+
+Zacian @ Clear Amulet
+Ability: Path Of Swords
+Jolly Nature
+EVs: 0 HP / 252 Atk / 0 Def / 0 SpA / 4 SpD / 252 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Fairy / Steel / Fighting
+- Play Rough
+- Sacred Sword
+- Psychic Fangs
+- Protect
+
+Ludicolo @ Life Orb
+Ability: Swift Swim
+Modest Nature
+EVs: 84 HP / 0 Atk / 0 Def / 252 SpA / 0 SpD / 172 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Water / Steel / Ghost
+- Fake Out
+- Muddy Water
+- Energy Ball
+- Protect
+
+=== Tucker Single Gold ===
+
+Groudon @ Clear Amulet
+Ability: Drought
+Adamant Nature
+EVs: 188 HP / 196 Atk / 4 Def / 0 SpA / 100 SpD / 20 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Ground / Steel / Poison
+- Precipice Blades
+- Heat Crash
+- Swords Dance
+- Protect
+
+Charizard @ Burglary Kit
+Ability: Solar Power
+Timid Nature
+EVs: 0 HP / 0 Atk / 4 Def / 252 SpA / 0 SpD / 252 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Fire / Steel / Grass
+- Weather Ball
+- Air Slash
+- Flamethrower
+- Protect
+
+Flutter Mane @ Choice Specs
+Ability: Protosynthesis
+Timid Nature
+EVs: 0 HP / 0 Atk / 0 Def / 252 SpA / 4 SpD / 252 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Fairy / Steel / Ghost
+- Moonblast
+- Shadow Ball
+- Energy Ball
+- Thunderbolt
+
+Rillaboom @ Assault Vest
+Ability: Grassy Surge
+Adamant Nature
+EVs: 252 HP / 252 Atk / 0 Def / 0 SpA / 4 SpD / 0 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Grass / Fire / Steel
+- Fake Out
+- Grassy Glide
+- U-turn
+- Knock Off
+
+=== Tucker Double Silver ===
+
+Kyogre @ Mystic Water
+Ability: Drizzle
+Modest Nature
+EVs: 172 HP / 0 Atk / 76 Def / 196 SpA / 4 SpD / 60 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Water / Grass / Ice
+- Water Spout
+- Origin Pulse
+- Ice Beam
+- Protect
+
+Palkia @ Lustrous Orb
+Ability: Lord Of Space
+Timid Nature
+EVs: 4 HP / 0 Atk / 0 Def / 252 SpA / 0 SpD / 252 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Water / Steel / Dragon
+- Spacial Rend
+- Hydro Pump
+- Blizzard
+- Protect
+
+Raichu @ Covert Cloak
+Ability: Lightning Rod
+Jolly Nature
+EVs: 252 HP / 0 Atk / 4 Def / 0 SpA / 0 SpD / 252 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Electric / Flying / Stellar
+- Fake Out
+- Nuzzle
+- Jump Start
+- Follow Me
+
+Tornadus @ Focus Sash
+Ability: Prankster
+Timid Nature
+EVs: 0 HP / 0 Atk / 0 Def / 252 SpA / 4 SpD / 252 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Flying / Steel / Electric
+- Tailwind
+- Heat Wave
+- Bleakwind Storm
+- Sludge Bomb
+
+=== Tucker Double Gold ===
+
+Koraidon @ Clear Amulet
+Ability: Orichalcum Pulse
+Jolly Nature
+EVs: 4 HP / 252 Atk / 0 Def / 0 SpA / 0 SpD / 252 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Fighting / Steel / Fire
+- Collision Course
+- Flare Blitz
+- Dragon Claw
+- Protect
+
+Reshiram @ Assault Vest
+Ability: Turboblaze
+Modest Nature
+EVs: 204 HP / 0 Atk / 4 Def / 236 SpA / 4 SpD / 60 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Fire / Fairy / Ground
+- Blue Flare
+- Draco Meteor
+- Heat Wave
+- Earth Power
+
+Whimsicott @ Focus Sash
+Ability: Prankster
+Calm Nature
+EVs: 252 HP / 0 Atk / 60 Def / 0 SpA / 196 SpD / 0 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Fairy / Steel / Fire
+- Protect
+- Tailwind
+- Encore
+- Moonblast
+
+Walking Wake @ Life Orb
+Ability: Protosynthesis
+Timid Nature
+EVs: 0 HP / 0 Atk / 0 Def / 244 SpA / 12 SpD / 252 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Dragon / Steel / Water
+- Sunny Day
+- Weather Ball
+- Hydro Steam
+- Draco Meteor
+
+=== Lucy Silver ===
+
+Glimmora @ Focus Sash
+Ability: Toxic Debris
+Timid Nature
+EVs: 0 HP / 0 Atk / 0 Def / 252 SpA / 4 SpD / 252 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Poison / Grass / Water
+- Geode Burst
+- Sludge Bomb
+- Earth Power
+- Protect
+
+Giratina @ Leftovers
+Ability: Umbral Grip
+Adamant Nature
+EVs: 252 HP / 252 Atk / 0 Def / 0 SpA / 4 SpD / 0 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Ghost / Steel / Fairy
+- Poltergeist
+- Dragon Claw
+- Will-O-Wisp
+- Protect
+
+Serperior @ Burglary Kit
+Ability: Contrary
+Timid Nature
+EVs: 0 HP / 0 Atk / 0 Def / 252 SpA / 4 SpD / 252 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Grass / Steel / Fire
+- Leaf Storm
+- Glare
+- Leech Seed
+- Protect
+
+Milotic @ Sitrus Berry
+Ability: Competitive
+Modest Nature
+EVs: 236 HP / 0 Atk / 4 Def / 252 SpA / 4 SpD / 12 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Water / Grass / Ice
+- Icy Wind
+- Scald
+- Recover
+- Protect
+
+=== Lucy Gold ===
+
+Eternatus @ Burglary Kit
+Ability: Power Hoard
+Timid Nature
+EVs: 0 HP / 0 Atk / 0 Def / 252 SpA / 4 SpD / 252 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Dragon / Steel / Bug
+- Dynamax Cannon
+- Sludge Bomb
+- Flamethrower
+- Protect
+
+Clefable @ Glass Armor
+Ability: Unaware
+Bold Nature
+EVs: 252 HP / 0 Atk / 196 Def / 0 SpA / 60 SpD / 0 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Fairy / Steel / Stellar
+- Dazzling Gleam
+- Follow Me
+- Helping Hand
+- Protect
+
+Incineroar @ Sitrus Berry
+Ability: Intimidate
+Careful Nature
+EVs: 252 HP / 4 Atk / 0 Def / 0 SpA / 252 SpD / 0 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Fire / Grass / Ghost
+- Parting Shot
+- Fake Out
+- Flare Blitz
+- Will-O-Wisp
+
+Amoonguss @ Covert Cloak
+Ability: Regenerator
+Relaxed Nature
+EVs: 252 HP / 0 Atk / 196 Def / 0 SpA / 60 SpD / 0 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 0 Spe
+Tera Types: Bug / Fire / Steel
+- Pollen Puff
+- Spore
+- Gastro Acid
+- Protect
+
+=== Brandon Silver ===
+
+Regigigas @ Clear Amulet
+Ability: Slow Start
+Jolly Nature
+EVs: 0 HP / 252 Atk / 0 Def / 0 SpA / 4 SpD / 252 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Normal / Ghost / Ground
+- Body Slam
+- High Horsepower
+- Rock Slide
+- Protect
+
+Weezing Galar @ Air Balloon
+Ability: Neutralizing Gas
+Modest Nature
+EVs: 252 HP / 0 Atk / 0 Def / 252 SpA / 4 SpD / 0 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Fairy / Flying / Steel
+- Strange Steam
+- Sludge Bomb
+- Protect
+- Will-O-Wisp
+
+Regieleki @ Focus Sash
+Ability: Transistor
+Timid Nature
+EVs: 0 HP / 0 Atk / 0 Def / 252 SpA / 4 SpD / 252 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Electric / Flying / Stellar
+- Thunderbolt
+- Electroweb
+- Light Screen
+- Reflect
+
+Kyurem @ Choice Specs
+Ability: Mold Breaker
+Timid Nature
+EVs: 4 HP / 0 Atk / 0 Def / 252 SpA / 0 SpD / 252 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Dragon / Steel / Poison
+- Blizzard
+- Freeze-Dry
+- Draco Meteor
+- Earth Power
+
+=== Brandon Gold ===
+
+Dialga @ Life Orb
+Ability: Lord Of Time
+Quiet Nature
+EVs: 252 HP / 0 Atk / 4 Def / 252 SpA / 0 SpD / 0 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 0 Spe
+Tera Types: Dragon / Flying / Steel
+- Meteor Beam
+- Roar Of Time
+- Earth Power
+- Trick Room
+
+Cresselia @ Mental Herb
+Ability: Levitate
+Relaxed Nature
+EVs: 252 HP / 0 Atk / 196 Def / 0 SpA / 60 SpD / 0 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 0 Spe
+Tera Types: Psychic / Fairy / Normal
+- Ice Beam
+- Expanding Force
+- Trick Room
+- Lunar Blessing
+
+Ursaluna @ Flame Orb
+Ability: Guts
+Brave Nature
+EVs: 248 HP / 252 Atk / 0 Def / 0 SpA / 8 SpD / 0 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 0 Spe
+Tera Types: Ground / Poison / Bug
+- Facade
+- Protect
+- Headlong Rush
+- Fire Punch
+
+Registeel @ Leftovers
+Ability: Metallicize
+Brave Nature
+EVs: 252 HP / 252 Atk / 0 Def / 0 SpA / 4 SpD / 0 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 0 Spe
+Tera Types: Steel / Flying / Water
+- Rock Slide
+- Stomping Tantrum
+- Curse
+- Body Slam
+
+=== Greta Single Silver ===
+
+Zamazenta @ Clear Amulet
+Ability: Path Of Shields
+Jolly Nature
+EVs: 0 HP / 252 Atk / 0 Def / 0 SpA / 4 SpD / 252 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Fighting / Steel / Fire
+- Close Combat
+- Crunch
+- Psychic Fangs
+- Protect
+
+Mienshao @ Crowbar
+Ability: Inner Focus
+Jolly Nature
+EVs: 0 HP / 252 Atk / 0 Def / 0 SpA / 4 SpD / 252 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Fighting / Steel / Fire
+- Fake Out
+- Close Combat
+- Triple Axel
+- Knock Off
+
+Dragonite @ Glass Armor
+Ability: Multiscale
+Jolly Nature
+EVs: 0 HP / 252 Atk / 0 Def / 0 SpA / 4 SpD / 252 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Dragon / Steel / Water
+- Dragon Dance
+- Dragon Claw
+- Dual Wingbeat
+- Ice Spinner
+
+Chien-Pao @ Focus Sash
+Ability: Sword of Ruin
+Jolly Nature
+EVs: 0 HP / 252 Atk / 0 Def / 0 SpA / 4 SpD / 252 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Ice / Poison / Ghost
+- Sucker Punch
+- Ice Spinner
+- Protect
+- Sacred Sword
+
+Gholdengo @ Choice Scarf
+Ability: Good as Gold
+Modest Nature
+EVs: 0 HP / 0 Atk / 0 Def / 252 SpA / 4 SpD / 252 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Steel / Dark / Flying
+- Trick
+- Make It Rain
+- Shadow Ball
+- Dazzling Gleam
+
+Rillaboom @ Assault Vest
+Ability: Grassy Surge
+Adamant Nature
+EVs: 252 HP / 252 Atk / 0 Def / 0 SpA / 4 SpD / 0 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Grass / Fire / Steel
+- Fake Out
+- Grassy Glide
+- U-turn
+- Knock Off
+
+=== Greta Single Gold ===
+
+Koraidon @ Clear Amulet
+Ability: Orichalcum Pulse
+Jolly Nature
+EVs: 0 HP / 252 Atk / 0 Def / 0 SpA / 4 SpD / 252 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Fighting / Steel / Fire
+- Collision Course
+- Flare Blitz
+- Breaking Swipe
+- Protect
+
+Great Tusk @ Assault Vest
+Ability: Protosynthesis
+Adamant Nature
+EVs: 252 HP / 252 Atk / 0 Def / 0 SpA / 4 SpD / 0 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Ground / Steel / Electric
+- Headlong Rush
+- Close Combat
+- Rock Slide
+- Knock Off
+
+Lilligant Hisui @ Focus Sash
+Ability: Chlorophyll
+Adamant Nature
+EVs: 252 HP / 252 Atk / 0 Def / 0 SpA / 0 SpD / 4 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Fighting / Steel / Fire
+- Close Combat
+- Leaf Blade
+- After You
+- Sleep Powder
+
+Chi-Yu @ Choice Scarf
+Ability: Beads of Ruin
+Modest Nature
+EVs: 0 HP / 0 Atk / 0 Def / 252 SpA / 4 SpD / 252 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Fire / Grass / Ghost
+- Heat Wave
+- Dark Pulse
+- Psychic
+- Flamethrower
+
+Talonflame @ Covert Cloak
+Ability: Gale Wings
+Jolly Nature
+EVs: 252 HP / 0 Atk / 0 Def / 0 SpA / 4 SpD / 252 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Fire / Steel / Grass
+- Tailwind
+- Will-O-Wisp
+- Cinder Sweep
+- Protect
+
+Gastrodon @ Leftovers
+Ability: Storm Drain
+Quiet Nature
+EVs: 252 HP / 0 Atk / 4 Def / 252 SpA / 0 SpD / 0 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 0 Spe
+Tera Types: Water / Steel / Ground
+- Muddy Water
+- Earth Power
+- Ice Beam
+- Protect
+
+=== Greta Double Silver ===
+
+Miraidon @ Choice Specs
+Ability: Hadron Engine
+Timid Nature
+EVs: 4 HP / 0 Atk / 0 Def / 252 SpA / 0 SpD / 252 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Dragon / Steel / Bug
+- Electro Drift
+- Draco Meteor
+- Volt Switch
+- Discharge
+
+Zacian @ Clear Amulet
+Ability: Path Of Swords
+Jolly Nature
+EVs: 0 HP / 252 Atk / 0 Def / 0 SpA / 4 SpD / 252 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Fairy / Steel / Fighting
+- Play Rough
+- Sacred Sword
+- Psychic Fangs
+- Protect
+
+Iron Bundle @ Focus Sash
+Ability: Quark Drive
+Timid Nature
+EVs: 0 HP / 0 Atk / 0 Def / 252 SpA / 4 SpD / 252 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Water / Poison / Grass
+- Protect
+- Freeze-Dry
+- Ice Beam
+- Hydro Pump
+
+Iron Hands @ Assault Vest
+Ability: Quark Drive
+Adamant Nature
+EVs: 248 HP / 252 Atk / 0 Def / 0 SpA / 8 SpD / 0 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Fighting / Flying / Steel
+- Fake Out
+- Volt Switch
+- Drain Punch
+- Ice Punch
+
+Farigiraf @ Throat Spray
+Ability: Armor Tail
+Quiet Nature
+EVs: 244 HP / 0 Atk / 68 Def / 156 SpA / 40 SpD / 0 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 0 Spe
+Tera Types: Normal / Fairy / Psychic
+- Hyper Voice
+- Psychic
+- Trick Room
+- Protect
+
+Whimsicott @ Mental Herb
+Ability: Prankster
+Timid Nature
+EVs: 252 HP / 0 Atk / 0 Def / 0 SpA / 4 SpD / 252 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Fairy / Steel / Fire
+- Moonblast
+- Taunt
+- Fake Tears
+- Tailwind
+
+=== Greta Double Gold ===
+
+Groudon @ Clear Amulet
+Ability: Drought
+Adamant Nature
+EVs: 188 HP / 196 Atk / 4 Def / 0 SpA / 100 SpD / 20 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Ground / Steel / Poison
+- Precipice Blades
+- Heat Crash
+- Swords Dance
+- Protect
+
+Lunala @ Power Herb
+Ability: Shadow Shield
+Quiet Nature
+EVs: 252 HP / 0 Atk / 4 Def / 252 SpA / 0 SpD / 0 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 0 Spe
+Tera Types: Ghost / Dark / Rock
+- Moongeist Beam
+- Meteor Beam
+- Trick Room
+- Wide Guard
+
+Incineroar @ Safety Goggles
+Ability: Intimidate
+Adamant Nature
+EVs: 252 HP / 252 Atk / 0 Def / 0 SpA / 4 SpD / 0 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Fire / Ghost / Grass
+- Fake Out
+- Knock Off
+- Flare Blitz
+- Parting Shot
+
+Venusaur @ Focus Sash
+Ability: Chlorophyll
+Modest Nature
+EVs: 164 HP / 0 Atk / 0 Def / 252 SpA / 0 SpD / 92 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Grass / Fire / Steel
+- Weather Ball
+- Energy Ball
+- Sleep Powder
+- Protect
+
+Raging Bolt @ Assault Vest
+Ability: Protosynthesis
+Modest Nature
+EVs: 252 HP / 0 Atk / 0 Def / 252 SpA / 4 SpD / 0 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Dragon / Steel / Bug
+- Thunderclap
+- Volt Switch
+- Thunderbolt
+- Draco Meteor
+
+Ursaluna Bloodmoon @ Life Orb
+Ability: Mind's Eye
+Quiet Nature
+EVs: 252 HP / 0 Atk / 0 Def / 252 SpA / 4 SpD / 0 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 0 Spe
+Tera Types: Normal / Poison / Bug
+- Protect
+- Blood Moon
+- Earth Power
+- Moonblast
+
+=== Greta Standard Silver ===
+
+Tyranitar @ Assault Vest
+Ability: Sand Stream
+Adamant Nature
+EVs: 252 HP / 252 Atk / 0 Def / 0 SpA / 4 SpD / 0 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Rock / Flying / Ghost
+- Rock Slide
+- Knock Off
+- High Horsepower
+- Ice Punch
+
+Excadrill @ Life Orb
+Ability: Sand Rush
+Jolly Nature
+EVs: 0 HP / 252 Atk / 0 Def / 0 SpA / 4 SpD / 252 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Ground / Flying / Water
+- Swords Dance
+- High Horsepower
+- Rock Slide
+- Serrated Slice
+
+Rotom-Wash @ Sitrus Berry
+Ability: Levitate
+Modest Nature
+EVs: 252 HP / 0 Atk / 0 Def / 252 SpA / 4 SpD / 0 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Water / Steel / Electric
+- Hydro Pump
+- Electroweb
+- Will-O-Wisp
+- Protect
+
+Salamence @ Salamencite
+Ability: Intimidate
+Timid Nature
+EVs: 0 HP / 0 Atk / 0 Def / 252 SpA / 4 SpD / 252 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Dragon / Steel / Water
+- Tailwind
+- Protect
+- Hyper Voice
+- Draco Meteor
+
+Hitmontop @ Rocky Helmet
+Ability: Intimidate
+Careful Nature
+EVs: 248 HP / 8 Atk / 0 Def / 0 SpA / 252 SpD / 0 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Fighting / Steel / Fire
+- Wide Guard
+- Fake Out
+- Close Combat
+- Coaching
+
+Amoonguss @ Covert Cloak
+Ability: Regenerator
+Relaxed Nature
+EVs: 252 HP / 0 Atk / 196 Def / 0 SpA / 60 SpD / 0 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 0 Spe
+Tera Types: Bug / Fire / Steel
+- Pollen Puff
+- Spore
+- Gastro Acid
+- Protect
+
+=== Greta Standard Gold ===
+
+Urshifu Rapid Strike @ Choice Scarf
+Ability: Unseen Fist
+Adamant Nature
+EVs: 0 HP / 252 Atk / 0 Def / 0 SpA / 4 SpD / 252 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Water / Steel / Electric
+- Surging Strikes
+- U-turn
+- Ice Spinner
+- Drain Punch
+
+Tornadus @ Covert Cloak
+Ability: Prankster
+Calm Nature
+EVs: 252 HP / 0 Atk / 4 Def / 0 SpA / 252 SpD / 0 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Flying / Steel / Electric
+- Tailwind
+- Foul Play
+- Taunt
+- Protect
+
+Chien-Pao @ Focus Sash
+Ability: Sword of Ruin
+Jolly Nature
+EVs: 0 HP / 252 Atk / 0 Def / 0 SpA / 4 SpD / 252 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Ice / Poison / Ghost
+- Sucker Punch
+- Ice Spinner
+- Protect
+- Sacred Sword
+
+Ogerpon Hearthflame @ Hearthflame Mask
+Ability: Mold Breaker
+Jolly Nature
+EVs: 0 HP / 252 Atk / 4 Def / 0 SpA / 0 SpD / 252 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Fire / Steel / Ground
+- Ivy Cudgel
+- Wood Hammer
+- Swords Dance
+- Spiky Shield
+
+Landorus @ Life Orb
+Ability: Sheer Force
+Timid Nature
+EVs: 0 HP / 0 Atk / 0 Def / 252 SpA / 4 SpD / 252 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Ground / Water / Poison
+- Earth Power
+- Sludge Bomb
+- Nasty Plot
+- Protect
+
+Malamar @ Malamarite
+Ability: Contrary
+Naive Nature
+EVs: 100 HP / 100 Atk / 4 Def / 132 SpA / 0 SpD / 172 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Dark / Steel / Psychic
+- Superpower
+- Protect
+- Void Blast
+- Stored Power
+
+=== Greta Nonlegendary Silver ===
+
+Politoed @ Covert Cloak
+Ability: Drizzle
+Impish Nature
+EVs: 252 HP / 0 Atk / 196 Def / 0 SpA / 60 SpD / 0 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Water / Grass / Stellar
+- Encore
+- Bubble Shot
+- Helping Hand
+- Protect
+
+Kingdra @ Life Orb
+Ability: Swift Swim
+Modest Nature
+EVs: 0 HP / 0 Atk / 0 Def / 252 SpA / 4 SpD / 252 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Dragon / Steel / Water
+- Rain Dance
+- Weather Ball
+- Draco Meteor
+- Protect
+
+Scizor @ Scizorite
+Ability: Technician
+Adamant Nature
+EVs: 248 HP / 252 Atk / 0 Def / 0 SpA / 8 SpD / 0 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Bug / Fire / Dark
+- Swords Dance
+- Bullet Punch
+- Knock Off
+- Serrated Slice
+
+Raichu @ Focus Sash
+Ability: Lightning Rod
+Timid Nature
+EVs: 0 HP / 0 Atk / 0 Def / 252 SpA / 4 SpD / 252 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Electric / Flying / Grass
+- Protect
+- Nasty Plot
+- Grass Knot
+- Thunderbolt
+
+Volcarona @ Rocky Helmet
+Ability: Flame Body
+Bold Nature
+EVs: 252 HP / 0 Atk / 252 Def / 0 SpA / 4 SpD / 0 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Fire / Steel / Water
+- Struggle Bug
+- Overheat
+- Rage Powder
+- Tailwind
+
+Toxicroak @ Burglary Kit
+Ability: Dry Skin
+Jolly Nature
+EVs: 4 HP / 252 Atk / 0 Def / 0 SpA / 0 SpD / 252 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Poison / Dark / Flying
+- Fake Out
+- Sucker Punch
+- Drain Punch
+- Poison Jab
+
+=== Greta Nonlegendary Gold ===
+
+Dondozo @ Leftovers
+Ability: Unaware
+Adamant Nature
+EVs: 252 HP / 252 Atk / 0 Def / 0 SpA / 4 SpD / 0 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Water / Grass / Dragon
+- Curse
+- Protect
+- Wave Crash
+- Order Up
+
+Tatsugiri @ Choice Scarf
+Ability: Commander
+Timid Nature
+EVs: 0 HP / 0 Atk / 4 Def / 252 SpA / 0 SpD / 252 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Dragon / Steel / Water
+- Draco Meteor
+- Muddy Water
+- Icy Wind
+- Flip Turn
+
+Flamigo @ Clear Amulet
+Ability: Costar
+Jolly Nature
+EVs: 0 HP / 252 Atk / 0 Def / 0 SpA / 4 SpD / 252 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Fighting / Steel / Electric
+- Close Combat
+- Brave Bird
+- Wide Guard
+- Protect
+
+Glimmora @ Focus Sash
+Ability: Toxic Debris
+Timid Nature
+EVs: 0 HP / 0 Atk / 0 Def / 252 SpA / 4 SpD / 252 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Poison / Grass / Water
+- Geode Burst
+- Sludge Bomb
+- Earth Power
+- Protect
+
+Gholdengo @ Burglary Kit
+Ability: Good as Gold
+Timid Nature
+EVs: 4 HP / 0 Atk / 0 Def / 252 SpA / 0 SpD / 252 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Steel / Dark / Flying
+- Make It Rain
+- Shadow Ball
+- Dazzling Gleam
+- Protect
+
+Maushold @ Covert Cloak
+Ability: Friend Guard
+Timid Nature
+EVs: 248 HP / 0 Atk / 0 Def / 0 SpA / 8 SpD / 252 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Normal / Ghost / Stellar
+- Follow Me
+- Helping Hand
+- Thunder Wave
+- Super Fang
+
+=== Noland Nonlegendary Silver ===
+Preference: Tailwind / Spread Offense / Balance
+
+=== Noland Nonlegendary Gold ===
+Preference: Trick Room / Rain / Bulky Offense
+
+=== Noland Standard Silver ===
+Preference: Sun / Screens / Hyper Offense
+
+=== Noland Standard Gold ===
+Preference: Tailroom / Psychic Terrain / Pivot Balance
+
+=== Spenser Silver ===
+Preference: Grassy Terrain / Setup / Balance
+
+=== Spenser Gold ===
+Preference: Trick Room / Perish Trap / Bulky Offense

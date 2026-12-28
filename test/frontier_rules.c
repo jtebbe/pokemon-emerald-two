@@ -4,9 +4,12 @@
 #include "battle_tower.h"
 #include "battle_util.h"
 #include "event_data.h"
+#include "cable_club.h"
+#include "frontier_facility.h"
 #include "item_use.h"
 #include "malloc.h"
 #include "pokemon.h"
+#include "random.h"
 #include "test/test.h"
 #include "constants/battle_frontier.h"
 #include "constants/items.h"
@@ -30,7 +33,6 @@ static void SetPyramidLayout(void)
 static bool32 TryRunWithSlowGhostInCurrentLocation(void)
 {
     struct BattleStruct *oldBattleStruct = gBattleStruct;
-    u16 oldLayoutId = gMapHeader.mapLayoutId;
     struct BattleStruct *battleStruct = AllocZeroed(sizeof(*battleStruct));
     bool32 result;
 
@@ -50,7 +52,6 @@ static bool32 TryRunWithSlowGhostInCurrentLocation(void)
 
     Free(battleStruct);
     gBattleStruct = oldBattleStruct;
-    gMapHeader.mapLayoutId = oldLayoutId;
 
     return result;
 }
@@ -58,7 +59,6 @@ static bool32 TryRunWithSlowGhostInCurrentLocation(void)
 static bool32 CanEscapePreventedGhostEscapeInCurrentLocation(void)
 {
     struct BattleStruct *oldBattleStruct = gBattleStruct;
-    u16 oldLayoutId = gMapHeader.mapLayoutId;
     struct BattleStruct *battleStruct = AllocZeroed(sizeof(*battleStruct));
     bool32 result;
 
@@ -73,7 +73,6 @@ static bool32 CanEscapePreventedGhostEscapeInCurrentLocation(void)
 
     Free(battleStruct);
     gBattleStruct = oldBattleStruct;
-    gMapHeader.mapLayoutId = oldLayoutId;
 
     return result;
 }
@@ -92,27 +91,34 @@ TEST("Infinite Repel cannot be used in the Battle Pike")
 
 TEST("Ghost types do not always flee in the Battle Pike")
 {
+    u16 oldLayoutId = gMapHeader.mapLayoutId;
     SetPikeLayout();
 
     EXPECT(!TryRunWithSlowGhostInCurrentLocation());
+    gMapHeader.mapLayoutId = oldLayoutId;
 }
 
 TEST("Ghost types do not always flee in the Battle Pyramid")
 {
+    u16 oldLayoutId = gMapHeader.mapLayoutId;
     SetPyramidLayout();
 
     EXPECT(!TryRunWithSlowGhostInCurrentLocation());
+    gMapHeader.mapLayoutId = oldLayoutId;
 }
 
 TEST("Ghost types still always flee outside the Battle Pyramid and Battle Pike")
 {
+    u16 oldLayoutId = gMapHeader.mapLayoutId;
     gMapHeader.mapLayoutId = LAYOUT_LITTLEROOT_TOWN;
 
     EXPECT(TryRunWithSlowGhostInCurrentLocation());
+    gMapHeader.mapLayoutId = oldLayoutId;
 }
 
 TEST("Ghost types cannot ignore escape prevention in the Battle Pike or Battle Pyramid")
 {
+    u16 oldLayoutId = gMapHeader.mapLayoutId;
     SetPikeLayout();
     EXPECT(!CanEscapePreventedGhostEscapeInCurrentLocation());
 
@@ -121,6 +127,7 @@ TEST("Ghost types cannot ignore escape prevention in the Battle Pike or Battle P
 
     gMapHeader.mapLayoutId = LAYOUT_LITTLEROOT_TOWN;
     EXPECT(CanEscapePreventedGhostEscapeInCurrentLocation());
+    gMapHeader.mapLayoutId = oldLayoutId;
 }
 
 TEST("CreateFacilityMon sets the real nature from the Frontier set")
@@ -168,4 +175,138 @@ TEST("Battle Arena bans trainer sets with switch-out moves")
     fmon.moves[3] = MOVE_NONE;
 
     EXPECT(!IsBattleArenaBannedTrainerMon(&fmon));
+}
+
+TEST("Frontier treats Mythicals as restricted and groups Paradox and Ultra Beasts with sublegendaries")
+{
+    EXPECT(FrontierIsRestricted(SPECIES_MEW));
+    EXPECT(FrontierIsRestricted(SPECIES_KORAIDON));
+    EXPECT(!FrontierIsSublegendary(SPECIES_KORAIDON));
+    const u16 species[] = {SPECIES_ZAPDOS, SPECIES_FLUTTER_MANE, SPECIES_NIHILEGO};
+    for (u32 i = 0; i < ARRAY_COUNT(species); i++)
+    {
+        EXPECT(FrontierIsSublegendary(species[i]));
+        EXPECT(!FrontierSpeciesAllowed(FRONTIER_FACILITY_FACTORY, FRONTIER_MODE_SINGLES, species[i]));
+        EXPECT(FrontierSpeciesAllowed(FRONTIER_FACILITY_FACTORY, FRONTIER_MODE_DOUBLES, species[i]));
+        EXPECT(FrontierSpeciesAllowed(FRONTIER_FACILITY_PALACE, FRONTIER_MODE_SINGLES, species[i]));
+        EXPECT(FrontierSpeciesAllowed(FRONTIER_FACILITY_PALACE, FRONTIER_MODE_DOUBLES, species[i]));
+        EXPECT(FrontierSpeciesAllowed(FRONTIER_FACILITY_TOWER, FRONTIER_MODE_MULTIS, species[i]));
+    }
+    EXPECT(!FrontierSpeciesAllowed(FRONTIER_FACILITY_PALACE, FRONTIER_MODE_SINGLES, SPECIES_MEW));
+    EXPECT(FrontierSpeciesAllowed(FRONTIER_FACILITY_PALACE, FRONTIER_MODE_DOUBLES, SPECIES_MEW));
+    EXPECT_EQ(FrontierRestrictedLimit(FRONTIER_FACILITY_PALACE, FRONTIER_MODE_DOUBLES), PARTY_SIZE);
+    EXPECT(!FrontierSpeciesAllowed(FRONTIER_FACILITY_FACTORY, FRONTIER_MODE_DOUBLES, SPECIES_MEW));
+}
+
+TEST("Frontier registration counts restricted picks per trainer at each desk")
+{
+    const u8 order[] = {3, 1, 2};
+    CreateMon(&gPlayerParty[0], SPECIES_MEW, 5, 31, FALSE, 0, OT_ID_PRESET, 1);
+    CreateMon(&gPlayerParty[1], SPECIES_KYOGRE, 90, 31, FALSE, 0, OT_ID_PRESET, 1);
+    CreateMon(&gPlayerParty[2], SPECIES_ZAPDOS, 50, 31, FALSE, 0, OT_ID_PRESET, 1);
+    EXPECT(!FrontierRosterAllowed(FRONTIER_FACILITY_TOWER, FRONTIER_MODE_SINGLES, order, 2));
+    EXPECT(FrontierRosterAllowed(FRONTIER_FACILITY_TOWER, FRONTIER_MODE_DOUBLES, order, 3));
+    EXPECT(!FrontierRosterAllowed(FRONTIER_FACILITY_TOWER, FRONTIER_MODE_MULTIS, order, 2));
+    EXPECT(FrontierRosterAllowed(FRONTIER_FACILITY_TOWER, FRONTIER_MULTI_RESTRICTED, order, 2));
+    EXPECT(!FrontierRosterAllowed(FRONTIER_FACILITY_TOWER, FRONTIER_MULTI_RESTRICTED, order, 3));
+    EXPECT(!FrontierRosterAllowed(FRONTIER_FACILITY_DOME, FRONTIER_MODE_SINGLES, order, 3));
+    EXPECT(FrontierRosterAllowed(FRONTIER_FACILITY_DOME, FRONTIER_MODE_DOUBLES, order, 3));
+    EXPECT(!FrontierRosterAllowed(FRONTIER_FACILITY_PIKE, 0, order, 3));
+    EXPECT(!FrontierRosterAllowed(FRONTIER_FACILITY_PYRAMID, 0, order, 3));
+    FrontierNormalizeParty();
+    for (u32 i = 0; i < ARRAY_COUNT(order); i++)
+    {
+        EXPECT_EQ(gPlayerParty[i].level, 50);
+        EXPECT_EQ(gPlayerParty[i].hp, gPlayerParty[i].maxHP);
+    }
+}
+
+TEST("Frontier separates registration, rental and team preview sizes")
+{
+    for (u32 mode = FRONTIER_MODE_SINGLES; mode < FRONTIER_MODE_COUNT; mode++)
+    {
+        EXPECT_EQ(FrontierBringSize(FRONTIER_FACILITY_TOWER, mode), mode >= FRONTIER_MODE_MULTIS ? 3 : 6);
+        EXPECT_EQ(FrontierBringSize(FRONTIER_FACILITY_DOME, mode), 6);
+        EXPECT_EQ(FrontierBringSize(FRONTIER_FACILITY_ARENA, mode), 6);
+        EXPECT_EQ(FrontierBringSize(FRONTIER_FACILITY_PIKE, mode), 6);
+        EXPECT_EQ(FrontierBringSize(FRONTIER_FACILITY_PYRAMID, mode), 4);
+        EXPECT_EQ(FrontierBringSize(FRONTIER_FACILITY_FACTORY, mode), 0);
+    }
+    EXPECT_EQ(FrontierPickSize(FRONTIER_FACILITY_TOWER, FRONTIER_MODE_SINGLES, 6, FALSE), 4);
+    EXPECT_EQ(FrontierPickSize(FRONTIER_FACILITY_DOME, FRONTIER_MODE_DOUBLES, 6, FALSE), 4);
+    EXPECT_EQ(FrontierPickSize(FRONTIER_FACILITY_TOWER, FRONTIER_MODE_MULTIS, 3, FALSE), 2);
+    EXPECT_EQ(FrontierPickSize(FRONTIER_FACILITY_TOWER, FRONTIER_MODE_LINK_MULTIS, 3, FALSE), 2);
+    EXPECT_EQ(FrontierPickSize(FRONTIER_FACILITY_PIKE, FRONTIER_MODE_SINGLES, 1, FALSE), 1);
+    EXPECT_EQ(FrontierPickSize(FRONTIER_FACILITY_PIKE, FRONTIER_MODE_SINGLES, 6, FALSE), 3);
+    EXPECT_EQ(FrontierPickSize(FRONTIER_FACILITY_PIKE, FRONTIER_MODE_DOUBLES, 6, FALSE), 3);
+    EXPECT_EQ(FrontierPickSize(FRONTIER_FACILITY_PIKE, FRONTIER_MODE_SINGLES, 6, TRUE), 4);
+    EXPECT_EQ(FrontierPickSize(FRONTIER_FACILITY_PIKE, FRONTIER_MODE_SINGLES, 2, TRUE), 2);
+    EXPECT_EQ(FrontierPickSize(FRONTIER_FACILITY_FACTORY, FRONTIER_MODE_DOUBLES, 4, FALSE), 4);
+    EXPECT_EQ(FrontierPickSize(FRONTIER_FACILITY_PYRAMID, FRONTIER_MODE_SINGLES, 4, TRUE), 4);
+}
+
+TEST("Frontier advances Tower, Dome and Draft House only after two wins")
+{
+    for (u32 facility = FRONTIER_FACILITY_TOWER; facility <= FRONTIER_FACILITY_PYRAMID; facility++)
+    {
+        struct FrontierScore score = {0};
+        bool32 series = facility == FRONTIER_FACILITY_TOWER || facility == FRONTIER_FACILITY_DOME || facility == FRONTIER_FACILITY_PALACE;
+        EXPECT_EQ(FrontierRecordGame(&score, facility, 0), FRONTIER_MATCH_ABORTED);
+        EXPECT_EQ(score.player + score.opponent, 0);
+        EXPECT_EQ(FrontierRecordGame(&score, facility, B_OUTCOME_WON), series ? FRONTIER_MATCH_NEXT_GAME : FRONTIER_MATCH_WON);
+        if (series)
+        {
+            EXPECT_EQ(FrontierRecordGame(&score, facility, B_OUTCOME_LOST), FRONTIER_MATCH_NEXT_GAME);
+            EXPECT_EQ(FrontierRecordGame(&score, facility, B_OUTCOME_WON), FRONTIER_MATCH_WON);
+            EXPECT_EQ(score.player, 2);
+            EXPECT_EQ(score.opponent, 1);
+        }
+        score = (struct FrontierScore){0};
+        if (series)
+            EXPECT_EQ(FrontierRecordGame(&score, facility, B_OUTCOME_LOST), FRONTIER_MATCH_NEXT_GAME);
+        EXPECT_EQ(FrontierRecordGame(&score, facility, B_OUTCOME_FORFEITED), FRONTIER_MATCH_LOST);
+    }
+}
+
+TEST("Frontier Link Multi checks all three entrants and ignores unregistered reserves")
+{
+    u16 first[PARTY_SIZE] = {SPECIES_PIKACHU, SPECIES_BULBASAUR, SPECIES_SQUIRTLE, SPECIES_TORCHIC, SPECIES_ABRA, SPECIES_RALTS};
+    u16 second[PARTY_SIZE] = {SPECIES_MUDKIP, SPECIES_TREECKO, SPECIES_CHARMANDER, SPECIES_KADABRA, SPECIES_KIRLIA, SPECIES_RAICHU};
+    second[5] = first[0];
+    EXPECT(!AreBattleTowerLinkSpeciesSame(first, second));
+    second[2] = first[2];
+    EXPECT(AreBattleTowerLinkSpeciesSame(first, second));
+    EXPECT_EQ(gSpecialVar_0x8005, 1);
+    second[1] = first[1];
+    second[0] = first[0];
+    EXPECT(AreBattleTowerLinkSpeciesSame(first, second));
+    EXPECT_EQ(gSpecialVar_0x8005, 2);
+}
+
+TEST("Frontier seeded teams ignore VBlank RNG advances and restore the caller's stream")
+{
+    rng_value_t before = gRngValue;
+    SeedRng(3);
+    rng_value_t field = LocalRandomSeed(3);
+    rng_value_t roster = LocalRandomSeed(17);
+    rng_value_t outer = PushRandomSeed(17);
+    AdvanceRandom();
+    u32 first = Random32();
+    rng_value_t inner = PushRandomSeed(29);
+    AdvanceRandom();
+    PopRandomSeed(inner);
+    AdvanceRandom();
+    u32 second = Random32();
+    PopRandomSeed(outer);
+    AdvanceRandom();
+    u32 resumed = Random32();
+    gRngValue = before;
+
+    u32 expectedFirst = LocalRandom32(&roster);
+    u32 expectedSecond = LocalRandom32(&roster);
+    LocalRandom32(&field);
+    u32 expectedResumed = LocalRandom32(&field);
+    EXPECT_EQ(first, expectedFirst);
+    EXPECT_EQ(second, expectedSecond);
+    EXPECT_EQ(resumed, expectedResumed);
 }

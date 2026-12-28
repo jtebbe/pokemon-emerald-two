@@ -9,7 +9,9 @@
 #define DLG_WINDOW_BASE_TILE_NUM 0x200
 #define STD_WINDOW_PALETTE_NUM 14
 #define STD_WINDOW_PALETTE_SIZE PLTT_SIZEOF(10)
-#define STD_WINDOW_BASE_TILE_NUM 0x214
+// Reserve 25 tiles for the SwSh message frame before the standard border.
+#define STD_WINDOW_BASE_TILE_NUM 0x21A
+#define SWSH_FRAME_FLAG (1 << 15) // Draw a custom dialogue frame using the SwSh tilemap.
 
 #define MENU_NOTHING_CHOSEN -2
 #define MENU_B_PRESSED -1
@@ -54,6 +56,10 @@ void InitStandardTextBoxWindows(void);
 void InitTextBoxGfxAndPrinters(void);
 u16 RunTextPrintersAndIsPrinter0Active(void);
 void LoadMessageBoxAndBorderGfx(void);
+void LoadSwShMessageBoxGfx(u8 windowId, u16 tileNum, u8 palOffset);
+void DrawSwShDialogueBorder(u8 bg, u8 left, u8 top, u8 width, u8 rows, u16 tile, u8 palette);
+void LoadFieldDialogueFrameGfx(void);
+void DrawFieldDialogueFrame(void);
 void DrawDialogueFrame(u8 windowId, bool8 copyToVram);
 void ClearStdWindowAndFrame(u8 windowId, bool8 copyToVram);
 u16 AddTextPrinterParameterized2(u8 windowId, u8 fontId, const u8 *str, u8 speed, void (*callback)(struct TextPrinterTemplate *, u16), u8 fgColor, u8 bgColor, u8 shadowColor);
@@ -67,6 +73,7 @@ void BgDmaFill(u32 bg, u8 value, int offset, int size);
 void AddTextPrinterParameterized3(u8 windowId, u8 fontId, u8 left, u8 top, const u8 *color, s8 speed, const u8 *str);
 void ClearStdWindowAndFrameToTransparent(u8 windowId, bool8 copyToVram);
 void SetWindowTemplateFields(struct WindowTemplate *template, u8 bg, u8 left, u8 top, u8 width, u8 height, u8 paletteNum, u16 baseBlock);
+u16 AddWindowParameterized(u8 bg, u8 left, u8 top, u8 width, u8 height, u8 paletteNum, u16 baseBlock);
 void DrawStdFrameWithCustomTileAndPalette(u8 windowId, bool8 copyToVram, u16 baseTileNum, u8 paletteNum);
 void ScheduleBgCopyTilemapToVram(u8 bgId);
 void PrintMenuTable(u8 windowId, u8 itemCount, const struct MenuAction *menuActions);

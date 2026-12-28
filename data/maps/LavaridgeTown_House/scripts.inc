@@ -243,5 +243,5 @@ LavaridgeTown_House_Text_WantChangeMore:
 	.string "Do you want to make another change?$"
 
 LavaridgeTown_House_Text_Zigzagoon:
-	.string "ZIGZAGOON: Pshoo!$"
+	.string "Zigzagoon: Pshoo!$"
 

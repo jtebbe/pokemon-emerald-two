@@ -296,7 +296,6 @@
 #define FLAG_CONTEST_SKETCH_CREATED          0x10E  // Set but never read
 #define FLAG_EVIL_TEAM_ESCAPED_STERN_SPOKE   0x10F
 #define FLAG_RECEIVED_EXP_SHARE              0x110
-#define FLAG_POKERUS_EXPLAINED               0x111
 #define FLAG_RECEIVED_RUNNING_SHOES          0x112
 #define FLAG_RECEIVED_QUICK_CLAW             0x113
 #define FLAG_RECEIVED_KINGS_ROCK             0x114
@@ -731,8 +730,8 @@
 #define FLAG_STRANGE_AMULET  0x2B2 // Unused Flag
 #define FLAG_THESAURUS  0x2B3 // Unused Flag
 #define FLAG_PAINTBRUSH  0x2B4 // Unused Flag
-#define FLAG_UNUSED_0x2B5  0x2B5 // Unused Flag
-#define FLAG_UNUSED_0x2B6  0x2B6 // Unused Flag
+#define FLAG_MET_BIRCH_ROUTE_110  0x2B5
+#define FLAG_BXPY          0x2B6
 #define FLAG_UNUSED_0x2B7  0x2B7 // Unused Flag
 #define FLAG_UNUSED_0x2B8  0x2B8 // Unused Flag
 #define FLAG_UNUSED_0x2B9  0x2B9 // Unused Flag
@@ -809,7 +808,6 @@
 #define FLAG_HIDE_BIRTH_ISLAND_DEOXYS_TRIANGLE                      0x2FC
 #define FLAG_HIDE_MAUVILLE_CITY_SCOTT                               0x2FD
 #define FLAG_HIDE_VERDANTURF_TOWN_SCOTT                             0x2FE
-#define FLAG_HIDE_FALLARBOR_TOWN_BATTLE_TENT_SCOTT                  0x2FF
 #define FLAG_HIDE_ROUTE_111_VICTOR_WINSTRATE                        0x300
 #define FLAG_HIDE_ROUTE_111_VICTORIA_WINSTRATE                      0x301
 #define FLAG_HIDE_ROUTE_111_VIVI_WINSTRATE                          0x302
@@ -1216,25 +1214,25 @@
 #define FLAG_ITEM_SAFARI_ZONE_NORTH_EAST_NUGGET                     0x491
 #define FLAG_ITEM_SAFARI_ZONE_SOUTH_EAST_BIG_PEARL                  0x492
 
-#define FLAG_UNUSED_0x493                                           0x493 // Unused Flag
-#define FLAG_UNUSED_0x494                                           0x494 // Unused Flag
-#define FLAG_UNUSED_0x495                                           0x495 // Unused Flag
-#define FLAG_UNUSED_0x496                                           0x496 // Unused Flag
-#define FLAG_UNUSED_0x497                                           0x497 // Unused Flag
-#define FLAG_UNUSED_0x498                                           0x498 // Unused Flag
-#define FLAG_UNUSED_0x499                                           0x499 // Unused Flag
-#define FLAG_UNUSED_0x49A                                           0x49A // Unused Flag
-#define FLAG_UNUSED_0x49B                                           0x49B // Unused Flag
-#define FLAG_UNUSED_0x49C                                           0x49C // Unused Flag
-#define FLAG_UNUSED_0x49D                                           0x49D // Unused Flag
-#define FLAG_UNUSED_0x49E                                           0x49E // Unused Flag
-#define FLAG_UNUSED_0x49F                                           0x49F // Unused Flag
-#define FLAG_UNUSED_0x4A0                                           0x4A0 // Unused Flag
-#define FLAG_UNUSED_0x4A1                                           0x4A1 // Unused Flag
-#define FLAG_UNUSED_0x4A2                                           0x4A2 // Unused Flag
-#define FLAG_UNUSED_0x4A3                                           0x4A3 // Unused Flag
-#define FLAG_UNUSED_0x4A4                                           0x4A4 // Unused Flag
-#define FLAG_UNUSED_0x4A5                                           0x4A5 // Unused Flag
+#define FLAG_ITEM_SOOTOPOLIS_CITY_TM_STORM_SACRIFICE                0x493
+#define FLAG_ITEM_PETALBURG_CITY_TM_RIBBON_SNAP                     0x494
+#define FLAG_RECEIVED_TM_PSY_PALM                                   0x495
+#define FLAG_ITEM_RUSTURF_TUNNEL_TM_STEEL_GLINT                     0x496
+#define FLAG_ITEM_GRANITE_CAVE_1F_TM_UNNATURAL_TORCH                0x497
+#define FLAG_ITEM_ROUTE_104_TM_JUMP_START                           0x498
+#define FLAG_ITEM_DEWFORD_TOWN_TM_BUBBLE_SHOT                       0x499
+#define FLAG_ITEM_PETALBURG_WOODS_TM_WYRM_FANG                      0x49A
+#define FLAG_RECEIVED_TM_MOCKERY                                    0x49B
+#define FLAG_ITEM_ROUTE_118_TM_STAMPEDE                             0x49C
+#define FLAG_ITEM_ROUTE_111_WINSTRATE_FAMILYS_HOUSE_TM_KI_WAVE      0x49D
+#define FLAG_ITEM_ROUTE_123_TM_WING_SWEEP                           0x49E
+#define FLAG_ITEM_ROUTE_111_GROTTO_TM_NEEDLE_ONSLAUGHT              0x49F
+#define FLAG_ITEM_ROUTE_111_TM_DUST_DEVIL                           0x4A0
+#define FLAG_ITEM_ROUTE_119_TM_SILKFALL                             0x4A1
+#define FLAG_ITEM_JAGGED_PASS_TM_CINDER_SWEEP                       0x4A2
+#define FLAG_ITEM_ROUTE_119_WEATHER_INSTITUTE_2F_TM_POLLEN_DRIFT    0x4A3
+#define FLAG_ITEM_ROUTE_125_TM_SNOWBALL_BARRAGE                     0x4A4
+#define FLAG_ITEM_MOSSDEEP_CITY_TM_GEODE_BURST                      0x4A5
 #define FLAG_UNUSED_0x4A6                                           0x4A6 // Unused Flag
 #define FLAG_UNUSED_0x4A7                                           0x4A7 // Unused Flag
 #define FLAG_UNUSED_0x4A8                                           0x4A8 // Unused Flag
@@ -1331,17 +1329,16 @@
 #define FLAG_UNUSED_0x4FF                                           0x4FF // Unused Flag
 
 // Trainer Flags
-// Trainer flags occupy 0x500 - 0x85F, the last 9 of which are unused
-// See constants/opponents.h. The values there + FLAG_TRAINER_FLAG_START are the flag IDs
-
+// Reserve the whole range independently of ordinary and partner trainer IDs.
+#define SAVE_TRAINER_FLAG_CAPACITY                                  1024
 #define TRAINER_FLAGS_START                                         0x500
-#define TRAINER_FLAGS_END                                           (TRAINER_FLAGS_START + MAX_TRAINERS_COUNT - 1) // 0x85F
+#define TRAINER_FLAGS_END                                           (TRAINER_FLAGS_START + SAVE_TRAINER_FLAG_CAPACITY - 1) // 0x8FF
 
 // System Flags
 
-#define SYSTEM_FLAGS                                   (TRAINER_FLAGS_END + 1) // 0x860
+#define SYSTEM_FLAGS                                   (TRAINER_FLAGS_END + 1) // 0x900
 
-#define FLAG_SYS_POKEMON_GET                         (SYSTEM_FLAGS + 0x0) // FLAG_0x860
+#define FLAG_SYS_POKEMON_GET                         (SYSTEM_FLAGS + 0x0)
 #define FLAG_SYS_POKEDEX_GET                         (SYSTEM_FLAGS + 0x1)
 #define FLAG_SYS_POKENAV_GET                         (SYSTEM_FLAGS + 0x2)
 #define FLAG_UNUSED_0x863                            (SYSTEM_FLAGS + 0x3) // Unused Flag
@@ -1633,7 +1630,10 @@
 #define DAILY_FLAGS_END                             (FLAG_UNUSED_0x95F + (7 - FLAG_UNUSED_0x95F % 8))
 #define NUM_DAILY_FLAGS                             (DAILY_FLAGS_END - DAILY_FLAGS_START + 1)
 
-#define FLAGS_COUNT (DAILY_FLAGS_END + 1)
+// Persistent expansion flags sit beyond the range cleared at midnight.
+#define FLAG_EXPANSION_START (DAILY_FLAGS_END + 1)
+#define FLAG_EXPANSION_END   (FLAG_EXPANSION_START + 511)
+#define FLAGS_COUNT          (FLAG_EXPANSION_END + 1)
 
 // Special Flags (Stored in EWRAM (sSpecialFlags), not in the SaveBlock)
 #define SPECIAL_FLAGS_START                     0x4000

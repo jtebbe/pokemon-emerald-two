@@ -2254,5 +2254,17 @@ const struct BattleMoveEffect gBattleMoveEffects[NUM_BATTLE_MOVE_EFFECTS] =
     {
         .battleScript = BattleScript_EffectAllyAttacksUp,
         .battleTvScore = 0, // TODO: Assign points
-    }
+    },
+    [EFFECT_CLOTHESLINE] = { .battleScript = BattleScript_EffectHit },
+    [EFFECT_ANGSTY_SCREAM] = { .battleScript = BattleScript_EffectHit },
+    [EFFECT_DAZZLING_DASH] = { .battleScript = BattleScript_EffectDazzlingDash },
+    [EFFECT_HAUNTING_SHRIEKS] = { .battleScript = BattleScript_EffectHit },
+    [EFFECT_STORM_SACRIFICE] = { .battleScript = BattleScript_EffectStormSacrifice },
+    [EFFECT_SUNBLOOM] = { .battleScript = BattleScript_EffectSunbloom },
+    [EFFECT_DARK_IMITATION] = { .battleScript = BattleScript_EffectDarkImitation },
+    [EFFECT_OVERWRITE_TYPE] = { .battleScript = BattleScript_EffectOverwriteType },
+    [EFFECT_MUD_BATH] = { .battleScript = BattleScript_EffectMudBath },
+    [EFFECT_METEORIC_WRATH] = { .battleScript = BattleScript_EffectMeteoricWrath },
+    [EFFECT_INVERSION] = { .battleScript = BattleScript_EffectInversion },
+    [EFFECT_SAPPING_VINES] = { .battleScript = BattleScript_EffectSappingVines },
 };

@@ -1594,6 +1594,10 @@ static void WaitForOpponentSelection(u32 battler)
 {
     if (gMain.callback2 == BattleMainCB2 && !gPaletteFade.active)
     {
+        gBattleSpritesDataPtr->healthBoxesData[battler].healthboxIsBouncing = FALSE;
+        gBattleSpritesDataPtr->healthBoxesData[battler].battlerIsBouncing = FALSE;
+        DoBounceEffect(battler, BOUNCE_HEALTHBOX, 7, 1);
+        DoBounceEffect(battler, BOUNCE_MON, 7, 1);
         gBattlerControllerFuncs[battler] = PlayerHandleChooseMove;
     }
 }
@@ -1766,9 +1770,9 @@ static void MoveSelectionDisplayMoveDescription(u32 battler)
     }
 
     u8 pwr_num[3], acc_num[3];
-    u8 cat_desc[7] = _("CAT: ");
-    u8 pwr_desc[7] = _("PWR: ");
-    u8 acc_desc[7] = _("ACC: ");
+    u8 cat_desc[7] = _("Cat: ");
+    u8 pwr_desc[7] = _("Pwr: ");
+    u8 acc_desc[7] = _("Acc: ");
     u8 cat_start[] = _("{CLEAR_TO 0x03}");
     u8 pwr_start[] = _("{CLEAR_TO 0x38}");
     u8 acc_start[] = _("{CLEAR_TO 0x6D}");
@@ -2314,7 +2318,6 @@ static void PlayerHandleEndBounceEffect(u32 battler)
 
 static void PlayerHandleLinkStandbyMsg(u32 battler)
 {
-    RecordedBattle_RecordAllBattlerData(&gBattleResources->bufferA[battler][2]);
     switch (gBattleResources->bufferA[battler][1])
     {
     case LINK_STANDBY_MSG_STOP_BOUNCE:
@@ -2351,9 +2354,7 @@ static void PlayerHandleResetActionMoveSelection(u32 battler)
 
 static void PlayerHandleEndLinkBattle(u32 battler)
 {
-    RecordedBattle_RecordAllBattlerData(&gBattleResources->bufferA[battler][4]);
     gBattleOutcome = gBattleResources->bufferA[battler][1];
-    gSaveBlock2Ptr->frontier.disableRecordBattle = gBattleResources->bufferA[battler][2];
     FadeOutMapMusic(5);
     BeginFastPaletteFade(3);
     BtlController_Complete(battler);

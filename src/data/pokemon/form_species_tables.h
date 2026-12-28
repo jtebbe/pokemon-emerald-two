@@ -44,6 +44,9 @@ static const u16 sButterfreeFormSpeciesIdTable[] = {
 #if P_GIGANTAMAX_FORMS
     SPECIES_BUTTERFREE_GMAX,
 #endif
+#if P_MEGA_EVOLUTIONS
+    SPECIES_BUTTERFREE_MEGA,
+#endif
     FORM_SPECIES_END,
 };
 #endif //P_FAMILY_CATERPIE
@@ -258,6 +261,9 @@ static const u16 sMachampFormSpeciesIdTable[] = {
 #if P_GIGANTAMAX_FORMS
     SPECIES_MACHAMP_GMAX,
 #endif
+#if P_MEGA_EVOLUTIONS
+    SPECIES_MACHAMP_MEGA,
+#endif
     FORM_SPECIES_END,
 };
 #endif //P_FAMILY_MACHOP
@@ -406,6 +412,9 @@ static const u16 sKinglerFormSpeciesIdTable[] = {
 #if P_GIGANTAMAX_FORMS
     SPECIES_KINGLER_GMAX,
 #endif
+#if P_MEGA_EVOLUTIONS
+    SPECIES_KINGLER_MEGA,
+#endif
     FORM_SPECIES_END,
 };
 #endif //P_FAMILY_KRABBY
@@ -539,6 +548,9 @@ static const u16 sLaprasFormSpeciesIdTable[] = {
 #if P_GIGANTAMAX_FORMS
     SPECIES_LAPRAS_GMAX,
 #endif
+#if P_MEGA_EVOLUTIONS
+    SPECIES_LAPRAS_MEGA,
+#endif
     FORM_SPECIES_END,
 };
 #endif //P_FAMILY_LAPRAS
@@ -569,6 +581,9 @@ static const u16 sSnorlaxFormSpeciesIdTable[] = {
     SPECIES_SNORLAX,
 #if P_GIGANTAMAX_FORMS
     SPECIES_SNORLAX_GMAX,
+#endif
+#if P_MEGA_EVOLUTIONS
+    SPECIES_SNORLAX_MEGA,
 #endif
     FORM_SPECIES_END,
 };
@@ -1394,6 +1409,9 @@ static const u16 sGarbodorFormSpeciesIdTable[] = {
 #if P_GIGANTAMAX_FORMS
     SPECIES_GARBODOR_GMAX,
 #endif
+#if P_MEGA_EVOLUTIONS
+    SPECIES_GARBODOR_MEGA,
+#endif
     FORM_SPECIES_END,
 };
 #endif //P_FAMILY_TRUBBISH
@@ -2083,6 +2101,9 @@ static const u16 sMelmetalFormSpeciesIdTable[] = {
 #if P_GIGANTAMAX_FORMS
     SPECIES_MELMETAL_GMAX,
 #endif
+#if P_MEGA_EVOLUTIONS
+    SPECIES_MELMETAL_MEGA,
+#endif
     FORM_SPECIES_END,
 };
 #endif //P_FAMILY_MELTAN
@@ -2092,6 +2113,9 @@ static const u16 sRillaboomFormSpeciesIdTable[] = {
     SPECIES_RILLABOOM,
 #if P_GIGANTAMAX_FORMS
     SPECIES_RILLABOOM_GMAX,
+#endif
+#if P_MEGA_EVOLUTIONS
+    SPECIES_RILLABOOM_MEGA,
 #endif
     FORM_SPECIES_END,
 };
@@ -2103,6 +2127,9 @@ static const u16 sCinderaceFormSpeciesIdTable[] = {
 #if P_GIGANTAMAX_FORMS
     SPECIES_CINDERACE_GMAX,
 #endif
+#if P_MEGA_EVOLUTIONS
+    SPECIES_CINDERACE_MEGA,
+#endif
     FORM_SPECIES_END,
 };
 #endif //P_FAMILY_SCORBUNNY
@@ -2112,6 +2139,9 @@ static const u16 sInteleonFormSpeciesIdTable[] = {
     SPECIES_INTELEON,
 #if P_GIGANTAMAX_FORMS
     SPECIES_INTELEON_GMAX,
+#endif
+#if P_MEGA_EVOLUTIONS
+    SPECIES_INTELEON_MEGA,
 #endif
     FORM_SPECIES_END,
 };
@@ -2123,6 +2153,9 @@ static const u16 sCorviknightFormSpeciesIdTable[] = {
 #if P_GIGANTAMAX_FORMS
     SPECIES_CORVIKNIGHT_GMAX,
 #endif
+#if P_MEGA_EVOLUTIONS
+    SPECIES_CORVIKNIGHT_MEGA,
+#endif
     FORM_SPECIES_END,
 };
 #endif //P_FAMILY_ROOKIDEE
@@ -2132,6 +2165,9 @@ static const u16 sOrbeetleFormSpeciesIdTable[] = {
     SPECIES_ORBEETLE,
 #if P_GIGANTAMAX_FORMS
     SPECIES_ORBEETLE_GMAX,
+#endif
+#if P_MEGA_EVOLUTIONS
+    SPECIES_ORBEETLE_MEGA,
 #endif
     FORM_SPECIES_END,
 };
@@ -2143,6 +2179,9 @@ static const u16 sDrednawFormSpeciesIdTable[] = {
 #if P_GIGANTAMAX_FORMS
     SPECIES_DREDNAW_GMAX,
 #endif
+#if P_MEGA_EVOLUTIONS
+    SPECIES_DREDNAW_MEGA,
+#endif
     FORM_SPECIES_END,
 };
 #endif //P_FAMILY_CHEWTLE
@@ -2152,6 +2191,9 @@ static const u16 sCoalossalFormSpeciesIdTable[] = {
     SPECIES_COALOSSAL,
 #if P_GIGANTAMAX_FORMS
     SPECIES_COALOSSAL_GMAX,
+#endif
+#if P_MEGA_EVOLUTIONS
+    SPECIES_COALOSSAL_MEGA,
 #endif
     FORM_SPECIES_END,
 };
@@ -2163,6 +2205,9 @@ static const u16 sFlappleFormSpeciesIdTable[] = {
 #if P_GIGANTAMAX_FORMS
     SPECIES_FLAPPLE_GMAX,
 #endif
+#if P_MEGA_EVOLUTIONS
+    SPECIES_FLAPPLE_MEGA,
+#endif
     FORM_SPECIES_END,
 };
 
@@ -2170,6 +2215,9 @@ static const u16 sAppletunFormSpeciesIdTable[] = {
     SPECIES_APPLETUN,
 #if P_GIGANTAMAX_FORMS
     SPECIES_APPLETUN_GMAX,
+#endif
+#if P_MEGA_EVOLUTIONS
+    SPECIES_APPLETUN_MEGA,
 #endif
     FORM_SPECIES_END,
 };
@@ -2180,6 +2228,9 @@ static const u16 sSandacondaFormSpeciesIdTable[] = {
     SPECIES_SANDACONDA,
 #if P_GIGANTAMAX_FORMS
     SPECIES_SANDACONDA_GMAX,
+#endif
+#if P_MEGA_EVOLUTIONS
+    SPECIES_SANDACONDA_MEGA,
 #endif
     FORM_SPECIES_END,
 };
@@ -2204,6 +2255,9 @@ static const u16 sToxtricityFormSpeciesIdTable[] = {
 #if P_GIGANTAMAX_FORMS
     SPECIES_TOXTRICITY_LOW_KEY_GMAX,
 #endif
+#if P_MEGA_EVOLUTIONS
+    SPECIES_TOXTRICITY_MEGA,
+#endif
     FORM_SPECIES_END,
 };
 #endif //P_FAMILY_TOXEL
@@ -2213,6 +2267,9 @@ static const u16 sCentiskorchFormSpeciesIdTable[] = {
     SPECIES_CENTISKORCH,
 #if P_GIGANTAMAX_FORMS
     SPECIES_CENTISKORCH_GMAX,
+#endif
+#if P_MEGA_EVOLUTIONS
+    SPECIES_CENTISKORCH_MEGA,
 #endif
     FORM_SPECIES_END,
 };
@@ -2238,6 +2295,9 @@ static const u16 sHattereneFormSpeciesIdTable[] = {
 #if P_GIGANTAMAX_FORMS
     SPECIES_HATTERENE_GMAX,
 #endif
+#if P_MEGA_EVOLUTIONS
+    SPECIES_HATTERENE_MEGA,
+#endif
     FORM_SPECIES_END,
 };
 #endif //P_FAMILY_HATENNA
@@ -2247,6 +2307,9 @@ static const u16 sGrimmsnarlFormSpeciesIdTable[] = {
     SPECIES_GRIMMSNARL,
 #if P_GIGANTAMAX_FORMS
     SPECIES_GRIMMSNARL_GMAX,
+#endif
+#if P_MEGA_EVOLUTIONS
+    SPECIES_GRIMMSNARL_MEGA,
 #endif
     FORM_SPECIES_END,
 };
@@ -2320,6 +2383,9 @@ static const u16 sAlcremieFormSpeciesIdTable[] = {
 #if P_GIGANTAMAX_FORMS
     SPECIES_ALCREMIE_GMAX,
 #endif
+#if P_MEGA_EVOLUTIONS
+    SPECIES_ALCREMIE_MEGA,
+#endif
     FORM_SPECIES_END,
 };
 #endif //P_FAMILY_MILCERY
@@ -2364,6 +2430,9 @@ static const u16 sCopperajahFormSpeciesIdTable[] = {
 #if P_GIGANTAMAX_FORMS
     SPECIES_COPPERAJAH_GMAX,
 #endif
+#if P_MEGA_EVOLUTIONS
+    SPECIES_COPPERAJAH_MEGA,
+#endif
     FORM_SPECIES_END,
 };
 #endif //P_FAMILY_CUFANT
@@ -2373,6 +2442,9 @@ static const u16 sDuraludonFormSpeciesIdTable[] = {
     SPECIES_DURALUDON,
 #if P_GIGANTAMAX_FORMS
     SPECIES_DURALUDON_GMAX,
+#endif
+#if P_MEGA_EVOLUTIONS
+    SPECIES_DURALUDON_MEGA,
 #endif
     FORM_SPECIES_END,
 };
@@ -2409,6 +2481,10 @@ static const u16 sUrshifuFormSpeciesIdTable[] = {
 #if P_GIGANTAMAX_FORMS
     SPECIES_URSHIFU_SINGLE_STRIKE_GMAX,
     SPECIES_URSHIFU_RAPID_STRIKE_GMAX,
+#endif
+#if P_MEGA_EVOLUTIONS
+    SPECIES_URSHIFU_SINGLE_STRIKE_MEGA,
+    SPECIES_URSHIFU_RAPID_STRIKE_MEGA,
 #endif
     FORM_SPECIES_END,
 };
