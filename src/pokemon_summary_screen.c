@@ -1,5 +1,6 @@
 #include "global.h"
 #include "swsh_summary_screen.h"
+#include "swsh_utils.h"
 #include "main.h"
 #include "battle.h"
 #include "battle_anim.h"
@@ -1216,6 +1217,11 @@ u32 GetAdjustedIvData(struct Pokemon *mon, u32 stat)
 
 void ShowPokemonSummaryScreen(u8 mode, void *mons, u8 monIndex, u8 maxMonIndex, void (*callback)(void))
 {
+    // A cancelled NPC selection must not grant its privileges to Summary.
+    // Replacing a move, however, is still part of the original lesson.
+    if (mode != SUMMARY_MODE_SELECT_MOVE)
+        gRelearnMode = RELEARN_MODE_NONE;
+
     if (SWSH_SUMMARY_SCREEN)
     {
         ShowPokemonSummaryScreen_SwSh(mode, mons, monIndex, maxMonIndex, callback);
@@ -2026,113 +2032,13 @@ void ExtractMonBaseStatData(struct Pokemon *mon, struct PokeSummary *sum)
     sum->speed = gSpeciesInfo[GetMonData(mon, MON_DATA_SPECIES)].baseSpeed;
 }
 
-bool32 HasAnyRelearnableMoves(enum MoveRelearnerStates state)
-{
-    struct Pokemon *mon = &sMonSummaryScreen->currentMon;
-
-    switch (state)
-    {
-        case MOVE_RELEARNER_EGG_MOVES:
-            return HasRelearnerEggMoves(mon);
-        case MOVE_RELEARNER_TM_MOVES:
-            return HasRelearnerTMMoves(mon);
-        case MOVE_RELEARNER_TUTOR_MOVES:
-            return HasRelearnerTutorMoves(mon);
-        case MOVE_RELEARNER_LEVEL_UP_MOVES:
-            return HasRelearnerLevelUpMoves(mon);
-        default:
-            return FALSE;
-    }
-}
-
-bool32 NoMovesAvailableToRelearn(void)
-{
-    u32 zeroCounter = 0;
-    for (enum MoveRelearnerStates state = MOVE_RELEARNER_LEVEL_UP_MOVES; state < MOVE_RELEARNER_COUNT; state++)
-    {
-        if (!HasAnyRelearnableMoves(state))
-            zeroCounter++;
-    }
-
-    return zeroCounter == MOVE_RELEARNER_COUNT;
-}
-
-bool32 CheckRelearnerStateFlag(enum MoveRelearnerStates state)
-{
-    /*if (P_ENABLE_MOVE_RELEARNERS)
-        return TRUE;*/
-
-    switch (state)
-    {
-    case MOVE_RELEARNER_LEVEL_UP_MOVES:
-        return TRUE;
-    case MOVE_RELEARNER_EGG_MOVES:
-        return FlagGet(P_FLAG_EGG_MOVES);
-    case MOVE_RELEARNER_TM_MOVES:
-        return P_TM_MOVES_RELEARNER && FlagGet(FLAG_TM_IN_MENU);
-    case MOVE_RELEARNER_TUTOR_MOVES:
-        return FlagGet(P_FLAG_TUTOR_MOVES);
-    default:
-        return FALSE;
-    }
-}
-
 void TryUpdateRelearnType(enum IncrDecrUpdateValues delta)
 {
-    bool32 hasRelearnableMoves = FALSE;
-    u32 zeroCounter = 0;
-    enum MoveRelearnerStates state = gMoveRelearnerState;
-
-    // just in case everything is off, default to level up moves
-    if ((!P_ENABLE_MOVE_RELEARNERS
-        && !P_TM_MOVES_RELEARNER
-        && !FlagGet(P_FLAG_EGG_MOVES)
-        && !FlagGet(P_FLAG_TUTOR_MOVES)))
-    {
-        sMonSummaryScreen->hasRelearnableMoves = HasAnyRelearnableMoves(MOVE_RELEARNER_LEVEL_UP_MOVES);
-        return;
-    }
-
-    do
-    {
-        switch (delta)
-        {
-        default:
-        case TRY_SET_UPDATE:
-            hasRelearnableMoves = HasAnyRelearnableMoves(gMoveRelearnerState);
-            if (!hasRelearnableMoves)
-            {
-                delta = TRY_INCREMENT;
-                continue;
-            }
-            else
-            {
-                sMonSummaryScreen->hasRelearnableMoves = hasRelearnableMoves;
-                return;
-            }
-            // should never reach this, but just in case
-            break;
-        case TRY_INCREMENT:
-            state = state >= MOVE_RELEARNER_TUTOR_MOVES ? MOVE_RELEARNER_LEVEL_UP_MOVES : state + 1;
-            break;
-        case TRY_DECREMENT:
-            state = state == MOVE_RELEARNER_LEVEL_UP_MOVES ? MOVE_RELEARNER_TUTOR_MOVES : state - 1;
-            break;
-        }
-
-        if (!CheckRelearnerStateFlag(state))
-            continue;
-
-        hasRelearnableMoves = HasAnyRelearnableMoves(state);
-        if (hasRelearnableMoves)
-        {
-            gMoveRelearnerState = state;
-            sMonSummaryScreen->hasRelearnableMoves = hasRelearnableMoves;
-            return;
-        }
-        zeroCounter++;
-
-    } while (zeroCounter <= MOVE_RELEARNER_COUNT && !hasRelearnableMoves);
+    s32 step = delta == TRY_INCREMENT ? 1 : delta == TRY_DECREMENT ? -1 : 0;
+    u32 state = SwShFindRelearnerState(&sMonSummaryScreen->currentMon, gMoveRelearnerState, step);
+    sMonSummaryScreen->hasRelearnableMoves = state != MOVE_RELEARNER_COUNT;
+    if (sMonSummaryScreen->hasRelearnableMoves)
+        gMoveRelearnerState = state;
 }
 
 static void ChangeSummaryPokemon(u8 taskId, s8 delta)
@@ -5019,9 +4925,7 @@ static inline bool32 ShouldShowMoveRelearner(void)
          && sMonSummaryScreen->mode != SUMMARY_MODE_BOX
          && sMonSummaryScreen->mode != SUMMARY_MODE_BOX_CURSOR
          && sMonSummaryScreen->hasRelearnableMoves
-         && !InBattleFactory()
-
-         && !NoMovesAvailableToRelearn());
+         && !InBattleFactory());
 }
 
 static inline bool32 ShouldShowRename(void)
@@ -5130,7 +5034,7 @@ void ShowRelearnPrompt(void)
         return;
     }
 
-    if (!HasAnyRelearnableMoves(gMoveRelearnerState))
+    if (!SwShCanRelearnMoves(&sMonSummaryScreen->currentMon, gMoveRelearnerState))
         return;
 
     const u8* relearnText;

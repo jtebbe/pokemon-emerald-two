@@ -13,6 +13,9 @@ bool32 BeginBoxMonScene(void);
 void FinishBoxMonScene(void);
 struct BoxPokemon *GetSelectedBoxMonFromPcOrParty(u32 slot);
 bool32 SwShCanRelearnMoves(struct Pokemon *mon, u32 state);
+u32 SwShFindRelearnerState(struct Pokemon *mon, u32 current, s32 delta);
+u16 SwShGetMaxCandyCount(struct Pokemon *mon, u16 item, u16 inBag);
+void SwShBufferCandyLevelUpMessage(u16 item, u16 count, u8 initialLevel, u8 finalLevel);
 bool32 SwShHasIncubator(void);
 #define SwShHasBattleFlags(flags) ((gBattleTypeFlags & (flags)) != 0)
 void SetupSpriteTextRow(u8 *ids, const u32 **sources, u32 columns);

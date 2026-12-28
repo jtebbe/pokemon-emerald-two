@@ -3,6 +3,8 @@
 
 #include "constants/move_relearner.h"
 
+bool32 CanUseMoveRelearnerCategory(enum MoveRelearnerStates state);
+bool32 ShouldTMRelearnerUseAllMoves(void);
 void TeachMoveRelearnerMove(void);
 void MoveRelearnerShowHideHearts(s32 move);
 void MoveRelearnerShowHideCategoryIcon(s32);

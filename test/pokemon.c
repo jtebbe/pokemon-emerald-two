@@ -1,13 +1,18 @@
 #include "global.h"
 #include "battle.h"
+#include "caps.h"
 #include "event_data.h"
 #include "item.h"
 #include "move_relearner.h"
+#include "party_menu.h"
 #include "pokemon.h"
+#include "string_util.h"
+#include "swsh_utils.h"
 #include "test/overworld_script.h"
 #include "test/test.h"
 #include "constants/characters.h"
 #include "constants/flags.h"
+#include "constants/maps.h"
 #include "constants/move_relearner.h"
 
 TEST("Nature independent from Hidden Nature")
@@ -605,8 +610,8 @@ TEST("Consolidated learnsets preserve tutor and inherited egg move relearning")
 {
     u16 moves[MAX_RELEARNER_MOVES] = {0};
     struct Pokemon *mon = &gPlayerParty[0];
-    FlagSet(FLAG_TUTOR_MOVES);
-    FlagSet(FLAG_EGG_MOVES);
+    FlagSet(FLAG_BADGE06_GET);
+    gRelearnMode = RELEARN_MODE_PSS_PAGE_BATTLE_MOVES;
     CreateMon(mon, SPECIES_RAICHU, 50, 31, FALSE, 0, OT_ID_PRESET, 1);
     for (u32 i = 0; i < MAX_MON_MOVES; i++)
         SetMonMoveSlot(mon, MOVE_NONE, i);
@@ -629,13 +634,72 @@ TEST("Consolidated learnsets preserve tutor and inherited egg move relearning")
     }
 }
 
+TEST("Move relearner offers Weather Ball again after Rellor forgets it")
+{
+    struct Pokemon *mon = &gPlayerParty[0];
+    u16 moves[MAX_RELEARNER_MOVES];
+    CreateMon(mon, SPECIES_RELLOR, 7, 0, FALSE, 0, OT_ID_PRESET, 0);
+    FlagSet(FLAG_BADGE06_GET);
+    gRelearnMode = RELEARN_MODE_PSS_PAGE_BATTLE_MOVES;
+    SetMonMoveSlot(mon, MOVE_WEATHER_BALL, 0);
+
+    gSpecialVar_0x8004 = 0;
+    gSpecialVar_0x8005 = 0;
+    MoveDeleterForgetMove();
+    EXPECT_EQ(SwShFindRelearnerState(mon, MOVE_RELEARNER_LEVEL_UP_MOVES, 0), MOVE_RELEARNER_LEVEL_UP_MOVES);
+    EXPECT_EQ(SwShFindRelearnerState(mon, MOVE_RELEARNER_LEVEL_UP_MOVES, 1), MOVE_RELEARNER_EGG_MOVES);
+    EXPECT_EQ(SwShFindRelearnerState(mon, MOVE_RELEARNER_EGG_MOVES, -1), MOVE_RELEARNER_LEVEL_UP_MOVES);
+    u32 count = GetRelearnerEggMoves(mon, moves);
+    u32 found = 0;
+    for (u32 i = 0; i < count; i++)
+        found += moves[i] == MOVE_WEATHER_BALL;
+    EXPECT_EQ(found, 1);
+    EXPECT_EQ(GiveMoveToBoxMon(&mon->box, MOVE_WEATHER_BALL), MOVE_WEATHER_BALL);
+    EXPECT_EQ(GetRelearnerEggMoves(mon, moves), count - 1);
+}
+
+TEST("Super Candy works once up to the cap while Rare Candies stack")
+{
+    struct Pokemon *mon = &gPlayerParty[0];
+    // Leave enough EXP to the cap that a fixed 30,000 EXP estimate would allow several.
+    FlagSet(FLAG_DEFEATED_RIVAL_ROUTE103);
+    FlagSet(FLAG_BADGE01_GET);
+    FlagSet(FLAG_BADGE02_GET);
+    FlagSet(FLAG_BADGE03_GET);
+    FlagSet(FLAG_BADGE04_GET);
+    FlagSet(FLAG_BADGE05_GET);
+    CreateMon(mon, SPECIES_RELLOR, 5, 0, FALSE, 0, OT_ID_PRESET, 0);
+    EXPECT_EQ(SwShGetMaxCandyCount(mon, ITEM_EXP_CANDY_XL, 5), 1);
+    EXPECT_EQ(SwShGetMaxCandyCount(mon, ITEM_RARE_CANDY, 5), 5);
+    EXPECT(!ExecuteTableBasedItemEffect(mon, ITEM_RARE_CANDY, 0, 0));
+    EXPECT(!ExecuteTableBasedItemEffect(mon, ITEM_RARE_CANDY, 0, 0));
+    EXPECT_EQ(GetMonData(mon, MON_DATA_LEVEL), 7);
+    EXPECT(!ExecuteTableBasedItemEffect(mon, ITEM_EXP_CANDY_XL, 0, 0));
+    EXPECT_EQ(GetMonData(mon, MON_DATA_LEVEL), GetCurrentLevelCap());
+    EXPECT_EQ(SwShGetMaxCandyCount(mon, ITEM_EXP_CANDY_XL, 4), 0);
+    EXPECT_EQ(SwShGetMaxCandyCount(mon, ITEM_RARE_CANDY, 3), 0);
+    EXPECT(ExecuteTableBasedItemEffect(mon, ITEM_EXP_CANDY_XL, 0, 0));
+}
+
+TEST("Super Candy reports the levels gained and final level without EXP")
+{
+    StringCopy(gStringVar1, COMPOUND_STRING("Rellor"));
+    SwShBufferCandyLevelUpMessage(ITEM_EXP_CANDY_XL, 1, 7, 40);
+    EXPECT_EQ(StringCompare(gStringVar4, COMPOUND_STRING("Rellor grew 33 levels\nto Lv. 40!")), 0);
+    SwShBufferCandyLevelUpMessage(ITEM_EXP_CANDY_XL, 1, 99, 100);
+    EXPECT_EQ(StringCompare(gStringVar4, COMPOUND_STRING("Rellor grew 1 level\nto Lv. 100!")), 0);
+    SwShBufferCandyLevelUpMessage(ITEM_RARE_CANDY, 3, 7, 10);
+    EXPECT_EQ(StringCompare(gStringVar4, COMPOUND_STRING("Rellor was elevated to\nLv. 10.")), 0);
+}
+
 TEST("Custom TM compatibility is reflected in the owned TM relearner")
 {
     u16 moves[MAX_RELEARNER_MOVES] = {0};
 
     ClearBag();
     FlagClear(FLAG_IS_CHAMPION);
-    gRelearnMode = RELEARN_MODE_SCRIPT;
+    FlagSet(FLAG_TM_IN_MENU);
+    gRelearnMode = RELEARN_MODE_PSS_PAGE_BATTLE_MOVES;
     CreateMon(&gPlayerParty[0], SPECIES_MALAMAR, 50, 0, FALSE, 0, OT_ID_PRESET, 0);
     EXPECT(AddBagItem(ITEM_TM_VOID_BLAST, 1));
     EXPECT(AddBagItem(ITEM_TM_STORM_SACRIFICE, 1));
@@ -648,7 +712,8 @@ TEST("Machine pocket relearner includes the last TM and HM for a compatible Pok√
     u16 moves[MAX_RELEARNER_MOVES] = {0};
     ClearBag();
     FlagClear(FLAG_IS_CHAMPION);
-    gRelearnMode = RELEARN_MODE_SCRIPT;
+    FlagSet(FLAG_TM_IN_MENU);
+    gRelearnMode = RELEARN_MODE_PSS_PAGE_BATTLE_MOVES;
     CreateMon(&gPlayerParty[0], SPECIES_MEW, 5, 0, FALSE, 0, OT_ID_PRESET, 0);
     for (u32 i = 0; i < MAX_MON_MOVES; i++)
         SetMonMoveSlot(&gPlayerParty[0], MOVE_CELEBRATE, i);
@@ -674,7 +739,77 @@ TEST("Machine pocket relearner includes the last TM and HM for a compatible Pok√
     }
 }
 
-TEST("Script TM move relearner can teach owned TMs before Champion without TMs in menu enabled")
+static void VisitFortreeMoveRelearner(void)
+{
+    gSaveBlock1Ptr->location.mapGroup = MAP_GROUP(MAP_FORTREE_CITY_HOUSE3);
+    gSaveBlock1Ptr->location.mapNum = MAP_NUM(MAP_FORTREE_CITY_HOUSE3);
+    gRelearnMode = RELEARN_MODE_SCRIPT;
+}
+
+TEST("Summary relearner only shows forgotten level-up moves through the current level before unlocks")
+{
+    struct Pokemon *mon = &gPlayerParty[0];
+    u16 moves[MAX_RELEARNER_MOVES];
+    gRelearnMode = RELEARN_MODE_PSS_PAGE_BATTLE_MOVES;
+    FlagClear(FLAG_BADGE06_GET);
+    FlagClear(FLAG_TM_IN_MENU);
+    ClearBag();
+    EXPECT(AddBagItem(GetTMHMItemIdFromMoveId(MOVE_WEATHER_BALL), 1));
+    CreateMon(mon, SPECIES_RELLOR, 7, 0, FALSE, 0, OT_ID_PRESET, 0);
+    EXPECT_EQ(SwShFindRelearnerState(mon, MOVE_RELEARNER_EGG_MOVES, 0), MOVE_RELEARNER_COUNT);
+    EXPECT_EQ(GetRelearnerLevelUpMoves(mon, moves), 0);
+    SetMonMoveSlot(mon, MOVE_NONE, 3);
+    EXPECT_EQ(GetRelearnerLevelUpMoves(mon, moves), 1);
+    EXPECT_EQ(moves[0], MOVE_STRUGGLE_BUG);
+    EXPECT_EQ(SwShFindRelearnerState(mon, MOVE_RELEARNER_LEVEL_UP_MOVES, 1), MOVE_RELEARNER_LEVEL_UP_MOVES);
+    EXPECT_EQ(SwShFindRelearnerState(mon, MOVE_RELEARNER_LEVEL_UP_MOVES, -1), MOVE_RELEARNER_LEVEL_UP_MOVES);
+}
+
+TEST("Summary relearner bookcase and Feather Badge unlock lists independently")
+{
+    struct Pokemon *mon = &gPlayerParty[0];
+    u16 moves[MAX_RELEARNER_MOVES];
+    gRelearnMode = RELEARN_MODE_PSS_PAGE_BATTLE_MOVES;
+    CreateMon(mon, SPECIES_RAICHU, 50, 0, FALSE, 0, OT_ID_PRESET, 0);
+    for (u32 i = 0; i < MAX_MON_MOVES; i++)
+        SetMonMoveSlot(mon, MOVE_NONE, i);
+    ClearBag();
+    EXPECT(AddBagItem(GetTMHMItemIdFromMoveId(MOVE_THUNDERBOLT), 1));
+    FlagClear(FLAG_BADGE06_GET);
+    FlagSet(FLAG_TM_IN_MENU);
+    EXPECT_EQ(SwShFindRelearnerState(mon, MOVE_RELEARNER_LEVEL_UP_MOVES, 1), MOVE_RELEARNER_TM_MOVES);
+    EXPECT_EQ(SwShFindRelearnerState(mon, MOVE_RELEARNER_TM_MOVES, 1), MOVE_RELEARNER_LEVEL_UP_MOVES);
+    EXPECT_EQ(GetRelearnerEggMoves(mon, moves), 0);
+    EXPECT_EQ(GetRelearnerTutorMoves(mon, moves), 0);
+    FlagSet(FLAG_BADGE06_GET);
+    EXPECT(GetRelearnerEggMoves(mon, moves) > 0);
+    EXPECT(GetRelearnerTutorMoves(mon, moves) > 0);
+    EXPECT_EQ(SwShFindRelearnerState(mon, MOVE_RELEARNER_EGG_MOVES, 1), MOVE_RELEARNER_TM_MOVES);
+    FlagClear(FLAG_TM_IN_MENU);
+    EXPECT_EQ(SwShFindRelearnerState(mon, MOVE_RELEARNER_EGG_MOVES, 1), MOVE_RELEARNER_TUTOR_MOVES);
+    EXPECT_EQ(SwShFindRelearnerState(mon, MOVE_RELEARNER_TM_MOVES, 0), MOVE_RELEARNER_TUTOR_MOVES);
+    EXPECT_EQ(GetRelearnerTMMoves(mon, moves), 0);
+}
+
+TEST("Only the Fortree relearner bypasses the menu unlocks")
+{
+    FlagClear(FLAG_BADGE06_GET);
+    FlagClear(FLAG_TM_IN_MENU);
+    VisitFortreeMoveRelearner();
+    for (u32 state = MOVE_RELEARNER_EGG_MOVES; state < MOVE_RELEARNER_COUNT; state++)
+        EXPECT(CanUseMoveRelearnerCategory(state));
+    gRelearnMode = RELEARN_MODE_PSS_PAGE_BATTLE_MOVES;
+    for (u32 state = MOVE_RELEARNER_EGG_MOVES; state < MOVE_RELEARNER_COUNT; state++)
+        EXPECT(!CanUseMoveRelearnerCategory(state));
+    gRelearnMode = RELEARN_MODE_SCRIPT;
+    gSaveBlock1Ptr->location.mapGroup = MAP_GROUP(MAP_FALLARBOR_TOWN_MOVE_RELEARNERS_HOUSE);
+    gSaveBlock1Ptr->location.mapNum = MAP_NUM(MAP_FALLARBOR_TOWN_MOVE_RELEARNERS_HOUSE);
+    EXPECT(CanUseMoveRelearnerCategory(MOVE_RELEARNER_LEVEL_UP_MOVES));
+    for (u32 state = MOVE_RELEARNER_EGG_MOVES; state < MOVE_RELEARNER_COUNT; state++)
+        EXPECT(!CanUseMoveRelearnerCategory(state));
+}
+
+TEST("Fortree move relearner can teach owned TMs before Champion without TMs in menu enabled")
 {
     u16 moves[MAX_RELEARNER_MOVES] = {0};
     u32 numMoves, i;
@@ -687,7 +822,7 @@ TEST("Script TM move relearner can teach owned TMs before Champion without TMs i
     ClearBag();
     FlagClear(FLAG_TM_IN_MENU);
     FlagClear(FLAG_IS_CHAMPION);
-    gRelearnMode = RELEARN_MODE_SCRIPT;
+    VisitFortreeMoveRelearner();
 
     AddBagItem(item, 1);
     CreateMon(&gPlayerParty[0], SPECIES_MEW, 5, 0, FALSE, 0, OT_ID_PRESET, 0);
@@ -707,7 +842,7 @@ TEST("Script TM move relearner can teach owned TMs before Champion without TMs i
     EXPECT(foundThunderbolt);
 }
 
-TEST("Script TM move relearner can teach all compatible TMs after Champion")
+TEST("Fortree move relearner can teach all compatible TMs after Champion")
 {
     u16 moves[MAX_RELEARNER_MOVES] = {0};
     u32 numMoves, i;
@@ -718,7 +853,7 @@ TEST("Script TM move relearner can teach all compatible TMs after Champion")
     ClearBag();
     FlagClear(FLAG_TM_IN_MENU);
     FlagSet(FLAG_IS_CHAMPION);
-    gRelearnMode = RELEARN_MODE_SCRIPT;
+    VisitFortreeMoveRelearner();
 
     CreateMon(&gPlayerParty[0], SPECIES_MEW, 5, 0, FALSE, 0, OT_ID_PRESET, 0);
     SetMonMoveSlot(&gPlayerParty[0], MOVE_TACKLE, 0);
@@ -737,7 +872,7 @@ TEST("Script TM move relearner can teach all compatible TMs after Champion")
     EXPECT(foundThunderbolt);
 }
 
-TEST("Non-script TM move relearner ignores TMs in menu flag")
+TEST("TM move relearner follows the lab bookcase even for a Champion")
 {
     enum TMHMItemId item = GetTMHMItemIdFromMoveId(MOVE_THUNDERBOLT);
 
@@ -746,7 +881,7 @@ TEST("Non-script TM move relearner ignores TMs in menu flag")
 
     ClearBag();
     FlagClear(FLAG_TM_IN_MENU);
-    FlagClear(FLAG_IS_CHAMPION);
+    FlagSet(FLAG_IS_CHAMPION);
     gRelearnMode = RELEARN_MODE_PARTY_MENU;
 
     AddBagItem(item, 1);
@@ -756,5 +891,12 @@ TEST("Non-script TM move relearner ignores TMs in menu flag")
     SetMonMoveSlot(&gPlayerParty[0], MOVE_SPLASH, 2);
     SetMonMoveSlot(&gPlayerParty[0], MOVE_CELEBRATE, 3);
 
+    EXPECT(!HasRelearnerTMMoves(&gPlayerParty[0]));
+    FlagSet(FLAG_TM_IN_MENU);
     EXPECT(HasRelearnerTMMoves(&gPlayerParty[0]));
+    u16 moves[MAX_RELEARNER_MOVES];
+    EXPECT_EQ(GetRelearnerTMMoves(&gPlayerParty[0], moves), 1);
+    EXPECT_EQ(moves[0], MOVE_THUNDERBOLT);
+    FlagClear(FLAG_TM_IN_MENU);
+    EXPECT_EQ(GetRelearnerTMMoves(&gPlayerParty[0], moves), 0);
 }

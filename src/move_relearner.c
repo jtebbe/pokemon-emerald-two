@@ -32,6 +32,7 @@
 #include "strings.h"
 #include "task.h"
 #include "constants/flags.h"
+#include "constants/maps.h"
 #include "constants/rgb.h"
 #include "constants/songs.h"
 
@@ -381,6 +382,35 @@ static void VBlankCB_MoveRelearner(void)
     TransferPlttBuffer();
 }
 
+static bool32 IsFortreeMoveRelearner(void)
+{
+    return gRelearnMode == RELEARN_MODE_SCRIPT
+        && gSaveBlock1Ptr->location.mapGroup == MAP_GROUP(MAP_FORTREE_CITY_HOUSE3)
+        && gSaveBlock1Ptr->location.mapNum == MAP_NUM(MAP_FORTREE_CITY_HOUSE3);
+}
+
+// Use the badge directly so saves past Winona already have both lists.
+bool32 CanUseMoveRelearnerCategory(enum MoveRelearnerStates state)
+{
+    switch (state)
+    {
+    case MOVE_RELEARNER_LEVEL_UP_MOVES:
+        return TRUE;
+    case MOVE_RELEARNER_TM_MOVES:
+        return P_TM_MOVES_RELEARNER && (FlagGet(FLAG_TM_IN_MENU) || IsFortreeMoveRelearner());
+    case MOVE_RELEARNER_EGG_MOVES:
+    case MOVE_RELEARNER_TUTOR_MOVES:
+        return FlagGet(FLAG_BADGE06_GET) || IsFortreeMoveRelearner();
+    default:
+        return FALSE;
+    }
+}
+
+bool32 ShouldTMRelearnerUseAllMoves(void)
+{
+    return P_ENABLE_ALL_TM_MOVES || (IsFortreeMoveRelearner() && FlagGet(FLAG_IS_CHAMPION));
+}
+
 // The picker can open Summary, which may change the active relearner tab.
 void ChooseStorageMonForRelearner(void)
 {
@@ -553,7 +583,7 @@ static void RemoveRelearnerTMFromBag(u16 move)
 {
     u16 item = GetTMHMItemIdFromMoveId(move);
 
-    if (!I_REUSABLE_TMS && !(P_ENABLE_ALL_TM_MOVES || (gRelearnMode == RELEARN_MODE_SCRIPT && FlagGet(FLAG_IS_CHAMPION)))
+    if (!I_REUSABLE_TMS && !ShouldTMRelearnerUseAllMoves()
      && gMoveRelearnerState == MOVE_RELEARNER_TM_MOVES && GetItemTMHMIndex(item) <= NUM_TECHNICAL_MACHINES)
     {
         RemoveBagItem(item, 1);

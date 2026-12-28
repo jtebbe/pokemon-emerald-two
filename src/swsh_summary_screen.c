@@ -559,7 +559,7 @@ static bool32 ShouldShowMoveRelearner(void);
 static bool32 ShouldShowRename(void);
 static void CB2_ReturnToSummaryScreenFromNamingScreen(void);
 static void CB2_PssChangePokemonNickname(void);
-static void UpdateMoveRelearnerState(void);
+static void UpdateMoveRelearnerState(s32 delta);
 static void PrintRightAlignedPrompt(u8, const u8 *, int, u8);
 
 // const rom data
@@ -694,7 +694,7 @@ static const s8 sMultiBattleOrder[] = {0, 2, 3, 1, 4, 5};
 #define WIN_PORTRAIT_INFO_TILES         (WIN_PORTRAIT_INFO_W * WIN_PORTRAIT_INFO_H)
 #define WIN_PORTRAIT_INFO_BASE          PSS_SHEET_TILES
 
-#define WIN_PROMPT_W                    14
+#define WIN_PROMPT_W                    23
 #define WIN_PROMPT_H                    2
 #define WIN_PROMPT_TILES                (WIN_PROMPT_W * WIN_PROMPT_H)
 #define WIN_PROMPT_BASE                 (WIN_PORTRAIT_INFO_BASE + WIN_PORTRAIT_INFO_TILES)
@@ -736,7 +736,7 @@ static const struct WindowTemplate sSummaryTemplate[] =
     },
     [PSS_LABEL_WINDOW_PROMPT] = {
         .bg = 2,
-        .tilemapLeft = 16,
+        .tilemapLeft = 30 - WIN_PROMPT_W,
         .tilemapTop = 18,
         .width = WIN_PROMPT_W,
         .height = WIN_PROMPT_H,
@@ -2554,6 +2554,13 @@ static void Task_HandleInput(u8 taskId)
             tSkillsState = defaultSkillsState;
             ChangePage(taskId, 1);
         }
+        else if (JOY_NEW(L_BUTTON | R_BUTTON) && IS_MOVE_PAGE(sMonSummaryScreen->currPageIndex)
+                 && ShouldShowMoveRelearner())
+        {
+            UpdateMoveRelearnerState(JOY_NEW(R_BUTTON) ? 1 : -1);
+            PrintPagePrompt(sMonSummaryScreen->currPageIndex);
+            PlaySE(SE_SELECT);
+        }
         else if (JOY_NEW(A_BUTTON))
         {
             if (sMonSummaryScreen->currPageIndex == PSS_PAGE_BATTLE_MOVES
@@ -2644,26 +2651,12 @@ enum SwitchState
     SWITCH_STATE_DONE,
 };
 
-static bool32 HasAnyRelearnableMoves(enum MoveRelearnerStates state)
+static void UpdateMoveRelearnerState(s32 delta)
 {
-    return SwShCanRelearnMoves(&sMonSummaryScreen->currentMon, state);
-}
-
-static void UpdateMoveRelearnerState(void)
-{
-    u32 state;
-
-    sMonSummaryScreen->hasRelearnableMoves = FALSE;
-    for (u32 i = 0; i < MOVE_RELEARNER_COUNT; i++)
-    {
-        state = (gMoveRelearnerState + i) % MOVE_RELEARNER_COUNT;
-        if (HasAnyRelearnableMoves(state))
-        {
-            sMonSummaryScreen->hasRelearnableMoves = TRUE;
-            gMoveRelearnerState = state;
-            break;
-        }
-    }
+    u32 state = SwShFindRelearnerState(&sMonSummaryScreen->currentMon, gMoveRelearnerState, delta);
+    sMonSummaryScreen->hasRelearnableMoves = state != MOVE_RELEARNER_COUNT;
+    if (sMonSummaryScreen->hasRelearnableMoves)
+        gMoveRelearnerState = state;
 }
 
 static bool32 IsBg1Shown(u8 page)
@@ -2893,7 +2886,7 @@ static void PrepareMonSwitch(void)
         if (P_SUMMARY_SCREEN_MOVE_RELEARNER)
         {
             gMoveRelearnerState = MOVE_RELEARNER_LEVEL_UP_MOVES;
-            UpdateMoveRelearnerState();
+            UpdateMoveRelearnerState(0);
         }
 
         for (u32 i = 0; i < MAX_MON_MOVES; i++)
@@ -3142,11 +3135,11 @@ static void ChangePage(u8 taskId, s8 delta)
     if (page == PSS_PAGE_SKILLS)
     {
         gMoveRelearnerState = MOVE_RELEARNER_LEVEL_UP_MOVES;
-        UpdateMoveRelearnerState();
+        UpdateMoveRelearnerState(0);
     }
     if (IS_MOVE_PAGE(page) && sMonSummaryScreen->mode != SUMMARY_MODE_SELECT_MOVE)
     {
-        UpdateMoveRelearnerState();
+        UpdateMoveRelearnerState(0);
     }
     PrintPagePrompt(page);
 
@@ -4233,7 +4226,7 @@ static void PrintPagePrompts(void)
     ScheduleBgCopyTilemapToVram(2);
     if (IS_MOVE_PAGE(page) && sMonSummaryScreen->mode != SUMMARY_MODE_SELECT_MOVE)
     {
-        UpdateMoveRelearnerState();
+        UpdateMoveRelearnerState(0);
     }
     PrintPagePrompt(page);
 }
@@ -7159,10 +7152,19 @@ static inline bool32 ShouldShowRename(void)
          && GetTrainerId(gSaveBlock2Ptr->playerTrainerId) == sMonSummaryScreen->summary.OTID);
 }
 
+#define RELEARN_PROMPT(category) COMPOUND_STRING("{L_BUTTON}{R_BUTTON} " category "{CLEAR 7}{START_BUTTON} Relearn{CLEAR 7}{A_BUTTON} Info")
+static const u8 *const sRelearnPrompts[MOVE_RELEARNER_COUNT] =
+{
+    [MOVE_RELEARNER_LEVEL_UP_MOVES] = RELEARN_PROMPT("Level Up"),
+    [MOVE_RELEARNER_EGG_MOVES] = RELEARN_PROMPT("Egg"),
+    [MOVE_RELEARNER_TM_MOVES] = RELEARN_PROMPT("TM"),
+    [MOVE_RELEARNER_TUTOR_MOVES] = RELEARN_PROMPT("Tutor"),
+};
+#undef RELEARN_PROMPT
+
 static const u8 *GetPagePromptText(u8 page)
 {
     static const u8 sInfo[] = _("{A_BUTTON} Info");
-    static const u8 sRelearn[] = _("{START_BUTTON} Relearn{CLEAR 7}{A_BUTTON} Info");
     static const u8 sCancel[] = _("{B_BUTTON} Cancel");
     static const u8 sRename[] = _("{START_BUTTON} Rename");
     switch (page)
@@ -7183,7 +7185,7 @@ static const u8 *GetPagePromptText(u8 page)
         }
         if (ShouldShowMoveRelearner())
         {
-            return sRelearn;
+            return sRelearnPrompts[gMoveRelearnerState];
         }
         return sInfo;
     default:

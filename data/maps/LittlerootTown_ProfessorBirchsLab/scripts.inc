@@ -789,10 +789,10 @@ LittlerootTown_ProfessorBirchsLab_Text_AutoRunMode:
 	.string "disable.$"
 
 LittlerootTown_ProfessorBirchsLab_Text_TmsInMenuMode:
-	.string "This switch toggles tm tutor in\n"
-	.string "the summary screen on (L and R).\p"
-	.string "Saying yes will enable, no will\n"
-	.string "disable.$"
+	.string "Use L or R on the Moves page\n"
+	.string "to switch between move lists.\p"
+	.string "Show TMs from your Bag in the\n"
+	.string "summary screen's move relearner?$"
 
 LittlerootTown_ProfessorBirchsLab_Text_NoEvMode:
 	.string "This switch toggles enemy evs off\n"

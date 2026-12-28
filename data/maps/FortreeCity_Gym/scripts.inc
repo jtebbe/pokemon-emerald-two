@@ -335,5 +335,9 @@ FortreeCity_Gym_Text_WinonaRematchNeedTwoMons:
 
 FortreeCity_Gym_Text_LevelCapUp:
 	.string "The level cap has risen to 55.\p"
-	.string "Also, the number of charges in\n"
-	.string "your pokevial has been increased.$"
+	.string "Your Pokevial now holds an\n"
+	.string "extra charge.\p"
+	.string "You can now relearn Egg Moves\n"
+	.string "and tutor moves from the summary!\p"
+	.string "Use L or R on the Moves page\n"
+	.string "to switch lists.$"

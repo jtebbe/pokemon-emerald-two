@@ -6708,27 +6708,7 @@ static u16 GetMaxUsableItemCount(struct Pokemon *mon, u16 item, u8 effectType, u
     switch (effectType)
     {
     case ITEM_EFFECT_RAISE_LEVEL:
-    {
-        u32 param = GetItemHoldEffectParam(item);
-
-        if (param == 0) // Rare Candy
-        {
-            u32 levelCeiling = B_RARE_CANDY_CAP ? GetCurrentLevelCap() : MAX_LEVEL;
-
-            return min(inBag, levelCeiling - GetMonData(mon, MON_DATA_LEVEL));
-        }
-        else // EXP Candies
-        {
-            u32 levelCeiling = (B_RARE_CANDY_CAP && B_EXP_CAP_TYPE == EXP_CAP_HARD)
-                             ? GetCurrentLevelCap() : MAX_LEVEL;
-            u16 species = GetMonData(mon, MON_DATA_SPECIES);
-            u32 remainingExp = gExperienceTables[gSpeciesInfo[species].growthRate][levelCeiling]
-                             - GetMonData(mon, MON_DATA_EXP);
-            u32 candyExp = sExpCandyExperienceTable[param - 1];
-
-            return min(inBag, min((remainingExp + candyExp - 1) / candyExp, MAX_BAG_ITEM_CAPACITY));
-        }
-    }
+        return SwShGetMaxCandyCount(mon, item, inBag);
     case ITEM_EFFECT_HP_EV:
     case ITEM_EFFECT_ATK_EV:
     case ITEM_EFFECT_DEF_EV:
@@ -7274,9 +7254,9 @@ void ItemUseCB_RareCandy(u8 taskId, TaskFunc task)
     {
         tQuantityInBag = CountTotalItemQuantityInBag(gSpecialVar_ItemId);
 
-        if (tQuantityInBag > 1)
+        tMaxItemQuantity = GetMaxUsableItemCount(mon, gSpecialVar_ItemId, tItemEffect, tQuantityInBag);
+        if (tMaxItemQuantity > 1)
         {
-            tMaxItemQuantity = GetMaxUsableItemCount(mon, gSpecialVar_ItemId, tItemEffect, tQuantityInBag);
             DisplayGiveHowManyMessage();
 
             gTasks[taskId].func = Task_GiveHowManyItems;
@@ -10244,17 +10224,7 @@ static void ItemUse_ApplyExpCandy(u8 taskId)
     if (gPartyMenu.levelAfter > gPartyMenu.levelBefore)
     {
         PlayFanfareByFanfareNum(FANFARE_LEVEL_UP);
-        if (tHoldEffectParam == 0) // Rare Candy
-        {
-            ConvertIntToDecimalStringN(gStringVar2, gPartyMenu.levelAfter, STR_CONV_MODE_LEFT_ALIGN, 3);
-            StringExpandPlaceholders(gStringVar4, gText_PkmnElevatedToLvVar2);
-        }
-        else // Exp Candies
-        {
-            ConvertIntToDecimalStringN(gStringVar2, sExpCandyExperienceTable[tHoldEffectParam - 1] * used, STR_CONV_MODE_LEFT_ALIGN, 7);
-            ConvertIntToDecimalStringN(gStringVar3, gPartyMenu.levelAfter, STR_CONV_MODE_LEFT_ALIGN, 3);
-            StringExpandPlaceholders(gStringVar4, gText_PkmnGainedExpAndElevatedToLvVar3);
-        }
+        SwShBufferCandyLevelUpMessage(gSpecialVar_ItemId, used, gPartyMenu.levelBefore, gPartyMenu.levelAfter);
 
         DisplayPartyMenuMessage(gStringVar4, TRUE);
         ScheduleBgCopyTilemapToVram(0);

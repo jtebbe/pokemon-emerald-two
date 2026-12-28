@@ -3497,7 +3497,9 @@ bool8 PokemonUseItemEffects(struct Pokemon *mon, u16 item, u8 partyIndex, u8 mov
                 }
                 else if (param - 1 < ARRAY_COUNT(sExpCandyExperienceTable)) // EXP Candies
                 {
-                    dataUnsigned = gExperienceTables[gSpeciesInfo[GetMonData(mon, MON_DATA_SPECIES, NULL)].growthRate][GetCurrentLevelCap()];
+                    u32 cap = GetCurrentLevelCap();
+                    if (item != ITEM_EXP_CANDY_XL || GetMonData(mon, MON_DATA_LEVEL) < cap)
+                        dataUnsigned = gExperienceTables[gSpeciesInfo[GetMonData(mon, MON_DATA_SPECIES, NULL)].growthRate][cap];
                 }
 
                 if (dataUnsigned != 0) // Failsafe
@@ -5282,7 +5284,7 @@ u32 GetRelearnerLevelUpMoves(struct Pokemon *mon, u16 *moves)
 
 u32 GetRelearnerEggMoves(struct Pokemon *mon, u16 *moves)
 {
-    if (!FlagGet(P_FLAG_EGG_MOVES) && !P_ENABLE_MOVE_RELEARNERS)
+    if (!CanUseMoveRelearnerCategory(MOVE_RELEARNER_EGG_MOVES))
         return 0;
 
     u32 learnedMoves[MAX_MON_MOVES] = {0};
@@ -5327,16 +5329,6 @@ u32 GetRelearnerEggMoves(struct Pokemon *mon, u16 *moves)
     return numMoves;
 }
 
-static bool32 IsTMRelearnerEnabledForCurrentMode(void)
-{
-    return P_TM_MOVES_RELEARNER;
-}
-
-static bool32 ShouldTMRelearnerUseAllMoves(void)
-{
-    return P_ENABLE_ALL_TM_MOVES || (gRelearnMode == RELEARN_MODE_SCRIPT && FlagGet(FLAG_IS_CHAMPION));
-}
-
 static inline bool32 DoesMonHaveMove(const u16 *moves, u16 move)
 {
     for (u32 i = 0; i < MAX_MON_MOVES; i++)
@@ -5373,7 +5365,7 @@ static bool32 CanAddRelearnerTMMove(u32 species, const u16 *learnedMoves, const 
 
 u32 GetRelearnerTMMoves(struct Pokemon *mon, u16 *moves)
 {
-    if (!IsTMRelearnerEnabledForCurrentMode() || gSpeciesInfo[GetMonData(mon, MON_DATA_SPECIES)].tmIlliterate)
+    if (!CanUseMoveRelearnerCategory(MOVE_RELEARNER_TM_MOVES) || gSpeciesInfo[GetMonData(mon, MON_DATA_SPECIES)].tmIlliterate)
         return 0;
 
     bool32 useAllTMMoves = ShouldTMRelearnerUseAllMoves();
@@ -5417,7 +5409,7 @@ u32 GetRelearnerTMMoves(struct Pokemon *mon, u16 *moves)
 
 u32 GetRelearnerTutorMoves(struct Pokemon *mon, u16 *moves)
 {
-    if (!FlagGet(P_FLAG_TUTOR_MOVES) && !P_ENABLE_MOVE_RELEARNERS)
+    if (!CanUseMoveRelearnerCategory(MOVE_RELEARNER_TUTOR_MOVES))
         return 0;
 
 #if P_TUTOR_MOVES_ARRAY
@@ -5500,7 +5492,7 @@ bool32 HasRelearnerLevelUpMoves(struct Pokemon *mon)
 
 bool32 HasRelearnerEggMoves(struct Pokemon *mon)
 {
-    if (!FlagGet(P_FLAG_EGG_MOVES) && !P_ENABLE_MOVE_RELEARNERS)
+    if (!CanUseMoveRelearnerCategory(MOVE_RELEARNER_EGG_MOVES))
         return FALSE;
 
     u32 species = GetMonData(mon, MON_DATA_SPECIES_OR_EGG, 0);
@@ -5531,7 +5523,7 @@ bool32 HasRelearnerEggMoves(struct Pokemon *mon)
 
 bool32 HasRelearnerTMMoves(struct Pokemon *mon)
 {
-    if (!IsTMRelearnerEnabledForCurrentMode() || gSpeciesInfo[GetMonData(mon, MON_DATA_SPECIES)].tmIlliterate)
+    if (!CanUseMoveRelearnerCategory(MOVE_RELEARNER_TM_MOVES) || gSpeciesInfo[GetMonData(mon, MON_DATA_SPECIES)].tmIlliterate)
         return FALSE;
 
     bool32 useAllTMMoves = ShouldTMRelearnerUseAllMoves();
@@ -5584,7 +5576,7 @@ bool32 HasRelearnerTMMoves(struct Pokemon *mon)
 
 bool32 HasRelearnerTutorMoves(struct Pokemon *mon)
 {
-    if (!FlagGet(P_FLAG_TUTOR_MOVES) && !P_ENABLE_MOVE_RELEARNERS)
+    if (!CanUseMoveRelearnerCategory(MOVE_RELEARNER_TUTOR_MOVES))
         return FALSE;
 
 #if P_TUTOR_MOVES_ARRAY

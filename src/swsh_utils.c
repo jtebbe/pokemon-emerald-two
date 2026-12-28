@@ -1,8 +1,10 @@
 #include "global.h"
+#include "caps.h"
 #include "comfy_anim.h"
 #include "decompress.h"
 #include "dma3.h"
 #include "international_string_util.h"
+#include "item.h"
 #include "main.h"
 #include "egg_hatch.h"
 #include "mail.h"
@@ -728,6 +730,69 @@ bool32 SwShCanRelearnMoves(struct Pokemon *mon, u32 state)
             return HasRelearnerLevelUpMoves(mon);
         default:
             return FALSE;
+    }
+}
+
+// A refresh starts at the current list. L/R start at the adjacent list.
+u32 SwShFindRelearnerState(struct Pokemon *mon, u32 current, s32 delta)
+{
+    u32 step = delta < 0 ? MOVE_RELEARNER_COUNT - 1 : 1;
+    u32 state = delta == 0 ? current : (current + step) % MOVE_RELEARNER_COUNT;
+    for (u32 i = 0; i < MOVE_RELEARNER_COUNT; i++)
+    {
+        if (SwShCanRelearnMoves(mon, state))
+            return state;
+        state = (state + step) % MOVE_RELEARNER_COUNT;
+    }
+    return MOVE_RELEARNER_COUNT;
+}
+
+u16 SwShGetMaxCandyCount(struct Pokemon *mon, u16 item, u16 inBag)
+{
+    u32 level = GetMonData(mon, MON_DATA_LEVEL);
+    u32 cap = (B_RARE_CANDY_CAP || item == ITEM_EXP_CANDY_XL) ? GetCurrentLevelCap() : MAX_LEVEL;
+
+    if (inBag == 0 || level >= cap)
+        return 0;
+
+    // Super Candy raises the Pokémon straight to the cap, regardless of the EXP gap.
+    if (item == ITEM_EXP_CANDY_XL)
+        return 1;
+
+    u32 param = GetItemHoldEffectParam(item);
+    if (param == 0) // Rare Candy
+        return min(inBag, cap - level);
+
+    u32 growthRate = gSpeciesInfo[GetMonData(mon, MON_DATA_SPECIES)].growthRate;
+    u32 remainingExp = gExperienceTables[growthRate][cap] - GetMonData(mon, MON_DATA_EXP);
+    u32 candyExp = sExpCandyExperienceTable[param - 1];
+    return min(inBag, (remainingExp + candyExp - 1) / candyExp);
+}
+
+// Both item menus have already put the Pokémon's nickname in gStringVar1.
+void SwShBufferCandyLevelUpMessage(u16 item, u16 count, u8 initialLevel, u8 finalLevel)
+{
+    static const u8 sGrewOneLevel[] = _("{STR_VAR_1} grew 1 level\nto Lv. {STR_VAR_3}!");
+    static const u8 sGrewLevels[] = _("{STR_VAR_1} grew {STR_VAR_2} levels\nto Lv. {STR_VAR_3}!");
+    u32 param = GetItemHoldEffectParam(item);
+
+    if (item == ITEM_EXP_CANDY_XL)
+    {
+        u32 gained = finalLevel - initialLevel;
+        ConvertIntToDecimalStringN(gStringVar2, gained, STR_CONV_MODE_LEFT_ALIGN, 3);
+        ConvertIntToDecimalStringN(gStringVar3, finalLevel, STR_CONV_MODE_LEFT_ALIGN, 3);
+        StringExpandPlaceholders(gStringVar4, gained == 1 ? sGrewOneLevel : sGrewLevels);
+    }
+    else if (param == 0) // Rare Candy
+    {
+        ConvertIntToDecimalStringN(gStringVar2, finalLevel, STR_CONV_MODE_LEFT_ALIGN, 3);
+        StringExpandPlaceholders(gStringVar4, gText_PkmnElevatedToLvVar2);
+    }
+    else
+    {
+        ConvertIntToDecimalStringN(gStringVar2, sExpCandyExperienceTable[param - 1] * count, STR_CONV_MODE_LEFT_ALIGN, 7);
+        ConvertIntToDecimalStringN(gStringVar3, finalLevel, STR_CONV_MODE_LEFT_ALIGN, 3);
+        StringExpandPlaceholders(gStringVar4, gText_PkmnGainedExpAndElevatedToLvVar3);
     }
 }
 

@@ -7141,17 +7141,7 @@ static void BagMenu_UseRareCandy(u8 taskId)
     if (sBagItemUseState->finalLevel > sBagItemUseState->initialLevel)
     {
         PlayFanfareByFanfareNum(FANFARE_LEVEL_UP);
-        if (holdEffectParam == 0)
-        {
-            ConvertIntToDecimalStringN(gStringVar2, sBagItemUseState->finalLevel, STR_CONV_MODE_LEFT_ALIGN, 3);
-            StringExpandPlaceholders(gStringVar4, gText_PkmnElevatedToLvVar2);
-        }
-        else
-        {
-            ConvertIntToDecimalStringN(gStringVar2, sExpCandyExperienceTable[holdEffectParam - 1] * appliedCount, STR_CONV_MODE_LEFT_ALIGN, 7);
-            ConvertIntToDecimalStringN(gStringVar3, sBagItemUseState->finalLevel, STR_CONV_MODE_LEFT_ALIGN, 3);
-            StringExpandPlaceholders(gStringVar4, gText_PkmnGainedExpAndElevatedToLvVar3);
-        }
+        SwShBufferCandyLevelUpMessage(item, appliedCount, sBagItemUseState->initialLevel, sBagItemUseState->finalLevel);
         tLevelAnimCur = sBagItemUseState->initialLevel;
         tLevelAnimDelay = 0;
         gTasks[taskId].func = Task_BagMenu_LevelAnim;
@@ -8505,27 +8495,7 @@ static s16 BagMenu_ComputeMultiUseMax(u8 taskId)
     }
 
     if (gItemUseCB == ItemUseCB_RareCandy)
-    {
-        u32 level = GetMonData(mon, MON_DATA_LEVEL);
-        u32 holdEffectParam = GetItemHoldEffectParam(item);
-        u32 levelCap = B_RARE_CANDY_CAP ? GetCurrentLevelCap() : MAX_LEVEL;
-
-        if (level >= MAX_LEVEL || level >= levelCap)
-            return 0;
-
-        if (holdEffectParam == 0) // rare candy
-        {
-            return (s16)min(bagQty, levelCap - level);
-        }
-        else // exp candies
-        {
-            u32 growthRate = gSpeciesInfo[GetMonData(mon, MON_DATA_SPECIES)].growthRate;
-            u32 expToCap = gExperienceTables[growthRate][levelCap] - GetMonData(mon, MON_DATA_EXP);
-            u32 candyExp = sExpCandyExperienceTable[holdEffectParam - 1];
-
-            return (s16)min(bagQty, (expToCap + candyExp - 1) / candyExp);
-        }
-    }
+        return SwShGetMaxCandyCount(mon, item, bagQty);
 
     return 0;
 }
