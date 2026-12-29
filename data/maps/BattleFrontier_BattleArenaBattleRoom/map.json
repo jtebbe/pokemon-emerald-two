@@ -2,7 +2,7 @@
   "id": "MAP_BATTLE_FRONTIER_BATTLE_ARENA_BATTLE_ROOM",
   "name": "BattleFrontier_BattleArenaBattleRoom",
   "layout": "LAYOUT_BATTLE_FRONTIER_BATTLE_ARENA_BATTLE_ROOM",
-  "music": "MUS_B_ARENA",
+  "music": "MUS_CASINO_NIGHT",
   "region_map_section": "MAPSEC_BATTLE_FRONTIER",
   "requires_flash": false,
   "weather": "WEATHER_NONE",

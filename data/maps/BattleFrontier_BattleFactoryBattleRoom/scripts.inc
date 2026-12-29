@@ -174,19 +174,7 @@ BattleFrontier_BattleFactoryBattleRoom_EventScript_DoNolandBattle::
 	return
 
 BattleFrontier_BattleFactoryBattleRoom_EventScript_DefeatedNoland::
-	factory_get FACTORY_DATA_WIN_STREAK_SWAPS
-	goto_if_eq VAR_RESULT, MAX_STREAK, BattleFrontier_BattleFactoryBattleRoom_EventScript_IncrementWinStreak
-	addvar VAR_RESULT, 1
-	setorcopyvar VAR_0x8006, VAR_RESULT
-	factory_set FACTORY_DATA_WIN_STREAK_SWAPS  @ uses VAR_0x8006 above
-	factory_get FACTORY_DATA_WIN_STREAK
-	goto_if_eq VAR_RESULT, MAX_STREAK, BattleFrontier_BattleFactoryBattleRoom_EventScript_IncrementBattleNum
-	addvar VAR_RESULT, 1
-	factory_set FACTORY_DATA_WIN_STREAK, VAR_RESULT
-	frontier_get FRONTIER_DATA_BATTLE_NUM
-	addvar VAR_RESULT, 1
-	goto BattleFrontier_BattleFactoryBattleRoom_EventScript_WarpToLobbyWon
-	end
+	goto BattleFrontier_BattleFactoryBattleRoom_EventScript_DefeatedOpponent
 
 BattleFrontier_BattleFactoryBattleRoom_Movement_PlayerEnterRoom:
 	walk_up

@@ -90,7 +90,7 @@ TEST("Transform pocket preserves v2 stacks and the final packed slot across key 
 TEST("Machine pocket maps each custom TM and excludes the two signature moves")
 {
     u32 index = 232;
-    for (u32 move = MOVE_SERRATED_SLICE; move <= MOVE_GEODE_BURST; move++)
+    for (u32 move = MOVE_SERRATED_SLICE; move <= MOVE_PIXIE_BARRAGE; move++)
     {
         u16 item = GetTMHMItemIdFromMoveId(move);
         if (move == MOVE_SOULTORCH_SWING || move == MOVE_SEA_HORN)
@@ -107,9 +107,9 @@ TEST("Machine pocket maps each custom TM and excludes the two signature moves")
         EXPECT_EQ(GetItemImportance(item), I_REUSABLE_TMS);
         index++;
     }
-    EXPECT_EQ(index, 274);
-    EXPECT_EQ(GetItemTMHMIndex(ITEM_HM01), 274);
-    EXPECT_EQ(GetItemTMHMIndex(ITEM_HM08), 281);
+    EXPECT_EQ(index, 275);
+    EXPECT_EQ(GetItemTMHMIndex(ITEM_HM01), NUM_TECHNICAL_MACHINES + 1);
+    EXPECT_EQ(GetItemTMHMIndex(ITEM_HM08), NUM_ALL_MACHINES);
 }
 
 TEST("Machine pocket sorts all TMs and HMs across slot 255 and preserves them through bag restore")
@@ -141,15 +141,15 @@ TEST("Machine pocket sorts all TMs and HMs across slot 255 and preserves them th
     u16 savedCursor = gBagPosition.cursorPosition[POCKET_TM_HM];
     gBagPosition.scrollPosition[POCKET_TM_HM] = NUM_ALL_MACHINES - 1 - 6;
     gBagPosition.cursorPosition[POCKET_TM_HM] = 6;
-    EXPECT_EQ(GetItemListPosition(POCKET_TM_HM), 280);
+    EXPECT_EQ(GetItemListPosition(POCKET_TM_HM), NUM_ALL_MACHINES - 1);
     EXPECT_EQ(GetBagItemId(POCKET_TM_HM, GetItemListPosition(POCKET_TM_HM)), ITEM_HM08);
     gBagPosition.scrollPosition[POCKET_TM_HM] = savedScroll;
     gBagPosition.cursorPosition[POCKET_TM_HM] = savedCursor;
     EXPECT(RemoveBagItem(ITEM_TM01, 1));
     CompactItemsInBagPocket(POCKET_TM_HM);
     EXPECT_EQ(GetBagItemId(POCKET_TM_HM, 249), ITEM_TM251);
-    EXPECT_EQ(GetBagItemId(POCKET_TM_HM, 279), ITEM_HM08);
-    EXPECT_EQ(GetBagItemId(POCKET_TM_HM, 280), ITEM_NONE);
+    EXPECT_EQ(GetBagItemId(POCKET_TM_HM, NUM_ALL_MACHINES - 2), ITEM_HM08);
+    EXPECT_EQ(GetBagItemId(POCKET_TM_HM, NUM_ALL_MACHINES - 1), ITEM_NONE);
 }
 
 TEST("TMs and HMs are sorted correctly in the bag")

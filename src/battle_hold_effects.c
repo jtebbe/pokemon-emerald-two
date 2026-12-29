@@ -192,7 +192,6 @@ static enum ItemEffect TryConsumeMirrorHerb(u32 battler, ActivationTiming timing
     if (gProtectStructs[battler].eatMirrorHerb)
     {
         gProtectStructs[battler].eatMirrorHerb = 0;
-        ChooseStatBoostAnimation(battler);
         if (timing == IsMirrorHerbFirstTurnActivation)
             BattleScriptExecute(BattleScript_MirrorHerbCopyStatChangeEnd2);
         else

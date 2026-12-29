@@ -1472,6 +1472,12 @@ void AwardPreparedFrontierClear(u32 facility, u8 brainStatus)
     ResolveFrontierWager(facility, 0, TRUE);
 }
 
+// The host speaks and presents the Symbol before leaving the battle room.
+void FinishPreparedFrontierClear(void)
+{
+    AwardPreparedFrontierClear(VarGet(VAR_FRONTIER_FACILITY), VarGet(VAR_TEMP_5));
+}
+
 void PrepareFrontierFacilityMatch(u32 battleType)
 {
     TRAINER_BATTLE_PARAM.opponentA = TRAINER_PREPARED_FACILITY;

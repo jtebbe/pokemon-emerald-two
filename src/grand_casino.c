@@ -9,6 +9,7 @@
 #include "event_data.h"
 #include "field_screen_effect.h"
 #include "frontier_facility.h"
+#include "frontier_rest.h"
 #include "frontier_util.h"
 #include "constants/frontier_util.h"
 #include "trainer_pools.h"
@@ -190,6 +191,33 @@ bool16 IsGrandCasinoActive(void)
     return sCasino.active;
 }
 
+bool32 StoreCasinoRest(struct FrontierRest *rest)
+{
+    if (!sCasino.active || sCasino.partyReplaced || gPlayerPartyCount != PARTY_SIZE)
+        return FALSE;
+
+    rest->previousOpponentGfx = sCasino.previousOpponentGfx;
+    rest->brainStatus = sCasino.brainStatus;
+    rest->casino.round = sCasino.round;
+    rest->casino.regulation = sCasino.regulation;
+    memcpy(rest->casino.opponents, sCasino.opponents, sizeof(sCasino.opponents));
+    return TRUE;
+}
+
+void RestoreCasinoRest(const struct FrontierRest *rest)
+{
+    // RecordGrandCasinoGame restores the original party before offering a rest.
+    memset(&sCasino, 0, sizeof(sCasino));
+    sCasino.active = TRUE;
+    sCasino.previousOpponentGfx = rest->previousOpponentGfx;
+    sCasino.brainStatus = rest->brainStatus;
+    sCasino.round = rest->casino.round;
+    sCasino.regulation = rest->casino.regulation;
+    memcpy(sCasino.opponents, rest->casino.opponents, sizeof(sCasino.opponents));
+    memcpy(sCasino.originalParty, gPlayerParty, sizeof(sCasino.originalParty));
+    sCasino.originalPartyCount = gPlayerPartyCount;
+}
+
 static bool32 IsGretaRound(void)
 {
     return sCasino.round == GRAND_CASINO_ROUNDS - 1 && sCasino.brainStatus != FRONTIER_BRAIN_NOT_READY;
@@ -362,6 +390,7 @@ bool16 PrepareGrandCasinoRound(void)
     sCasino.rules = RollCasinoRules(sCasino.order, sCasino.round + 1 == GRAND_CASINO_ROUNDS ? 3 : 1, unavailableRules);
     const struct Trainer *trainer = GetGrandCasinoOpponent();
     VarSet(VAR_OBJ_GFX_ID_F, GetFrontierFacilityTrainerGraphics(trainer));
+    VarSet(VAR_TEMP_5, IsGretaRound() ? sCasino.brainStatus : FRONTIER_BRAIN_NOT_READY);
     VarSet(VAR_TEMP_4, IsGretaRound() ? GetFrontierGuestId(FRONTIER_FACILITY_ARENA) : sCasino.opponents[sCasino.round]);
     StringCopy(gStringVar1, trainer->trainerName);
     ConvertIntToDecimalStringN(gStringVar2, sCasino.round + 1, STR_CONV_MODE_LEFT_ALIGN, 1);
@@ -549,10 +578,7 @@ u16 RecordGrandCasinoGame(void)
     case FRONTIER_MATCH_WON:
         sCasino.round++;
         if (sCasino.round == GRAND_CASINO_ROUNDS)
-        {
-            AwardPreparedFrontierClear(FRONTIER_FACILITY_ARENA, sCasino.brainStatus);
             return CASINO_ROUND_CLEAR;
-        }
         return CASINO_ROUND_NEXT;
     case FRONTIER_MATCH_LOST:
         return CASINO_ROUND_LOST;

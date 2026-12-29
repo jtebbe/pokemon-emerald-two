@@ -274,7 +274,8 @@
     F(CINDER_SWEEP) \
     F(POLLEN_DRIFT) \
     F(SNOWBALL_BARRAGE) \
-    F(GEODE_BURST)
+    F(GEODE_BURST) \
+    F(PIXIE_BARRAGE)
 
 #define FOREACH_HM(F) \
     F(CUT) \

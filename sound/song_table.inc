@@ -351,8 +351,8 @@ gSongTable::
 	song dummy_song_header, MUSIC_PLAYER_BGM, 0
 	song dummy_song_header, MUSIC_PLAYER_BGM, 0
 	song dummy_song_header, MUSIC_PLAYER_BGM, 0
-	song dummy_song_header, MUSIC_PLAYER_BGM, 0
-	song dummy_song_header, MUSIC_PLAYER_BGM, 0
+	song mus_windmill_isle, MUSIC_PLAYER_BGM, 0
+	song mus_casino_night, MUSIC_PLAYER_BGM, 0
 	song mus_iron_crown, MUSIC_PLAYER_BGM, 0
 	song mus_scarborough_forest, MUSIC_PLAYER_BGM, 0
 	song mus_moonlight_battle, MUSIC_PLAYER_BGM, 0

@@ -15,7 +15,7 @@
 #define SWSH_BAG_PARTY_HP_VALUE     (SWSH_BAG_PARTY_HP_BAR && FALSE)            // Print curHP/maxHP over the party HP bar
 #define SWSH_BAG_ITEM_CURSOR        (SWSH_BAG_IN_BAG_USE && FALSE)              // When use/give item, TRUE uses item icon as cursor in party panel
 
-#define SWSH_BAG_PYRAMID            FALSE                     // Use SwSh bag menu for the Battle Pyramid
+#define SWSH_BAG_PYRAMID            SWSH_BAG_MENU              // Use SwSh bag menu for the Battle Pyramid
 #define SWSH_BAG_PYRAMID_ACTION     (SWSH_BAG_PYRAMID && SWSH_BAG_IN_BAG_USE)   // Perform inline Use/Give in the pyramid bag
 
 #define SWSH_BAG_BATTLE_POCKETS     (SWSH_BAG_MENU && TRUE)                     // In battle, show battle pockets (Medicine/Poké Balls/Battle Items/Berries) instead of the field pockets

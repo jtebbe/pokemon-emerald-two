@@ -767,12 +767,32 @@
 	.byte B_SCR_OP_UNUSED_0x88
 	.endm
 
-	.macro statbuffchange battler:req, flags:req, failInstr:req, stats=0
+	.macro statbuffchange battler:req, flags:req, failInstr:req
 	.byte B_SCR_OP_STATBUFFCHANGE
 	.byte \battler
 	.2byte \flags
 	.4byte \failInstr
-	.byte \stats
+	.endm
+
+	@ Apply each stage in order, including prevention and reflection. One
+	@ showstatchanges ends the group before the next recipient or effect.
+	.macro groupstat battler:req, stat:req, stages:req, flags=STAT_CHANGE_ALLOW_PTR, count=FALSE
+	.if \stages < 0
+		setstatchanger \stat, (-\stages), TRUE
+	.else
+		setstatchanger \stat, \stages, FALSE
+	.endif
+	statbuffchange \battler, (\flags) | STAT_CHANGE_GROUPED, .Lnextstat\@
+	.if \count
+		jumpifbyte CMP_EQUAL, cMULTISTRING_CHOOSER, B_MSG_STAT_WONT_CHANGE, .Lnextstat\@
+		addbyte gBattleCommunication, 1
+	.endif
+.Lnextstat\@:
+	.endm
+
+	.macro showstatchanges style=STAT_REPORT_NORMAL
+	callnative BS_ShowStatChanges
+	.byte \style
 	.endm
 
 	.macro normalisebuffs
@@ -2434,21 +2454,14 @@
 	.endm
 
 	@ Tries to increase or decrease a battler's stat's stat stage by a specified amount. If impossible, jumps to \script.
-	.macro modifybattlerstatstage battler:req, stat:req, mode:req, amount:req, script:req, animation:req, customString
+	.macro modifybattlerstatstage battler:req, stat:req, mode:req, amount:req, script:req, customString
 
 	@ \mode parameters
 	INCREASE = FALSE
 	DECREASE = TRUE
 
-	@ \animation parameters
-	ANIM_OFF = FALSE
-	ANIM_ON = TRUE
-
 	setstatchanger \stat, \amount, \mode
-	.if \animation == FALSE
-		setbyte sSTAT_ANIM_PLAYED, TRUE
-	.endif
-	statbuffchange BS_TARGET, STAT_CHANGE_ALLOW_PTR, \script
+	statbuffchange \battler, STAT_CHANGE_ALLOW_PTR, \script
 	.ifnb \customString
 		printstring \customString
 	.else

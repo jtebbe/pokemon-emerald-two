@@ -26,6 +26,7 @@
 #include "constants/abilities.h"
 #include "constants/battle_dome.h"
 #include "constants/battle_string_ids.h"
+#include "constants/battle_script_commands.h"
 #include "constants/frontier_util.h"
 #include "constants/items.h"
 #include "constants/moves.h"
@@ -173,6 +174,7 @@ const u8 *const gBattleStringsTable[STRINGID_COUNT] =
     [STRINGID_TYPECHARTINVERTED] = COMPOUND_STRING("Type matchups were inverted!"),
     [STRINGID_TYPECHARTRESTORED] = COMPOUND_STRING("Type matchups returned to normal!"),
     [STRINGID_METEORAPPROACHING] = COMPOUND_STRING("A meteor is approaching!"),
+    [STRINGID_STAT_CHANGE_REPORT] = COMPOUND_STRING("{B_STAT_REPORT}"),
     [STRINGID_METEORIMPACT] = COMPOUND_STRING("The meteor struck!"),
     [STRINGID_TRAINER1LOSETEXT]                     = COMPOUND_STRING("{B_TRAINER1_LOSE_TEXT}"),
     [STRINGID_PKMNGAINEDEXP]                        = COMPOUND_STRING("{B_BUFF1} gained{B_BUFF2} {B_BUFF3} Exp. Points!\p"),
@@ -2487,6 +2489,110 @@ static void GetBattlerNick(u32 battler, u8 *dst)
     StringGet_Nickname(dst);
 }
 
+static u8 *AppendStatMagnitude(u8 *dst, s32 delta)
+{
+    if (delta == 2)
+        return StringCopy(dst, gText_StatSharply);
+    if (delta == -2)
+        return StringCopy(dst, gBattleStringsTable[STRINGID_STATHARSHLY]);
+    if (delta >= 3)
+        return StringCopy(dst, gText_drastically);
+    if (delta <= -3)
+        return StringCopy(dst, gText_severely);
+    return dst;
+}
+
+static u8 *AppendStatList(u8 *dst, const struct StatChangeReport *report, s32 delta)
+{
+    u32 count = 0;
+    for (u32 i = 0; i < report->count; i++)
+        if (report->delta[i] == delta)
+            count++;
+
+    u32 listed = 0;
+    for (u32 i = 0; i < report->count; i++)
+    {
+        if (report->delta[i] != delta)
+            continue;
+        if (listed != 0)
+        {
+            if (listed + 1 < count)
+                dst = StringCopy(dst, COMPOUND_STRING(", "));
+            else if (count == 2)
+                dst = StringCopy(dst, COMPOUND_STRING(" and "));
+            else
+                dst = StringCopy(dst, COMPOUND_STRING(", and "));
+        }
+        // Keep Sp. Atk and Sp. Def together across automatic line breaks.
+        const u8 *name = gStatNamesTable[report->stat[i]];
+        while (*name != EOS)
+        {
+            *dst++ = *name == CHAR_SPACE ? CHAR_NBSP : *name;
+            name++;
+        }
+        listed++;
+    }
+    *dst = EOS;
+    return dst;
+}
+
+static u32 FormatStatReport(u8 *text)
+{
+    struct StatChangeReport report;
+    memcpy(&report, gBattleTextBuff1, sizeof(report));
+    if (!report.count || report.count > ARRAY_COUNT(report.stat) || report.battler >= MAX_BATTLERS_COUNT)
+        return 0;
+
+    u32 style = gBattleTextBuff2[0];
+    u8 *dst = text;
+    if (!IsOnPlayerSide(report.battler))
+        dst = StringCopy(dst, (gBattleTypeFlags & BATTLE_TYPE_TRAINER) ? sText_FoePkmnPrefix : sText_WildPkmnPrefix);
+    GetBattlerNick(report.battler, dst);
+    dst += StringLength(dst);
+    dst = StringCopy(dst, COMPOUND_STRING("'s "));
+    if (style != STAT_REPORT_NORMAL)
+    {
+        CopyItemName(style == STAT_REPORT_MIRROR_HERB ? ITEM_MIRROR_HERB : gLastUsedItem, dst);
+        while (*dst != EOS)
+        {
+            if (*dst == CHAR_SPACE)
+                *dst = CHAR_NBSP;
+            dst++;
+        }
+        *dst++ = CHAR_SPACE;
+    }
+
+    // One direction per report. Different magnitudes (Shift Gear, partial
+    // caps) get their own clauses in the same message and animation.
+    u32 seen = 0;
+    for (u32 i = 0; i < report.count; i++)
+    {
+        s32 delta = report.delta[i];
+        if (seen & (1u << abs(delta)))
+            continue;
+        if (seen)
+            dst = StringCopy(dst, COMPOUND_STRING(" and "));
+        seen |= 1u << abs(delta);
+        if (style != STAT_REPORT_NORMAL)
+        {
+            dst = AppendStatMagnitude(dst, delta);
+            dst = StringCopy(dst, delta > 0 ? COMPOUND_STRING("raised its ") : COMPOUND_STRING("lowered its "));
+            dst = AppendStatList(dst, &report, delta);
+        }
+        else
+        {
+            if (i != 0)
+                dst = StringCopy(dst, COMPOUND_STRING("its "));
+            dst = AppendStatList(dst, &report, delta);
+            *dst++ = CHAR_SPACE;
+            dst = AppendStatMagnitude(dst, delta);
+            dst = StringCopy(dst, delta > 0 ? COMPOUND_STRING("rose") : COMPOUND_STRING("fell"));
+        }
+    }
+    StringCopy(dst, COMPOUND_STRING("!"));
+    return StringLength(text);
+}
+
 #define HANDLE_NICKNAME_STRING_CASE(battler)                            \
     if (!IsOnPlayerSide(battler))                       \
     {                                                                   \
@@ -2692,6 +2798,9 @@ u32 BattleStringExpandPlaceholders(const u8 *src, u8 *dst, u32 dstSize)
             const u8 *nameString;
             switch (*src)
             {
+            case B_TXT_STAT_REPORT:
+                dstID += FormatStatReport(dst + dstID);
+                break;
             case B_TXT_BUFF1:
                 if (gBattleTextBuff1[0] == B_BUFF_PLACEHOLDER_BEGIN)
                 {

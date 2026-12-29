@@ -11,7 +11,7 @@ frontier-check: $(ROM)
 	@cd $(OBJ_DIR) && $(OBJCOPY) --globalize-symbol=HandleInputChooseAction --globalize-symbol=PlayerHandleYesNoInput src/battle_controller_player.o frontier_controller.o
 	@cd $(OBJ_DIR) && $(OBJCOPY) --globalize-symbol=Task_BXPY_PartySelection --globalize-symbol=Task_HandleMonMenu src/bxpy_interface.o frontier_preview.o
 	@$(CPP) $(CPPFLAGS) $(if $(FRONTIER_AUDIT),-DFRONTIER_AUDIT) -x c tools/frontier_playthrough.c | $(PREPROC) -i tools/frontier_playthrough.c charmap.txt | $(CC1) $(CFLAGS) -o - - | cat - <(echo -e ".text\n\t.align\t2, 0") | $(AS) $(ASFLAGS) -o $(OBJ_DIR)/frontier_driver.o -
-	@cd $(OBJ_DIR) && $(LD) --gc-sections --wrap=GetPreparedFrontierTrainer -T ../../ld_script_modern.ld -o frontier-playthrough.elf $(FRONTIER_OBJS) $(LIB)
+	@cd $(OBJ_DIR) && $(LD) --gc-sections --wrap=GetPreparedFrontierTrainer --wrap=ScriptMenu_Multichoice --wrap=DoSoftReset --wrap=ResumeFrontierRest -T ../../ld_script_modern.ld -o frontier-playthrough.elf $(FRONTIER_OBJS) $(LIB)
 	@$(FIX) $(FRONTIER_ROM).elf -t"$(TITLE)" -c$(GAME_CODE) -m$(MAKER_CODE) -r$(REVISION) --silent
 	@$(OBJCOPY) -O binary $(FRONTIER_ROM).elf $(FRONTIER_ROM).gba
 	@$(FIX) $(FRONTIER_ROM).gba -p --silent

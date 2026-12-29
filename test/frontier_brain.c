@@ -1,6 +1,7 @@
 #include "global.h"
 #include "battle.h"
 #include "battle_factory.h"
+#include "battle_setup.h"
 #include "battle_pike.h"
 #include "battle_pyramid.h"
 #include "grand_casino.h"
@@ -92,6 +93,7 @@ TEST("Frontier Brain rosters use legal distinct sets for every desk and symbol")
     for (u32 i = 0; i < cases[c].size; i++)
     {
         const struct TrainerMon *set = &roster[i];
+        EXPECT(TrainerHasMegaSynergy(set));
         u32 species = set->species;
         EXPECT(species != SPECIES_NONE && species < NUM_SPECIES);
         restricted += FrontierIsRestricted(species);
@@ -224,8 +226,10 @@ TEST("Frontier Brain milestones are consecutive clears with silver and gold rema
             EXPECT_EQ(GetFrontierBrainStatusForClear(f, i), FRONTIER_BRAIN_NOT_READY);
         EXPECT_EQ(GetFrontierBrainStatusForClear(f, target), FRONTIER_BRAIN_SILVER);
         FrontierAwardSymbol(f);
+        EXPECT_EQ(GetNextFrontierBrainClear(f, 0), target);
+        EXPECT_EQ(GetNextFrontierBrainClear(f, target), target * 2);
         for (u32 i = 0; i < target * 2; i++)
-            EXPECT_EQ(GetFrontierBrainStatusForClear(f, i), FRONTIER_BRAIN_NOT_READY);
+            EXPECT_EQ(GetFrontierBrainStatusForClear(f, i), i == target ? FRONTIER_BRAIN_STREAK : FRONTIER_BRAIN_NOT_READY);
         EXPECT_EQ(GetFrontierBrainStatusForClear(f, target * 2), FRONTIER_BRAIN_GOLD);
         FrontierAwardSymbol(f);
         EXPECT_EQ(GetFrontierBrainStatusForClear(f, target), FRONTIER_BRAIN_STREAK);
@@ -235,36 +239,81 @@ TEST("Frontier Brain milestones are consecutive clears with silver and gold rema
     }
 }
 
-TEST("Frontier Brain fights use the final match, championship or summit of the run")
+TEST("Frontier Brain fights use the last match, championship or summit on every desk")
 {
+    u32 f = 0, mode = 0, length = 0, silver = 0;
+    PARAMETRIZE { f = FRONTIER_FACILITY_TOWER; mode = FRONTIER_MODE_SINGLES; length = 4; silver = 2; }
+    PARAMETRIZE { f = FRONTIER_FACILITY_TOWER; mode = FRONTIER_MODE_DOUBLES; length = 4; silver = 2; }
+    PARAMETRIZE { f = FRONTIER_FACILITY_TOWER; mode = FRONTIER_MODE_MULTIS; length = 4; silver = 2; }
+    PARAMETRIZE { f = FRONTIER_FACILITY_TOWER; mode = FRONTIER_MODE_LINK_MULTIS; length = 4; silver = 2; }
+    PARAMETRIZE { f = FRONTIER_FACILITY_DOME; mode = FRONTIER_MODE_SINGLES; length = 1; silver = 2; }
+    PARAMETRIZE { f = FRONTIER_FACILITY_DOME; mode = FRONTIER_MODE_DOUBLES; length = 1; silver = 2; }
+    PARAMETRIZE { f = FRONTIER_FACILITY_FACTORY; mode = FRONTIER_MODE_SINGLES; length = 5; silver = 5; }
+    PARAMETRIZE { f = FRONTIER_FACILITY_FACTORY; mode = FRONTIER_MODE_DOUBLES; length = 5; silver = 5; }
+    PARAMETRIZE { f = FRONTIER_FACILITY_PYRAMID; length = 7; silver = 3; }
+
+    // The desk has its own counter, but symbols persist between parameters.
+    FlagClear(FLAG_SYS_TOWER_SILVER + f * 2);
+    FlagClear(FLAG_SYS_TOWER_GOLD + f * 2);
+    SetUpFrontierBrain(f);
+    VarSet(VAR_FRONTIER_BATTLE_MODE, mode);
     struct BattleFrontier *frontier = &gSaveBlock2Ptr->frontier;
-    static const struct { u8 facility, length, wins; } cases[] =
+    // Use the same counter specials as the maps. The Dome counts championships,
+    // and the Pyramid awards its final floor before checking the summit.
+    for (u32 clear = 1; clear <= 3 * silver; clear++)
     {
-        {FRONTIER_FACILITY_TOWER, 4, 8},
-        {FRONTIER_FACILITY_FACTORY, 5, 25},
-        {FRONTIER_FACILITY_DOME, 1, 2},
-        {FRONTIER_FACILITY_PYRAMID, 7, 21},
-    };
-    for (u32 c = 0; c < ARRAY_COUNT(cases); c++)
-    {
-        u32 f = cases[c].facility;
-        SetUpFrontierBrain(f);
-        u16 *counter = f == FRONTIER_FACILITY_TOWER ? &frontier->towerWinStreaks[0][0]
-                     : f == FRONTIER_FACILITY_FACTORY ? &frontier->factoryWinStreaks[0][0]
-                     : f == FRONTIER_FACILITY_DOME ? &frontier->domeWinStreaks[0][0]
-                     : &frontier->pyramidWinStreaks[0];
-        for (u32 win = 1; win <= cases[c].wins * 2; win++)
+        frontier->curChallengeBattleNum = 0;
+        for (u32 stage = 1; stage <= length; stage++)
         {
-            u32 summit = f == FRONTIER_FACILITY_PYRAMID;
-            *counter = win - 1 + summit;
-            frontier->curChallengeBattleNum = (win - 1) % cases[c].length + summit;
-            u32 expected = win == cases[c].wins ? FRONTIER_BRAIN_SILVER
-                         : win == cases[c].wins * 2 ? FRONTIER_BRAIN_GOLD : FRONTIER_BRAIN_NOT_READY;
-            EXPECT_EQ(GetFrontierBrainStatus(), expected);
+            if (f == FRONTIER_FACILITY_PYRAMID)
+            {
+                gSpecialVar_0x8004 = FRONTIER_UTIL_FUNC_INCREMENT_STREAK;
+                CallFrontierUtilFunc();
+                frontier->curChallengeBattleNum++;
+            }
+            u32 expected = stage < length ? FRONTIER_BRAIN_NOT_READY
+                         : clear == silver ? FRONTIER_BRAIN_SILVER
+                         : clear == 2 * silver ? FRONTIER_BRAIN_GOLD
+                         : clear == 3 * silver ? FRONTIER_BRAIN_STREAK_LONG : FRONTIER_BRAIN_NOT_READY;
+            gSpecialVar_0x8004 = FRONTIER_UTIL_FUNC_GET_BRAIN_STATUS;
+            CallFrontierUtilFunc();
+            EXPECT_EQ(gSpecialVar_Result, expected);
             if (expected)
+                EXPECT_EQ(IsGoldFrontierBrain(), clear >= 2 * silver);
+            if (f != FRONTIER_FACILITY_PYRAMID)
+            {
+                gSpecialVar_0x8004 = FRONTIER_UTIL_FUNC_INCREMENT_STREAK;
+                CallFrontierUtilFunc();
+                if (f == FRONTIER_FACILITY_TOWER)
+                {
+                    gSpecialVar_0x8004 = BATTLE_TOWER_FUNC_SET_BATTLE_WON;
+                    CallBattleTowerFunc();
+                }
+                else if (f == FRONTIER_FACILITY_FACTORY)
+                    frontier->curChallengeBattleNum++;
+            }
+            EXPECT_EQ(GetCurrentFacilityWinStreak(), (clear - 1) * length + stage);
+            if (expected == FRONTIER_BRAIN_SILVER || expected == FRONTIER_BRAIN_GOLD)
                 FrontierAwardSymbol(f);
         }
+        EXPECT_EQ(GetPlayerSymbolCountForFacility(f), min(clear / silver, 2));
     }
+}
+
+TEST("Frontier Brain Silver rematches on a fresh Multi desk cannot give Gold")
+{
+    SetUpFrontierBrain(FRONTIER_FACILITY_TOWER);
+    FrontierAwardSymbol(FRONTIER_FACILITY_TOWER);
+    VarSet(VAR_FRONTIER_BATTLE_MODE, FRONTIER_MODE_LINK_MULTIS);
+    struct BattleFrontier *frontier = &gSaveBlock2Ptr->frontier;
+    frontier->curChallengeBattleNum = 3;
+    frontier->towerWinStreaks[FRONTIER_MODE_LINK_MULTIS][FRONTIER_LVL_50] = 7;
+    gSpecialVar_0x8004 = BATTLE_TOWER_FUNC_SET_OPPONENT;
+    CallBattleTowerFunc();
+    EXPECT_EQ(TRAINER_BATTLE_PARAM.opponentA, TRAINER_FRONTIER_BRAIN);
+    EXPECT_EQ(GetFrontierBrainStatus(), FRONTIER_BRAIN_STREAK);
+    EXPECT(!IsGoldFrontierBrain());
+    EXPECT_EQ(GetPlayerSymbolCountForFacility(FRONTIER_FACILITY_TOWER), 1);
 }
 
 TEST("Frontier Brain Pike warning and fight agree in rooms ten and eleven")
@@ -316,9 +365,11 @@ TEST("Frontier Brain prepared facilities preserve rewards but reset the streak o
     for (u32 clear = 1; clear <= silver * 2; clear++)
     {
         u8 status = GetPreparedFrontierBrainStatus(f);
-        EXPECT_EQ(status, clear == silver * 2 ? FRONTIER_BRAIN_GOLD : FRONTIER_BRAIN_NOT_READY);
+        EXPECT_EQ(status, clear == silver ? FRONTIER_BRAIN_STREAK
+                        : clear == silver * 2 ? FRONTIER_BRAIN_GOLD : FRONTIER_BRAIN_NOT_READY);
         AwardPreparedFrontierClear(f, status);
         EXPECT_EQ(GetCurrentFacilityWinStreak(), clear);
+        EXPECT_EQ(GetPlayerSymbolCountForFacility(f), clear == silver * 2 ? 2 : 1);
     }
     EXPECT_EQ(GetPlayerSymbolCountForFacility(f), 2);
     bool32 foundShow = FALSE;
@@ -433,6 +484,9 @@ TEST("Frontier Maniac follows active desks, symbol tiers, rematches and the live
     EXPECT_EQ(StringCompare(gStringVar3, COMPOUND_STRING("Kyogre and Palkia")), 0);
     FrontierAwardSymbol(FRONTIER_FACILITY_DOME);
     BufferFrontierManiacAdvice(FRONTIER_MANIAC_DOME, 0);
+    EXPECT_EQ(StringCompare(gStringVar2, COMPOUND_STRING("2")), 0);
+    frontier->domeWinStreaks[FRONTIER_MODE_DOUBLES][FRONTIER_LVL_50] = 2;
+    BufferFrontierManiacAdvice(FRONTIER_MANIAC_DOME, 0);
     EXPECT_EQ(StringCompare(gStringVar2, COMPOUND_STRING("4")), 0);
     EXPECT_EQ(StringCompare(gStringVar3, COMPOUND_STRING("Koraidon and Reshiram")), 0);
     FrontierAwardSymbol(FRONTIER_FACILITY_DOME);
@@ -450,11 +504,18 @@ TEST("Frontier Maniac follows active desks, symbol tiers, rematches and the live
     EXPECT_EQ(StringCompare(gStringVar3, COMPOUND_STRING("Grassy Terrain")), 0);
     FrontierAwardSymbol(FRONTIER_FACILITY_PALACE);
     BufferFrontierManiacAdvice(FRONTIER_MANIAC_PALACE, 0);
+    EXPECT_EQ(StringCompare(gStringVar3, COMPOUND_STRING("Grassy Terrain")), 0);
+    VarSet(VAR_DRAFT_HOUSE_CLEAR_STREAK, 2);
+    BufferFrontierManiacAdvice(FRONTIER_MANIAC_PALACE, 0);
     EXPECT_EQ(StringCompare(gStringVar3, COMPOUND_STRING("Trick Room")), 0);
     BufferFrontierManiacAdvice(FRONTIER_MANIAC_ARENA, CASINO_REG_NO_SUBLEGENDARIES);
     EXPECT_EQ(StringCompare(gStringVar3, COMPOUND_STRING("Politoed and Kingdra")), 0);
     EXPECT_EQ(StringCompare(gStringVar2, COMPOUND_STRING("3")), 0);
     FrontierAwardSymbol(FRONTIER_FACILITY_PIKE);
+    BufferFrontierManiacAdvice(FRONTIER_MANIAC_PIKE, 0);
+    EXPECT_EQ(StringCompare(gStringVar2, COMPOUND_STRING("7")), 0);
+    frontier->winStreakActiveFlags |= STREAK_PIKE_50;
+    frontier->pikeWinStreaks[FRONTIER_LVL_50] = 77;
     BufferFrontierManiacAdvice(FRONTIER_MANIAC_PIKE, 0);
     EXPECT_EQ(StringCompare(gStringVar2, COMPOUND_STRING("14")), 0);
 }

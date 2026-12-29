@@ -240,6 +240,8 @@ enum RandomTag
     RNG_DRAFT_HOUSE_TRAINER,
     RNG_DRAFT_HOUSE_CPU_PRE_DELAY,
     RNG_GRAND_CASINO_RULE,
+    RNG_ALTERING_CAVE_SPECIES,
+    RNG_ALTERING_CAVE_SHINY,
 };
 
 #define RandomWeighted(tag, ...) \

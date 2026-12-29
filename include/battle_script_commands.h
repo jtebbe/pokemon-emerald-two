@@ -10,6 +10,16 @@
 // Arguments for 'xStart, yStart, xEnd, yEnd' in HandleBattleWindow
 #define YESNOBOX_X_Y 24, 8, 29, 13
 
+enum GiveCaughtMonStates
+{
+    GIVECAUGHTMON_CHECK_PARTY_SIZE,
+    GIVECAUGHTMON_ASK_ADD_TO_PARTY,
+    GIVECAUGHTMON_HANDLE_INPUT,
+    GIVECAUGHTMON_DO_CHOOSE_MON,
+    GIVECAUGHTMON_HANDLE_CHOSEN_MON,
+    GIVECAUGHTMON_GIVE_AND_SHOW_MSG,
+};
+
 struct StatFractions
 {
     u8 dividend;
@@ -36,7 +46,9 @@ union TRANSPARENT StatChangeFlags
         bool32 updateMoveEffect:1; // STAT_CHANGE_UPDATE_MOVE_EFFECT
         bool32 statDropPrevention:1; // STAT_CHANGE_CHECK_PREVENTION
         bool32 certain:1; // STAT_CHANGE_CERTAIN
-        bool32 padding:25;
+        bool32 grouped:1; // STAT_CHANGE_GROUPED
+        bool32 reaction:1; // STAT_CHANGE_REACTION
+        bool32 padding:23;
     };
 };
 

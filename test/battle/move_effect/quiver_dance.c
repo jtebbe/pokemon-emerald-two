@@ -16,6 +16,8 @@ SINGLE_BATTLE_TEST("Quiver Dance increases the user's Sp. Attack, Sp. Defense an
     } SCENE {
         ANIMATION(ANIM_TYPE_MOVE, MOVE_QUIVER_DANCE, player);
         ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_STATS_CHANGE, player);
+        MESSAGE("Wobbuffet's Sp. Atk, Sp. Def, and Speed rose!");
+        NOT ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_STATS_CHANGE, player);
     } THEN {
         EXPECT_EQ(player->statStages[STAT_SPATK], DEFAULT_STAT_STAGE + 1);
         EXPECT_EQ(player->statStages[STAT_SPDEF], DEFAULT_STAT_STAGE + 1);

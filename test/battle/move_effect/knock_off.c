@@ -147,8 +147,7 @@ SINGLE_BATTLE_TEST("Knock Off activates after Rocky Helmet and Weakness Policy")
         ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_HELD_ITEM_EFFECT, opponent);
         if (item == ITEM_WEAKNESS_POLICY) {
             ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_STATS_CHANGE);
-            MESSAGE("Using Weakness Policy, the Attack of the opposing Wobbuffet sharply rose!");
-            MESSAGE("Using Weakness Policy, the Sp. Atk of the opposing Wobbuffet sharply rose!");
+            MESSAGE("The opposing Wobbuffet's Weakness Policy sharply raised its Attack and Sp. Atk!");
         } else if (item == ITEM_ROCKY_HELMET) {
             HP_BAR(player);
             MESSAGE("Wobbuffet was hurt by the opposing Wobbuffet's Rocky Helmet!");

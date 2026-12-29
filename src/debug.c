@@ -3261,7 +3261,7 @@ static void DebugAction_Sound_SE(u8 taskId)
     StopMapMusic(); //Stop map music to better hear sounds
 
     gTasks[taskId].func = DebugAction_Sound_SE_SelectId;
-    gTasks[taskId].tSubWindowId = windowId;
+    gTasks[taskId].tWindowId = windowId;
     gTasks[taskId].tInput = 1;
     gTasks[taskId].tDigit = 0;
     gTasks[taskId].tCurrentSong = gTasks[taskId].tInput;
@@ -3281,7 +3281,7 @@ static void DebugAction_Sound_SE_SelectId(u8 taskId)
         StringCopyPadded(gStringVar1, seName, CHAR_SPACE, 35);
         ConvertIntToDecimalStringN(gStringVar3, gTasks[taskId].tInput, STR_CONV_MODE_LEADING_ZEROS, DEBUG_NUMBER_DIGITS_ITEMS);
         StringExpandPlaceholders(gStringVar4, sDebugText_Sound_SFX_ID);
-        AddTextPrinterParameterized(gTasks[taskId].tSubWindowId, DEBUG_MENU_FONT, gStringVar4, 0, 0, 0, NULL);
+        AddTextPrinterParameterized(gTasks[taskId].tWindowId, DEBUG_MENU_FONT, gStringVar4, 0, 0, 0, NULL);
     }
 
     if (JOY_NEW(A_BUTTON))
@@ -3294,7 +3294,7 @@ static void DebugAction_Sound_SE_SelectId(u8 taskId)
     {
         PlaySE(SE_SELECT);
         m4aSongNumStop(gTasks[taskId].tCurrentSong);
-        DebugAction_DestroyExtraWindow(taskId);
+        DebugAction_Cancel(taskId);
     }
     else if (JOY_NEW(START_BUTTON))
     {
@@ -3323,13 +3323,25 @@ static void DebugAction_Sound_MUS(u8 taskId)
     StringExpandPlaceholders(gStringVar4, sDebugText_Sound_Music_ID);
     AddTextPrinterParameterized(windowId, DEBUG_MENU_FONT, gStringVar4, 0, 0, 0, NULL);
 
-    StopMapMusic(); //Stop map music to better hear new music
+    StopMapMusic();
 
     gTasks[taskId].func = DebugAction_Sound_MUS_SelectId;
-    gTasks[taskId].tSubWindowId = windowId;
+    gTasks[taskId].tWindowId = windowId;
     gTasks[taskId].tInput = START_MUS;
     gTasks[taskId].tDigit = 0;
-    gTasks[taskId].tCurrentSong = gTasks[taskId].tInput;
+    gTasks[taskId].tCurrentSong = MUS_DUMMY;
+}
+
+// m4aSongNumStop pauses the BGM with active tracks, so a later map fade
+// would wait forever. Only fanfares on the SE players need a direct stop.
+static void Debug_StopMusicPreview(u8 taskId)
+{
+    if (gTasks[taskId].tCurrentSong != MUS_DUMMY)
+    {
+        m4aSongNumStop(gTasks[taskId].tCurrentSong);
+        gTasks[taskId].tCurrentSong = MUS_DUMMY;
+    }
+    StopMapMusic();
 }
 
 static void DebugAction_Sound_MUS_SelectId(u8 taskId)
@@ -3346,24 +3358,31 @@ static void DebugAction_Sound_MUS_SelectId(u8 taskId)
         StringCopyPadded(gStringVar1, bgmName, CHAR_SPACE, 35);
         ConvertIntToDecimalStringN(gStringVar3, gTasks[taskId].tInput, STR_CONV_MODE_LEADING_ZEROS, DEBUG_NUMBER_DIGITS_ITEMS);
         StringExpandPlaceholders(gStringVar4, sDebugText_Sound_Music_ID);
-        AddTextPrinterParameterized(gTasks[taskId].tSubWindowId, DEBUG_MENU_FONT, gStringVar4, 0, 0, 0, NULL);
+        AddTextPrinterParameterized(gTasks[taskId].tWindowId, DEBUG_MENU_FONT, gStringVar4, 0, 0, 0, NULL);
     }
 
     if (JOY_NEW(A_BUTTON))
     {
-        m4aSongNumStop(gTasks[taskId].tCurrentSong);
-        gTasks[taskId].tCurrentSong = gTasks[taskId].tInput;
-        m4aSongNumStart(gTasks[taskId].tInput);
+        u16 song = gTasks[taskId].tInput;
+        Debug_StopMusicPreview(taskId);
+        if (gMPlayTable[gSongTable[song].ms].info == &gMPlayInfo_BGM)
+        {
+            PlayNewMapMusic(song);
+        }
+        else
+        {
+            gTasks[taskId].tCurrentSong = song;
+            m4aSongNumStart(song);
+        }
     }
     else if (JOY_NEW(B_BUTTON))
     {
         PlaySE(SE_SELECT);
-        // m4aSongNumStop(gTasks[taskId].tCurrentSong);   //Uncomment if music should stop after leaving menu
-        DebugAction_DestroyExtraWindow(taskId);
+        DebugAction_Cancel(taskId);
     }
     else if (JOY_NEW(START_BUTTON))
     {
-        m4aSongNumStop(gTasks[taskId].tCurrentSong);
+        Debug_StopMusicPreview(taskId);
     }
 }
 
@@ -3901,6 +3920,8 @@ static void DebugAction_DestroyFollowerNPC(u8 taskId)
     X(SE_FART_WITH_REVERB)
 
 // Create BGM list
+static const u8 sBGMName_MUS_WINDMILL_ISLE[] = _("Windmill Isle");
+static const u8 sBGMName_MUS_CASINO_NIGHT[] = _("Casino Night");
 static const u8 sBGMName_MUS_IRON_CROWN[] = _("Iron Crown: Final Decree");
 static const u8 sBGMName_MUS_SCARBOROUGH_FOREST[] = _("Whispering Woods");
 static const u8 sBGMName_MUS_MOONLIGHT_BATTLE[] = _("Eclipse Battle");
@@ -3912,6 +3933,8 @@ SOUND_LIST_BGM
 #define X(songId) [songId - START_MUS] = sBGMName_##songId,
 static const u8 *const sBGMNames[END_MUS - START_MUS + 1] =
 {
+    X(MUS_WINDMILL_ISLE)
+    X(MUS_CASINO_NIGHT)
     X(MUS_IRON_CROWN)
     X(MUS_SCARBOROUGH_FOREST)
     X(MUS_MOONLIGHT_BATTLE)

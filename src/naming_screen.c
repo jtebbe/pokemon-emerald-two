@@ -334,6 +334,7 @@ static void NamingScreen_Init(void);
 static void NamingScreen_InitBGs(void);
 static void CreateNamingScreenTask(void);
 static void Task_NamingScreen(u8 taskId);
+static void Task_HandleInput(u8);
 static bool8 MainState_FadeIn(void);
 static bool8 MainState_WaitFadeIn(void);
 static bool8 MainState_HandleInput(void);
@@ -689,6 +690,13 @@ static bool8 MainState_Exit(void)
 {
     if (!gPaletteFade.active)
     {
+        // Battle can resume without another menu clearing the naming screen.
+        // Stop every user of its state before freeing it, including VBlank.
+        ResetVHBlank();
+        gKeyRepeatStartDelay = sNamingScreen->keyRepeatStartDelayCopy;
+        DestroyTask(FindTaskIdByFunc(Task_HandleInput));
+        DestroyTask(FindTaskIdByFunc(Task_UpdateButtonFlash));
+        ResetSpriteData();
         if (sNamingScreen->templateNum == NAMING_SCREEN_PLAYER)
             SeedRngAndSetTrainerId();
         if (sNamingScreen->templateNum == NAMING_SCREEN_CAUGHT_MON
@@ -1586,7 +1594,6 @@ static void (*const sInputFuncs[])(struct Task *) =
     [INPUT_STATE_OVERRIDE] = Input_Override,
 };
 
-static void Task_HandleInput(u8);
 static void HandleDpadMovement(struct Task *);
 
 static void CreateInputHandlerTask(void)

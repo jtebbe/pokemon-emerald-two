@@ -858,7 +858,7 @@ bool32 RemovePyramidBagItem(u16 itemId, u16 count)
 #endif
 
     i = gPyramidBagMenuState.cursorPosition + gPyramidBagMenuState.scrollPosition;
-    if (items[i] == itemId && quantities[i] >= count)
+    if (i < PYRAMID_BAG_ITEMS_COUNT && items[i] == itemId && quantities[i] >= count)
     {
         quantities[i] -= count;
         if (quantities[i] == 0)

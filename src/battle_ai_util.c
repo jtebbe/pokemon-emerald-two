@@ -1,5 +1,6 @@
 #include "global.h"
 #include "battle_z_move.h"
+#include "daycare.h"
 #include "malloc.h"
 #include "battle.h"
 #include "battle_anim.h"
@@ -203,7 +204,8 @@ bool32 IsBattlerPredictedToSwitch(u32 battler)
     if (gAiThinkingStruct->aiFlags[B_POSITION_OPPONENT_LEFT] & AI_FLAG_PREDICT_SWITCH
      || gAiThinkingStruct->aiFlags[B_POSITION_OPPONENT_RIGHT] & AI_FLAG_PREDICT_SWITCH)
     {
-        if (gAiLogicData->predictingSwitch && gAiLogicData->shouldSwitch & (1u << battler))
+        if (gAiLogicData->predictingSwitch && (gAiLogicData->shouldSwitch & (1u << battler))
+         && gAiLogicData->mostSuitableMonId[battler] < PARTY_SIZE)
             return TRUE;
     }
     return FALSE;
@@ -382,39 +384,37 @@ bool32 ShouldRecordStatusMove(u32 move)
     return RandomPercentage(RNG_AI_ASSUME_ALL_STATUS, ASSUME_ALL_STATUS_ODDS) && IsBattleMoveStatus(move);
 }
 
+static bool32 CanExplainObservedMove(u32 species, u32 move)
+{
+    if (species == SPECIES_SMEARGLE && !IsMoveSketchBanned(move))
+        return TRUE;
+    for (; species != SPECIES_NONE; species = GetSpeciesPreEvolution(species))
+    {
+        const struct LevelUpMove *learnset = GetSpeciesLevelUpLearnset(species);
+        for (u32 i = 0; learnset[i].move != LEVEL_UP_MOVE_END; i++)
+        {
+            if (learnset[i].move == move)
+                return TRUE;
+        }
+        if (CanLearnTeachableMove(species, move) || SpeciesCanLearnEggMove(species, move))
+            return TRUE;
+    }
+    return FALSE;
+}
+
 static bool32 ShouldFailForIllusion(u32 illusionSpecies, u32 battlerId)
 {
-    u32 i, j;
-    const struct LevelUpMove *learnset;
-
     if (gBattleHistory->abilities[battlerId] == ABILITY_ILLUSION)
         return FALSE;
 
-    // Don't fall for Illusion if the mon used a move it cannot know.
-    for (i = 0; i < MAX_MON_MOVES; i++)
+    // Only observed moves can give away the disguise. usedMoves also
+    // contains guesses made from the opposing Pokémon's possible moves.
+    for (u32 i = 0; i < AI_MOVE_HISTORY_COUNT; i++)
     {
-        u32 move = gBattleHistory->usedMoves[battlerId][i];
-        if (move == MOVE_NONE)
-            continue;
-
-        learnset = GetSpeciesLevelUpLearnset(illusionSpecies);
-        for (j = 0; learnset[j].move != MOVE_UNAVAILABLE; j++)
-        {
-            if (learnset[j].move == move)
-                break;
-        }
-        // The used move is in the learnsets of the fake species.
-        if (learnset[j].move != MOVE_UNAVAILABLE)
-            continue;
-
-        // The used move can be learned from Tm/Hm or Move Tutors.
-        if (CanLearnTeachableMove(illusionSpecies, move))
-            continue;
-
-        // 'Illegal move', AI won't fail for the illusion.
-        return FALSE;
+        u32 move = gBattleHistory->moveHistory[battlerId][i];
+        if (move != MOVE_NONE && !CanExplainObservedMove(illusionSpecies, move))
+            return FALSE;
     }
-
     return TRUE;
 }
 
@@ -437,7 +437,7 @@ void SetBattlerData(u32 battlerId)
                 gBattleMons[battlerId].types[0] = GetSpeciesType(illusionSpecies, 0);
                 gBattleMons[battlerId].types[1] = GetSpeciesType(illusionSpecies, 1);
             }
-            species = illusionSpecies;
+            gBattleMons[battlerId].species = species = illusionSpecies;
         }
 
         // Use the known battler's ability.
@@ -5024,16 +5024,18 @@ static enum AIScore IncreaseStatUpScoreInternal(u32 battlerAtk, u32 battlerDef, 
     // Predicting switch
     if (IsBattlerPredictedToSwitch(battlerDef))
     {
-        struct Pokemon *playerParty = GetBattlerParty(battlerDef);
-        // If expected switchin outspeeds and has Encore, don't increase
+        u32 index = gAiLogicData->mostSuitableMonId[battlerDef];
+        struct Pokemon *incoming = &GetBattlerParty(battlerDef)[index];
+        const struct AiPartyMon *known = &gAiPartyData->mons[GetBattlerSide(battlerDef)][index];
+        bool32 aware = IsAiBattlerAware(battlerDef);
+        // Only a faster replacement with a known, usable Encore discourages setup.
         for (i = 0; i < MAX_MON_MOVES; i++)
         {
-            if (GetMoveEffect(GetMonData(&playerParty[gAiLogicData->mostSuitableMonId[battlerDef]], MON_DATA_MOVE1 + i, NULL)) == EFFECT_ENCORE
-                && GetMonData(&playerParty[gAiLogicData->mostSuitableMonId[battlerDef]], MON_DATA_PP1 + i, NULL) > 0);
-            {
-                if (GetMonData(&playerParty[gAiLogicData->mostSuitableMonId[battlerDef]], MON_DATA_SPEED, NULL) > gBattleMons[battlerAtk].speed)
-                    return NO_INCREASE;
-            }
+            u32 move = aware ? GetMonData(incoming, MON_DATA_MOVE1 + i) : known->moves[i];
+            if (GetMoveEffect(move) == EFFECT_ENCORE
+             && (!aware || GetMonData(incoming, MON_DATA_PP1 + i) > 0)
+             && GetMonData(incoming, MON_DATA_SPEED) > gBattleMons[battlerAtk].speed)
+                return NO_INCREASE;
         }
         // Otherwise if predicting switch, stat increases are great momentum
         tempScore += WEAK_EFFECT;

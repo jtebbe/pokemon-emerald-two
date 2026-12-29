@@ -18,7 +18,7 @@ static void CheckCustomMoveAnimationFinished(void)
         ANIM_TAG_ROCKS, ANIM_TAG_SHADOW_BALL, ANIM_TAG_SHARP_TEETH, ANIM_TAG_SPIDER_WEB,
         ANIM_TAG_STRING, ANIM_TAG_STUN_SPORE, ANIM_TAG_THOUGHT_BUBBLE, ANIM_TAG_WEB_THREAD,
         ANIM_TAG_WISP_FIRE, ANIM_TAG_WISP_ORB,
-        ANIM_TAG_CIRCLE_OF_LIGHT, ANIM_TAG_SUNLIGHT,
+        ANIM_TAG_CIRCLE_OF_LIGHT, ANIM_TAG_SUNLIGHT, ANIM_TAG_YELLOW_STAR, ANIM_TAG_BLUE_STAR, ANIM_TAG_PINK_PETAL,
     };
 
     FORCE_MOVE_ANIM(FALSE);
@@ -42,7 +42,7 @@ SINGLE_BATTLE_TEST("Custom move animations finish and release their resources fr
     u32 move = MOVE_NONE;
     bool32 opponentUsesMove = FALSE;
     for (u32 j = 0; j < 2; j++) {
-        for (u32 id = MOVE_RIBBON_SNAP; id <= MOVE_GEODE_BURST; id++) {
+        for (u32 id = MOVE_RIBBON_SNAP; id <= MOVE_PIXIE_BARRAGE; id++) {
             PARAMETRIZE { move = id; opponentUsesMove = j; }
         }
         PARAMETRIZE { move = MOVE_SERRATED_SLICE; opponentUsesMove = j; }
@@ -93,7 +93,7 @@ SINGLE_BATTLE_TEST("Custom move animations finish and release their resources fr
     }
 }
 
-DOUBLE_BATTLE_TEST("Custom move animation - Gemshot and Harsh Zephyr animations finish on both sides with one or two affected foes")
+DOUBLE_BATTLE_TEST("Custom move animation - spread attacks finish on both sides with one or two affected foes")
 {
     u32 move = MOVE_NONE;
     bool32 opponentUsesMove = FALSE;
@@ -104,6 +104,7 @@ DOUBLE_BATTLE_TEST("Custom move animation - Gemshot and Harsh Zephyr animations 
                 PARAMETRIZE { move = id; opponentUsesMove = side; protect = blocked; }
             }
             PARAMETRIZE { move = MOVE_GEMSHOT; opponentUsesMove = side; protect = blocked; }
+            PARAMETRIZE { move = MOVE_PIXIE_BARRAGE; opponentUsesMove = side; protect = blocked; }
             PARAMETRIZE { move = MOVE_HARSH_ZEPHYR; opponentUsesMove = side; protect = blocked; }
         }
     }

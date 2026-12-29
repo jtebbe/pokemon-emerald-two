@@ -22405,6 +22405,21 @@ const struct MoveInfo gMovesInfo[MOVES_COUNT_ALL] =
         .battleAnimScript = gBattleAnimMove_GeodeBurst,
     },
 
+    [MOVE_PIXIE_BARRAGE] =
+    {
+        .name = COMPOUND_STRING("Pixie Barrage"),
+        .description = COMPOUND_STRING("Pelts both foes with stars.\nMay cause confusion."),
+        .effect = EFFECT_HIT,
+        .power = 95,
+        .type = TYPE_FAIRY,
+        .accuracy = 85,
+        .pp = 15,
+        .target = MOVE_TARGET_BOTH,
+        .category = DAMAGE_CATEGORY_PHYSICAL,
+        .additionalEffects = ADDITIONAL_EFFECTS({ .moveEffect = MOVE_EFFECT_CONFUSION, .chance = 20 }),
+        .battleAnimScript = gBattleAnimMove_PixieBarrage,
+    },
+
     // Z-Moves
     [MOVE_BREAKNECK_BLITZ] =
     {

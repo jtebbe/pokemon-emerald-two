@@ -2,7 +2,7 @@
 Emerald Two Frontier sets. Each header is the canonical set ID.
 Tera Types are offense / defense / flex. Flex is defensive at 3+ native weaknesses.
 Attackless sets use native STAB as a fallback. Single-type attackers may use Stellar.
-Points are VGC usage scores from 1 to 48. Refresh them with tools/frontier_points.py.
+Points range from 1 to 48 using VGC usage or curated Mythical ratings. Refresh with tools/frontier_points.py.
 Draft Tags are slash-separated Draft House roles. Prefix a role with ! to suppress it.
 */
 
@@ -2735,7 +2735,7 @@ EVs: 252 HP / 0 Atk / 196 Def / 0 SpA / 60 SpD / 0 Spe
 IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 0 Spe
 Tera Types: Grass / Fairy / Normal
 Tags: Nonrestricted / Mythical / Psychic / Lead / Support
-Points: 1
+Points: 36
 Draft Tags: Foe Only Spread / Spread Attacker / Special Attacker / Bulky Attacker / Utility Attacker / Support / Lead / Trick Room Setter / Speed Control / Setup Support / Disruption / Healing
 - Coaching
 - Corrode
@@ -2751,7 +2751,7 @@ EVs: 0 HP / 252 Atk / 0 Def / 0 SpA / 4 SpD / 252 Spe
 IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Psychic / Fighting / Fairy
 Tags: Nonrestricted / Mythical / Psychic / Lead / Support
-Points: 1
+Points: 36
 Draft Tags: Physical Attacker / Fast Attacker / Utility Attacker / Revenge Killer / Support / Lead / Tailwind Setter / Speed Control / Setup Sweeper / Screens Payoff
 - Tailwind
 - Swords Dance
@@ -3766,7 +3766,7 @@ Tags: Nonrestricted / Nonlegendary / Fairy / Lead / Support
 Points: 2
 Draft Tags: Foe Only Spread / Spread Attacker / Physical Attacker / Slow Attacker / Trick Room Attacker / Bulky Attacker / Utility Attacker / Support / Lead / Damage Control / Speed Control
 - Thunder Wave
-- Play Rough
+- Pixie Barrage
 - Rock Slide
 - Protect
 
@@ -4483,7 +4483,7 @@ EVs: 252 HP / 0 Atk / 0 Def / 252 SpA / 4 SpD / 0 Spe
 IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 0 Spe
 Tera Types: Fairy / Steel / Fire
 Tags: Nonrestricted / Mythical / Grass / Fairy / Lead
-Points: 1
+Points: 38
 Draft Tags: Special Attacker / Bulky Attacker / Utility Attacker / Lead / Trick Room Setter / Speed Control / Setup Sweeper / Screens Payoff
 - Trick Room
 - Calm Mind
@@ -4499,7 +4499,7 @@ EVs: 0 HP / 0 Atk / 4 Def / 252 SpA / 0 SpD / 252 Spe
 IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Grass / Steel / Fire
 Tags: Nonrestricted / Mythical / Grass / Fairy
-Points: 1
+Points: 38
 Draft Tags: Special Attacker / Fast Attacker / Revenge Killer / Disruption
 - Moonblast
 - Trick
@@ -6723,7 +6723,7 @@ EVs: 0 HP / 252 Atk / 0 Def / 0 SpA / 4 SpD / 252 Spe
 IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Steel / Dark / Flying
 Tags: Nonrestricted / Mythical / Steel / Psychic
-Points: 1
+Points: 33
 Draft Tags: Physical Attacker / Fast Attacker / Revenge Killer / Disruption
 - Iron Head
 - Trick
@@ -6739,7 +6739,7 @@ EVs: 0 HP / 0 Atk / 0 Def / 252 SpA / 4 SpD / 252 Spe
 IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Steel / Dark / Flying
 Tags: Nonrestricted / Mythical / Steel / Psychic
-Points: 1
+Points: 33
 Draft Tags: Special Attacker / Fast Attacker / Utility Attacker / Revenge Killer / Setup Sweeper / Screens Payoff
 - Calm Mind
 - Protect
@@ -6755,7 +6755,7 @@ EVs: 0 HP / 0 Atk / 0 Def / 252 SpA / 4 SpD / 252 Spe
 IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Psychic / Fairy / Normal
 Tags: Nonrestricted / Mythical / Psychic
-Points: 1
+Points: 30
 Draft Tags: Special Attacker / Fast Attacker / Revenge Killer / Disruption
 - Psycho Boost
 - Ice Beam
@@ -6771,7 +6771,7 @@ EVs: 0 HP / 0 Atk / 0 Def / 252 SpA / 4 SpD / 252 Spe
 IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Psychic / Fighting / Fairy
 Tags: Nonrestricted / Mythical / Psychic
-Points: 1
+Points: 30
 Draft Tags: Spread Attacker / Special Attacker / Fast Attacker / Revenge Killer / Psychic Spread / Psychic Terrain Payoff / Disruption
 - Psycho Boost
 - Expanding Force
@@ -6787,7 +6787,7 @@ EVs: 0 HP / 4 Atk / 0 Def / 252 SpA / 0 SpD / 252 Spe
 IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Psychic / Fighting / Fairy
 Tags: Nonrestricted / Mythical / Psychic
-Points: 1
+Points: 37
 Draft Tags: Special Attacker / Fast Attacker / Revenge Killer
 - Psycho Boost
 - Ice Beam
@@ -6803,7 +6803,7 @@ EVs: 0 HP / 252 Atk / 0 Def / 4 SpA / 0 SpD / 252 Spe
 IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Psychic / Fighting / Fairy
 Tags: Nonrestricted / Mythical / Psychic
-Points: 1
+Points: 37
 Draft Tags: Physical Attacker / Special Attacker / Fast Attacker / Revenge Killer / Disruption
 - Protect
 - Psycho Boost
@@ -6819,7 +6819,7 @@ EVs: 252 HP / 0 Atk / 4 Def / 0 SpA / 252 SpD / 0 Spe
 IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Psychic / Fairy / Normal
 Tags: Nonrestricted / Mythical / Psychic / Support
-Points: 1
+Points: 24
 Draft Tags: Special Attacker / Utility Attacker / Support / Setup Sweeper / Stall Tool / Screens Payoff
 - Calm Mind
 - Stored Power
@@ -6835,7 +6835,7 @@ EVs: 252 HP / 0 Atk / 196 Def / 0 SpA / 60 SpD / 0 Spe
 IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 0 Spe
 Tera Types: Dark / Fairy / Normal
 Tags: Nonrestricted / Mythical / Psychic / Lead / Support
-Points: 1
+Points: 24
 Draft Tags: Physical Attacker / Slow Attacker / Trick Room Attacker / Utility Attacker / Support / Lead / Trick Room Setter / Speed Control / Disruption / Stall Tool
 - Trick Room
 - Knock Off
@@ -6851,7 +6851,7 @@ EVs: 252 HP / 0 Atk / 0 Def / 252 SpA / 4 SpD / 0 Spe
 IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Psychic / Fairy / Normal
 Tags: Nonrestricted / Mythical / Psychic
-Points: 1
+Points: 35
 Draft Tags: Foe Only Spread / Spread Attacker / Special Attacker / Fast Attacker / Bulky Attacker / Utility Attacker / Revenge Killer / Speed Control / Setup Denial / Disruption
 - Icy Wind
 - Taunt
@@ -6867,7 +6867,7 @@ EVs: 0 HP / 252 Atk / 0 Def / 0 SpA / 4 SpD / 252 Spe
 IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Psychic / Fairy / Normal
 Tags: Nonrestricted / Mythical / Psychic
-Points: 1
+Points: 35
 Draft Tags: Foe Only Spread / Spread Attacker / Physical Attacker / Fast Attacker / Revenge Killer / Disruption
 - Trick
 - Zen Headbutt
@@ -8995,7 +8995,7 @@ EVs: 252 HP / 0 Atk / 4 Def / 0 SpA / 252 SpD / 0 Spe
 IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Water / Grass / Stellar
 Tags: Nonrestricted / Mythical / Water / Support / Weather Abuser
-Points: 1
+Points: 11
 Draft Tags: Special Attacker / Utility Attacker / Support / Rain Payoff
 - Acid Armor
 - Take Heart
@@ -9011,7 +9011,7 @@ EVs: 252 HP / 0 Atk / 4 Def / 252 SpA / 0 SpD / 0 Spe
 IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Water / Grass / Ice
 Tags: Nonrestricted / Mythical / Water / Weather Abuser
-Points: 1
+Points: 11
 Draft Tags: Special Attacker / Tailwind Attacker / Bulky Attacker / Rain Payoff
 - Take Heart
 - Alluring Voice
@@ -9027,7 +9027,7 @@ EVs: 252 HP / 0 Atk / 0 Def / 252 SpA / 4 SpD / 0 Spe
 IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Water / Steel / Dragon
 Tags: Nonrestricted / Mythical / Water / Fairy / Weather Abuser
-Points: 1
+Points: 30
 Draft Tags: Special Attacker / Tailwind Attacker / Bulky Attacker / Rain Payoff
 - Hydro Pump
 - Ice Beam
@@ -9043,7 +9043,7 @@ EVs: 252 HP / 0 Atk / 0 Def / 252 SpA / 4 SpD / 0 Spe
 IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Water / Steel / Dragon
 Tags: Nonrestricted / Mythical / Water / Fairy / Weather Abuser
-Points: 1
+Points: 30
 Draft Tags: Special Attacker / Tailwind Attacker / Bulky Attacker / Rain Payoff / Setup Sweeper / Screens Payoff
 - Tail Glow
 - Hydro Pump
@@ -9059,7 +9059,7 @@ EVs: 0 HP / 0 Atk / 0 Def / 252 SpA / 4 SpD / 252 Spe
 IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Grass / Steel / Fire
 Tags: Nonrestricted / Mythical / Grass / Fairy / Lead / Support
-Points: 1
+Points: 28
 Draft Tags: Special Attacker / Fast Attacker / Utility Attacker / Revenge Killer / Support / Lead / Tailwind Setter / Speed Control
 - Tailwind
 - Energy Ball
@@ -9075,7 +9075,7 @@ EVs: 252 HP / 252 Atk / 0 Def / 0 SpA / 4 SpD / 0 Spe
 IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Fairy / Steel / Fire
 Tags: Nonrestricted / Mythical / Grass / Fairy / Lead / Support
-Points: 1
+Points: 28
 Draft Tags: Physical Attacker / Tailwind Attacker / Bulky Attacker / Utility Attacker / Support / Lead / Tailwind Setter / Speed Control / Setup Sweeper / Screens Payoff
 - Swords Dance
 - Tailwind
@@ -9091,7 +9091,7 @@ EVs: 0 HP / 0 Atk / 0 Def / 252 SpA / 4 SpD / 252 Spe
 IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Grass / Steel / Water
 Tags: Nonrestricted / Mythical / Grass / Flying
-Points: 1
+Points: 38
 Draft Tags: Special Attacker / Fast Attacker / Revenge Killer
 - Air Slash
 - Seed Flare
@@ -9107,7 +9107,7 @@ EVs: 0 HP / 0 Atk / 0 Def / 252 SpA / 4 SpD / 252 Spe
 IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Grass / Steel / Water
 Tags: Nonrestricted / Mythical / Grass / Flying
-Points: 1
+Points: 38
 Draft Tags: Special Attacker / Fast Attacker / Revenge Killer
 - Earth Power
 - Air Slash
@@ -9123,9 +9123,9 @@ EVs: 0 HP / 252 Atk / 0 Def / 0 SpA / 4 SpD / 252 Spe
 IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Fire / Steel / Water
 Tags: Nonrestricted / Mythical / Fire / Fairy
-Points: 2
-Draft Tags: Physical Attacker / Fast Attacker / Revenge Killer / Pivot
-- Play Rough
+Points: 41
+Draft Tags: Foe Only Spread / Spread Attacker / Physical Attacker / Fast Attacker / Revenge Killer / Pivot
+- Pixie Barrage
 - V-create
 - Zen Headbutt
 - U-turn
@@ -9139,7 +9139,7 @@ EVs: 252 HP / 0 Atk / 0 Def / 4 SpA / 0 SpD / 252 Spe
 IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Fire / Steel / Water
 Tags: Nonrestricted / Mythical / Fire / Fairy
-Points: 2
+Points: 41
 Draft Tags: Spread Attacker / Special Attacker / Fast Attacker / Bulky Attacker / Revenge Killer
 - Final Gambit
 - Moonblast
@@ -11811,7 +11811,7 @@ EVs: 0 HP / 0 Atk / 0 Def / 252 SpA / 4 SpD / 252 Spe
 IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Water / Steel / Electric
 Tags: Nonrestricted / Mythical / Water / Fighting
-Points: 1
+Points: 35
 Draft Tags: Special Attacker / Fast Attacker / Utility Attacker / Revenge Killer / Setup Sweeper / Screens Payoff
 - Calm Mind
 - Hydro Pump
@@ -11827,7 +11827,7 @@ EVs: 0 HP / 0 Atk / 0 Def / 252 SpA / 4 SpD / 252 Spe
 IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Water / Steel / Electric
 Tags: Nonrestricted / Mythical / Water / Fighting
-Points: 1
+Points: 35
 Draft Tags: Special Attacker / Fast Attacker / Revenge Killer / Pivot
 - Hydro Pump
 - Ice Beam
@@ -11843,7 +11843,7 @@ EVs: 0 HP / 252 Atk / 4 Def / 0 SpA / 0 SpD / 252 Spe
 IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Normal / Fairy / Fighting
 Tags: Nonrestricted / Mythical / Normal / Psychic
-Points: 1
+Points: 29
 Draft Tags: Foe Only Spread / Spread Attacker / Physical Attacker / Fast Attacker / Revenge Killer
 - Relic Song
 - Close Combat
@@ -11859,7 +11859,7 @@ EVs: 0 HP / 0 Atk / 0 Def / 252 SpA / 4 SpD / 252 Spe
 IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Normal / Fairy / Psychic
 Tags: Nonrestricted / Mythical / Normal / Psychic
-Points: 1
+Points: 29
 Draft Tags: Foe Only Spread / Spread Attacker / Special Attacker / Fast Attacker / Revenge Killer
 - Hyper Voice
 - Psyshock
@@ -13027,7 +13027,7 @@ EVs: 252 HP / 4 Atk / 0 Def / 0 SpA / 252 SpD / 0 Spe
 IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Rock / Grass / Steel
 Tags: Nonrestricted / Mythical / Rock / Fairy / Support
-Points: 1
+Points: 34
 Draft Tags: Foe Only Spread / Spread Attacker / Physical Attacker / Slow Attacker / Trick Room Attacker / Bulky Attacker / Utility Attacker / Support
 - Diamond Storm
 - Body Press
@@ -13043,7 +13043,7 @@ EVs: 248 HP / 0 Atk / 0 Def / 252 SpA / 8 SpD / 0 Spe
 IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Rock / Grass / Steel
 Tags: Nonrestricted / Mythical / Rock / Fairy
-Points: 1
+Points: 34
 Draft Tags: Special Attacker / Slow Attacker / Trick Room Attacker / Bulky Attacker
 - Meteor Beam
 - Moonblast
@@ -13059,7 +13059,7 @@ EVs: 252 HP / 0 Atk / 0 Def / 252 SpA / 4 SpD / 0 Spe
 IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 0 Spe
 Tera Types: Psychic / Dark / Ghost
 Tags: Nonrestricted / Mythical / Psychic / Ghost / Lead
-Points: 1
+Points: 27
 Draft Tags: Special Attacker / Slow Attacker / Trick Room Attacker / Bulky Attacker / Lead / Trick Room Setter / Speed Control
 - Trick Room
 - Psyshock
@@ -13075,7 +13075,7 @@ EVs: 252 HP / 0 Atk / 0 Def / 252 SpA / 4 SpD / 0 Spe
 IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 0 Spe
 Tera Types: Fighting / Dark / Psychic
 Tags: Nonrestricted / Mythical / Psychic / Ghost / Lead
-Points: 1
+Points: 27
 Draft Tags: Special Attacker / Slow Attacker / Trick Room Attacker / Bulky Attacker / Lead / Trick Room Setter / Speed Control
 - Trick Room
 - Focus Blast
@@ -13091,7 +13091,7 @@ EVs: 0 HP / 252 Atk / 0 Def / 0 SpA / 4 SpD / 252 Spe
 IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Dark / Steel / Psychic
 Tags: Nonrestricted / Mythical / Psychic / Dark / Lead
-Points: 1
+Points: 42
 Draft Tags: Physical Attacker / Fast Attacker / Revenge Killer / Lead / Damage Control
 - Hyperspace Fury
 - Zen Headbutt
@@ -13107,7 +13107,7 @@ EVs: 0 HP / 252 Atk / 0 Def / 0 SpA / 4 SpD / 252 Spe
 IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Dark / Steel / Psychic
 Tags: Nonrestricted / Mythical / Psychic / Dark / Lead
-Points: 1
+Points: 42
 Draft Tags: Physical Attacker / Fast Attacker / Tailwind Attacker / Lead / Damage Control / Disruption
 - Hyperspace Fury
 - Zen Headbutt
@@ -13123,7 +13123,7 @@ EVs: 248 HP / 0 Atk / 0 Def / 252 SpA / 8 SpD / 0 Spe
 IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Water / Ground / Grass
 Tags: Nonrestricted / Mythical / Fire / Water
-Points: 1
+Points: 36
 Draft Tags: Special Attacker / Slow Attacker / Trick Room Attacker / Bulky Attacker
 - Earth Power
 - Sludge Bomb
@@ -13139,7 +13139,7 @@ EVs: 248 HP / 0 Atk / 0 Def / 252 SpA / 8 SpD / 0 Spe
 IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Water / Ground / Grass
 Tags: Nonrestricted / Mythical / Fire / Water
-Points: 1
+Points: 36
 Draft Tags: Special Attacker / Slow Attacker / Trick Room Attacker / Bulky Attacker
 - Protect
 - Flamethrower
@@ -14723,7 +14723,7 @@ EVs: 0 HP / 252 Atk / 0 Def / 0 SpA / 4 SpD / 252 Spe
 IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Fighting / Steel / Normal
 Tags: Nonrestricted / Mythical / Fighting / Ghost
-Points: 1
+Points: 44
 Draft Tags: Priority Attacker / Physical Attacker / Fast Attacker / Revenge Killer
 - Spectral Thief
 - Close Combat
@@ -14739,7 +14739,7 @@ EVs: 0 HP / 252 Atk / 0 Def / 0 SpA / 4 SpD / 252 Spe
 IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Ghost / Steel / Normal
 Tags: Nonrestricted / Mythical / Fighting / Ghost
-Points: 1
+Points: 44
 Draft Tags: Foe Only Spread / Spread Attacker / Physical Attacker / Fast Attacker / Utility Attacker / Revenge Killer / Damage Control / Setup Support
 - Coaching
 - Rock Slide
@@ -14851,7 +14851,7 @@ EVs: 0 HP / 252 Atk / 0 Def / 0 SpA / 4 SpD / 252 Spe
 IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Electric / Flying / Stellar
 Tags: Nonrestricted / Mythical / Electric / Lead
-Points: 2
+Points: 39
 Draft Tags: Physical Attacker / Fast Attacker / Utility Attacker / Lead / Fake Out / Setup Support
 - Fake Out
 - Coaching
@@ -14867,7 +14867,7 @@ EVs: 0 HP / 252 Atk / 0 Def / 0 SpA / 4 SpD / 252 Spe
 IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Electric / Flying / Fighting
 Tags: Nonrestricted / Mythical / Electric
-Points: 2
+Points: 39
 Draft Tags: Physical Attacker / Fast Attacker / Revenge Killer / Disruption
 - Close Combat
 - Play Rough
@@ -16291,7 +16291,7 @@ EVs: 0 HP / 252 Atk / 0 Def / 0 SpA / 4 SpD / 252 Spe
 IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Grass / Fire / Poison
 Tags: Nonrestricted / Mythical / Dark / Grass
-Points: 1
+Points: 34
 Draft Tags: Foe Only Spread / Spread Attacker / Physical Attacker / Fast Attacker / Revenge Killer / Disruption
 - Knock Off
 - Power Whip
@@ -16307,7 +16307,7 @@ EVs: 0 HP / 252 Atk / 0 Def / 0 SpA / 4 SpD / 252 Spe
 IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Grass / Fire / Poison
 Tags: Nonrestricted / Mythical / Dark / Grass
-Points: 1
+Points: 34
 Draft Tags: Foe Only Spread / Spread Attacker / Physical Attacker / Fast Attacker / Revenge Killer / Pivot / Disruption
 - Rock Slide
 - Power Whip
@@ -17492,10 +17492,10 @@ IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Steel / Flying / Fairy
 Tags: Nonrestricted / Nonlegendary / Fairy / Steel / Lead
 Points: 11
-Draft Tags: Physical Attacker / Tailwind Attacker / Bulky Attacker / Utility Attacker / Lead / Fake Out / Setup Support / Setup Sweeper / Screens Payoff
+Draft Tags: Foe Only Spread / Spread Attacker / Physical Attacker / Tailwind Attacker / Bulky Attacker / Utility Attacker / Lead / Fake Out / Setup Support / Setup Sweeper / Screens Payoff
 - Fake Out
 - Swords Dance
-- Play Rough
+- Pixie Barrage
 - Gigaton Hammer
 
 === Wugtrio Generic 1 ===
@@ -19139,7 +19139,7 @@ EVs: 252 HP / 0 Atk / 0 Def / 252 SpA / 4 SpD / 0 Spe
 IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Ghost / Dark / Flying
 Tags: Nonrestricted / Mythical / Poison / Ghost
-Points: 1
+Points: 33
 Draft Tags: Special Attacker / Utility Attacker / Pivot / Damage Control / Disruption / Stall Tool
 - Poison Gas
 - Hex
@@ -19155,7 +19155,7 @@ EVs: 252 HP / 0 Atk / 0 Def / 252 SpA / 4 SpD / 0 Spe
 IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Poison / Dark / Flying
 Tags: Nonrestricted / Mythical / Poison / Ghost
-Points: 1
+Points: 33
 Draft Tags: Special Attacker / Tailwind Attacker / Bulky Attacker
 - Malignant Chain
 - Foul Play
@@ -19876,9 +19876,9 @@ IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Dark / Steel / Fairy
 Tags: Nonrestricted / Nonlegendary / Dark / Mega
 Points: 2
-Draft Tags: Foe Only Spread / Spread Attacker / Physical Attacker / Fast Attacker / Revenge Killer / Disruption
+Draft Tags: Foe Only Spread / Spread Attacker / Physical Attacker / Fast Attacker / Revenge Killer
 - Play Rough
-- Knock Off
+- Night Slash
 - Protect
 - Rock Slide
 
@@ -19892,10 +19892,10 @@ IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Fighting / Steel / Dark
 Tags: Nonrestricted / Nonlegendary / Dark / Mega
 Points: 2
-Draft Tags: Physical Attacker / Fast Attacker / Revenge Killer / Disruption
-- Knock Off
-- Play Rough
-- Close Combat
+Draft Tags: Physical Attacker / Fast Attacker / Revenge Killer
+- Night Slash
+- Shadow Claw
+- Sacred Sword
 - Protect
 
 === Mega Latias Generic 1 ===
@@ -20579,7 +20579,7 @@ EVs: 0 HP / 0 Atk / 0 Def / 252 SpA / 4 SpD / 252 Spe
 IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Fairy / Grass / Steel
 Tags: Nonrestricted / Mythical / Rock / Fairy / Mega
-Points: 1
+Points: 38
 Draft Tags: Special Attacker / Fast Attacker / Revenge Killer
 - Moonblast
 - Power Gem
@@ -20595,7 +20595,7 @@ EVs: 0 HP / 252 Atk / 0 Def / 0 SpA / 4 SpD / 252 Spe
 IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Rock / Grass / Steel
 Tags: Nonrestricted / Mythical / Rock / Fairy / Mega
-Points: 1
+Points: 38
 Draft Tags: Foe Only Spread / Spread Attacker / Physical Attacker / Fast Attacker / Utility Attacker / Revenge Killer / Setup Denial / Disruption
 - Diamond Storm
 - Play Rough
@@ -20901,7 +20901,7 @@ Tera Types: Rock / Flying / Grass
 Tags: Nonrestricted / Nonlegendary / Rock / Water / Mega
 Points: 1
 Draft Tags: Foe Only Spread / Spread Attacker / Physical Attacker / Fast Attacker / Tailwind Attacker / Utility Attacker / Setup Sweeper / Screens Payoff
-- Razor Shell
+- Cross Chop
 - Protect
 - Rock Slide
 - Shell Smash
@@ -20913,12 +20913,12 @@ Ability: Thermal Exchange
 Adamant Nature
 EVs: 4 HP / 252 Atk / 0 Def / 0 SpA / 0 SpD / 252 Spe
 IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
-Tera Types: Dragon / Steel / Poison
+Tera Types: Ice / Steel / Poison
 Tags: Nonrestricted / Nonlegendary / Dragon / Ice / Mega
 Points: 27
 Draft Tags: Priority Attacker / Physical Attacker / Fast Attacker / Tailwind Attacker / Revenge Killer
 - Protect
-- Glaive Rush
+- Frigid Claws
 - Ice Shard
 - High Horsepower
 
@@ -20966,7 +20966,7 @@ Tags: Nonrestricted / Nonlegendary / Psychic / Mega / Lead
 Points: 1
 Draft Tags: Special Attacker / Slow Attacker / Trick Room Attacker / Bulky Attacker / Utility Attacker / Lead / Trick Room Setter / Speed Control
 - Flash Cannon
-- Psychic
+- Psychic Noise
 - Trick Room
 - Protect
 
@@ -20980,7 +20980,7 @@ IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Fairy / Steel / Electric
 Tags: Nonrestricted / Nonlegendary / Fairy / Mega / Lead / Support
 Points: 17
-Draft Tags: Special Attacker / Slow Attacker / Trick Room Attacker / Utility Attacker / Support / Lead / Redirection / Setup Support
+Draft Tags: Special Attacker / Bulky Attacker / Utility Attacker / Support / Lead / Redirection / Setup Support / Tailwind Setter / Speed Control
 - Moonblast
 - Follow Me
 - Protect
@@ -20998,7 +20998,7 @@ Tags: Nonrestricted / Nonlegendary / Fighting / Ice / Mega
 Points: 2
 Draft Tags: Priority Attacker / Physical Attacker / Slow Attacker / Trick Room Attacker / Bulky Attacker / Revenge Killer
 - Ice Hammer
-- Drain Punch
+- Close Combat
 - Mach Punch
 - Protect
 
@@ -21025,13 +21025,13 @@ Ability: Berserk
 Quiet Nature
 EVs: 252 HP / 0 Atk / 4 Def / 252 SpA / 0 SpD / 0 Spe
 IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 0 Spe
-Tera Types: Dragon / Fire / Fairy
+Tera Types: Dragon / Steel / Fairy
 Tags: Nonrestricted / Nonlegendary / Normal / Dragon / Mega / Weather Abuser
 Points: 10
 Draft Tags: Special Attacker / Slow Attacker / Trick Room Attacker / Bulky Attacker / Rain Payoff
 - Dragon Pulse
 - Thunder
-- Flamethrower
+- Hurricane
 - Protect
 
 === Mega Eelektross Generic 1 ===
@@ -21249,13 +21249,13 @@ Ability: Prankster
 Modest Nature
 EVs: 252 HP / 0 Atk / 4 Def / 252 SpA / 0 SpD / 0 Spe
 IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
-Tera Types: Psychic / Fairy / Normal
+Tera Types: Psychic / Dark / Stellar
 Tags: Nonrestricted / Nonlegendary / Psychic / Mega / Lead / Support
 Points: 10
-Draft Tags: Spread Attacker / Special Attacker / Fast Attacker / Tailwind Attacker / Bulky Attacker / Utility Attacker / Support / Lead / Fake Out / Damage Control / Screens Setter / Setup Support / Psychic Spread / Psychic Terrain Setter / Psychic Terrain Payoff
-- Fake Out
+Draft Tags: Spread Attacker / Special Attacker / Fast Attacker / Tailwind Attacker / Bulky Attacker / Utility Attacker / Support / Lead / Damage Control / Screens Setter / Setup Support / Psychic Spread / Psychic Terrain Setter / Psychic Terrain Payoff
+- Reflect
 - Light Screen
-- Psychic
+- Protect
 - Expanding Force
 
 === Mega Meowstic F Generic 1 ===
@@ -21265,14 +21265,14 @@ Ability: Competitive
 Timid Nature
 EVs: 4 HP / 0 Atk / 0 Def / 252 SpA / 0 SpD / 252 Spe
 IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
-Tera Types: Psychic / Fairy / Normal
+Tera Types: Psychic / Fairy / Electric
 Tags: Nonrestricted / Nonlegendary / Psychic / Mega / Lead
 Points: 1
-Draft Tags: Spread Attacker / Special Attacker / Fast Attacker / Utility Attacker / Revenge Killer / Lead / Fake Out / Setup Support / Psychic Spread / Psychic Terrain Setter / Psychic Terrain Payoff
+Draft Tags: Spread Attacker / Special Attacker / Fast Attacker / Utility Attacker / Revenge Killer / Lead / Psychic Spread / Psychic Terrain Setter / Psychic Terrain Payoff
 - Protect
 - Expanding Force
 - Thunderbolt
-- Fake Out
+- Shadow Ball
 
 === Mega Pyroar Generic 1 ===
 
@@ -21300,10 +21300,10 @@ IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Electric / Flying / Steel
 Tags: Nonrestricted / Nonlegendary / Electric / Mega / Lead
 Points: 28
-Draft Tags: Priority Attacker / Physical Attacker / Fast Attacker / Revenge Killer / Lead / Fake Out / Pivot / Disruption / Setup Support / Electric Terrain Setter
+Draft Tags: Priority Attacker / Physical Attacker / Fast Attacker / Revenge Killer / Lead / Fake Out / Disruption / Setup Support / Electric Terrain Setter
 - Fake Out
 - Volt Tackle
-- Volt Switch
+- Drain Punch
 - Feint
 
 === Mega Scolipede Generic 1 ===
@@ -21380,10 +21380,10 @@ IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Water / Steel / Fire
 Tags: Nonrestricted / Nonlegendary / Water / Psychic / Mega
 Points: 6
-Draft Tags: Physical Attacker / Fast Attacker / Utility Attacker / Revenge Killer
+Draft Tags: Physical Attacker / Fast Attacker / Utility Attacker / Revenge Killer / Pivot
 - Waterfall
 - Protect
-- Skill Swap
+- Flip Turn
 - Triple Axel
 
 === Mega Victreebel Generic 1 ===
@@ -21394,9 +21394,9 @@ Modest Nature
 EVs: 252 HP / 0 Atk / 0 Def / 252 SpA / 0 SpD / 4 Spe
 IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Poison / Fire / Steel
-Tags: Nonrestricted / Nonlegendary / Grass / Poison / Mega
+Tags: Nonrestricted / Nonlegendary / Grass / Poison / Mega / Weather Abuser
 Points: 1
-Draft Tags: Special Attacker / Bulky Attacker / Utility Attacker / Stall Tool
+Draft Tags: Special Attacker / Bulky Attacker / Utility Attacker / Stall Tool / Sun Payoff
 - Strength Sap
 - Sludge Bomb
 - Giga Drain
@@ -21882,62 +21882,6 @@ Draft Tags: Foe Only Spread / Spread Attacker / Physical Attacker / Fast Attacke
 - Dragon Dance
 - Protect
 
-=== Cosmog Restricted 1 ===
-
-Cosmog @ Focus Sash
-Ability: Unaware
-Relaxed Nature
-EVs: 252 HP / 0 Atk / 252 Def / 0 SpA / 4 SpD / 0 Spe
-IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 0 Spe
-Tera Types: Psychic / Fairy / Normal
-Tags: Restricted / Legendary / Psychic / Support
-Points: 1
-Draft Tags: Support / Pivot
-- Teleport
-- Splash
-
-=== Cosmog Restricted 2 ===
-
-Cosmog @ Eviolite
-Ability: Unaware
-Sassy Nature
-EVs: 252 HP / 0 Atk / 4 Def / 0 SpA / 252 SpD / 0 Spe
-IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 0 Spe
-Tera Types: Psychic / Fairy / Normal
-Tags: Restricted / Legendary / Psychic / Support
-Points: 1
-Draft Tags: Support / Pivot
-- Teleport
-- Splash
-
-=== Cosmoem Restricted 1 ===
-
-Cosmoem @ Eviolite
-Ability: Sturdy
-Relaxed Nature
-EVs: 252 HP / 0 Atk / 156 Def / 0 SpA / 100 SpD / 0 Spe
-IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 0 Spe
-Tera Types: Psychic / Fairy / Normal
-Tags: Restricted / Legendary / Psychic / Support
-Points: 1
-Draft Tags: Support / Pivot
-- Teleport
-- Cosmic Power
-
-=== Cosmoem Restricted 2 ===
-
-Cosmoem @ Rocky Helmet
-Ability: Sturdy
-Sassy Nature
-EVs: 252 HP / 0 Atk / 156 Def / 0 SpA / 100 SpD / 0 Spe
-IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 0 Spe
-Tera Types: Psychic / Fairy / Normal
-Tags: Restricted / Legendary / Psychic / Support
-Points: 1
-Draft Tags: Support / Pivot
-- Cosmic Power
-- Teleport
-
 === Solgaleo Restricted 1 ===
 
 Solgaleo @ Weakness Policy
@@ -22363,7 +22307,7 @@ EVs: 196 HP / 156 Atk / 0 Def / 156 SpA / 0 SpD / 0 Spe
 IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 0 Spe
 Tera Types: Steel / Flying / Water
 Tags: Nonrestricted / Mythical / Steel / Mega
-Points: 1
+Points: 40
 Draft Tags: Physical Attacker / Special Attacker / Slow Attacker / Trick Room Attacker
 - Double Iron Bash
 - Thunderbolt
@@ -25403,7 +25347,7 @@ EVs: 252 HP / 0 Atk / 0 Def / 252 SpA / 4 SpD / 0 Spe
 IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Grass / Fairy / Normal
 Tags: Nonrestricted / Mythical / Psychic
-Points: 1
+Points: 36
 Draft Tags: Foe Only Spread / Spread Attacker / Special Attacker / Tailwind Attacker / Bulky Attacker / Speed Control / Disruption / Healing
 - Pollen Drift
 - Corrode
@@ -25419,7 +25363,7 @@ EVs: 0 HP / 0 Atk / 0 Def / 252 SpA / 4 SpD / 252 Spe
 IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Psychic / Fighting / Fairy
 Tags: Nonrestricted / Mythical / Psychic
-Points: 1
+Points: 36
 Draft Tags: Foe Only Spread / Spread Attacker / Special Attacker / Fast Attacker / Utility Attacker / Revenge Killer / Setup Sweeper / Screens Payoff
 - Ki Wave
 - Psychic
@@ -27099,7 +27043,7 @@ EVs: 252 HP / 0 Atk / 0 Def / 252 SpA / 4 SpD / 0 Spe
 IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Fairy / Steel / Fire
 Tags: Nonrestricted / Mythical / Grass / Fairy / Lead / Support
-Points: 1
+Points: 38
 Draft Tags: Foe Only Spread / Spread Attacker / Special Attacker / Tailwind Attacker / Bulky Attacker / Utility Attacker / Support / Lead / Trick Room Setter / Speed Control
 - Giga Drain
 - Dazzling Gleam
@@ -27115,7 +27059,7 @@ EVs: 0 HP / 0 Atk / 0 Def / 252 SpA / 4 SpD / 252 Spe
 IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Fairy / Steel / Fire
 Tags: Nonrestricted / Mythical / Grass / Fairy
-Points: 1
+Points: 38
 Draft Tags: Foe Only Spread / Spread Attacker / Special Attacker / Fast Attacker / Utility Attacker / Revenge Killer / Setup Sweeper / Screens Payoff
 - Psychic
 - Dazzling Gleam
@@ -29339,7 +29283,7 @@ EVs: 252 HP / 0 Atk / 4 Def / 0 SpA / 0 SpD / 252 Spe
 IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Steel / Dark / Flying
 Tags: Nonrestricted / Mythical / Steel / Psychic / Support
-Points: 1
+Points: 33
 Draft Tags: Foe Only Spread / Spread Attacker / Physical Attacker / Fast Attacker / Bulky Attacker / Revenge Killer / Support / Speed Control / Pivot
 - Icy Wind
 - Iron Head
@@ -29355,7 +29299,7 @@ EVs: 60 HP / 252 Atk / 0 Def / 0 SpA / 0 SpD / 196 Spe
 IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Steel / Dark / Flying
 Tags: Nonrestricted / Mythical / Steel / Psychic
-Points: 1
+Points: 33
 Draft Tags: Physical Attacker / Fast Attacker / Revenge Killer / Pivot
 - Iron Head
 - U-turn
@@ -29371,7 +29315,7 @@ EVs: 0 HP / 0 Atk / 0 Def / 252 SpA / 4 SpD / 252 Spe
 IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Psychic / Fairy / Normal
 Tags: Nonrestricted / Mythical / Psychic
-Points: 1
+Points: 30
 Draft Tags: Special Attacker / Fast Attacker / Utility Attacker / Revenge Killer / Setup Denial / Disruption
 - Psycho Boost
 - Thunderbolt
@@ -29387,7 +29331,7 @@ EVs: 0 HP / 252 Atk / 0 Def / 0 SpA / 4 SpD / 252 Spe
 IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Psychic / Fighting / Fairy
 Tags: Nonrestricted / Mythical / Psychic
-Points: 1
+Points: 30
 Draft Tags: Foe Only Spread / Spread Attacker / Physical Attacker / Fast Attacker / Revenge Killer
 - Zen Headbutt
 - Drain Punch
@@ -29403,7 +29347,7 @@ EVs: 0 HP / 252 Atk / 0 Def / 0 SpA / 4 SpD / 252 Spe
 IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Fighting / Fairy / Normal
 Tags: Nonrestricted / Mythical / Psychic
-Points: 1
+Points: 37
 Draft Tags: Physical Attacker / Fast Attacker / Revenge Killer / Disruption
 - Superpower
 - Knock Off
@@ -29419,7 +29363,7 @@ EVs: 0 HP / 0 Atk / 0 Def / 252 SpA / 4 SpD / 252 Spe
 IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Psychic / Fairy / Normal
 Tags: Nonrestricted / Mythical / Psychic
-Points: 1
+Points: 37
 Draft Tags: Special Attacker / Fast Attacker / Revenge Killer
 - Psycho Boost
 - Ice Beam
@@ -29435,7 +29379,7 @@ EVs: 252 HP / 0 Atk / 196 Def / 0 SpA / 60 SpD / 0 Spe
 IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Ice / Fairy / Normal
 Tags: Nonrestricted / Mythical / Psychic / Support
-Points: 1
+Points: 24
 Draft Tags: Foe Only Spread / Spread Attacker / Special Attacker / Utility Attacker / Support / Setup Denial / Speed Control / Disruption / Stall Tool
 - Night Shade
 - Icy Wind
@@ -29451,7 +29395,7 @@ EVs: 252 HP / 0 Atk / 196 Def / 0 SpA / 60 SpD / 0 Spe
 IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 0 Spe
 Tera Types: Psychic / Fairy / Normal
 Tags: Nonrestricted / Mythical / Psychic / Lead / Support
-Points: 1
+Points: 24
 Draft Tags: Physical Attacker / Special Attacker / Slow Attacker / Trick Room Attacker / Bulky Attacker / Utility Attacker / Support / Lead / Trick Room Setter / Speed Control / Disruption / Stall Tool
 - Psychic
 - Knock Off
@@ -29467,7 +29411,7 @@ EVs: 252 HP / 0 Atk / 4 Def / 0 SpA / 0 SpD / 252 Spe
 IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Ice / Fairy / Normal
 Tags: Nonrestricted / Mythical / Psychic / Lead / Support
-Points: 1
+Points: 35
 Draft Tags: Foe Only Spread / Spread Attacker / Special Attacker / Fast Attacker / Utility Attacker / Support / Lead / Damage Control / Setup Denial / Speed Control / Screens Setter / Disruption
 - Icy Wind
 - Reflect
@@ -29483,7 +29427,7 @@ EVs: 0 HP / 0 Atk / 0 Def / 252 SpA / 4 SpD / 252 Spe
 IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Psychic / Fairy / Normal
 Tags: Nonrestricted / Mythical / Psychic
-Points: 1
+Points: 35
 Draft Tags: Special Attacker / Fast Attacker / Utility Attacker / Revenge Killer / Setup Denial / Disruption
 - Psycho Boost
 - Thunderbolt
@@ -31643,7 +31587,7 @@ EVs: 252 HP / 0 Atk / 252 Def / 0 SpA / 4 SpD / 0 Spe
 IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Water / Grass / Ice
 Tags: Nonrestricted / Mythical / Water / Support / Weather Setter / Weather Abuser
-Points: 1
+Points: 11
 Draft Tags: Foe Only Spread / Spread Attacker / Physical Attacker / Special Attacker / Tailwind Attacker / Bulky Attacker / Utility Attacker / Support / Speed Control / Pivot / Rain Setter / Rain Payoff
 - Icy Wind
 - Flip Turn
@@ -31659,7 +31603,7 @@ EVs: 0 HP / 0 Atk / 4 Def / 252 SpA / 0 SpD / 252 Spe
 IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Water / Grass / Fairy
 Tags: Nonrestricted / Mythical / Water / Weather Setter / Weather Abuser
-Points: 1
+Points: 11
 Draft Tags: Foe Only Spread / Spread Attacker / Special Attacker / Fast Attacker / Tailwind Attacker / Utility Attacker / Rain Setter / Rain Payoff
 - Scald
 - Dazzling Gleam
@@ -31675,7 +31619,7 @@ EVs: 0 HP / 0 Atk / 0 Def / 252 SpA / 4 SpD / 252 Spe
 IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Fairy / Steel / Dragon
 Tags: Nonrestricted / Mythical / Water / Fairy / Weather Abuser
-Points: 1
+Points: 30
 Draft Tags: Foe Only Spread / Spread Attacker / Special Attacker / Fast Attacker / Utility Attacker / Revenge Killer / Rain Payoff / Setup Sweeper / Screens Payoff
 - Scald
 - Dazzling Gleam
@@ -31691,7 +31635,7 @@ EVs: 252 HP / 0 Atk / 0 Def / 252 SpA / 4 SpD / 0 Spe
 IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Fairy / Steel / Dragon
 Tags: Nonrestricted / Mythical / Water / Fairy / Weather Setter / Weather Abuser
-Points: 1
+Points: 30
 Draft Tags: Foe Only Spread / Spread Attacker / Special Attacker / Tailwind Attacker / Bulky Attacker / Utility Attacker / Rain Setter / Rain Payoff
 - Scald
 - Dazzling Gleam
@@ -31707,7 +31651,7 @@ EVs: 252 HP / 0 Atk / 0 Def / 252 SpA / 4 SpD / 0 Spe
 IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Grass / Steel / Fire
 Tags: Nonrestricted / Mythical / Grass / Fairy
-Points: 1
+Points: 28
 Draft Tags: Foe Only Spread / Spread Attacker / Special Attacker / Tailwind Attacker / Bulky Attacker / Utility Attacker / Stall Tool
 - Seed Flare
 - Dazzling Gleam
@@ -31723,7 +31667,7 @@ EVs: 60 HP / 0 Atk / 0 Def / 252 SpA / 0 SpD / 196 Spe
 IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Grass / Steel / Fire
 Tags: Nonrestricted / Mythical / Grass / Fairy
-Points: 1
+Points: 28
 Draft Tags: Foe Only Spread / Spread Attacker / Special Attacker / Fast Attacker / Revenge Killer
 - Seed Flare
 - Earth Power
@@ -31739,7 +31683,7 @@ EVs: 0 HP / 0 Atk / 0 Def / 252 SpA / 4 SpD / 252 Spe
 IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Grass / Steel / Water
 Tags: Nonrestricted / Mythical / Grass / Flying
-Points: 1
+Points: 38
 Draft Tags: Foe Only Spread / Spread Attacker / Special Attacker / Fast Attacker / Revenge Killer
 - Air Slash
 - Seed Flare
@@ -31755,7 +31699,7 @@ EVs: 252 HP / 0 Atk / 0 Def / 252 SpA / 0 SpD / 4 Spe
 IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Grass / Steel / Water
 Tags: Nonrestricted / Mythical / Grass / Flying
-Points: 1
+Points: 38
 Draft Tags: Foe Only Spread / Spread Attacker / Special Attacker / Fast Attacker / Bulky Attacker / Revenge Killer
 - Air Slash
 - Dazzling Gleam
@@ -31771,7 +31715,7 @@ EVs: 0 HP / 252 Atk / 0 Def / 0 SpA / 4 SpD / 252 Spe
 IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Fire / Steel / Water
 Tags: Nonrestricted / Mythical / Fire / Fairy
-Points: 2
+Points: 41
 Draft Tags: Physical Attacker / Fast Attacker / Revenge Killer / Pivot
 - V-create
 - U-turn
@@ -31787,7 +31731,7 @@ EVs: 0 HP / 0 Atk / 0 Def / 252 SpA / 4 SpD / 252 Spe
 IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Fire / Steel / Water
 Tags: Nonrestricted / Mythical / Fire / Fairy
-Points: 2
+Points: 41
 Draft Tags: Spread Attacker / Foe Only Spread / Special Attacker / Fast Attacker / Revenge Killer / Psychic Spread / Psychic Terrain Payoff
 - Searing Shot
 - Expanding Force
@@ -34491,7 +34435,7 @@ EVs: 4 HP / 0 Atk / 0 Def / 252 SpA / 0 SpD / 252 Spe
 IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Water / Steel / Electric
 Tags: Nonrestricted / Mythical / Water / Fighting
-Points: 1
+Points: 35
 Draft Tags: Foe Only Spread / Spread Attacker / Priority Attacker / Special Attacker / Fast Attacker / Revenge Killer
 - Secret Sword
 - Muddy Water
@@ -34507,7 +34451,7 @@ EVs: 4 HP / 0 Atk / 0 Def / 252 SpA / 0 SpD / 252 Spe
 IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Water / Steel / Electric
 Tags: Nonrestricted / Mythical / Water / Fighting
-Points: 1
+Points: 35
 Draft Tags: Special Attacker / Fast Attacker / Utility Attacker / Revenge Killer / Setup Sweeper / Screens Payoff
 - Scald
 - Aura Sphere
@@ -34523,7 +34467,7 @@ EVs: 0 HP / 0 Atk / 4 Def / 252 SpA / 0 SpD / 252 Spe
 IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Normal / Fairy / Psychic
 Tags: Nonrestricted / Mythical / Normal / Psychic
-Points: 1
+Points: 29
 Draft Tags: Foe Only Spread / Spread Attacker / Special Attacker / Fast Attacker / Revenge Killer
 - Hyper Voice
 - Psychic
@@ -34539,7 +34483,7 @@ EVs: 0 HP / 0 Atk / 4 Def / 252 SpA / 0 SpD / 252 Spe
 IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Psychic / Fairy / Normal
 Tags: Nonrestricted / Mythical / Normal / Psychic
-Points: 1
+Points: 29
 Draft Tags: Foe Only Spread / Spread Attacker / Special Attacker / Fast Attacker / Revenge Killer
 - Relic Song
 - Psychic
@@ -35771,7 +35715,7 @@ EVs: 252 HP / 252 Atk / 0 Def / 0 SpA / 4 SpD / 0 Spe
 IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 0 Spe
 Tera Types: Rock / Grass / Steel
 Tags: Nonrestricted / Mythical / Rock / Fairy / Lead
-Points: 1
+Points: 34
 Draft Tags: Foe Only Spread / Spread Attacker / Physical Attacker / Slow Attacker / Trick Room Attacker / Bulky Attacker / Utility Attacker / Lead / Trick Room Setter / Speed Control
 - Diamond Storm
 - Play Rough
@@ -35787,7 +35731,7 @@ EVs: 252 HP / 0 Atk / 0 Def / 252 SpA / 4 SpD / 0 Spe
 IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 0 Spe
 Tera Types: Fairy / Grass / Steel
 Tags: Nonrestricted / Mythical / Rock / Fairy / Lead
-Points: 1
+Points: 34
 Draft Tags: Special Attacker / Slow Attacker / Trick Room Attacker / Bulky Attacker / Utility Attacker / Lead / Trick Room Setter / Speed Control
 - Moonblast
 - Ancient Power
@@ -35803,7 +35747,7 @@ EVs: 252 HP / 0 Atk / 4 Def / 252 SpA / 0 SpD / 0 Spe
 IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 0 Spe
 Tera Types: Psychic / Dark / Electric
 Tags: Nonrestricted / Mythical / Psychic / Ghost / Lead
-Points: 1
+Points: 27
 Draft Tags: Special Attacker / Slow Attacker / Trick Room Attacker / Bulky Attacker / Utility Attacker / Lead / Trick Room Setter / Speed Control
 - Hyperspace Hole
 - Thunderbolt
@@ -35819,7 +35763,7 @@ EVs: 252 HP / 0 Atk / 4 Def / 252 SpA / 0 SpD / 0 Spe
 IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 0 Spe
 Tera Types: Ghost / Dark / Psychic
 Tags: Nonrestricted / Mythical / Psychic / Ghost
-Points: 1
+Points: 27
 Draft Tags: Spread Attacker / Special Attacker / Slow Attacker / Trick Room Attacker / Bulky Attacker / Psychic Spread / Psychic Terrain Payoff
 - Shadow Ball
 - Expanding Force
@@ -35835,7 +35779,7 @@ EVs: 0 HP / 252 Atk / 4 Def / 0 SpA / 0 SpD / 252 Spe
 IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Dark / Steel / Psychic
 Tags: Nonrestricted / Mythical / Psychic / Dark / Lead
-Points: 1
+Points: 42
 Draft Tags: Physical Attacker / Fast Attacker / Tailwind Attacker / Lead / Damage Control
 - Hyperspace Fury
 - Gunk Shot
@@ -35851,7 +35795,7 @@ EVs: 0 HP / 0 Atk / 4 Def / 252 SpA / 0 SpD / 252 Spe
 IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Psychic / Steel / Dark
 Tags: Nonrestricted / Mythical / Psychic / Dark / Lead
-Points: 1
+Points: 42
 Draft Tags: Spread Attacker / Special Attacker / Fast Attacker / Tailwind Attacker / Lead / Damage Control / Psychic Spread / Psychic Terrain Payoff
 - Expanding Force
 - Dark Pulse
@@ -35867,7 +35811,7 @@ EVs: 252 HP / 0 Atk / 252 Def / 0 SpA / 4 SpD / 0 Spe
 IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Water / Ground / Grass
 Tags: Nonrestricted / Mythical / Fire / Water
-Points: 1
+Points: 36
 Draft Tags: Foe Only Spread / Spread Attacker / Special Attacker / Slow Attacker / Trick Room Attacker / Bulky Attacker
 - Steam Eruption
 - Earth Power
@@ -35883,7 +35827,7 @@ EVs: 252 HP / 0 Atk / 0 Def / 252 SpA / 4 SpD / 0 Spe
 IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 0 Spe
 Tera Types: Water / Ground / Grass
 Tags: Nonrestricted / Mythical / Fire / Water
-Points: 1
+Points: 36
 Draft Tags: Foe Only Spread / Spread Attacker / Special Attacker / Slow Attacker / Trick Room Attacker / Bulky Attacker
 - Heat Wave
 - Steam Eruption
@@ -37531,7 +37475,7 @@ EVs: 0 HP / 252 Atk / 4 Def / 0 SpA / 0 SpD / 252 Spe
 IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Ghost / Steel / Normal
 Tags: Nonrestricted / Mythical / Fighting / Ghost
-Points: 1
+Points: 44
 Draft Tags: Priority Attacker / Physical Attacker / Fast Attacker / Revenge Killer
 - Spectral Thief
 - Shadow Sneak
@@ -37547,7 +37491,7 @@ EVs: 0 HP / 252 Atk / 4 Def / 0 SpA / 0 SpD / 252 Spe
 IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Fighting / Steel / Normal
 Tags: Nonrestricted / Mythical / Fighting / Ghost
-Points: 1
+Points: 44
 Draft Tags: Priority Attacker / Physical Attacker / Fast Attacker / Revenge Killer / Disruption
 - Close Combat
 - Feint
@@ -37659,7 +37603,7 @@ EVs: 0 HP / 252 Atk / 4 Def / 0 SpA / 0 SpD / 252 Spe
 IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Electric / Flying / Fighting
 Tags: Nonrestricted / Mythical / Electric / Lead
-Points: 2
+Points: 39
 Draft Tags: Physical Attacker / Fast Attacker / Utility Attacker / Revenge Killer / Lead / Fake Out / Setup Support
 - Fake Out
 - Plasma Fists
@@ -37675,7 +37619,7 @@ EVs: 252 HP / 0 Atk / 4 Def / 0 SpA / 0 SpD / 252 Spe
 IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Electric / Flying / Dark
 Tags: Nonrestricted / Mythical / Electric / Lead / Support
-Points: 2
+Points: 39
 Draft Tags: Foe Only Spread / Spread Attacker / Special Attacker / Fast Attacker / Bulky Attacker / Utility Attacker / Revenge Killer / Support / Lead / Fake Out / Speed Control / Damage Control / Setup Support
 - Fake Out
 - Electroweb
@@ -39195,7 +39139,7 @@ EVs: 4 HP / 252 Atk / 0 Def / 0 SpA / 0 SpD / 252 Spe
 IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Grass / Fire / Poison
 Tags: Nonrestricted / Mythical / Dark / Grass
-Points: 1
+Points: 34
 Draft Tags: Physical Attacker / Fast Attacker / Utility Attacker / Revenge Killer / Healing
 - Power Whip
 - Throat Chop
@@ -39211,7 +39155,7 @@ EVs: 100 HP / 252 Atk / 0 Def / 0 SpA / 0 SpD / 156 Spe
 IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Dark / Fire / Poison
 Tags: Nonrestricted / Mythical / Dark / Grass
-Points: 1
+Points: 34
 Draft Tags: Physical Attacker / Fast Attacker / Revenge Killer / Pivot
 - Crunch
 - U-turn
@@ -42171,7 +42115,7 @@ EVs: 252 HP / 0 Atk / 0 Def / 252 SpA / 4 SpD / 0 Spe
 IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Poison / Dark / Flying
 Tags: Nonrestricted / Mythical / Poison / Ghost
-Points: 1
+Points: 33
 Draft Tags: Special Attacker / Tailwind Attacker / Bulky Attacker / Utility Attacker / Pivot / Damage Control / Disruption / Stall Tool
 - Malignant Chain
 - Shadow Ball
@@ -42187,7 +42131,7 @@ EVs: 0 HP / 0 Atk / 0 Def / 252 SpA / 4 SpD / 252 Spe
 IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Poison / Dark / Flying
 Tags: Nonrestricted / Mythical / Poison / Ghost
-Points: 1
+Points: 33
 Draft Tags: Special Attacker / Fast Attacker / Tailwind Attacker / Utility Attacker / Setup Sweeper / Screens Payoff
 - Malignant Chain
 - Shadow Ball
@@ -43131,7 +43075,7 @@ EVs: 252 HP / 252 Atk / 0 Def / 0 SpA / 4 SpD / 0 Spe
 IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 0 Spe
 Tera Types: Steel / Flying / Water
 Tags: Nonrestricted / Mythical / Steel
-Points: 1
+Points: 38
 Draft Tags: Physical Attacker / Slow Attacker / Trick Room Attacker / Bulky Attacker
 - Double Iron Bash
 - Thunder Punch
@@ -43147,7 +43091,7 @@ EVs: 252 HP / 252 Atk / 0 Def / 0 SpA / 4 SpD / 0 Spe
 IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 0 Spe
 Tera Types: Steel / Flying / Water
 Tags: Nonrestricted / Mythical / Steel
-Points: 1
+Points: 38
 Draft Tags: Foe Only Spread / Spread Attacker / Physical Attacker / Slow Attacker / Trick Room Attacker / Bulky Attacker
 - Double Iron Bash
 - Rock Slide
@@ -43340,7 +43284,7 @@ IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Fairy / Steel / Electric
 Tags: Nonrestricted / Nonlegendary / Fairy / Mega
 Points: 17
-Draft Tags: Special Attacker / Tailwind Attacker / Utility Attacker / Setup Sweeper / Screens Payoff
+Draft Tags: Special Attacker / Tailwind Attacker / Utility Attacker / Setup Sweeper / Screens Payoff / Tailwind Setter / Speed Control
 - Moonblast
 - Ice Beam
 - Calm Mind
@@ -43386,11 +43330,11 @@ Jolly Nature
 EVs: 0 HP / 252 Atk / 4 Def / 0 SpA / 0 SpD / 252 Spe
 IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Grass / Fire / Steel
-Tags: Nonrestricted / Nonlegendary / Grass / Poison / Mega / Lead
+Tags: Nonrestricted / Nonlegendary / Grass / Poison / Mega / Lead / Weather Abuser
 Points: 1
-Draft Tags: Physical Attacker / Fast Attacker / Tailwind Attacker / Utility Attacker / Lead / Disruption
+Draft Tags: Physical Attacker / Fast Attacker / Tailwind Attacker / Utility Attacker / Lead / Disruption / Sun Payoff
 - Leaf Blade
-- Knock Off
+- Poison Jab
 - Sleep Powder
 - Protect
 
@@ -44441,12 +44385,12 @@ Ability: Competitive
 Timid Nature
 EVs: 0 HP / 0 Atk / 4 Def / 252 SpA / 0 SpD / 252 Spe
 IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
-Tera Types: Psychic / Fairy / Normal
+Tera Types: Psychic / Fairy / Grass
 Tags: Nonrestricted / Nonlegendary / Psychic / Mega / Lead
 Points: 1
-Draft Tags: Spread Attacker / Special Attacker / Fast Attacker / Utility Attacker / Revenge Killer / Lead / Fake Out / Setup Support / Psychic Spread / Psychic Terrain Setter / Psychic Terrain Payoff
+Draft Tags: Spread Attacker / Special Attacker / Fast Attacker / Utility Attacker / Revenge Killer / Lead / Setup Support / Psychic Spread / Psychic Terrain Setter / Psychic Terrain Payoff
 - Expanding Force
-- Fake Out
+- Helping Hand
 - Energy Ball
 - Protect
 
@@ -44523,11 +44467,11 @@ EVs: 0 HP / 252 Atk / 0 Def / 0 SpA / 4 SpD / 252 Spe
 IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Rock / Grass / Steel
 Tags: Nonrestricted / Mythical / Rock / Fairy / Mega
-Points: 1
+Points: 38
 Draft Tags: Foe Only Spread / Spread Attacker / Physical Attacker / Fast Attacker / Revenge Killer
 - Diamond Storm
 - Body Press
-- Play Rough
+- Pixie Barrage
 - Protect
 
 === Mega Crabominable Trick Room Attacker ===
@@ -44886,16 +44830,16 @@ Draft Tags: Physical Attacker / Fast Attacker / Revenge Killer / Pivot
 
 Scovillain @ Scovillainite
 Ability: Chlorophyll
-Timid Nature
-EVs: 4 HP / 0 Atk / 0 Def / 252 SpA / 0 SpD / 252 Spe
+Modest Nature
+EVs: 252 HP / 0 Atk / 4 Def / 252 SpA / 0 SpD / 0 Spe
 IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 Tera Types: Grass / Steel / Ground
-Tags: Nonrestricted / Nonlegendary / Grass / Fire / Mega
+Tags: Nonrestricted / Nonlegendary / Grass / Fire / Mega / Support
 Points: 22
-Draft Tags: Special Attacker / Fast Attacker / Tailwind Attacker
+Draft Tags: Special Attacker / Bulky Attacker / Utility Attacker / Redirection / Setup Support
 - Flamethrower
 - Leaf Storm
-- Grass Knot
+- Rage Powder
 - Protect
 
 === Mega Glimmora Spread Attacker ===
@@ -44942,7 +44886,7 @@ Tags: Nonrestricted / Nonlegendary / Dragon / Ice / Mega
 Points: 27
 Draft Tags: Physical Attacker / Fast Attacker / Tailwind Attacker / Utility Attacker / Setup Sweeper / Screens Payoff
 - Glaive Rush
-- Ice Hammer
+- Frigid Claws
 - Swords Dance
 - Protect
 
@@ -44955,7 +44899,7 @@ EVs: 252 HP / 252 Atk / 0 Def / 0 SpA / 4 SpD / 0 Spe
 IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 0 Spe
 Tera Types: Steel / Flying / Water
 Tags: Nonrestricted / Mythical / Steel / Mega
-Points: 1
+Points: 40
 Draft Tags: Physical Attacker / Slow Attacker / Trick Room Attacker / Bulky Attacker
 - Double Iron Bash
 - Body Press
@@ -45360,4 +45304,276 @@ Draft Tags: Special Attacker / Slow Attacker / Trick Room Attacker / Utility Att
 - Psychic
 - Imprison
 - Trick Room
+- Protect
+
+=== Arceus Priority Sweeper ===
+
+Arceus @ Clear Amulet
+Ability: Omnipotence
+Adamant Nature
+EVs: 116 HP / 252 Atk / 4 Def / 0 SpA / 4 SpD / 132 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Normal / Ghost / Ground
+Tags: Nonrestricted / Mythical / Normal
+Points: 48
+Draft Tags: Priority Attacker / Physical Attacker / Bulky Attacker / Revenge Killer / Setup Sweeper / Screens Payoff
+- Extreme Speed
+- Stomping Tantrum
+- Swords Dance
+- Protect
+
+=== Arceus Spread Attacker ===
+
+Arceus @ Throat Spray
+Ability: Omnipotence
+Timid Nature
+EVs: 4 HP / 0 Atk / 0 Def / 252 SpA / 0 SpD / 252 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Normal / Ghost / Fire
+Tags: Nonrestricted / Mythical / Normal / Lead
+Points: 48
+Draft Tags: Special Attacker / Fast Attacker / Foe Only Spread / Spread Attacker / Setup Sweeper / Lead
+- Hyper Voice
+- Heat Wave
+- Earth Power
+- Protect
+
+=== Arceus Tailwind Setter ===
+
+Arceus Fairy @ Pixie Plate
+Ability: Multitype
+Timid Nature
+EVs: 220 HP / 0 Atk / 4 Def / 28 SpA / 4 SpD / 252 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Fairy / Steel / Stellar
+Tags: Nonrestricted / Mythical / Fairy / Lead / Support
+Points: 48
+Draft Tags: Special Attacker / Fast Attacker / Utility Attacker / Lead / Support / Tailwind Setter / Speed Control / Damage Control / Disruption / Healing
+- Judgment
+- Tailwind
+- Will-O-Wisp
+- Recover
+
+=== Arceus Calm Mind ===
+
+Arceus Ground @ Earth Plate
+Ability: Multitype
+Bold Nature
+EVs: 244 HP / 0 Atk / 148 Def / 4 SpA / 4 SpD / 108 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Ground / Water / Steel
+Tags: Nonrestricted / Mythical / Ground
+Points: 48
+Draft Tags: Special Attacker / Bulky Attacker / Setup Sweeper / Screens Payoff / Healing
+- Judgment
+- Ice Beam
+- Calm Mind
+- Recover
+
+=== Darkrai Disruption ===
+
+Darkrai @ Focus Sash
+Ability: Bad Dreams
+Timid Nature
+EVs: 4 HP / 0 Atk / 0 Def / 252 SpA / 0 SpD / 252 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Dark / Poison / Ghost
+Tags: Nonrestricted / Mythical / Dark / Lead / Support
+Points: 35
+Draft Tags: Special Attacker / Fast Attacker / Utility Attacker / Lead / Disruption / Setup Denial / Speed Control / Foe Only Spread / Spread Attacker
+- Dark Pulse
+- Icy Wind
+- Taunt
+- Dark Void
+
+=== Darkrai Setup Sweeper ===
+
+Darkrai @ Life Orb
+Ability: Bad Dreams
+Timid Nature
+EVs: 4 HP / 0 Atk / 0 Def / 252 SpA / 0 SpD / 252 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Dark / Poison / Steel
+Tags: Nonrestricted / Mythical / Dark
+Points: 35
+Draft Tags: Special Attacker / Fast Attacker / Setup Sweeper / Screens Payoff
+- Dark Pulse
+- Sludge Bomb
+- Nasty Plot
+- Protect
+
+=== Darkrai Revenge Killer ===
+
+Darkrai @ Choice Scarf
+Ability: Bad Dreams
+Modest Nature
+EVs: 4 HP / 0 Atk / 0 Def / 252 SpA / 0 SpD / 252 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Dark / Ghost / Fire
+Tags: Nonrestricted / Mythical / Dark / Lead
+Points: 35
+Draft Tags: Special Attacker / Fast Attacker / Revenge Killer / Lead / Disruption / Damage Control / Foe Only Spread / Spread Attacker
+- Dark Pulse
+- Ice Beam
+- Snarl
+- Trick
+
+=== Mega Darkrai Bulky Attacker ===
+
+Darkrai @ Darkranite
+Ability: Bad Dreams
+Modest Nature
+EVs: 164 HP / 0 Atk / 4 Def / 252 SpA / 4 SpD / 84 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Dark / Poison / Ghost
+Tags: Nonrestricted / Mythical / Dark / Mega
+Points: 40
+Draft Tags: Special Attacker / Bulky Attacker / Tailwind Attacker / Foe Only Spread / Spread Attacker / Damage Control
+- Dark Pulse
+- Sludge Bomb
+- Snarl
+- Protect
+
+=== Genesect Fast Pivot ===
+
+Genesect @ Choice Scarf
+Ability: Download
+Naive Nature
+EVs: 0 HP / 164 Atk / 0 Def / 92 SpA / 0 SpD / 252 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Bug / Water / Steel
+Tags: Nonrestricted / Mythical / Bug / Steel / Lead
+Points: 36
+Draft Tags: Physical Attacker / Special Attacker / Fast Attacker / Revenge Killer / Pivot / Lead
+- U-turn
+- Iron Head
+- Ice Beam
+- Flamethrower
+
+=== Genesect Rain Payoff ===
+
+Genesect @ Douse Drive
+Ability: Download
+Timid Nature
+EVs: 4 HP / 0 Atk / 0 Def / 252 SpA / 0 SpD / 252 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Water / Dragon / Steel
+Tags: Nonrestricted / Mythical / Bug / Steel / Weather Abuser
+Points: 36
+Draft Tags: Special Attacker / Fast Attacker / Rain Payoff / Tailwind Attacker
+- Techno Blast
+- Bug Buzz
+- Flash Cannon
+- Protect
+
+=== Genesect Speed Control ===
+
+Genesect @ Assault Vest
+Ability: Download
+Hasty Nature
+EVs: 116 HP / 4 Atk / 0 Def / 196 SpA / 4 SpD / 188 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Steel / Water / Electric
+Tags: Nonrestricted / Mythical / Bug / Steel / Lead
+Points: 36
+Draft Tags: Special Attacker / Utility Attacker / Lead / Pivot / Foe Only Spread / Spread Attacker / Speed Control
+- Flash Cannon
+- Electroweb
+- Ice Beam
+- U-turn
+
+=== Genesect Physical Attacker ===
+
+Genesect @ Life Orb
+Ability: Download
+Jolly Nature
+EVs: 4 HP / 252 Atk / 0 Def / 0 SpA / 0 SpD / 252 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Steel / Water / Bug
+Tags: Nonrestricted / Mythical / Bug / Steel
+Points: 36
+Draft Tags: Physical Attacker / Fast Attacker / Tailwind Attacker / Healing / Priority Attacker / Revenge Killer
+- Iron Head
+- Leech Life
+- Quick Attack
+- Protect
+
+=== Magearna Trick Room Setter ===
+
+Magearna @ Weakness Policy
+Ability: Soul-Heart
+Quiet Nature
+EVs: 252 HP / 0 Atk / 4 Def / 252 SpA / 0 SpD / 0 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 0 Spe
+Tera Types: Fairy / Water / Steel
+Tags: Nonrestricted / Mythical / Steel / Fairy / Lead
+Points: 46
+Draft Tags: Special Attacker / Bulky Attacker / Slow Attacker / Lead / Foe Only Spread / Spread Attacker / Trick Room Setter / Trick Room Attacker / Speed Control / Setup Sweeper
+- Trick Room
+- Dazzling Gleam
+- Flash Cannon
+- Protect
+
+=== Magearna Trick Room Attacker ===
+
+Magearna @ White Herb
+Ability: Soul-Heart
+Quiet Nature
+EVs: 252 HP / 0 Atk / 0 Def / 252 SpA / 4 SpD / 0 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 0 Spe
+Tera Types: Fairy / Flying / Fighting
+Tags: Nonrestricted / Mythical / Steel / Fairy
+Points: 46
+Draft Tags: Special Attacker / Bulky Attacker / Slow Attacker / Trick Room Attacker / Pivot
+- Fleur Cannon
+- Aura Sphere
+- Volt Switch
+- Protect
+
+=== Magearna Speed Control ===
+
+Magearna @ Assault Vest
+Ability: Soul-Heart
+Modest Nature
+EVs: 180 HP / 0 Atk / 4 Def / 252 SpA / 4 SpD / 68 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Steel / Water / Fairy
+Tags: Nonrestricted / Mythical / Steel / Fairy / Lead
+Points: 46
+Draft Tags: Special Attacker / Bulky Attacker / Utility Attacker / Lead / Speed Control / Foe Only Spread / Spread Attacker
+- Flash Cannon
+- Dazzling Gleam
+- Electroweb
+- Ice Beam
+
+=== Mega Magearna Shift Gear ===
+
+Magearna @ Magearnite
+Ability: Soul-Heart
+Modest Nature
+EVs: 76 HP / 0 Atk / 4 Def / 252 SpA / 4 SpD / 172 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Fairy / Flying / Steel
+Tags: Nonrestricted / Mythical / Steel / Fairy / Mega
+Points: 48
+Draft Tags: Special Attacker / Setup Sweeper / Screens Payoff / Foe Only Spread / Spread Attacker
+- Shift Gear
+- Dazzling Gleam
+- Flash Cannon
+- Protect
+
+=== Mega Zeraora Fast Attacker ===
+
+Zeraora @ Zeraorite
+Ability: Volt Absorb
+Jolly Nature
+EVs: 4 HP / 252 Atk / 0 Def / 0 SpA / 0 SpD / 252 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Electric / Flying / Fighting
+Tags: Nonrestricted / Mythical / Electric / Lead / Mega
+Points: 44
+Draft Tags: Physical Attacker / Fast Attacker / Lead / Fake Out / Priority Attacker / Revenge Killer / Electric Terrain Payoff
+- Fake Out
+- Plasma Fists
+- Close Combat
 - Protect

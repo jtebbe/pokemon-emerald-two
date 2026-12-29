@@ -1,4 +1,5 @@
 #include "global.h"
+#include "gba/isagbprint.h"
 #include "grand_casino.h"
 #include "battle.h"
 #include "battle_hold_effects.h"
@@ -294,16 +295,6 @@ static const s32 sExperienceScalingFactors[] =
 
 static const u16 sWhiteOutBadgeMoney[9] = { 8, 16, 24, 36, 48, 64, 80, 100, 120 };
 
-enum GiveCaughtMonStates
-{
-    GIVECAUGHTMON_CHECK_PARTY_SIZE,
-    GIVECAUGHTMON_ASK_ADD_TO_PARTY,
-    GIVECAUGHTMON_HANDLE_INPUT,
-    GIVECAUGHTMON_DO_CHOOSE_MON,
-    GIVECAUGHTMON_HANDLE_CHOSEN_MON,
-    GIVECAUGHTMON_GIVE_AND_SHOW_MSG,
-};
-
 #define STAT_CHANGE_WORKED      0
 #define STAT_CHANGE_DIDNT_WORK  1
 
@@ -312,7 +303,7 @@ enum GiveCaughtMonStates
 
 #define TAG_LVLUP_BANNER_MON_ICON 55130
 
-static u32 ChangeStatBuffs(u32 battler, s8 statValue, enum Stat statId, union StatChangeFlags flags, u32 stats, const u8 *BS_ptr);
+static u32 ChangeStatBuffs(u32 battler, s8 statValue, enum Stat statId, union StatChangeFlags flags, const u8 *BS_ptr);
 static bool32 IsMonGettingExpSentOut(void);
 static void InitLevelUpBanner(void);
 static bool8 SlideInLevelUpBanner(void);
@@ -3359,12 +3350,12 @@ void SetMoveEffect(u32 battler, u32 effectBattler, enum MoveEffect moveEffect, c
                 effectBattler,
                 SET_STAT_BUFF_VALUE(1),
                 moveEffect - MOVE_EFFECT_ATK_PLUS_1 + 1,
-                STAT_CHANGE_UPDATE_MOVE_EFFECT,
-                0, 0) == STAT_CHANGE_DIDNT_WORK)
+                STAT_CHANGE_UPDATE_MOVE_EFFECT | (effectFlags & EFFECT_GROUP_STATS ? STAT_CHANGE_GROUPED : 0),
+                NULL) == STAT_CHANGE_DIDNT_WORK)
         {
             gBattlescriptCurrInstr = battleScript;
         }
-        else
+        else if (!(effectFlags & EFFECT_GROUP_STATS))
         {
             gBattleScripting.animArg1 = moveEffect;
             gBattleScripting.animArg2 = 0;
@@ -3379,6 +3370,7 @@ void SetMoveEffect(u32 battler, u32 effectBattler, enum MoveEffect moveEffect, c
     case MOVE_EFFECT_SP_DEF_MINUS_1:
     case MOVE_EFFECT_ACC_MINUS_1:
     case MOVE_EFFECT_EVS_MINUS_1:
+        flags.grouped = (effectFlags & EFFECT_GROUP_STATS) != 0;
         flags.certain = affectsUser;
         if (mirrorArmorReflected && !affectsUser)
             flags.allowPtr = TRUE;
@@ -3390,12 +3382,12 @@ void SetMoveEffect(u32 battler, u32 effectBattler, enum MoveEffect moveEffect, c
                 SET_STAT_BUFF_VALUE(1) | STAT_BUFF_NEGATIVE,
                 moveEffect - MOVE_EFFECT_ATK_MINUS_1 + 1,
                 flags,
-                0, battleScript) == STAT_CHANGE_DIDNT_WORK)
+                battleScript) == STAT_CHANGE_DIDNT_WORK)
         {
             if (!mirrorArmorReflected)
                 gBattlescriptCurrInstr = battleScript;
         }
-        else
+        else if (!(effectFlags & EFFECT_GROUP_STATS))
         {
             gBattleScripting.animArg1 = moveEffect;
             gBattleScripting.animArg2 = 0;
@@ -3415,12 +3407,12 @@ void SetMoveEffect(u32 battler, u32 effectBattler, enum MoveEffect moveEffect, c
                 effectBattler,
                 SET_STAT_BUFF_VALUE(2),
                 moveEffect - MOVE_EFFECT_ATK_PLUS_2 + 1,
-                STAT_CHANGE_UPDATE_MOVE_EFFECT,
-                0, 0) == STAT_CHANGE_DIDNT_WORK)
+                STAT_CHANGE_UPDATE_MOVE_EFFECT | (effectFlags & EFFECT_GROUP_STATS ? STAT_CHANGE_GROUPED : 0),
+                NULL) == STAT_CHANGE_DIDNT_WORK)
         {
             gBattlescriptCurrInstr = battleScript;
         }
-        else
+        else if (!(effectFlags & EFFECT_GROUP_STATS))
         {
             gBattleScripting.animArg1 = moveEffect;
             gBattleScripting.animArg2 = 0;
@@ -3435,6 +3427,7 @@ void SetMoveEffect(u32 battler, u32 effectBattler, enum MoveEffect moveEffect, c
     case MOVE_EFFECT_SP_DEF_MINUS_2:
     case MOVE_EFFECT_ACC_MINUS_2:
     case MOVE_EFFECT_EVS_MINUS_2:
+        flags.grouped = (effectFlags & EFFECT_GROUP_STATS) != 0;
         flags.certain = affectsUser;
         if (mirrorArmorReflected && !affectsUser)
             flags.allowPtr = TRUE;
@@ -3446,12 +3439,12 @@ void SetMoveEffect(u32 battler, u32 effectBattler, enum MoveEffect moveEffect, c
                 SET_STAT_BUFF_VALUE(2) | STAT_BUFF_NEGATIVE,
                 moveEffect - MOVE_EFFECT_ATK_MINUS_2 + 1,
                 flags,
-                0, battleScript) == STAT_CHANGE_DIDNT_WORK)
+                battleScript) == STAT_CHANGE_DIDNT_WORK)
         {
             if (!mirrorArmorReflected)
                 gBattlescriptCurrInstr = battleScript;
         }
-        else
+        else if (!(effectFlags & EFFECT_GROUP_STATS))
         {
             gBattleScripting.animArg1 = moveEffect;
             gBattleScripting.animArg2 = 0;
@@ -3777,8 +3770,7 @@ void SetMoveEffect(u32 battler, u32 effectBattler, enum MoveEffect moveEffect, c
                     SET_STAT_BUFF_VALUE(1),
                     stat,
                     STAT_CHANGE_UPDATE_MOVE_EFFECT,
-                    0,
-                    0) == STAT_CHANGE_DIDNT_WORK)
+                    NULL) == STAT_CHANGE_DIDNT_WORK)
             {
                 gBattlescriptCurrInstr = battleScript;
             }
@@ -4280,6 +4272,12 @@ static void SetToxicChainPriority(void)
         gBattleStruct->toxicChainPriority = TRUE;
 }
 
+static bool32 IsStatEffect(enum MoveEffect effect)
+{
+    return (effect >= MOVE_EFFECT_ATK_PLUS_1 && effect <= MOVE_EFFECT_EVS_MINUS_1)
+        || (effect >= MOVE_EFFECT_ATK_PLUS_2 && effect <= MOVE_EFFECT_EVS_MINUS_2);
+}
+
 static void Cmd_setadditionaleffects(void)
 {
     CMD_ARGS();
@@ -4294,6 +4292,23 @@ static void Cmd_setadditionaleffects(void)
             const struct AdditionalEffect *additionalEffect = GetMoveAdditionalEffectById(gCurrentMove, gBattleStruct->additionalEffectsCounter);
             const u8 *currentPtr = gBattlescriptCurrInstr;
 
+            // Group only consecutive stat effects on the same recipient.
+            // Always end a group even when the final roll fails or is capped.
+            u32 nextIndex = gBattleStruct->additionalEffectsCounter + 1;
+            const struct AdditionalEffect *next = nextIndex < numAdditionalEffects ? GetMoveAdditionalEffectById(gCurrentMove, nextIndex) : NULL;
+            bool32 moreStats = next && IsStatEffect(additionalEffect->moveEffect)
+                && IsStatEffect(next->moveEffect) && next->self == additionalEffect->self;
+
+            // A reflected change can run its own script. Flush only on
+            // return from the last effect, including a missed final roll.
+            const u8 *afterEffect = cmd->nextInstr;
+            bool32 pending = gBattleStruct->statReport.count || gBattleStruct->reflectedStatReport.count;
+            if (!moreStats && pending)
+            {
+                BattleScriptPush(afterEffect);
+                afterEffect = BattleScript_FinishAdditionalStats;
+            }
+
             // Various checks for if this move effect can be applied this turn
             if (CanApplyAdditionalEffect(additionalEffect))
             {
@@ -4305,6 +4320,8 @@ static void Cmd_setadditionaleffects(void)
                     gBattleCommunication[MULTISTRING_CHOOSER] = *((u8 *) &additionalEffect->multistring);
 
                     enum SetMoveEffectFlags flags = NO_FLAGS;
+                    if (moreStats || pending)
+                        flags |= EFFECT_GROUP_STATS;
                     if (percentChance == 0) flags |= EFFECT_PRIMARY;
                     if (percentChance >= 100) flags |= EFFECT_CERTAIN;
 
@@ -4312,7 +4329,7 @@ static void Cmd_setadditionaleffects(void)
                         gBattlerAttacker,
                         additionalEffect->self ? gBattlerAttacker : gBattlerTarget,
                         additionalEffect->moveEffect,
-                        cmd->nextInstr,
+                        afterEffect,
                         flags
                     );
                 }
@@ -4320,7 +4337,7 @@ static void Cmd_setadditionaleffects(void)
 
             // Move script along if we haven't jumped elsewhere
             if (gBattlescriptCurrInstr == currentPtr)
-                gBattlescriptCurrInstr = cmd->nextInstr;
+                gBattlescriptCurrInstr = afterEffect;
 
             // Call setadditionaleffects again in the case of a move with multiple effects
             gBattleStruct->additionalEffectsCounter++;
@@ -5977,28 +5994,10 @@ static bool32 HandleMoveEndAbilityBlock(u32 battlerAtk, u32 battlerDef, u32 move
             }
             else
             {
-                u32 numStatBuffs = 0;
-                if (CompareStat(battlerAtk, STAT_ATK, MAX_STAT_STAGE, CMP_LESS_THAN, abilityAtk))
+                if (CompareStat(battlerAtk, STAT_ATK, MAX_STAT_STAGE, CMP_LESS_THAN, abilityAtk)
+                 || CompareStat(battlerAtk, STAT_SPATK, MAX_STAT_STAGE, CMP_LESS_THAN, abilityAtk)
+                 || CompareStat(battlerAtk, STAT_SPEED, MAX_STAT_STAGE, CMP_LESS_THAN, abilityAtk))
                 {
-                    gBattleScripting.animArg1 = GET_STAT_BUFF_ID(STAT_ATK) + STAT_ANIM_PLUS1;
-                    numStatBuffs++;
-                }
-                if (CompareStat(battlerAtk, STAT_SPATK, MAX_STAT_STAGE, CMP_LESS_THAN, abilityAtk))
-                {
-                    gBattleScripting.animArg1 = GET_STAT_BUFF_ID(STAT_SPATK) + STAT_ANIM_PLUS1;
-                    numStatBuffs++;
-                }
-                if (CompareStat(battlerAtk, STAT_SPEED, MAX_STAT_STAGE, CMP_LESS_THAN, abilityAtk))
-                {
-                    gBattleScripting.animArg1 = GET_STAT_BUFF_ID(STAT_SPEED) + STAT_ANIM_PLUS1;
-                    numStatBuffs++;
-                }
-
-                if (numStatBuffs > 0)
-                {
-                    if (numStatBuffs > 1)
-                        gBattleScripting.animArg1 = STAT_ANIM_MULTIPLE_PLUS1;
-
                     gLastUsedAbility = abilityAtk;
                     gBattlerAbility = battlerAtk;
                     GetBattlerPartyState(battlerAtk)->battleBondBoost = TRUE;
@@ -10574,94 +10573,140 @@ static u16 ReverseStatChangeMoveEffect(u16 moveEffect)
     }
 }
 
-static void TryPlayStatChangeAnimation(u32 battler, enum Ability ability, u32 stats, s32 statValue, u32 statId, bool32 certain)
+static void PlayStatAnimation(u32 battler, u32 animation)
 {
-    enum Stat currStat = 0;
-    u32 changeableStatsCount = 1; // current stat is counted automatically
-    u32 statAnimId = statId;
-    bool32 statChangeByTwo = statValue > 1 || statValue < -1;
+    BtlController_EmitBattleAnimation(battler, B_COMM_TO_CONTROLLER, B_ANIM_STATS_CHANGE, &gDisableStructs[battler], animation);
+    MarkBattlerForControllerExec(battler);
+}
 
-    if (statValue <= -1) // goes down
+static u32 SingleStatAnimation(enum Stat stat, s32 delta)
+{
+    if (delta < 0)
+        return stat + (delta < -1 ? STAT_ANIM_MINUS2 : STAT_ANIM_MINUS1);
+    return stat + (delta > 1 ? STAT_ANIM_PLUS2 : STAT_ANIM_PLUS1);
+}
+
+static void RecordStatChange(struct StatChangeReport *report, u32 battler, enum Stat stat, s32 delta)
+{
+    AGB_ASSERT(report->count == 0 || report->battler == battler);
+    report->battler = battler;
+
+    for (u32 i = 0; i < report->count; i++)
     {
-        if (statChangeByTwo)
-            statAnimId += STAT_ANIM_MINUS2;
+        if (report->stat[i] == stat)
+        {
+            report->delta[i] += delta;
+            return;
+        }
+    }
+
+    AGB_ASSERT(report->count < ARRAY_COUNT(report->stat));
+    report->stat[report->count] = stat;
+    report->delta[report->count++] = delta;
+}
+
+static u32 StatReportAnimation(const struct StatChangeReport *report)
+{
+    if (report->count == 1)
+        return SingleStatAnimation(report->stat[0], report->delta[0]);
+
+    bool32 down = report->delta[0] < 0;
+    bool32 sharply = FALSE;
+    for (u32 i = 0; i < report->count; i++)
+    {
+        if (abs(report->delta[i]) > 1)
+            sharply = TRUE;
+    }
+    if (down)
+        return sharply ? STAT_ANIM_MULTIPLE_MINUS2 : STAT_ANIM_MULTIPLE_MINUS1;
+    return sharply ? STAT_ANIM_MULTIPLE_PLUS2 : STAT_ANIM_MULTIPLE_PLUS1;
+}
+
+STATIC_ASSERT(sizeof(struct StatChangeReport) <= sizeof(gBattleTextBuff1), StatReportFitsController)
+
+// Send resolved deltas through the normal controller packet. The next script
+// can start a new group without the renderer consulting mutable battle state.
+static void EmitStatReport(u32 style)
+{
+    struct StatChangeReport *report = &gBattleStruct->statReport;
+    // Keep the script's first direction, including after Contrary. Leave the
+    // other direction queued until this animation and message have finished.
+    struct StatChangeReport group = { .battler = report->battler };
+    bool32 down = report->delta[0] < 0;
+    u32 pending = 0;
+    for (u32 i = 0; i < report->count; i++)
+    {
+        if ((report->delta[i] < 0) == down)
+        {
+            group.stat[group.count] = report->stat[i];
+            group.delta[group.count++] = report->delta[i];
+        }
         else
-            statAnimId += STAT_ANIM_MINUS1;
-
-        while (stats != 0)
         {
-            if (stats & 1)
-            {
-                if (certain)
-                {
-                    if (gBattleMons[battler].statStages[currStat] > MIN_STAT_STAGE)
-                    {
-                        changeableStatsCount++;
-                        break;
-                    }
-                }
-                else if (!((ability == ABILITY_KEEN_EYE || ability == ABILITY_MINDS_EYE) && currStat == STAT_ACC)
-                        && !(GetConfig(CONFIG_ILLUMINATE_EFFECT) >= GEN_9 && ability == ABILITY_ILLUMINATE && currStat == STAT_ACC)
-                        && !(ability == ABILITY_HYPER_CUTTER && currStat == STAT_ATK))
-                {
-                    if (gBattleMons[battler].statStages[currStat] > MIN_STAT_STAGE)
-                    {
-                        changeableStatsCount++;
-                        break;
-                    }
-                }
-            }
-            stats >>= 1, currStat++;
-        }
-
-        if (changeableStatsCount > 1) // more than one stat, so the color is gray
-        {
-            if (statChangeByTwo)
-                statAnimId = STAT_ANIM_MULTIPLE_MINUS2;
-            else
-                statAnimId = STAT_ANIM_MULTIPLE_MINUS1;
+            report->stat[pending] = report->stat[i];
+            report->delta[pending++] = report->delta[i];
         }
     }
-    else // goes up
+    report->count = pending;
+    PlayStatAnimation(group.battler, StatReportAnimation(&group));
+    memcpy(gBattleTextBuff1, &group, sizeof(group));
+    gBattleTextBuff2[0] = style;
+}
+
+static void ShowStatChanges(u32 style)
+{
+    if (!gBattleStruct->statReport.count && gBattleStruct->reflectedStatReport.count)
     {
-        if (statChangeByTwo)
-            statAnimId += STAT_ANIM_PLUS2;
-        else
-            statAnimId += STAT_ANIM_PLUS1;
-
-        while (stats != 0)
-        {
-            if (stats & 1 && gBattleMons[battler].statStages[currStat] < MAX_STAT_STAGE)
-            {
-                changeableStatsCount++;
-                break;
-            }
-            stats >>= 1, currStat++;
-        }
-
-        if (changeableStatsCount > 1) // more than one stat, so the color is gray
-        {
-            if (statChangeByTwo)
-                statAnimId = STAT_ANIM_MULTIPLE_PLUS2;
-            else
-                statAnimId = STAT_ANIM_MULTIPLE_PLUS1;
-        }
+        gBattleStruct->statReport = gBattleStruct->reflectedStatReport;
+        gBattleStruct->reflectedStatReport.count = 0;
     }
-
-    if (!gBattleScripting.statAnimPlayed)
+    if (gBattleStruct->statReport.count)
     {
-        BtlController_EmitBattleAnimation(battler, B_COMM_TO_CONTROLLER, B_ANIM_STATS_CHANGE, &gDisableStructs[battler], statAnimId);
-        MarkBattlerForControllerExec(battler);
-        if (changeableStatsCount > 1)
-            gBattleScripting.statAnimPlayed = TRUE;
-    }
-    else if (changeableStatsCount == 1) // final stat that can be changed
-    {
-        gBattleScripting.statAnimPlayed = FALSE;
+        EmitStatReport(style);
+        BattleScriptCall(BattleScript_ShowStatChanges);
     }
 }
 
-static u32 ChangeStatBuffs(u32 battler, s8 statValue, enum Stat statId, union StatChangeFlags flags, u32 stats, const u8 *BS_ptr)
+void BS_NextStatReaction(void)
+{
+    NATIVE_ARGS(const u8 *end);
+    if (gBattleStruct->statReport.count)
+    {
+        EmitStatReport(STAT_REPORT_NORMAL);
+        gBattlescriptCurrInstr = BattleScript_ShowStatChanges;
+        return;
+    }
+    if (gBattleStruct->statReactionIndex == gBattleStruct->statReactionCount)
+    {
+        gBattleStruct->statReactionIndex = gBattleStruct->statReactionCount = 0;
+        gBattlescriptCurrInstr = cmd->end;
+        // A mixed move can boost its target and reflect a drop back to the user.
+        if (gBattleStruct->reflectedStatReport.count)
+            ShowStatChanges(STAT_REPORT_NORMAL);
+        return;
+    }
+    gBattlerAbility = gBattleStruct->statReport.battler;
+    gBattlescriptCurrInstr = cmd->nextInstr;
+}
+
+void BS_ShowStatReaction(void)
+{
+    NATIVE_ARGS();
+    u32 battler = gBattleStruct->statReport.battler;
+    enum Stat stat = GetBattlerAbility(battler) == ABILITY_DEFIANT ? STAT_ATK : STAT_SPATK;
+    RecordStatChange(&gBattleStruct->statReport, battler, stat, gBattleStruct->statReactions[gBattleStruct->statReactionIndex++]);
+    EmitStatReport(STAT_REPORT_NORMAL);
+    gBattlescriptCurrInstr = cmd->nextInstr;
+}
+
+void BS_ShowStatChanges(void)
+{
+    NATIVE_ARGS(u8 style);
+    gBattlescriptCurrInstr = cmd->nextInstr;
+    ShowStatChanges(cmd->style);
+}
+
+static u32 ChangeStatBuffs(u32 battler, s8 statValue, enum Stat statId, union StatChangeFlags flags, const u8 *BS_ptr)
 {
     u32 index, battlerAbility;
     enum HoldEffect battlerHoldEffect;
@@ -10795,7 +10840,12 @@ static u32 ChangeStatBuffs(u32 battler, s8 statValue, enum Stat statId, union St
                 BattleScriptPush(BS_ptr);
                 gBattleScripting.battler = battler;
                 gBattlerAbility = battler;
-                gBattlescriptCurrInstr = BattleScript_MirrorArmorReflect;
+                if (!flags.grouped)
+                    gBattlescriptCurrInstr = BattleScript_MirrorArmorReflect;
+                else if (gBattleStruct->reflectedStatReport.count)
+                    gBattlescriptCurrInstr = BattleScript_MirrorArmorContinueGroup;
+                else
+                    gBattlescriptCurrInstr = BattleScript_MirrorArmorReflectGroup;
                 RecordAbilityBattle(battler, gBattleMons[battler].ability);
             }
             return STAT_CHANGE_DIDNT_WORK;
@@ -10913,41 +10963,57 @@ static u32 ChangeStatBuffs(u32 battler, s8 statValue, enum Stat statId, union St
     if (flags.onlyChecking)
         return STAT_CHANGE_WORKED;
 
+    s32 before = gBattleMons[battler].statStages[statId];
     gBattleMons[battler].statStages[statId] += statValue;
     if (gBattleMons[battler].statStages[statId] < MIN_STAT_STAGE)
         gBattleMons[battler].statStages[statId] = MIN_STAT_STAGE;
     if (gBattleMons[battler].statStages[statId] > MAX_STAT_STAGE)
         gBattleMons[battler].statStages[statId] = MAX_STAT_STAGE;
 
-    if (ShouldDefiantCompetitiveActivate(battler, battlerAbility))
-        stats = 0; // use single stat animations when Defiant/Competitive activate
+    s32 delta = gBattleMons[battler].statStages[statId] - before;
+    if (flags.reaction)
+    {
+        AGB_ASSERT(gBattleStruct->statReactionCount < ARRAY_COUNT(gBattleStruct->statReactions));
+        gBattleStruct->statReactions[gBattleStruct->statReactionCount++] = delta;
+    }
+    else if (flags.grouped)
+    {
+        struct StatChangeReport *report = flags.mirrorArmored ? &gBattleStruct->reflectedStatReport : &gBattleStruct->statReport;
+        RecordStatChange(report, battler, statId, delta);
+        // Reactions must resolve before the next stat, even if that stat is
+        // the one being raised. Defer only their animation and popup.
+        if (delta < 0 && battler == gBattlerTarget && ShouldDefiantCompetitiveActivate(battler, battlerAbility))
+        {
+            u8 chooser = gBattleCommunication[MULTISTRING_CHOOSER];
+            u8 changer = gBattleScripting.statChanger;
+            enum Stat raised = battlerAbility == ABILITY_DEFIANT ? STAT_ATK : STAT_SPATK;
+            SET_STATCHANGER(raised, 2, FALSE);
+            ChangeStatBuffs(battler, SET_STAT_BUFF_VALUE(2), raised, STAT_CHANGE_REACTION, NULL);
+            gBattleScripting.statChanger = changer;
+            gBattleCommunication[MULTISTRING_CHOOSER] = chooser;
+        }
+    }
     else
-        stats &= ~(1u << statId);
-
-    TryPlayStatChangeAnimation(battler, battlerAbility, stats, statValue, statId, flags.certain);
-
+    {
+        PlayStatAnimation(battler, SingleStatAnimation(statId, delta));
+    }
     return STAT_CHANGE_WORKED;
 }
 
 static void Cmd_statbuffchange(void)
 {
-    CMD_ARGS(u8 battler, u16 flags, const u8 *failInstr, u8 stats);
-
-    u16 flags = cmd->flags;
-    u32 stats = cmd->stats;
+    CMD_ARGS(u8 battler, u16 flags, const u8 *failInstr);
+    u32 battler = GetBattlerForBattleScript(cmd->battler);
+    union StatChangeFlags flags = {.raw = cmd->flags};
     const u8 *ptrBefore = gBattlescriptCurrInstr;
-    const u8 *failInstr = cmd->failInstr;
 
-    if (ChangeStatBuffs(
-            GetBattlerForBattleScript(cmd->battler),
-            GET_STAT_BUFF_VALUE_WITH_SIGN(gBattleScripting.statChanger),
-            GET_STAT_BUFF_ID(gBattleScripting.statChanger),
-            flags,
-            stats,
-            failInstr) == STAT_CHANGE_WORKED)
+    if (ChangeStatBuffs(battler,
+                        GET_STAT_BUFF_VALUE_WITH_SIGN(gBattleScripting.statChanger),
+                        GET_STAT_BUFF_ID(gBattleScripting.statChanger),
+                        flags, cmd->failInstr) == STAT_CHANGE_WORKED)
         gBattlescriptCurrInstr = cmd->nextInstr;
-    else if (gBattlescriptCurrInstr == ptrBefore) // Prevent infinite looping.
-        gBattlescriptCurrInstr = failInstr;
+    else if (gBattlescriptCurrInstr == ptrBefore)
+        gBattlescriptCurrInstr = cmd->failInstr;
 }
 
 bool32 TryResetBattlerStatChanges(u8 battler)
@@ -14328,13 +14394,19 @@ static void Cmd_givecaughtmon(void)
 {
     CMD_ARGS(const u8 *passInstr);
     enum GiveCaughtMonStates state = gBattleCommunication[MULTIUSE_STATE];
-    // Restore players party in order to handle properly the case when a wild mon is caught.
+    // A controller owns the selection until its menu has returned to battle.
+    if (gBattleControllerExecFlags != 0)
+        return;
+
+    // Restore the player's party before processing a follower battle catch.
     if (IsNPCFollowerWildBattle())
         LoadPlayerParty();
 
     switch (state)
     {
     case GIVECAUGHTMON_CHECK_PARTY_SIZE:
+        gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_NO_MESSSAGE_SKIP;
+        gSelectedMonPartyId = PARTY_SIZE;
         if (CalculatePlayerPartyCount() == PARTY_SIZE && B_CATCH_SWAP_INTO_PARTY >= GEN_7)
         {
             PrepareStringBattle(STRINGID_SENDCAUGHTMONPARTYORBOX, gBattlerAttacker);
@@ -14343,7 +14415,6 @@ static void Cmd_givecaughtmon(void)
         }
         else
         {
-            gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_NO_MESSSAGE_SKIP;
             gBattleCommunication[MULTIUSE_STATE] = GIVECAUGHTMON_GIVE_AND_SHOW_MSG;
         }
         break;
@@ -14369,22 +14440,14 @@ static void Cmd_givecaughtmon(void)
             gBattleCommunication[CURSOR_POSITION] = 1;
             BattleCreateYesNoCursorAt(1);
         }
-        if (JOY_NEW(A_BUTTON))
+        if (JOY_NEW(A_BUTTON | B_BUTTON))
         {
             PlaySE(SE_SELECT);
-            if (gBattleCommunication[CURSOR_POSITION] == 0)
-            {
+            HandleBattleWindow(YESNOBOX_X_Y, WINDOW_CLEAR);
+            if (JOY_NEW(A_BUTTON) && gBattleCommunication[CURSOR_POSITION] == 0)
                 gBattleCommunication[MULTIUSE_STATE] = GIVECAUGHTMON_DO_CHOOSE_MON;
-            }
             else
-            {
                 gBattleCommunication[MULTIUSE_STATE] = GIVECAUGHTMON_GIVE_AND_SHOW_MSG;
-            }
-        }
-        else if (JOY_NEW(B_BUTTON))
-        {
-            PlaySE(SE_SELECT);
-            gBattleCommunication[MULTIUSE_STATE] = GIVECAUGHTMON_GIVE_AND_SHOW_MSG;
         }
         break;
     case GIVECAUGHTMON_DO_CHOOSE_MON:
@@ -14396,36 +14459,22 @@ static void Cmd_givecaughtmon(void)
         }
         break;
     case GIVECAUGHTMON_HANDLE_CHOSEN_MON:
-        if (gSelectedMonPartyId != PARTY_SIZE)
+        // The controller has returned. Both party menus can cancel, using
+        // PARTY_SIZE (SwSh) or PARTY_SIZE + 1 (classic). Either means box the catch.
+        if (gSelectedMonPartyId < PARTY_SIZE)
         {
-            if (gSelectedMonPartyId > PARTY_SIZE)
+            TryRevertPartyMonFormChange(gSelectedMonPartyId);
+            if (CopyMonToPC(&gPlayerParty[gSelectedMonPartyId]) == MON_GIVEN_TO_PC)
             {
-                // Choosing Pokemon was cancelled
-                gSelectedMonPartyId = PARTY_SIZE;
-                gBattleCommunication[MULTIUSE_STATE] = GIVECAUGHTMON_GIVE_AND_SHOW_MSG;
-            }
-            else
-            {
-                //Before sending to PC, we revert battle form
-                TryRevertPartyMonFormChange(gSelectedMonPartyId);
-                // Mon chosen, try to put it in the PC
-                if (CopyMonToPC(&gPlayerParty[gSelectedMonPartyId]) == MON_GIVEN_TO_PC)
-                {
-                    GetMonNickname(&gPlayerParty[gSelectedMonPartyId], gStringVar2);
-                    StringCopy(gStringVar1, GetBoxNamePtr(GetPCBoxToSendMon()));
-                    ZeroMonData(&gPlayerParty[gSelectedMonPartyId]);
-                    gBattleStruct->itemLost[B_SIDE_PLAYER][gSelectedMonPartyId].originalItem = ITEM_NONE;
-                    gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_SWAPPED_INTO_PARTY;
-                    gSelectedMonPartyId = PARTY_SIZE;
-                    gBattleCommunication[MULTIUSE_STATE] = GIVECAUGHTMON_GIVE_AND_SHOW_MSG;
-                }
-                else
-                {
-                    gSelectedMonPartyId = PARTY_SIZE;
-                    gBattleCommunication[MULTIUSE_STATE] = GIVECAUGHTMON_GIVE_AND_SHOW_MSG;
-                }
+                GetMonNickname(&gPlayerParty[gSelectedMonPartyId], gStringVar2);
+                StringCopy(gStringVar1, GetBoxNamePtr(VarGet(VAR_PC_BOX_TO_SEND_MON)));
+                ZeroMonData(&gPlayerParty[gSelectedMonPartyId]);
+                gBattleStruct->itemLost[B_SIDE_PLAYER][gSelectedMonPartyId].originalItem = ITEM_NONE;
+                gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_SWAPPED_INTO_PARTY;
             }
         }
+        gSelectedMonPartyId = PARTY_SIZE;
+        gBattleCommunication[MULTIUSE_STATE] = GIVECAUGHTMON_GIVE_AND_SHOW_MSG;
         break;
     case GIVECAUGHTMON_GIVE_AND_SHOW_MSG:
     {
@@ -14458,6 +14507,10 @@ static void Cmd_givecaughtmon(void)
             if (FlagGet(FLAG_SYS_PC_LANETTE))
                 gBattleCommunication[MULTISTRING_CHOOSER]++;
         }
+
+        // A replacement may have filled an earlier slot in a full party.
+        if (gBattleCommunication[MULTISTRING_CHOOSER] == B_MSG_SWAPPED_INTO_PARTY)
+            CalculatePlayerPartyCount();
 
         gBattleResults.caughtMonSpecies = GetMonData(caughtMon, MON_DATA_SPECIES, NULL);
         GetMonData(caughtMon, MON_DATA_NICKNAME, gBattleResults.caughtMonNick);
@@ -16552,15 +16605,11 @@ void BS_TrySpectralThiefSteal(void)
         return;
     }
 
-    bool32 contrary = (GetBattlerAbility(gBattlerAttacker) == ABILITY_CONTRARY || GetBattlerAbility(gBattlerAttacker) == ABILITY_CONTRARIAN);
     gBattleStruct->stolenStats[0] = 0; // Stats to steal.
-    gBattleScripting.animArg1 = 0;
     for (enum Stat stat = STAT_ATK; stat < NUM_BATTLE_STATS; stat++)
     {
         if (gBattleMons[gBattlerTarget].statStages[stat] > DEFAULT_STAT_STAGE && gBattleMons[gBattlerAttacker].statStages[stat] != MAX_STAT_STAGE)
         {
-            bool32 byTwo = FALSE;
-
             gBattleStruct->stolenStats[0] |= (1 << (stat));
             // Store by how many stages to raise the stat.
             gBattleStruct->stolenStats[stat] = gBattleMons[gBattlerTarget].statStages[stat] - DEFAULT_STAT_STAGE;
@@ -16569,24 +16618,6 @@ void BS_TrySpectralThiefSteal(void)
                 gBattleStruct->stolenStats[stat]--;
 
             gBattleMons[gBattlerTarget].statStages[stat] = DEFAULT_STAT_STAGE;
-
-            if (gBattleStruct->stolenStats[stat] >= 2)
-                byTwo++;
-
-            if (gBattleScripting.animArg1 == 0)
-            {
-                if (byTwo)
-                    gBattleScripting.animArg1 = (contrary ? STAT_ANIM_MINUS2 : STAT_ANIM_PLUS2) + stat;
-                else
-                    gBattleScripting.animArg1 = (contrary ? STAT_ANIM_MINUS1 : STAT_ANIM_PLUS1) + stat;
-            }
-            else
-            {
-                if (byTwo)
-                    gBattleScripting.animArg1 = (contrary ? STAT_ANIM_MULTIPLE_MINUS2 : STAT_ANIM_MULTIPLE_PLUS2);
-                else
-                    gBattleScripting.animArg1 = (contrary ? STAT_ANIM_MULTIPLE_MINUS1 : STAT_ANIM_MULTIPLE_PLUS1);
-            }
         }
     }
 
@@ -16606,19 +16637,12 @@ void BS_SpectralThiefPrintStats(void)
         {
             gBattleStruct->stolenStats[0] &= ~(1u << stat);
             SET_STATCHANGER(stat, gBattleStruct->stolenStats[stat], FALSE);
-            if (ChangeStatBuffs(
-                    gBattlerAttacker,
-                    GET_STAT_BUFF_VALUE_WITH_SIGN(gBattleScripting.statChanger),
-                    stat,
-                    STAT_CHANGE_CERTAIN,
-                    0, NULL) == STAT_CHANGE_WORKED)
-            {
-                BattleScriptCall(BattleScript_StatUp);
-                return;
-            }
+            ChangeStatBuffs(gBattlerAttacker, GET_STAT_BUFF_VALUE_WITH_SIGN(gBattleScripting.statChanger),
+                            stat, STAT_CHANGE_CERTAIN | STAT_CHANGE_GROUPED, NULL);
         }
     }
     gBattlescriptCurrInstr = cmd->nextInstr;
+    ShowStatChanges(STAT_REPORT_NORMAL);
 }
 
 void BS_SetMoveResultFlags(void)

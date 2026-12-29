@@ -280,7 +280,9 @@
 #define END_SE                      SE_FART_WITH_REVERB
 
 // Music
-#define START_MUS                   MUS_IRON_CROWN
+#define START_MUS                   MUS_WINDMILL_ISLE
+#define MUS_WINDMILL_ISLE           345
+#define MUS_CASINO_NIGHT            346
 #define MUS_IRON_CROWN              347
 #define MUS_SCARBOROUGH_FOREST      348
 #define MUS_MOONLIGHT_BATTLE        349

@@ -429,6 +429,9 @@ SINGLE_BATTLE_TEST("Imported moves: Void Blast lowers all five core stats after 
     } SCENE {
         ANIMATION(ANIM_TYPE_MOVE, MOVE_VOID_BLAST, player);
         HP_BAR(opponent);
+        ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_STATS_CHANGE, player);
+        MESSAGE("Wobbuffet's Attack, Defense, Sp. Atk, Sp. Def, and Speed fell!");
+        NOT ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_STATS_CHANGE, player);
     } THEN {
         for (enum Stat stat = STAT_ATK; stat < NUM_STATS; stat++)
             EXPECT_EQ(player->statStages[stat], DEFAULT_STAT_STAGE - 1);
@@ -453,6 +456,12 @@ SINGLE_BATTLE_TEST("Custom TM compatibility: Malamar reverses all five Void Blas
     } SCENE {
         ANIMATION(ANIM_TYPE_MOVE, MOVE_VOID_BLAST, player);
         HP_BAR(opponent);
+        ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_STATS_CHANGE, player);
+        if (mega)
+            MESSAGE("Malamar's Attack, Defense, Sp. Atk, Sp. Def, and Speed sharply rose!");
+        else
+            MESSAGE("Malamar's Attack, Defense, Sp. Atk, Sp. Def, and Speed rose!");
+        NOT ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_STATS_CHANGE, player);
     } THEN {
         EXPECT_EQ(player->ability, mega ? ABILITY_CONTRARIAN : ABILITY_CONTRARY);
         for (enum Stat stat = STAT_ATK; stat < NUM_STATS; stat++)

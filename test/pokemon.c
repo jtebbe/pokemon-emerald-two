@@ -1,5 +1,11 @@
 #include "global.h"
 #include "battle.h"
+#include "battle_script_commands.h"
+#include "constants/battle_string_ids.h"
+#include "load_save.h"
+#include "malloc.h"
+#include "new_game.h"
+#include "pokemon_storage_system.h"
 #include "caps.h"
 #include "event_data.h"
 #include "item.h"
@@ -14,6 +20,77 @@
 #include "constants/flags.h"
 #include "constants/maps.h"
 #include "constants/move_relearner.h"
+
+TEST("Catching with a full party completes after cancelling either party menu or choosing a replacement")
+{
+    u32 selection;
+    PARAMETRIZE { selection = PARTY_SIZE; }     // SwSh cancel
+    PARAMETRIZE { selection = PARTY_SIZE + 1; } // Classic cancel
+    PARAMETRIZE { selection = 2; }              // Confirmed swap
+
+    static const u8 script[] = { B_SCR_OP_GIVECAUGHTMON, 0, 0, 0, 0, B_SCR_OP_PRINTFROMTABLE };
+    struct BattleStruct *savedBattle = gBattleStruct;
+    const u8 *savedScript = gBattlescriptCurrInstr;
+    gBattleStruct = AllocZeroed(sizeof(*gBattleStruct));
+    EXPECT(gBattleStruct != NULL);
+    SetSaveBlocksPointers(0);
+    ClearSav1();
+    ClearSav2();
+    ResetPokemonStorageSystem();
+    gBattleTypeFlags = 0;
+    gBattlersCount = 2;
+    gBattlerPositions[0] = B_POSITION_PLAYER_LEFT;
+    gBattlerPositions[1] = B_POSITION_OPPONENT_LEFT;
+    gBattlerPartyIndexes[1] = 0;
+    gAbsentBattlerFlags = 0;
+    gBattleMons[1].hp = 1;
+    gPlayerPartyCount = PARTY_SIZE;
+    for (u32 i = 0; i < PARTY_SIZE; i++)
+        CreateMon(&gPlayerParty[i], SPECIES_SWELLOW, 45, 20, FALSE, 0, OT_ID_PRESET, 1);
+    CreateMon(&gEnemyParty[0], SPECIES_KOFFING, 17, 20, FALSE, 0, OT_ID_PRESET, 1);
+    SetMonData(&gEnemyParty[0], MON_DATA_NICKNAME, COMPOUND_STRING("Smog"));
+
+    gBattlescriptCurrInstr = script;
+    gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_NO_MESSSAGE_SKIP;
+    gBattleCommunication[MULTIUSE_STATE] = GIVECAUGHTMON_HANDLE_CHOSEN_MON;
+    gSelectedMonPartyId = PARTY_SIZE;
+    gBattleControllerExecFlags = 1;
+    gBattleScriptingCommandsTable[B_SCR_OP_GIVECAUGHTMON]();
+    EXPECT_EQ(gBattleCommunication[MULTIUSE_STATE], GIVECAUGHTMON_HANDLE_CHOSEN_MON);
+
+    gSelectedMonPartyId = selection;
+    gBattleControllerExecFlags = 0;
+    gBattleScriptingCommandsTable[B_SCR_OP_GIVECAUGHTMON]();
+    EXPECT_EQ(gBattleCommunication[MULTIUSE_STATE], GIVECAUGHTMON_GIVE_AND_SHOW_MSG);
+    gBattleScriptingCommandsTable[B_SCR_OP_GIVECAUGHTMON]();
+    EXPECT(gBattlescriptCurrInstr == &script[5]);
+    EXPECT_EQ(gBattleCommunication[MULTIUSE_STATE], GIVECAUGHTMON_CHECK_PARTY_SIZE);
+    EXPECT_EQ(gPlayerPartyCount, PARTY_SIZE);
+    EXPECT_EQ(GetBoxMonDataAt(0, 1, MON_DATA_SPECIES), SPECIES_NONE);
+    for (u32 i = 0; i < PARTY_SIZE; i++)
+        EXPECT_EQ(GetMonData(&gPlayerParty[i], MON_DATA_SPECIES), i == selection ? SPECIES_KOFFING : SPECIES_SWELLOW);
+    if (selection < PARTY_SIZE)
+    {
+        EXPECT_EQ(gBattleCommunication[MULTISTRING_CHOOSER], B_MSG_SWAPPED_INTO_PARTY);
+        EXPECT_EQ(GetBoxMonDataAt(0, 0, MON_DATA_SPECIES), SPECIES_SWELLOW);
+    }
+    else
+    {
+        u8 name[POKEMON_NAME_LENGTH + 1];
+        EXPECT_EQ(gBattleCommunication[MULTISTRING_CHOOSER], B_MSG_SENT_SOMEONES_PC);
+        EXPECT_EQ(GetBoxMonDataAt(0, 0, MON_DATA_SPECIES), SPECIES_KOFFING);
+        GetBoxMonData(GetBoxedMonPtr(0, 0), MON_DATA_NICKNAME, name);
+        EXPECT_EQ(StringCompare(name, COMPOUND_STRING("Smog")), 0);
+    }
+
+    Free(gBattleStruct);
+    gBattleStruct = savedBattle;
+    gBattlescriptCurrInstr = savedScript;
+    ResetPokemonStorageSystem();
+    ZeroPlayerPartyMons();
+    ZeroEnemyPartyMons();
+    gPlayerPartyCount = 0;
+}
 
 TEST("Nature independent from Hidden Nature")
 {
@@ -528,7 +605,7 @@ TEST("Custom TM compatibility includes the revised recipients and respects form 
     EXPECT(CanLearnTeachableMove(SPECIES_TOXTRICITY_LOW_KEY, MOVE_ANGSTY_SCREAM));
 }
 
-TEST("Custom TMs 256 through 273 respect evolution stages and regional forms")
+TEST("Custom TMs 256 through 274 respect evolution stages and regional forms")
 {
     EXPECT(CanLearnTeachableMove(SPECIES_PONYTA_GALAR, MOVE_RIBBON_SNAP));
     EXPECT(!CanLearnTeachableMove(SPECIES_PONYTA, MOVE_RIBBON_SNAP));
@@ -559,6 +636,30 @@ TEST("Custom TMs 256 through 273 respect evolution stages and regional forms")
     EXPECT(CanLearnTeachableMove(SPECIES_MEGANIUM, MOVE_POLLEN_DRIFT));
     EXPECT(CanLearnTeachableMove(SPECIES_DELIBIRD, MOVE_SNOWBALL_BARRAGE));
     EXPECT(CanLearnTeachableMove(SPECIES_GLIMMORA, MOVE_GEODE_BURST));
+    EXPECT(CanLearnTeachableMove(SPECIES_RAPIDASH_GALAR, MOVE_PIXIE_BARRAGE));
+    EXPECT(!CanLearnTeachableMove(SPECIES_RAPIDASH, MOVE_PIXIE_BARRAGE));
+    EXPECT(CanLearnTeachableMove(SPECIES_TINKATON, MOVE_PIXIE_BARRAGE));
+    EXPECT(CanLearnTeachableMove(SPECIES_CELEBI, MOVE_PIXIE_BARRAGE));
+    EXPECT(CanLearnTeachableMove(SPECIES_VICTINI, MOVE_PIXIE_BARRAGE));
+    EXPECT(CanLearnTeachableMove(SPECIES_MEW, MOVE_PIXIE_BARRAGE));
+    EXPECT(!CanLearnTeachableMove(SPECIES_AZUMARILL, MOVE_PIXIE_BARRAGE));
+}
+
+TEST("Pixie Barrage is taught naturally at the intended levels and via TM274")
+{
+    u32 species, level;
+    PARAMETRIZE { species = SPECIES_CLEFAIRY; level = 42; }
+    PARAMETRIZE { species = SPECIES_TINKATON; level = 45; }
+    PARAMETRIZE { species = SPECIES_GRANBULL; level = 47; }
+    PARAMETRIZE { species = SPECIES_RAPIDASH_GALAR; level = 52; }
+    PARAMETRIZE { species = SPECIES_DIANCIE; level = 60; }
+
+    const struct LevelUpMove *move = GetSpeciesLevelUpLearnset(species);
+    while (move->move != LEVEL_UP_MOVE_END && move->move != MOVE_PIXIE_BARRAGE)
+        move++;
+    EXPECT_EQ(move->move, MOVE_PIXIE_BARRAGE);
+    EXPECT_EQ(move->level, level);
+    EXPECT(CanLearnTeachableMove(species, MOVE_PIXIE_BARRAGE));
 }
 
 TEST("Wild catches retain a damaging move across status-heavy learnset intervals")

@@ -1380,6 +1380,11 @@ static void CreatePyramidPartner(u32 round, u32 level, u16 lead)
     u32 count;
     const struct TrainerMon *sets = GetFrontierFacilitySets(&count);
     u32 floor = gSaveBlock2Ptr->frontier.curChallengeBattleNum;
+    u32 bstLimit = 500 + 15 * round + 5 * floor;
+    // Preserve the oracle's lead and the rotating habitats. One in three
+    // partners instead comes from the expedition pool on any floor.
+    if (lead != SPECIES_NONE && Random() % 3 == 0 && TryCreateFrontierWildSet(FALSE, lead, level, bstLimit))
+        return;
     u32 habitat = sPyramidHabitats[(round * PYRAMID_FLOORS_PER_CHALLENGE + floor) % ARRAY_COUNT(sPyramidHabitats)];
     u32 start = Random() % count;
     const struct TrainerMon *partner = NULL;
@@ -1394,7 +1399,7 @@ static void CreatePyramidPartner(u32 round, u32 level, u16 lead)
             || !PyramidWildSpeciesAllowed(species, 600))
             continue;
         partner = set;
-        if (GetTotalBaseStat(species) <= 500 + 15 * round + 5 * floor)
+        if (GetTotalBaseStat(species) <= bstLimit)
             break;
     }
     if (partner == NULL)

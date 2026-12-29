@@ -57,7 +57,29 @@ BattleFrontier_BattleArenaBattleRoom_NextRound:
 	waitse
 	waitmovement 0
 	msgbox BattleFrontier_BattleArenaBattleRoom_Text_Round, MSGBOX_DEFAULT
+	goto_if_ne VAR_TEMP_5, FRONTIER_BRAIN_NOT_READY, BattleFrontier_BattleArenaBattleRoom_MeetGreta
 	frontier_speak FRONTIER_BEFORE_TEXT
+	goto BattleFrontier_BattleArenaBattleRoom_StartSpin
+
+BattleFrontier_BattleArenaBattleRoom_MeetGreta:
+	@ A Silver rematch must not mark the Gold introduction as heard.
+	goto_if_ge VAR_TEMP_5, FRONTIER_BRAIN_STREAK, BattleFrontier_BattleArenaBattleRoom_GretaChallenge
+	frontier_get FRONTIER_DATA_HEARD_BRAIN_SPEECH
+	goto_if_ne VAR_RESULT, FALSE, BattleFrontier_BattleArenaBattleRoom_GretaChallenge
+	goto_if_eq VAR_TEMP_5, FRONTIER_BRAIN_GOLD, BattleFrontier_BattleArenaBattleRoom_GretaGoldIntro
+	msgbox BattleFrontier_BattleArenaBattleRoom_Text_GretaIntro, MSGBOX_DEFAULT
+	goto BattleFrontier_BattleArenaBattleRoom_GretaHeard
+
+BattleFrontier_BattleArenaBattleRoom_GretaGoldIntro:
+	msgbox BattleFrontier_BattleArenaBattleRoom_Text_GretaGoldIntro, MSGBOX_DEFAULT
+
+BattleFrontier_BattleArenaBattleRoom_GretaHeard:
+	frontier_set FRONTIER_DATA_HEARD_BRAIN_SPEECH
+
+BattleFrontier_BattleArenaBattleRoom_GretaChallenge:
+	msgbox BattleFrontier_BattleArenaBattleRoom_Text_GretaChallenge, MSGBOX_DEFAULT
+
+BattleFrontier_BattleArenaBattleRoom_StartSpin:
 	closemessage
 	applymovement LOCALID_ARENA_BATTLE_PLAYER, BattleFrontier_BattleArenaBattleRoom_Movement_PlayerStepForwardLong
 	applymovement LOCALID_ARENA_BATTLE_OPPONENT, BattleFrontier_BattleArenaBattleRoom_Movement_OpponentStepForwardLong
@@ -87,13 +109,12 @@ BattleFrontier_BattleArenaBattleRoom_Battle:
 	fadescreen FADE_TO_BLACK
 	special LaunchPreparedFrontierBattle
 	waitstate
-	frontier_getsymbols
-	copyvar VAR_TEMP_3, VAR_RESULT
 	specialvar VAR_RESULT, RecordGrandCasinoGame
 	switch VAR_RESULT
 	case CASINO_ROUND_STOP, BattleFrontier_BattleArenaBattleRoom_Finish
 	case CASINO_ROUND_LOST, BattleFrontier_BattleArenaBattleRoom_Lost
 	copyvar VAR_TEMP_2, VAR_RESULT
+	goto_if_ne VAR_TEMP_5, FRONTIER_BRAIN_NOT_READY, BattleFrontier_BattleArenaBattleRoom_DefeatedGreta
 	frontier_speak FRONTIER_PLAYER_WON_TEXT
 	closemessage
 	goto_if_eq VAR_TEMP_2, CASINO_ROUND_CLEAR, BattleFrontier_BattleArenaBattleRoom_Cleared
@@ -107,30 +128,60 @@ BattleFrontier_BattleArenaBattleRoom_Battle:
 	setobjectxyperm LOCALID_ARENA_BATTLE_OPPONENT, 15, 6
 	setobjectxyperm LOCALID_ARENA_BATTLE_PLAYER, 4, 6
 	delay 45
-	msgbox BattleFrontier_BattleArenaBattleRoom_Text_Continue, MSGBOX_YESNO
+	call BattleFrontier_Intermission
 	goto_if_ne VAR_RESULT, YES, BattleFrontier_BattleArenaBattleRoom_Finish
 	goto BattleFrontier_BattleArenaBattleRoom_NextRound
 
 BattleFrontier_BattleArenaBattleRoom_Lost:
+	goto_if_ne VAR_TEMP_5, FRONTIER_BRAIN_NOT_READY, BattleFrontier_BattleArenaBattleRoom_GretaWon
 	frontier_speak FRONTIER_PLAYER_LOST_TEXT
+	goto BattleFrontier_BattleArenaBattleRoom_AnnounceLoss
+
+BattleFrontier_BattleArenaBattleRoom_GretaWon:
+	msgbox BattleFrontier_BattleArenaBattleRoom_Text_GretaWon, MSGBOX_DEFAULT
+
+BattleFrontier_BattleArenaBattleRoom_AnnounceLoss:
 	msgbox BattleFrontier_BattleArenaBattleRoom_Text_Lost, MSGBOX_DEFAULT
 	goto BattleFrontier_BattleArenaBattleRoom_Finish
 
+BattleFrontier_BattleArenaBattleRoom_DefeatedGreta:
+	goto_if_eq VAR_TEMP_5, FRONTIER_BRAIN_SILVER, BattleFrontier_BattleArenaBattleRoom_GretaSilver
+	goto_if_eq VAR_TEMP_5, FRONTIER_BRAIN_GOLD, BattleFrontier_BattleArenaBattleRoom_GretaGold
+	msgbox BattleFrontier_BattleArenaBattleRoom_Text_GretaRematch, MSGBOX_DEFAULT
+	goto BattleFrontier_BattleArenaBattleRoom_GretaFarewell
+
+BattleFrontier_BattleArenaBattleRoom_GretaSilver:
+	msgbox BattleFrontier_BattleArenaBattleRoom_Text_GretaDefeated, MSGBOX_DEFAULT
+	playfanfare MUS_OBTAIN_SYMBOL
+	message BattleFrontier_BattleArenaBattleRoom_Text_Silver
+	goto BattleFrontier_BattleArenaBattleRoom_ReceiveSymbol
+
+BattleFrontier_BattleArenaBattleRoom_GretaGold:
+	msgbox BattleFrontier_BattleArenaBattleRoom_Text_GretaDefeatedGold, MSGBOX_DEFAULT
+	playfanfare MUS_OBTAIN_SYMBOL
+	message BattleFrontier_BattleArenaBattleRoom_Text_Gold
+
+BattleFrontier_BattleArenaBattleRoom_ReceiveSymbol:
+	waitmessage
+	waitfanfare
+
+BattleFrontier_BattleArenaBattleRoom_GretaFarewell:
+	special FinishPreparedFrontierClear
+	msgbox BattleFrontier_BattleArenaBattleRoom_Text_GretaFarewell, MSGBOX_DEFAULT
+	closemessage
+	applymovement LOCALID_ARENA_BATTLE_OPPONENT, BattleFrontier_BattleArenaBattleRoom_Movement_OpponentExit
+	waitmovement LOCALID_ARENA_BATTLE_OPPONENT
+	playse SE_EXIT
+	removeobject LOCALID_ARENA_BATTLE_OPPONENT
+	goto BattleFrontier_BattleArenaBattleRoom_AnnounceClear
+
 BattleFrontier_BattleArenaBattleRoom_Cleared:
+	special FinishPreparedFrontierClear
+
+BattleFrontier_BattleArenaBattleRoom_AnnounceClear:
 	call BattleFrontier_BattleArenaBattleRoom_Cheer
 	buffernumberstring STR_VAR_1, VAR_GRAND_CASINO_CLEAR_STREAK
 	msgbox BattleFrontier_BattleArenaBattleRoom_Text_Cleared, MSGBOX_DEFAULT
-	frontier_getsymbols
-	goto_if_eq VAR_RESULT, VAR_TEMP_3, BattleFrontier_BattleArenaBattleRoom_Finish
-	playfanfare MUS_OBTAIN_SYMBOL
-	goto_if_eq VAR_RESULT, 2, BattleFrontier_BattleArenaBattleRoom_Gold
-	msgbox BattleFrontier_BattleArenaBattleRoom_Text_Silver, MSGBOX_DEFAULT
-	waitfanfare
-	goto BattleFrontier_BattleArenaBattleRoom_Finish
-
-BattleFrontier_BattleArenaBattleRoom_Gold:
-	msgbox BattleFrontier_BattleArenaBattleRoom_Text_Gold, MSGBOX_DEFAULT
-	waitfanfare
 
 BattleFrontier_BattleArenaBattleRoom_Finish:
 	closemessage
@@ -216,11 +267,58 @@ BattleFrontier_BattleArenaBattleRoom_Text_Cleared:
 	.string "Winning streak: {STR_VAR_1}\n"
 	.string "You've earned 6 Battle Points!$"
 
-BattleFrontier_BattleArenaBattleRoom_Text_Continue:
+BattleFrontier_BattleArenaBattleRoom_Text_Continue::
 	.string "Ready to try your luck again?$"
 
+BattleFrontier_BattleArenaBattleRoom_Text_GretaIntro:
+	.string "Greta: Hey! Over here!\n"
+	.string "I'm Greta, the Arena Tycoon!\p"
+	.string "I came in for one little spin.\n"
+	.string "That was three days ago!\p"
+	.string "I even bet the announcer you'd make\n"
+	.string "it this far. Pay up, big guy!$"
+
+BattleFrontier_BattleArenaBattleRoom_Text_GretaGoldIntro:
+	.string "Greta: There you are, {PLAYER}!\p"
+	.string "Every time I close my eyes, I see\n"
+	.string "that last battle playing out again.\p"
+	.string "I know I said I was done betting…\n"
+	.string "But how about double or nothing?!$"
+
+BattleFrontier_BattleArenaBattleRoom_Text_GretaChallenge:
+	.string "Greta: Three reels, three twists!\n"
+	.string "Come on, come on… Let 'em spin!$"
+
+BattleFrontier_BattleArenaBattleRoom_Text_GretaDefeated:
+	.string "Greta: I had you! I was so sure\n"
+	.string "I had you!\p"
+	.string "You saw the odds and went for it\n"
+	.string "anyway. Now that's guts!\p"
+	.string "Let's see your Frontier Pass!$"
+
+BattleFrontier_BattleArenaBattleRoom_Text_GretaDefeatedGold:
+	.string "Greta: Aaaah! I lost again!\p"
+	.string "I kept waiting for my luck to turn.\n"
+	.string "You made your own luck!\p"
+	.string "Hand me your Frontier Pass!\n"
+	.string "I'm paying out in gold this time!$"
+
 BattleFrontier_BattleArenaBattleRoom_Text_Silver:
-	.string "You earned the Silver Guts Symbol!$"
+	.string "{PLAYER} received the Guts Symbol!$"
 
 BattleFrontier_BattleArenaBattleRoom_Text_Gold:
-	.string "You earned the Gold Guts Symbol!$"
+	.string "The Guts Symbol on the Frontier Pass\n"
+	.string "took on a golden shine!$"
+
+BattleFrontier_BattleArenaBattleRoom_Text_GretaRematch:
+	.string "Greta: You cleaned me out again!\n"
+	.string "How'd you read me so easily?!$"
+
+BattleFrontier_BattleArenaBattleRoom_Text_GretaFarewell:
+	.string "Greta: One more spin? Just one?\p"
+	.string "…Okay, okay! I'll get in line!$"
+
+BattleFrontier_BattleArenaBattleRoom_Text_GretaWon:
+	.string "Greta: Jackpot! Did you see that?!\p"
+	.string "Hey, where're you going?\n"
+	.string "You can't leave me on a hot streak!$"

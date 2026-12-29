@@ -1503,7 +1503,10 @@ void CB2_BagMenuFromStartMenu(void)
 
 void CB2_BagMenuFromBattle(void)
 {
-    GoToBagMenu(ITEMMENULOCATION_BATTLE, POCKETS_COUNT, CB2_SetUpReshowBattleScreenAfterMenu2);
+    if (CurrentBattlePyramidLocation() != PYRAMID_LOCATION_NONE)
+        GoToBattlePyramidBagMenu(PYRAMIDBAG_LOC_BATTLE, CB2_SetUpReshowBattleScreenAfterMenu2);
+    else
+        GoToBagMenu(ITEMMENULOCATION_BATTLE, POCKETS_COUNT, CB2_SetUpReshowBattleScreenAfterMenu2);
 }
 
 // Choosing berry to plant
@@ -1748,8 +1751,18 @@ static bool8 SetupBagMenu(void)
             gBagPosition.pocket = POCKET_ITEMS;
 #else
 #endif
-        UpdatePocketItemLists();
-        InitPocketListPositions();
+#if SWSH_BAG_PYRAMID
+        if (gBagPosition.isPyramid)
+        {
+            UpdatePocketItemList(POCKET_ITEMS);
+            UpdatePocketListPosition(POCKET_ITEMS);
+        }
+        else
+#endif
+        {
+            UpdatePocketItemLists();
+            InitPocketListPositions();
+        }
         gBagMenu->moveInfoMode = FALSE;
         gBagMenu->moveTypeIconSpriteId = SPRITE_NONE;
         gBagMenu->categoryIconSpriteId = SPRITE_NONE;
@@ -2981,6 +2994,10 @@ static void AnimatePocketScrollArrow(s8 direction)
 
 static void FreeBagMenu(void)
 {
+#if SWSH_BAG_PYRAMID
+    if (gBagPosition.isPyramid)
+        gBagPosition = gBagMenu->regularBagPosition;
+#endif
 #if SWSH_BAG_IN_BAG_USE
     if (BagMenu_ShouldLoadPartyPanel())
         BagMenu_FreePartyIcons();
@@ -3983,7 +4000,12 @@ static void TossItem(u8 taskId)
     u16 *scrollPos = &gBagPosition.scrollPosition[gBagPosition.pocket];
     u16 *cursorPos = &gBagPosition.cursorPosition[gBagPosition.pocket];
 
-    RemoveBagItemFromSlot(&gBagPockets[gBagPosition.pocket], *scrollPos + *cursorPos, tItemCount);
+#if SWSH_BAG_PYRAMID
+    if (gBagPosition.isPyramid)
+        RemovePyramidBagItem(gSpecialVar_ItemId, tItemCount);
+    else
+#endif
+        RemoveBagItemFromSlot(&gBagPockets[gBagPosition.pocket], *scrollPos + *cursorPos, tItemCount);
     BagList_Rebuild();
     gTasks[taskId].func = WaitCloseItemMessage;
 }
@@ -8897,7 +8919,6 @@ static void BagMenu_UseItem(u8 taskId)
 
 #if SWSH_BAG_PYRAMID
 
-EWRAM_DATA struct PyramidBagMenu *gPyramidBagMenu = NULL;
 EWRAM_DATA struct PyramidBagMenuState gPyramidBagMenuState = {0};
 
 static void BagMenu_SyncPyramidSelection(void)
@@ -8908,7 +8929,11 @@ static void BagMenu_SyncPyramidSelection(void)
 
 void GoToBattlePyramidBagMenu(u8 location, MainCallback exitCallback)
 {
+    struct BagPosition regularBagPosition = gBagPosition;
     u8 itemMenuLocation;
+
+    if (location == PYRAMIDBAG_LOC_PREV)
+        location = gPyramidBagMenuState.location;
 
     switch (location)
     {
@@ -8922,23 +8947,23 @@ void GoToBattlePyramidBagMenu(u8 location, MainCallback exitCallback)
     case PYRAMIDBAG_LOC_PARTY:
         itemMenuLocation = ITEMMENULOCATION_PARTY;
         break;
-    case PYRAMIDBAG_LOC_PREV:
     default:
-        itemMenuLocation = ITEMMENULOCATION_LAST;
+        itemMenuLocation = ITEMMENULOCATION_FIELD;
         break;
     }
 
-    if (location != PYRAMIDBAG_LOC_PREV)
-        gPyramidBagMenuState.location = location;
+    gPyramidBagMenuState.location = location;
     if (exitCallback != NULL)
         gPyramidBagMenuState.exitCallback = exitCallback;
 
-    GoToBagMenu(itemMenuLocation, POCKET_ITEMS, exitCallback);
+    GoToBagMenu(itemMenuLocation, POCKET_ITEMS, gPyramidBagMenuState.exitCallback);
     if (gBagMenu != NULL)
     {
+        gBagMenu->regularBagPosition = regularBagPosition;
         gBagPosition.isPyramid = TRUE;
+        gBagPosition.cursorPosition[POCKET_ITEMS] = gPyramidBagMenuState.cursorPosition;
+        gBagPosition.scrollPosition[POCKET_ITEMS] = gPyramidBagMenuState.scrollPosition;
         gBagMenu->pocketSwitchDisabled = TRUE;
-        gPyramidBagMenu = (struct PyramidBagMenu *)gBagMenu;
     }
 }
 
@@ -8956,8 +8981,6 @@ void InitBattlePyramidBagCursorPosition(void)
 {
     gPyramidBagMenuState.cursorPosition = 0;
     gPyramidBagMenuState.scrollPosition = 0;
-    gBagPosition.cursorPosition[POCKET_ITEMS] = 0;
-    gBagPosition.scrollPosition[POCKET_ITEMS] = 0;
 }
 
 void UpdatePyramidBagList(void)

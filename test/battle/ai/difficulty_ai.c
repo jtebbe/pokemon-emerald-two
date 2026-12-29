@@ -92,7 +92,7 @@ TEST("Campaign partners resolve their own difficulty row and authored AI")
     SetCurrentDifficultyLevel(DIFFICULTY_NORMAL);
 }
 
-TEST("Frontier trainers always use smart AI only")
+TEST("Frontier trainers and Brains predict moves and switches without omniscience")
 {
     enum DifficultyLevel difficulty = DIFFICULTY_EASY;
 
@@ -101,37 +101,16 @@ TEST("Frontier trainers always use smart AI only")
     PARAMETRIZE { difficulty = DIFFICULTY_HELL; }
 
     SetCurrentDifficultyLevel(difficulty);
-    EXPECT_EQ(GetOpponentLeftAiFlags(BATTLE_TYPE_TRAINER | BATTLE_TYPE_FRONTIER, 0), AI_FLAG_SMART_TRAINER);
-    SetCurrentDifficultyLevel(DIFFICULTY_NORMAL);
-}
-
-TEST("Battle Factory brains use smart omniscient AI")
-{
-    enum DifficultyLevel difficulty = DIFFICULTY_EASY;
-
-    PARAMETRIZE { difficulty = DIFFICULTY_EASY; }
-    PARAMETRIZE { difficulty = DIFFICULTY_NORMAL; }
-    PARAMETRIZE { difficulty = DIFFICULTY_HELL; }
-
-    SetCurrentDifficultyLevel(difficulty);
-    gSaveBlock2Ptr->frontier.lvlMode = FRONTIER_LVL_50;
-    VarSet(VAR_FRONTIER_BATTLE_MODE, FRONTIER_MODE_SINGLES);
-    EXPECT_EQ(GetOpponentLeftAiFlags(BATTLE_TYPE_TRAINER | BATTLE_TYPE_FRONTIER | BATTLE_TYPE_FACTORY, TRAINER_FRONTIER_BRAIN), AI_FLAG_SMART_TRAINER | AI_FLAG_OMNISCIENT);
-    SetCurrentDifficultyLevel(DIFFICULTY_NORMAL);
-}
-
-TEST("Battle Factory non-brain trainers use smart AI only")
-{
-    enum DifficultyLevel difficulty = DIFFICULTY_EASY;
-
-    PARAMETRIZE { difficulty = DIFFICULTY_EASY; }
-    PARAMETRIZE { difficulty = DIFFICULTY_NORMAL; }
-    PARAMETRIZE { difficulty = DIFFICULTY_HELL; }
-
-    SetCurrentDifficultyLevel(difficulty);
-    gSaveBlock2Ptr->frontier.lvlMode = FRONTIER_LVL_50;
-    VarSet(VAR_FRONTIER_BATTLE_MODE, FRONTIER_MODE_SINGLES);
-    EXPECT_EQ(GetOpponentLeftAiFlags(BATTLE_TYPE_TRAINER | BATTLE_TYPE_FRONTIER | BATTLE_TYPE_FACTORY, 0), AI_FLAG_SMART_TRAINER);
+    const u64 expected = AI_FLAG_FRONTIER | AI_FLAG_DOUBLE_BATTLE;
+    EXPECT_EQ(expected & (AI_FLAG_OMNISCIENT | AI_FLAG_KNOW_OPPONENT_PARTY | AI_FLAG_ASSUME_STAB | AI_FLAG_ASSUME_STATUS_MOVES), 0);
+    EXPECT_EQ(expected & AI_FLAG_PREDICTION, AI_FLAG_PREDICTION);
+    EXPECT_EQ(expected & AI_FLAG_SMART_TERA, AI_FLAG_SMART_TERA);
+    const u32 doubles = BATTLE_TYPE_TRAINER | BATTLE_TYPE_DOUBLE;
+    EXPECT_EQ(GetOpponentLeftAiFlags(doubles | BATTLE_TYPE_BATTLE_TOWER, 0), expected);
+    EXPECT_EQ(GetOpponentLeftAiFlags(doubles | BATTLE_TYPE_FACTORY, TRAINER_FRONTIER_BRAIN), expected);
+    EXPECT_EQ(GetOpponentLeftAiFlags(doubles | BATTLE_TYPE_FACTORY, 0), expected);
+    EXPECT_EQ(GetOpponentLeftAiFlags(doubles | BATTLE_TYPE_DRAFT_HOUSE, TRAINER_PREPARED_FACILITY), expected);
+    EXPECT_EQ(GetOpponentLeftAiFlags(doubles | BATTLE_TYPE_GRAND_CASINO, TRAINER_PREPARED_FACILITY), expected);
     SetCurrentDifficultyLevel(DIFFICULTY_NORMAL);
 }
 

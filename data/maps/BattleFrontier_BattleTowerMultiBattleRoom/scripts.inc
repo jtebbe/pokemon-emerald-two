@@ -69,7 +69,9 @@ BattleFrontier_BattleTowerMultiBattleRoom_EventScript_OpponentsEnter::
 	goto BattleFrontier_BattleTowerMultiBattleRoom_EventScript_SecondIntro
 
 BattleFrontier_BattleTowerMultiBattleRoom_EventScript_AnabelIntro:
-	msgbox BattleFrontier_BattleTowerMultiBattleRoom_Text_AnabelIntro, MSGBOX_DEFAULT
+	frontier_getbrainstatus
+	copyvar VAR_TEMP_F, VAR_RESULT
+	call BattleFrontier_BattleTowerBattleRoom_EventScript_AnabelIntro
 BattleFrontier_BattleTowerMultiBattleRoom_EventScript_SecondIntro:
 	waitmessage
 	tower_getopponentintro 1
@@ -92,7 +94,7 @@ BattleFrontier_BattleTowerMultiBattleRoom_EventScript_WarpToLobbyLost::
 
 BattleFrontier_BattleTowerMultiBattleRoom_EventScript_DefeatedOpponents::
 	frontier_isbrain
-	goto_if_eq VAR_RESULT, TRUE, BattleFrontier_BattleTowerMultiBattleRoom_EventScript_DefeatedAnabel
+	goto_if_eq VAR_RESULT, TRUE, BattleFrontier_BattleTowerBattleRoom_EventScript_DefeatedAnabel
 	call BattleFrontier_EventScript_IncrementWinStreak
 	tower_setbattlewon
 	goto_if_ge VAR_RESULT, TOWER_MATCHES_PER_CHALLENGE, BattleFrontier_BattleTowerMultiBattleRoom_EventScript_WarpToLobbyWon
@@ -153,17 +155,6 @@ BattleFrontier_BattleTowerMultiBattleRoom_EventScript_ContinueChallenge::
 	waitmovement 0
 	goto BattleFrontier_BattleTowerMultiBattleRoom_EventScript_OpponentsEnter
 	end
-
-BattleFrontier_BattleTowerMultiBattleRoom_EventScript_DefeatedAnabel:
-	frontier_getsymbols
-	goto_if_eq VAR_RESULT, 0, BattleFrontier_BattleTowerBattleRoom_EventScript_DefeatedAnabelSilver
-	goto BattleFrontier_BattleTowerBattleRoom_EventScript_DefeatedAnabelGold
-
-BattleFrontier_BattleTowerMultiBattleRoom_Text_AnabelIntro:
-	.string "Anabel: I can sense the bond between\n"
-	.string "you and your partner.\p"
-	.string "Let's see how well you battle as a\n"
-	.string "team!$"
 
 BattleFrontier_BattleTowerMultiBattleRoom_EventScript_WarpToLobbyWon::
 	frontier_set FRONTIER_DATA_CHALLENGE_STATUS, CHALLENGE_STATUS_WON

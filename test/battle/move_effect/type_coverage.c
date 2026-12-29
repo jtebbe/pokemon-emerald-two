@@ -330,6 +330,51 @@ SINGLE_BATTLE_TEST("Coverage moves: Geode Burst locks consecutive uses and Meteo
     }
 }
 
+SINGLE_BATTLE_TEST("Pixie Barrage has a 20 percent chance to confuse on hit")
+{
+    PASSES_RANDOMLY(20, 100, RNG_SECONDARY_EFFECT);
+    GIVEN {
+        ASSUME(GetMoveType(MOVE_PIXIE_BARRAGE) == TYPE_FAIRY);
+        ASSUME(GetMoveCategory(MOVE_PIXIE_BARRAGE) == DAMAGE_CATEGORY_PHYSICAL);
+        ASSUME(GetMovePower(MOVE_PIXIE_BARRAGE) == 95);
+        ASSUME(GetMoveAccuracy(MOVE_PIXIE_BARRAGE) == 85);
+        ASSUME(!MoveMakesContact(MOVE_PIXIE_BARRAGE));
+        PLAYER(SPECIES_TINKATON);
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(player, MOVE_PIXIE_BARRAGE); }
+    } SCENE {
+        HP_BAR(opponent);
+        MESSAGE("The opposing Wobbuffet became confused!");
+    }
+}
+
+DOUBLE_BATTLE_TEST("Pixie Barrage can confuse both foes and leaves the ally and protected target alone")
+{
+    bool32 protect;
+    PARAMETRIZE { protect = FALSE; }
+    PARAMETRIZE { protect = TRUE; }
+    GIVEN {
+        ASSUME(GetMoveTarget(MOVE_PIXIE_BARRAGE) == MOVE_TARGET_BOTH);
+        PLAYER(SPECIES_TINKATON) { Speed(10); }
+        PLAYER(SPECIES_WYNAUT) { Speed(60); HP(500); MaxHP(500); }
+        OPPONENT(SPECIES_WOBBUFFET) { Speed(100); HP(500); MaxHP(500); }
+        OPPONENT(SPECIES_WYNAUT) { Speed(80); HP(500); MaxHP(500); }
+    } WHEN {
+        TURN {
+            if (protect) { MOVE(opponentLeft, MOVE_PROTECT); }
+            MOVE(playerLeft, MOVE_PIXIE_BARRAGE, WITH_RNG(RNG_SECONDARY_EFFECT, TRUE));
+        }
+    } THEN {
+        EXPECT_EQ(playerRight->hp, 500);
+        EXPECT(playerRight->volatiles.confusionTurns == 0);
+        EXPECT_EQ(opponentLeft->hp == 500, protect);
+        EXPECT_EQ(opponentLeft->volatiles.confusionTurns == 0, protect);
+        EXPECT_LT(opponentRight->hp, 500);
+        EXPECT(opponentRight->volatiles.confusionTurns > 0);
+    }
+}
+
 DOUBLE_BATTLE_TEST("Coverage moves: Pollen Drift heals on a KO and cannot drain from a powder-immune foe")
 {
     FORCE_MOVE_ANIM(TRUE);

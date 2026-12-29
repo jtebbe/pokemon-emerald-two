@@ -286,12 +286,10 @@ SINGLE_BATTLE_TEST("Competitive activates for each stat that is lowered")
         ANIMATION(ANIM_TYPE_MOVE, MOVE_TICKLE, opponent);
         ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_STATS_CHANGE, player);
 
-        MESSAGE("Igglybuff's Attack fell!");
+        MESSAGE("Igglybuff's Attack and Defense fell!");
         ABILITY_POPUP(player, ABILITY_COMPETITIVE);
         ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_STATS_CHANGE, player);
         MESSAGE("Igglybuff's Sp. Atk sharply rose!");
-
-        MESSAGE("Igglybuff's Defense fell!");
         ABILITY_POPUP(player, ABILITY_COMPETITIVE);
         ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_STATS_CHANGE, player);
         MESSAGE("Igglybuff's Sp. Atk sharply rose!");
@@ -333,5 +331,30 @@ SINGLE_BATTLE_TEST("Competitive doesn't activate if the pokemon lowers it's own 
             EXPECT_EQ(player->statStages[STAT_ATK], DEFAULT_STAT_STAGE - 1);
         else
             EXPECT_EQ(player->statStages[STAT_ATK], DEFAULT_STAT_STAGE);
+    }
+}
+
+SINGLE_BATTLE_TEST("Competitive resolves each Noble Roar drop in order near the cap")
+{
+    GIVEN {
+        PLAYER(SPECIES_IGGLYBUFF) { Ability(ABILITY_COMPETITIVE); }
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(player, MOVE_NASTY_PLOT); }
+        TURN { MOVE(player, MOVE_NASTY_PLOT); }
+        TURN { MOVE(player, MOVE_WORK_UP); }
+        TURN { MOVE(opponent, MOVE_NOBLE_ROAR); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_NOBLE_ROAR, opponent);
+        ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_STATS_CHANGE, player);
+        MESSAGE("Igglybuff's Attack and Sp. Atk fell!");
+        for (u32 i = 0; i < 2; i++) {
+            ABILITY_POPUP(player, ABILITY_COMPETITIVE);
+            ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_STATS_CHANGE, player);
+            MESSAGE("Igglybuff's Sp. Atk rose!");
+        }
+    } THEN {
+        EXPECT_EQ(player->statStages[STAT_ATK], DEFAULT_STAT_STAGE);
+        EXPECT_EQ(player->statStages[STAT_SPATK], MAX_STAT_STAGE);
     }
 }

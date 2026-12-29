@@ -1257,8 +1257,9 @@
 #define ITEM_TM271 1082
 #define ITEM_TM272 1083
 #define ITEM_TM273 1084
+#define ITEM_TM274 1085
 
-#define ITEMS_COUNT 1085
+#define ITEMS_COUNT 1086
 #define ITEM_FIELD_ARROW ITEMS_COUNT
 
 // A special item id associated with "Cancel"/"Exit" etc. in a list of items or decorations

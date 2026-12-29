@@ -228,3 +228,38 @@ SINGLE_BATTLE_TEST("Mirror Armor reflects Obstruct defense drop")
         ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_STATS_CHANGE, player);
     }
 }
+
+SINGLE_BATTLE_TEST("Mirror Armor reports reflected stat drops together for scripted and additional effects")
+{
+    u32 move;
+    PARAMETRIZE { move = MOVE_TICKLE; }
+    PARAMETRIZE { move = MOVE_CORRODE; }
+    PARAMETRIZE { move = MOVE_SPICY_EXTRACT; }
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_CORVIKNIGHT) { Ability(ABILITY_MIRROR_ARMOR); }
+    } WHEN {
+        TURN { MOVE(player, move); }
+    } SCENE {
+        ABILITY_POPUP(opponent, ABILITY_MIRROR_ARMOR);
+        if (move == MOVE_SPICY_EXTRACT)
+            MESSAGE("The opposing Corviknight's Attack sharply rose!");
+        ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_STATS_CHANGE, player);
+        if (move == MOVE_TICKLE)
+            MESSAGE("Wobbuffet's Attack and Defense fell!");
+        else if (move == MOVE_CORRODE)
+            MESSAGE("Wobbuffet's Defense and Sp. Def fell!");
+        else
+            MESSAGE("Wobbuffet's Defense harshly fell!");
+        NONE_OF {
+            ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_STATS_CHANGE, player);
+            ABILITY_POPUP(opponent, ABILITY_MIRROR_ARMOR);
+        }
+    } THEN {
+        EXPECT_EQ(player->statStages[STAT_DEF], DEFAULT_STAT_STAGE - (move == MOVE_SPICY_EXTRACT ? 2 : 1));
+        EXPECT_EQ(player->statStages[STAT_ATK], DEFAULT_STAT_STAGE - (move == MOVE_TICKLE));
+        EXPECT_EQ(player->statStages[STAT_SPDEF], DEFAULT_STAT_STAGE - (move == MOVE_CORRODE));
+        EXPECT_EQ(opponent->statStages[STAT_ATK], DEFAULT_STAT_STAGE + (move == MOVE_SPICY_EXTRACT ? 2 : 0));
+        EXPECT_EQ(opponent->statStages[STAT_DEF], DEFAULT_STAT_STAGE);
+    }
+}

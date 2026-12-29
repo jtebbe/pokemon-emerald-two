@@ -34,13 +34,6 @@ struct PikeRoomNPC
     const u8 *late;
 };
 
-struct PikeWildMon
-{
-    u16 species;
-    u8 levelDelta;
-    u16 moves[MAX_MON_MOVES];
-};
-
 // IWRAM bss
 static u8 sRoomType;
 static u8 sStatusMon;
@@ -85,187 +78,11 @@ static void PrepareTwoTrainers(void);
 static void TryHealMons(u8 healCount);
 static void Task_DoStatusInflictionScreenFlash(u8 taskId);
 static bool8 AtLeastTwoAliveMons(void);
-static u8 SpeciesToPikeMonId(u16 species);
-static bool8 CanEncounterWildMon(u8 monLevel);
 static u8 GetPikeQueenFightType(u8);
 static bool8 StatusInflictionFadeOut(struct Task *task);
 static bool8 StatusInflictionFadeIn(struct Task *task);
 
 // Const rom data.
-static const struct PikeWildMon sLvl50_Mons1[] =
-{
-    {
-        .species = SPECIES_SEVIPER,
-        .levelDelta = 4,
-        .moves = {MOVE_TOXIC, MOVE_GLARE, MOVE_BODY_SLAM, MOVE_SLUDGE_BOMB}
-    },
-    {
-        .species = SPECIES_MILOTIC,
-        .levelDelta = 4,
-        .moves = {MOVE_TOXIC, MOVE_HYPNOSIS, MOVE_BODY_SLAM, MOVE_SURF}
-    },
-    {
-        .species = SPECIES_DUSCLOPS,
-        .levelDelta = 5,
-        .moves = {MOVE_WILL_O_WISP, MOVE_MEAN_LOOK, MOVE_TOXIC, MOVE_SHADOW_PUNCH}
-    }
-};
-
-static const struct PikeWildMon sLvl50_Mons2[] =
-{
-    {
-        .species = SPECIES_SEVIPER,
-        .levelDelta = 4,
-        .moves = {MOVE_TOXIC, MOVE_GLARE, MOVE_BODY_SLAM, MOVE_SLUDGE_BOMB}
-    },
-    {
-        .species = SPECIES_MILOTIC,
-        .levelDelta = 4,
-        .moves = {MOVE_TOXIC, MOVE_HYPNOSIS, MOVE_BODY_SLAM, MOVE_SURF}
-    },
-    {
-        .species = SPECIES_ELECTRODE,
-        .levelDelta = 5,
-        .moves = {MOVE_EXPLOSION, MOVE_SELF_DESTRUCT, MOVE_THUNDER, MOVE_TOXIC}
-    }
-};
-
-static const struct PikeWildMon sLvl50_Mons3[] =
-{
-    {
-        .species = SPECIES_SEVIPER,
-        .levelDelta = 4,
-        .moves = {MOVE_TOXIC, MOVE_GLARE, MOVE_BODY_SLAM, MOVE_SLUDGE_BOMB}
-    },
-    {
-        .species = SPECIES_MILOTIC,
-        .levelDelta = 4,
-        .moves = {MOVE_TOXIC, MOVE_HYPNOSIS, MOVE_BODY_SLAM, MOVE_SURF}
-    },
-    {
-        .species = SPECIES_BRELOOM,
-        .levelDelta = 5,
-        .moves = {MOVE_SPORE, MOVE_STUN_SPORE, MOVE_POISON_POWDER, MOVE_HIDDEN_POWER}
-    }
-};
-
-static const struct PikeWildMon sLvl50_Mons4[] =
-{
-    {
-        .species = SPECIES_SEVIPER,
-        .levelDelta = 4,
-        .moves = {MOVE_TOXIC, MOVE_GLARE, MOVE_BODY_SLAM, MOVE_SLUDGE_BOMB}
-    },
-    {
-        .species = SPECIES_MILOTIC,
-        .levelDelta = 4,
-        .moves = {MOVE_TOXIC, MOVE_HYPNOSIS, MOVE_BODY_SLAM, MOVE_SURF}
-    },
-    {
-        .species = SPECIES_WOBBUFFET,
-        .levelDelta = 5,
-        .moves = {MOVE_COUNTER, MOVE_MIRROR_COAT, MOVE_SAFEGUARD, MOVE_DESTINY_BOND}
-    }
-};
-
-static const struct PikeWildMon *const sLvl50Mons[] =
-{
-    sLvl50_Mons1,
-    sLvl50_Mons2,
-    sLvl50_Mons3,
-    sLvl50_Mons4
-};
-
-static const struct PikeWildMon sLvlOpen_Mons1[] =
-{
-    {
-        .species = SPECIES_SEVIPER,
-        .levelDelta = 4,
-        .moves = {MOVE_TOXIC, MOVE_GLARE, MOVE_POISON_FANG, MOVE_SLUDGE_BOMB}
-    },
-    {
-        .species = SPECIES_MILOTIC,
-        .levelDelta = 4,
-        .moves = {MOVE_TOXIC, MOVE_HYPNOSIS, MOVE_BODY_SLAM, MOVE_ICE_BEAM}
-    },
-    {
-        .species = SPECIES_DUSCLOPS,
-        .levelDelta = 5,
-        .moves = {MOVE_WILL_O_WISP, MOVE_MEAN_LOOK, MOVE_TOXIC, MOVE_ICE_BEAM}
-    }
-};
-
-static const struct PikeWildMon sLvlOpen_Mons2[] =
-{
-    {
-        .species = SPECIES_SEVIPER,
-        .levelDelta = 4,
-        .moves = {MOVE_TOXIC, MOVE_GLARE, MOVE_POISON_FANG, MOVE_SLUDGE_BOMB}
-    },
-    {
-        .species = SPECIES_MILOTIC,
-        .levelDelta = 4,
-        .moves = {MOVE_TOXIC, MOVE_HYPNOSIS, MOVE_BODY_SLAM, MOVE_ICE_BEAM}
-    },
-    {
-        .species = SPECIES_ELECTRODE,
-        .levelDelta = 5,
-        .moves = {MOVE_EXPLOSION, MOVE_SELF_DESTRUCT, MOVE_THUNDER, MOVE_TOXIC}
-    }
-};
-
-static const struct PikeWildMon sLvlOpen_Mons3[] =
-{
-    {
-        .species = SPECIES_SEVIPER,
-        .levelDelta = 4,
-        .moves = {MOVE_TOXIC, MOVE_GLARE, MOVE_POISON_FANG, MOVE_SLUDGE_BOMB}
-    },
-    {
-        .species = SPECIES_MILOTIC,
-        .levelDelta = 4,
-        .moves = {MOVE_TOXIC, MOVE_HYPNOSIS, MOVE_BODY_SLAM, MOVE_ICE_BEAM}
-    },
-    {
-        .species = SPECIES_BRELOOM,
-        .levelDelta = 5,
-        .moves = {MOVE_SPORE, MOVE_STUN_SPORE, MOVE_POISON_POWDER, MOVE_HIDDEN_POWER}
-    }
-};
-
-static const struct PikeWildMon sLvlOpen_Mons4[] =
-{
-    {
-        .species = SPECIES_SEVIPER,
-        .levelDelta = 4,
-        .moves = {MOVE_TOXIC, MOVE_GLARE, MOVE_POISON_FANG, MOVE_SLUDGE_BOMB}
-    },
-    {
-        .species = SPECIES_MILOTIC,
-        .levelDelta = 4,
-        .moves = {MOVE_TOXIC, MOVE_HYPNOSIS, MOVE_BODY_SLAM, MOVE_ICE_BEAM}
-    },
-    {
-        .species = SPECIES_WOBBUFFET,
-        .levelDelta = 5,
-        .moves = {MOVE_COUNTER, MOVE_MIRROR_COAT, MOVE_SAFEGUARD, MOVE_ENCORE}
-    }
-};
-
-static const struct PikeWildMon *const sLvlOpenMons[] =
-{
-    sLvlOpen_Mons1,
-    sLvlOpen_Mons2,
-    sLvlOpen_Mons3,
-    sLvlOpen_Mons4
-};
-
-static const struct PikeWildMon *const *const sWildMons[2] =
-{
-    [FRONTIER_LVL_50]   = sLvl50Mons,
-    [FRONTIER_LVL_OPEN] = sLvlOpenMons
-};
-
 static const struct PikeRoomNPC sNPCTable[] =
 {
     {
@@ -1045,55 +862,6 @@ static bool8 UNUSED GetInWildMonRoom(void)
     return sInWildMonRoom;
 }
 
-bool32 TryGenerateBattlePikeWildMon(bool8 checkKeenEyeIntimidate)
-{
-    s32 i;
-    s32 monLevel;
-    u8 headerId = GetBattlePikeWildMonHeaderId();
-    u32 lvlMode = gSaveBlock2Ptr->frontier.lvlMode;
-    const struct PikeWildMon *const *const wildMons = sWildMons[lvlMode];
-    u32 abilityNum;
-    s32 pikeMonId = GetMonData(&gEnemyParty[0], MON_DATA_SPECIES, NULL);
-    pikeMonId = SpeciesToPikeMonId(pikeMonId);
-
-    if (gSaveBlock2Ptr->frontier.lvlMode != FRONTIER_LVL_50)
-    {
-        monLevel = GetHighestLevelInPlayerParty();
-        if (monLevel < FRONTIER_MIN_LEVEL_OPEN)
-        {
-            monLevel = FRONTIER_MIN_LEVEL_OPEN;
-        }
-        else
-        {
-            monLevel -= wildMons[headerId][pikeMonId].levelDelta;
-            if (monLevel < FRONTIER_MIN_LEVEL_OPEN)
-                monLevel = FRONTIER_MIN_LEVEL_OPEN;
-        }
-    }
-    else
-    {
-        monLevel = FRONTIER_MAX_LEVEL_50 - wildMons[headerId][pikeMonId].levelDelta;
-    }
-
-    if (checkKeenEyeIntimidate == TRUE && !CanEncounterWildMon(monLevel))
-        return FALSE;
-
-    SetMonData(&gEnemyParty[0],
-               MON_DATA_EXP,
-               &gExperienceTables[gSpeciesInfo[wildMons[headerId][pikeMonId].species].growthRate][monLevel]);
-
-    if (GetSpeciesAbility(wildMons[headerId][pikeMonId].species, 1))
-        abilityNum = Random() % 2;
-    else
-        abilityNum = 0;
-    SetMonData(&gEnemyParty[0], MON_DATA_ABILITY_NUM, &abilityNum);
-    for (i = 0; i < MAX_MON_MOVES; i++)
-        SetMonMoveSlot(&gEnemyParty[0], wildMons[headerId][pikeMonId].moves[i], i);
-
-    CalculateMonStats(&gEnemyParty[0]);
-    return TRUE;
-}
-
 u8 GetBattlePikeWildMonHeaderId(void)
 {
     u8 headerId;
@@ -1526,34 +1294,4 @@ static void InitPikeChallenge(void)
 
     TRAINER_BATTLE_PARAM.opponentA = 0;
     gBattleOutcome = 0;
-}
-
-static bool8 CanEncounterWildMon(u8 enemyMonLevel)
-{
-    if (!GetMonData(&gPlayerParty[0], MON_DATA_SANITY_IS_EGG))
-    {
-        enum Ability monAbility = GetMonAbility(&gPlayerParty[0]);
-        if (monAbility == ABILITY_KEEN_EYE || monAbility == ABILITY_INTIMIDATE)
-        {
-            u8 playerMonLevel = GetMonData(&gPlayerParty[0], MON_DATA_LEVEL);
-            if (playerMonLevel > 5 && enemyMonLevel <= playerMonLevel - 5 && Random() % 2 == 0)
-                return FALSE;
-        }
-    }
-
-    return TRUE;
-}
-
-static u8 SpeciesToPikeMonId(u16 species)
-{
-    u8 ret;
-
-    if (species == SPECIES_SEVIPER)
-        ret = 0;
-    else if (species == SPECIES_MILOTIC)
-        ret = 1;
-    else
-        ret = 2;
-
-    return ret;
 }

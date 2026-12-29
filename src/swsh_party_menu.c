@@ -4161,9 +4161,10 @@ static void CursorCb_Give(u8 taskId)
 
 static void CB2_SelectBagItemToGive(void)
 {
-    {
+    if (CurrentBattlePyramidLocation() != PYRAMID_LOCATION_NONE)
+        GoToBattlePyramidBagMenu(PYRAMIDBAG_LOC_PARTY, CB2_GiveHoldItem);
+    else
         GoToBagMenu(ITEMMENULOCATION_PARTY, POCKETS_COUNT, CB2_GiveHoldItem);
-    }
 }
 
 static void CB2_GiveHoldItem(void)
@@ -6111,9 +6112,10 @@ void CB2_ShowPartyMenuForItemUse(void)
 
 static void CB2_ReturnToBagMenu(void)
 {
-    {
+    if (CurrentBattlePyramidLocation() != PYRAMID_LOCATION_NONE)
+        CB2_ReturnToPyramidBagMenu();
+    else
         GoToBagMenu(ITEMMENULOCATION_LAST, POCKETS_COUNT, NULL);
-    }
 }
 
 static void Task_SetSacredAshCB(u8 taskId)

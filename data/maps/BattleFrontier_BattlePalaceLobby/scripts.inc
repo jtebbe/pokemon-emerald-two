@@ -1,4 +1,6 @@
 BattleFrontier_BattlePalaceLobby_MapScripts::
+	map_script MAP_SCRIPT_ON_TRANSITION, BattleFrontier_CheckIntermission
+	map_script MAP_SCRIPT_ON_FRAME_TABLE, BattleFrontier_IntermissionOnFrame
 	map_script MAP_SCRIPT_ON_WARP_INTO_MAP_TABLE, BattleFrontier_BattlePalaceLobby_OnWarp
 	.byte 0
 
@@ -119,8 +121,12 @@ BattleFrontier_BattlePalaceLobby_EventScript_Draft::
 	end
 
 BattleFrontier_BattlePalaceLobby_Text_Draft:
-	.string "Take turns choosing from the Pokémon\n"
-	.string "on the board until you have six.\p"
+	.string "Eight Trainers will choose from a\n"
+	.string "field of 72 Pokémon.\p"
+	.string "Use L and R to browse all three\n"
+	.string "pages when it's your turn.\p"
+	.string "Once each Trainer has chosen six,\n"
+	.string "the draft is over!\p"
 	.string "The last Trainer to choose in one\n"
 	.string "round will be the first to choose in\l"
 	.string "the next.$"

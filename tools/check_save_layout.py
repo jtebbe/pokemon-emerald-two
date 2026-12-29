@@ -123,9 +123,15 @@ def frontier_ids():
         r"^#define\s+(CUSTOM_FRONTIER_MON_\w+)\s+(\d+)", constants, re.M)
         if key not in ("CUSTOM_FRONTIER_MON_GENERIC_START", "CUSTOM_FRONTIER_MON_GENERIC_END")]
     pairs = re.findall(r"\[(CUSTOM_FRONTIER_MON_\w+)\]\s*=\s*\{[^}]*?\.species\s*=\s*(SPECIES_\w+),", output)
+    # Retired slots retain their original save identity and must stay empty in the ROM.
+    retired = dict(re.findall(
+        r"^#define\s+(CUSTOM_FRONTIER_MON_\w+)\s+\d+\s+// Retired: (SPECIES_\w+)$", constants, re.M))
     species = dict(pairs)
+    if retired.keys() & species.keys():
+        raise ValueError("Retired Frontier set ID reused")
+    species.update(retired)
     if (sorted(i for _, i in ids) != list(range(count)) or len(dict(ids)) != count
-            or len(pairs) != count or set(dict(ids)) != set(species)):
+            or len(pairs) + len(retired) != count or set(dict(ids)) != set(species)):
         raise ValueError("Duplicate, missing or unassigned Frontier set ID")
     return sorted((i, key, species[key]) for key, i in ids)
 
@@ -227,7 +233,7 @@ def main():
             elif expected.get(key) != value:
                 print(f"Changed {key}")
         raise SystemExit("Save compatibility check failed. Review docs/save_storage.md before updating the baseline.")
-    print(f"Save v{version}: {used}/{available} core bytes, {len(records)} records, {len(sets)} Frontier sets")
+    print(f"Save v{version}: {used}/{available} core bytes, {len(records)} records, {len(sets)} Frontier set IDs")
 
 
 if __name__ == "__main__":

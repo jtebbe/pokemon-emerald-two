@@ -13,7 +13,6 @@ void SwapFactoryRental(u32 player, u32 opponent);
 void StoreFactoryRental(struct RentalMon *rental, u16 monId, struct Pokemon *mon);
 void RestoreFactoryRental(struct RentalMon *rental, struct Pokemon *mon);
 u8 GetNumPastRentalsRank(u8 battleMode, u8 lvlMode);
-u64 GetAiScriptsInBattleFactory(void);
 void SetMonMoveAvoidReturn(struct Pokemon *mon, u16 moveArg, u8 moveSlot);
 
 #endif // GUARD_BATTLE_FACTORY_H

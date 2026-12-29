@@ -7,7 +7,6 @@
 #include "battle_ai_main.h"
 #include "battle_controllers.h"
 #include "battle_dynamax.h"
-#include "battle_factory.h"
 #include "battle_gimmick.h"
 #include "battle_setup.h"
 #include "battle_z_move.h"
@@ -38,12 +37,22 @@
 
 static u32 ChooseMoveOrAction(u32 battler);
 static u32 ChooseMoveOrAction_Singles(u32 battler);
-static u32 ChooseMoveOrAction_Doubles(u32 battler, u32 partnerMove);
+// Only valid for one attacker while comparing a partner's alternatives.
+// Roll-dependent effects, target choice, and tie breaking still run each time.
+struct DamageComparison
+{
+    s16 hits[MAX_MON_MOVES];
+    u16 leastHits;
+    u8 eligible;
+    u8 charging;
+    bool8 ready;
+};
+
+static u32 ChooseMoveOrAction_Doubles(u32 battler, u32 partnerMove, struct DamageComparison *comparisons);
 static u32 ChooseMoveOrAction_DoublesWithPartner(u32 battler);
-static inline void BattleAI_DoAIProcessing(struct AiThinkingStruct *aiThink, u32 battlerAtk, u32 battlerDef);
-static inline void BattleAI_DoAIProcessing_PredictedSwitchin(struct AiThinkingStruct *aiThink, struct AiLogicData *aiData, u32 battlerAtk, u32 battlerDef);
+static void ScoreMovesForTarget(u32 battlerAtk, u32 battlerDef);
 static bool32 IsPinchBerryItemEffect(enum HoldEffect holdEffect);
-static void AI_CompareDamagingMoves(u32 battlerAtk, u32 battlerDef);
+static void AI_CompareDamagingMoves(u32 battlerAtk, u32 battlerDef, struct DamageComparison *comparison);
 
 // ewram
 EWRAM_DATA const u8 *gAIScriptPtr = NULL;   // Still used in contests
@@ -217,12 +226,8 @@ static u64 GetAiFlags(u16 trainerId, u32 battler)
             flags = AI_FLAG_ROAMING;
         else if (gBattleTypeFlags & BATTLE_TYPE_FIRST_BATTLE)
             flags = AI_FLAG_FIRST_BATTLE;
-        else if (gBattleTypeFlags & BATTLE_TYPE_FACTORY)
-            flags = GetAiScriptsInBattleFactory();
-        else if (trainerId == TRAINER_PREPARED_FACILITY)
-            flags = GetPreparedFrontierTrainer()->aiFlags;
-        else if (gBattleTypeFlags & BATTLE_TYPE_FRONTIER)
-            flags = AI_FLAG_SMART_TRAINER;
+        else if (IsFrontierTeraBattle())
+            flags = AI_FLAG_FRONTIER;
         else
             flags = GetCampaignTrainerAiFlags(trainerId);
     }
@@ -231,8 +236,6 @@ static u64 GetAiFlags(u16 trainerId, u32 battler)
     {
         flags |= AI_FLAG_DOUBLE_BATTLE;
     }
-    if (trainerId != 0xFFFF && IsFrontierTeraBattle())
-        flags |= AI_FLAG_SMART_TERA;
 
     // Automatically includes AI_FLAG_SMART_MON_CHOICES to improve smart switching
     if (flags & AI_FLAG_SMART_SWITCHING)
@@ -310,13 +313,11 @@ void BattleAI_SetupFlags(void)
 void BattleAI_SetupAIData(u8 defaultScoreMoves, u32 battler)
 {
     u32 moveLimitations;
-    u64 flags[MAX_BATTLERS_COUNT];
     u32 moveIndex;
 
-    // Clear AI data but preserve the flags.
-    memcpy(&flags[0], &gAiThinkingStruct->aiFlags[0], sizeof(u64) * MAX_BATTLERS_COUNT);
-    memset(gAiThinkingStruct, 0, sizeof(struct AiThinkingStruct));
-    memcpy(&gAiThinkingStruct->aiFlags[0], &flags[0], sizeof(u64) * MAX_BATTLERS_COUNT);
+    // Leave the flags in place across the many target/ally combinations.
+    memset(gAiThinkingStruct, 0, offsetof(struct AiThinkingStruct, aiFlags));
+    memset(&gAiThinkingStruct->aiAction, 0, sizeof(*gAiThinkingStruct) - offsetof(struct AiThinkingStruct, aiAction));
 
     moveLimitations = gAiLogicData->moveLimitations[battler];
 
@@ -354,16 +355,33 @@ bool32 BattlerChooseNonMoveAction(void)
     return FALSE;
 }
 
+// Switch scoring enumerates the actual bench. Wait until the opponent has
+// shown their picks before comparing potential replacements from that list.
+static bool32 CanPredictFrontierSwitch(u32 battler)
+{
+    u32 side = GetBattlerSide(battler);
+    s32 first, last;
+    GetAIPartyIndexes(battler, &first, &last);
+    for (s32 i = first; i < last && i < gAiPartyData->count[side]; i++)
+    {
+        const struct AiPartyMon *seen = &gAiPartyData->mons[side][i];
+        if (!seen->isFainted && !seen->wasSentInBattle)
+            return FALSE;
+    }
+    return gBattleStruct->monToSwitchIntoId[battler] == PARTY_SIZE;
+}
+
 void SetupAIPredictionData(u32 battler, enum SwitchType switchType)
 {
     s32 opposingBattler = GetOppositeBattler(battler);
     gAiLogicData->aiPredictionInProgress = TRUE;
 
     // Switch prediction
-    if ((gAiThinkingStruct->aiFlags[battler] & AI_FLAG_PREDICT_SWITCH))
+    if ((gAiThinkingStruct->aiFlags[battler] & AI_FLAG_PREDICT_SWITCH)
+     && (!IsFrontierTeraBattle() || CanPredictFrontierSwitch(opposingBattler)))
     {
         gAiLogicData->mostSuitableMonId[opposingBattler] = GetMostSuitableMonToSwitchInto(opposingBattler, switchType);
-        if (ShouldSwitch(opposingBattler))
+        if (gAiLogicData->mostSuitableMonId[opposingBattler] < PARTY_SIZE && ShouldSwitch(opposingBattler))
             gAiLogicData->shouldSwitch |= (1u << opposingBattler);
         gBattleStruct->prevTurnSpecies[opposingBattler] = gBattleMons[opposingBattler].species;
     }
@@ -374,37 +392,73 @@ void SetupAIPredictionData(u32 battler, enum SwitchType switchType)
     gAiLogicData->aiPredictionInProgress = FALSE;
 }
 
+// Keep the visible species and its known moves in place for the entire
+// decision, including ability prediction, switching and doubles targeting.
+// Nested damage calculations and BattleAI_SetupAIData reuse the AI scratch
+// slots, so the outer snapshot must survive independently.
+static void ApplyAiKnowledge(struct AI_SavedBattleMon *original, bool32 deciding)
+{
+    bool32 frontier = IsFrontierTeraBattle();
+    for (u32 i = 0; i < gBattlersCount; i++)
+    {
+        if (!IsBattlerAlive(i) || IsAiBattlerAware(i))
+            continue;
+        bool32 disguised = gBattleStruct->illusion[i].state == ILLUSION_ON;
+        if (!frontier && !disguised)
+            continue;
+
+        SaveBattlerData(i);
+        SetBattlerData(i);
+        original[i] = gAiThinkingStruct->saved[i];
+        gAiThinkingStruct->saved[i].saved = FALSE;
+
+        // During setup, let AI_DecideKnownAbilityForTurn account for suppression
+        // and trapping. During scoring only use that turn's prediction.
+        if (deciding)
+            gBattleMons[i].ability = gAiLogicData->abilities[i];
+        else if (!disguised)
+            gBattleMons[i].ability = original[i].ability;
+    }
+}
+
+static void RestoreAiKnowledge(const struct AI_SavedBattleMon *original)
+{
+    for (u32 i = 0; i < gBattlersCount; i++)
+    {
+        if (!original[i].saved)
+            continue;
+        gAiThinkingStruct->saved[i] = original[i];
+        RestoreBattlerData(i);
+    }
+}
+
 void ComputeBattlerDecisions(u32 battler)
 {
-    bool32 isAiBattler = (gBattleTypeFlags & BATTLE_TYPE_HAS_AI || IsWildMonSmart()) && (BattlerHasAi(battler) && !(gBattleTypeFlags & BATTLE_TYPE_PALACE));
-    if (isAiBattler || CanAiPredictMove())
-    {
-        // Risky AI switches aggressively even mid battle
-        enum SwitchType switchType = (gAiThinkingStruct->aiFlags[battler] & AI_FLAG_RISKY) ? SWITCH_AFTER_KO : SWITCH_MID_BATTLE_OPTIONAL;
+    // Player moves have already been forecast in SetAiLogicDataForTurn.
+    // Scoring them as real actions here can turn unknown moves into a switch.
+    if (!BattlerHasAi(battler) || (gBattleTypeFlags & BATTLE_TYPE_PALACE)
+     || (!(gBattleTypeFlags & BATTLE_TYPE_HAS_AI) && !IsWildMonSmart()))
+        return;
 
-        gAiLogicData->aiCalcInProgress = TRUE;
+    enum SwitchType switchType = (gAiThinkingStruct->aiFlags[battler] & AI_FLAG_RISKY) ? SWITCH_AFTER_KO : SWITCH_MID_BATTLE_OPTIONAL;
+    struct AI_SavedBattleMon original[MAX_BATTLERS_COUNT] = {0};
+    gAiLogicData->aiCalcInProgress = TRUE;
+    ApplyAiKnowledge(original, TRUE);
 
-        // Setup battler and prediction data
-        BattleAI_SetupAIData(0xF, battler);
-        SetupAIPredictionData(battler, SWITCH_MID_BATTLE_OPTIONAL);
+    BattleAI_SetupAIData(0xF, battler);
+    SetupAIPredictionData(battler, SWITCH_MID_BATTLE_OPTIONAL);
 
-        // AI's own switching data
-        if (isAiBattler)
-        {
-            gAiLogicData->mostSuitableMonId[battler] = GetMostSuitableMonToSwitchInto(battler, switchType);
-            if (ShouldSwitch(battler))
-                gAiLogicData->shouldSwitch |= (1u << battler);
-            gBattleStruct->prevTurnSpecies[battler] = gBattleMons[battler].species;
-        }
+    gAiLogicData->mostSuitableMonId[battler] = GetMostSuitableMonToSwitchInto(battler, switchType);
+    if (ShouldSwitch(battler))
+        gAiLogicData->shouldSwitch |= (1u << battler);
+    gBattleStruct->prevTurnSpecies[battler] = gBattleMons[battler].species;
 
-        // AI's move scoring
-        gAiBattleData->chosenMoveIndex[battler] = BattleAI_ChooseMoveIndex(battler); // Calculate score and chose move index
-        if (isAiBattler)
-            BattlerChooseNonMoveAction();
-        ModifySwitchAfterMoveScoring(battler);
+    gAiBattleData->chosenMoveIndex[battler] = BattleAI_ChooseMoveIndex(battler);
+    BattlerChooseNonMoveAction();
+    ModifySwitchAfterMoveScoring(battler);
 
-        gAiLogicData->aiCalcInProgress = FALSE;
-    }
+    RestoreAiKnowledge(original);
+    gAiLogicData->aiCalcInProgress = FALSE;
 }
 
 void ReconsiderGimmick(u32 battlerAtk, u32 battlerDef, u16 move)
@@ -423,13 +477,17 @@ static u32 ChooseMoveOrAction(u32 battler)
     if (IsDoubleBattle())
     {
         u32 partner = BATTLE_PARTNER(battler);
-        if ((gBattleTypeFlags & BATTLE_TYPE_PREPARED_FACILITY)
+        // The Frontier omits assumed moves but still uses smart doubles tactics.
+        const u64 smart = AI_FLAG_SMART_TRAINER & ~AI_FLAG_ASSUMPTIONS;
+        if ((gAiThinkingStruct->aiFlags[battler] & smart) == smart
+         && (gAiThinkingStruct->aiFlags[partner] & smart) == smart
+         && BattlerHasAi(battler) && (gBattleTypeFlags & BATTLE_TYPE_TRAINER)
          && !gAiLogicData->aiPredictionInProgress
          && HasPartner(battler) && BattlerHasAi(partner) && IsPartnerMonFromSameTrainer(battler)
          && !(gAiLogicData->battlerMovesScored & (1u << partner))
          && !(gAiLogicData->shouldSwitch & (1u << partner)))
             return ChooseMoveOrAction_DoublesWithPartner(battler);
-        return ChooseMoveOrAction_Doubles(battler, GetAllyChosenMove(battler));
+        return ChooseMoveOrAction_Doubles(battler, GetAllyChosenMove(battler), NULL);
     }
     return ChooseMoveOrAction_Singles(battler);
 }
@@ -525,7 +583,14 @@ void Ai_UpdateSwitchInData(u32 battler)
     u32 side = GetBattlerSide(battler);
     struct AiPartyMon *aiMon = &gAiPartyData->mons[side][gBattlerPartyIndexes[battler]];
 
-    // See if the switched-in mon has been already in battle
+    // A returning disguise must not be identified by its internal party slot.
+    if (!IsAiBattlerAware(battler) && gBattleMons[battler].ability == ABILITY_ILLUSION
+     && GetIllusionMonSpecies(battler) != SPECIES_NONE)
+        memset(aiMon, 0, sizeof(*aiMon));
+
+    ClearBattlerMoveHistory(battler);
+    ClearBattlerAbilityHistory(battler);
+    ClearBattlerItemEffectHistory(battler);
     if (aiMon->wasSentInBattle)
     {
         if (aiMon->ability)
@@ -540,11 +605,8 @@ void Ai_UpdateSwitchInData(u32 battler)
         aiMon->switchInCount++;
         aiMon->status = gBattleMons[battler].status1; // Copy status, because it could've been changed in battle.
     }
-    else // If not, copy the newly switched-in mon in battle and clear battle history.
+    else
     {
-        ClearBattlerMoveHistory(battler);
-        ClearBattlerAbilityHistory(battler);
-        ClearBattlerItemEffectHistory(battler);
         CopyBattlerDataToAIParty(GetBattlerPosition(battler), side);
     }
 }
@@ -580,7 +642,7 @@ void RecordStatusMoves(u32 battler)
     }
 }
 
-void SetBattlerAiData(u32 battler, struct AiLogicData *aiData)
+static void ReadBattlerAiData(u32 battler, struct AiLogicData *aiData)
 {
     enum Ability ability;
     u32 holdEffect;
@@ -593,6 +655,15 @@ void SetBattlerAiData(u32 battler, struct AiLogicData *aiData)
     aiData->hpPercents[battler] = GetHealthPercentage(battler);
     aiData->moveLimitations[battler] = CheckMoveLimitations(battler, 0, MOVE_LIMITATIONS_ALL);
     aiData->speedStats[battler] = GetBattlerTotalSpeedStat(battler, ability, holdEffect);
+}
+
+void SetBattlerAiData(u32 battler, struct AiLogicData *aiData)
+{
+    ReadBattlerAiData(battler, aiData);
+
+    // An assumed STAB or status move must never identify the hidden set.
+    if (!IsAiBattlerAware(battler) && gBattleStruct->illusion[battler].state == ILLUSION_ON)
+        return;
 
     if (IsAiBattlerAssumingStab())
         RecordMovesBasedOnStab(battler);
@@ -684,6 +755,7 @@ void SetAiLogicDataForTurn(struct AiLogicData *aiData)
     u32 battlerAtk, battlersCount, weather;
 
     memset(aiData, 0, sizeof(struct AiLogicData));
+    memset(aiData->mostSuitableMonId, PARTY_SIZE, sizeof(aiData->mostSuitableMonId));
     gAiBattleData->aiUsingGimmick = 0;
     if (!(gBattleTypeFlags & BATTLE_TYPE_HAS_AI) && !IsWildMonSmart())
         return;
@@ -691,6 +763,8 @@ void SetAiLogicDataForTurn(struct AiLogicData *aiData)
     // Set delay timer to count how long it takes for AI to choose action/move
     gBattleStruct->aiDelayTimer = gMain.vblankCounter1;
 
+    struct AI_SavedBattleMon original[MAX_BATTLERS_COUNT] = {0};
+    ApplyAiKnowledge(original, FALSE);
     aiData->weatherHasEffect = HasWeatherEffect();
     weather = AI_GetWeather();
 
@@ -705,7 +779,11 @@ void SetAiLogicDataForTurn(struct AiLogicData *aiData)
         if (!IsBattlerAlive(battlerAtk))
             continue;
 
+        if (!IsAiBattlerAware(battlerAtk))
+            gAiPartyData->mons[GetBattlerSide(battlerAtk)][gBattlerPartyIndexes[battlerAtk]].species = gBattleMons[battlerAtk].species;
         SetBattlerAiData(battlerAtk, aiData);
+        if (original[battlerAtk].saved)
+            gBattleMons[battlerAtk].ability = aiData->abilities[battlerAtk];
     }
 
     for (battlerAtk = 0; battlerAtk < battlersCount; battlerAtk++)
@@ -719,16 +797,22 @@ void SetAiLogicDataForTurn(struct AiLogicData *aiData)
     for (battlerAtk = 0; battlerAtk < battlersCount; battlerAtk++)
     {
         // Prediction limited to player side but can be expanded to read partners move in the future
-        if (!IsOnPlayerSide(battlerAtk) || !CanAiPredictMove())
+        if (!IsOnPlayerSide(battlerAtk) || !CanAiPredictMove() || !IsBattlerAlive(battlerAtk))
+            continue;
+        if (original[battlerAtk].saved && (aiData->moveLimitations[battlerAtk] & 0xF) == 0xF)
             continue;
 
-        // This can potentially be cleaned up more
         BattleAI_SetupAIData(0xF, battlerAtk);
         u32 chosenMoveIndex = ChooseMoveOrAction(battlerAtk);
-        gAiLogicData->predictedMove[battlerAtk] = gBattleMons[battlerAtk].moves[chosenMoveIndex];
+        if (chosenMoveIndex >= MAX_MON_MOVES)
+            continue;
+        if (!BattlerHasAi(battlerAtk))
+            gAiBattleData->chosenMoveIndex[battlerAtk] = chosenMoveIndex;
+        aiData->predictedMove[battlerAtk] = gBattleMons[battlerAtk].moves[chosenMoveIndex];
         aiData->predictingMove = RandomPercentage(RNG_AI_PREDICT_MOVE, PREDICT_MOVE_CHANCE);
     }
 
+    RestoreAiKnowledge(original);
     if (DEBUG_AI_DELAY_TIMER)
         // We add to existing to compound multiple calls
         gBattleStruct->aiDelayCycles += CycleCountEnd();
@@ -747,12 +831,17 @@ static u32 PpStallReduction(u32 move, u32 battlerAtk)
 {
     if (move == MOVE_NONE)
         return 0;
+    u32 first = 0;
+    while (first < PARTY_SIZE && gAiBattleData->playerStallMons[first] == 0)
+        first++;
+    if (first == PARTY_SIZE)
+        return 0;
     u32 tempBattleMonIndex = 0;
     u32 totalStallValue = 0;
     u32 returnValue = 0;
     struct BattlePokemon backupBattleMon;
     memcpy(&backupBattleMon, &gBattleMons[tempBattleMonIndex], sizeof(struct BattlePokemon));
-    for (u32 partyIndex = 0; partyIndex < PARTY_SIZE; partyIndex++)
+    for (u32 partyIndex = first; partyIndex < PARTY_SIZE; partyIndex++)
     {
         u32 currentStallValue = gAiBattleData->playerStallMons[partyIndex];
         if (currentStallValue == 0 || GetMonData(&gPlayerParty[partyIndex], MON_DATA_HP) == 0)
@@ -787,28 +876,13 @@ static u32 ChooseMoveOrAction_Singles(u32 battler)
     u8 consideredMoveArray[MAX_MON_MOVES];
     u32 numOfBestMoves;
     s32 i;
-    u64 flags = gAiThinkingStruct->aiFlags[battler];
     u32 opposingBattler = GetOppositeBattler(battler);
 
-    gAiThinkingStruct->aiLogicId = 0;
-    gAiThinkingStruct->movesetIndex = 0;
-    gAiLogicData->partnerMove = 0;   // no ally
-
-    while (flags != 0)
-    {
-        if (flags & 1)
-        {
-            if (IsBattlerPredictedToSwitch(opposingBattler) && (gAiThinkingStruct->aiFlags[battler] & AI_FLAG_PREDICT_INCOMING_MON))
-                BattleAI_DoAIProcessing_PredictedSwitchin(gAiThinkingStruct, gAiLogicData, battler, opposingBattler);
-            else
-                BattleAI_DoAIProcessing(gAiThinkingStruct, battler, opposingBattler);
-        }
-        flags >>= (u64)1;
-        gAiThinkingStruct->aiLogicId++;
-    }
+    gAiLogicData->partnerMove = MOVE_NONE;
+    ScoreMovesForTarget(battler, opposingBattler);
 
     if (gAiThinkingStruct->aiFlags[battler] & AI_FLAG_CHECK_VIABILITY)
-        AI_CompareDamagingMoves(battler, opposingBattler);
+        AI_CompareDamagingMoves(battler, opposingBattler, NULL);
 
     for (i = 0; i < MAX_MON_MOVES; i++)
     {
@@ -840,7 +914,7 @@ static u32 ChooseMoveOrAction_Singles(u32 battler)
     return consideredMoveArray[Random() % numOfBestMoves];
 }
 
-static void ScoreDoublesTarget(u32 battler, u32 target, u32 partnerMove)
+static void ScoreDoublesTarget(u32 battler, u32 target, u32 partnerMove, struct DamageComparison *comparisons)
 {
     if (gBattleTypeFlags & BATTLE_TYPE_PALACE)
         BattleAI_SetupAIData(gBattleStruct->palaceFlags >> 4, battler);
@@ -849,21 +923,12 @@ static void ScoreDoublesTarget(u32 battler, u32 target, u32 partnerMove)
 
     gBattlerTarget = target;
     gAiLogicData->partnerMove = partnerMove;
-    u64 flags = gAiThinkingStruct->aiFlags[battler];
-    for (; flags != 0; flags >>= 1, gAiThinkingStruct->aiLogicId++)
-    {
-        if (!(flags & 1))
-            continue;
-        if (IsBattlerPredictedToSwitch(target) && (gAiThinkingStruct->aiFlags[battler] & AI_FLAG_PREDICT_INCOMING_MON))
-            BattleAI_DoAIProcessing_PredictedSwitchin(gAiThinkingStruct, gAiLogicData, battler, target);
-        else
-            BattleAI_DoAIProcessing(gAiThinkingStruct, battler, target);
-    }
+    ScoreMovesForTarget(battler, target);
     if (gAiThinkingStruct->aiFlags[battler] & AI_FLAG_CHECK_VIABILITY)
-        AI_CompareDamagingMoves(battler, target);
+        AI_CompareDamagingMoves(battler, target, comparisons ? &comparisons[target] : NULL);
 }
 
-static u32 ChooseMoveOrAction_Doubles(u32 battler, u32 partnerMove)
+static u32 ChooseMoveOrAction_Doubles(u32 battler, u32 partnerMove, struct DamageComparison *comparisons)
 {
     s32 i, j;
     s32 bestMovePointsForTarget[MAX_BATTLERS_COUNT];
@@ -884,7 +949,7 @@ static u32 ChooseMoveOrAction_Doubles(u32 battler, u32 partnerMove)
         }
         else
         {
-            ScoreDoublesTarget(battler, i, partnerMove);
+            ScoreDoublesTarget(battler, i, partnerMove, comparisons);
 
             mostViableMovesScores[0] = gAiThinkingStruct->score[0];
             mostViableMovesIndices[0] = 0;
@@ -953,6 +1018,7 @@ static u32 ChooseMoveOrAction_Doubles(u32 battler, u32 partnerMove)
 static u32 ChooseMoveOrAction_DoublesWithPartner(u32 battler)
 {
     u32 partner = BATTLE_PARTNER(battler);
+    struct DamageComparison comparisons[MAX_BATTLERS_COUNT] = {0};
     s32 partnerScores[MAX_BATTLERS_COUNT][MAX_MON_MOVES] = {0};
     s32 highestPartnerScore = 0;
     bool32 oldPrediction = gAiLogicData->aiPredictionInProgress;
@@ -968,7 +1034,7 @@ static u32 ChooseMoveOrAction_DoublesWithPartner(u32 battler)
         {
             if (target == partner || !IsBattlerAlive(target))
                 continue;
-            ScoreDoublesTarget(partner, target, move);
+            ScoreDoublesTarget(partner, target, move, comparisons);
             for (u32 partnerSlot = 0; partnerSlot < MAX_MON_MOVES; partnerSlot++)
             {
                 u32 partnerMove = gBattleMons[partner].moves[partnerSlot];
@@ -986,9 +1052,11 @@ static u32 ChooseMoveOrAction_DoublesWithPartner(u32 battler)
     if (highestPartnerScore == 0)
     {
         gAiLogicData->aiPredictionInProgress = oldPrediction;
-        return ChooseMoveOrAction_Doubles(battler, GetAllyChosenMove(battler));
+        return ChooseMoveOrAction_Doubles(battler, GetAllyChosenMove(battler), NULL);
     }
 
+    // The second pass scores the other attacker, so discard the first pass.
+    memset(comparisons, 0, sizeof(comparisons));
     typeof(gAiBattleData->finalScore[0]) bestScores;
     s32 bestScore = -1;
     u32 bestSlot = 0;
@@ -1004,7 +1072,7 @@ static u32 ChooseMoveOrAction_DoublesWithPartner(u32 battler)
 
             u32 partnerMove = gBattleMons[partner].moves[slot];
             gBattleStruct->moveTarget[partner] = target;
-            u32 moveSlot = ChooseMoveOrAction_Doubles(battler, partnerMove);
+            u32 moveSlot = ChooseMoveOrAction_Doubles(battler, partnerMove, comparisons);
             if (moveSlot >= MAX_MON_MOVES)
                 continue;
             s32 score = gAiBattleData->finalScore[battler][gBattlerTarget][moveSlot];
@@ -1021,7 +1089,7 @@ static u32 ChooseMoveOrAction_DoublesWithPartner(u32 battler)
     gBattleStruct->moveTarget[partner] = oldPartnerTarget;
     gAiLogicData->aiPredictionInProgress = oldPrediction;
     if (bestScore < 0)
-        return ChooseMoveOrAction_Doubles(battler, GetAllyChosenMove(battler));
+        return ChooseMoveOrAction_Doubles(battler, GetAllyChosenMove(battler), NULL);
 
     memcpy(gAiBattleData->finalScore[battler], bestScores, sizeof(bestScores));
     gAiLogicData->partnerMove = bestPartnerMove;
@@ -1040,149 +1108,123 @@ static inline bool32 ShouldConsiderMoveForBattler(u32 battlerAi, u32 battlerDef,
     return TRUE;
 }
 
-static inline void BattleAI_DoAIProcessing(struct AiThinkingStruct *aiThink, u32 battlerAtk, u32 battlerDef)
+// Only these columns change when evaluating a predicted replacement. Keep
+// the original turn's ability guess, damage rolls and party history intact.
+struct SwitchTarget
 {
-    do
+    struct BattlePokemon mon;
+    struct SimulatedDamage damage[MAX_MON_MOVES];
+    uq4_12_t effectiveness[MAX_MON_MOVES];
+    u8 accuracy[MAX_MON_MOVES];
+    enum Ability ability;
+    u16 knownMoves[MAX_MON_MOVES];
+    u16 partyIndex, item, holdEffect, lastMove, predictedMove, speed;
+    u8 holdParam, hpPercent, limitations;
+};
+
+static void SwapSwitchTarget(struct SwitchTarget *other, u32 atk, u32 def)
+{
+    struct AiLogicData *data = gAiLogicData;
+    struct BattlePokemon mon;
+    struct SimulatedDamage damage;
+    u32 tmp;
+
+    SWAP(gBattleMons[def], other->mon, mon);
+    SWAP(gBattlerPartyIndexes[def], other->partyIndex, tmp);
+    SWAP(data->abilities[def], other->ability, tmp);
+    SWAP(data->items[def], other->item, tmp);
+    SWAP(data->holdEffects[def], other->holdEffect, tmp);
+    SWAP(data->holdEffectParams[def], other->holdParam, tmp);
+    SWAP(data->lastUsedMove[def], other->lastMove, tmp);
+    SWAP(data->predictedMove[def], other->predictedMove, tmp);
+    SWAP(data->speedStats[def], other->speed, tmp);
+    SWAP(data->hpPercents[def], other->hpPercent, tmp);
+    SWAP(data->moveLimitations[def], other->limitations, tmp);
+    for (u32 i = 0; i < MAX_MON_MOVES; i++)
     {
-        if (gBattleMons[battlerAtk].pp[aiThink->movesetIndex] == 0)
-            aiThink->moveConsidered = MOVE_NONE;
-        else
-            aiThink->moveConsidered = gBattleMons[battlerAtk].moves[aiThink->movesetIndex];
-
-        // There is no point in calculating scores for all 3 battlers(2 opponents + 1 ally) with certain moves.
-        if (aiThink->moveConsidered != MOVE_NONE
-          && aiThink->score[aiThink->movesetIndex] > 0
-          && ShouldConsiderMoveForBattler(battlerAtk, battlerDef, aiThink->moveConsidered))
-        {
-            if (aiThink->aiLogicId < ARRAY_COUNT(sBattleAiFuncTable)
-              && sBattleAiFuncTable[aiThink->aiLogicId] != NULL)
-            {
-                // Call AI function
-                aiThink->score[aiThink->movesetIndex] =
-                    sBattleAiFuncTable[aiThink->aiLogicId](battlerAtk,
-                      battlerDef,
-                      aiThink->moveConsidered,
-                      aiThink->score[aiThink->movesetIndex]);
-            }
-        }
-        else
-        {
-            aiThink->score[aiThink->movesetIndex] = 0;
-        }
-        aiThink->movesetIndex++;
-    } while (aiThink->movesetIndex < MAX_MON_MOVES && !(aiThink->aiAction & AI_ACTION_DO_NOT_ATTACK));
-
-    aiThink->movesetIndex = 0;
+        SWAP(gBattleHistory->usedMoves[def][i], other->knownMoves[i], tmp);
+        SWAP(data->simulatedDmg[atk][def][i], other->damage[i], damage);
+        SWAP(data->effectiveness[atk][def][i], other->effectiveness[i], tmp);
+        SWAP(data->moveAccuracy[atk][def][i], other->accuracy[i], tmp);
+    }
 }
 
-void BattleAI_DoAIProcessing_PredictedSwitchin(struct AiThinkingStruct *aiThink, struct AiLogicData *aiData, u32 battlerAtk, u32 battlerDef)
+static void RunScoringRules(u32 atk, u32 def, struct SwitchTarget *outgoing)
 {
-    struct BattlePokemon switchoutCandidate = gBattleMons[battlerDef];
-    struct SimulatedDamage simulatedDamageSwitchout[MAX_MON_MOVES];
-    uq4_12_t effectivenessSwitchout[MAX_MON_MOVES];
-    u8 moveAccuracySwitchout[MAX_MON_MOVES];
+    struct AiThinkingStruct *think = gAiThinkingStruct;
+    u64 flags = think->aiFlags[atk];
 
-    struct BattlePokemon switchinCandidate;
-    struct SimulatedDamage simulatedDamageSwitchin[MAX_MON_MOVES];
-    uq4_12_t effectivenessSwitchin[MAX_MON_MOVES];
-    u8 moveAccuracySwitchin[MAX_MON_MOVES];
-
-    struct Pokemon *party = GetBattlerParty(battlerDef);
-    struct BattlePokemon *savedBattleMons = AllocSaveBattleMons();
-    u32 moveIndex;
-
-    // Store battler moves data to save time over recalculating it
-    for (moveIndex = 0; moveIndex < MAX_MON_MOVES; moveIndex++)
+    for (think->aiLogicId = 0; flags; flags >>= 1, think->aiLogicId++)
     {
-        simulatedDamageSwitchout[moveIndex] = aiData->simulatedDmg[battlerAtk][battlerDef][moveIndex];
-        effectivenessSwitchout[moveIndex] = aiData->effectiveness[battlerAtk][battlerDef][moveIndex];
-        moveAccuracySwitchout[moveIndex] = aiData->moveAccuracy[battlerAtk][battlerDef][moveIndex];
+        if (!(flags & 1))
+            continue;
+        // Some flags configure other rules. Only a final empty pass matters,
+        // to clear illegal slots and clamp nonpositive scores as before.
+        typeof(sBattleAiFuncTable[0]) rule = sBattleAiFuncTable[think->aiLogicId];
+        if (rule == NULL && flags != 1)
+            continue;
+
+        for (u32 i = 0; i < MAX_MON_MOVES; i++)
+        {
+            u32 move = gBattleMons[atk].pp[i] ? gBattleMons[atk].moves[i] : MOVE_NONE;
+            think->movesetIndex = i;
+            think->moveConsidered = move;
+            if (move == MOVE_NONE || think->score[i] <= 0 || !ShouldConsiderMoveForBattler(atk, def, move))
+                think->score[i] = 0;
+            else if (rule != NULL)
+            {
+                // Pursuit and similar moves hit the departing Pokémon.
+                bool32 chase = outgoing != NULL && IsChaseEffect(GetMoveEffect(move));
+                if (chase)
+                    SwapSwitchTarget(outgoing, atk, def);
+                think->score[i] = rule(atk, def, move, think->score[i]);
+                if (chase)
+                    SwapSwitchTarget(outgoing, atk, def);
+            }
+            if (think->aiAction & AI_ACTION_DO_NOT_ATTACK)
+                break;
+        }
+        think->movesetIndex = 0;
+    }
+}
+
+static void ScorePredictedSwitch(u32 atk, u32 def, u32 partyIndex)
+{
+    struct SwitchTarget other = {0};
+    other.partyIndex = partyIndex;
+    PokemonToBattleMon(&GetBattlerParty(def)[partyIndex], &other.mon);
+    if (!IsAiBattlerAware(def))
+    {
+        const struct AiPartyMon *seen = &gAiPartyData->mons[GetBattlerSide(def)][partyIndex];
+        if (seen->heldEffect == HOLD_EFFECT_NONE)
+            other.mon.item = ITEM_NONE;
+        for (u32 i = 0; i < MAX_MON_MOVES; i++)
+            other.mon.moves[i] = seen->moves[i];
     }
 
-    // Get battler and move data for predicted switchin
-    PokemonToBattleMon(&party[aiData->mostSuitableMonId[battlerDef]], &switchinCandidate);
-    gBattleMons[battlerDef] = switchinCandidate;
-    SetBattlerAiData(battlerDef, aiData);
-    CalcBattlerAiMovesData(aiData, battlerAtk, battlerDef, AI_GetWeather());
+    // GetMovesArray reads the observed move list for opponents. A replacement
+    // must not inherit the outgoing Pokémon's moves or predicted action.
+    memcpy(other.knownMoves, other.mon.moves, sizeof(other.knownMoves));
 
-    // Regular processing with new battler
-    do
-    {
-        if (gBattleMons[battlerAtk].pp[aiThink->movesetIndex] == 0)
-            aiThink->moveConsidered = MOVE_NONE;
-        else
-            aiThink->moveConsidered = gBattleMons[battlerAtk].moves[aiThink->movesetIndex];
+    // Simulate the incoming target once for all rules, without recording
+    // assumed moves for a Pokémon that has not actually switched in.
+    SwapSwitchTarget(&other, atk, def);
+    ReadBattlerAiData(def, gAiLogicData);
+    gBattleMons[def].ability = gAiLogicData->abilities[def];
+    gAiLogicData->lastUsedMove[def] = MOVE_NONE;
+    CalcBattlerAiMovesData(gAiLogicData, atk, def, AI_GetWeather());
+    RunScoringRules(atk, def, &other);
+    SwapSwitchTarget(&other, atk, def);
+}
 
-        // There is no point in calculating scores for all 3 battlers(2 opponents + 1 ally) with certain moves.
-        if (aiThink->moveConsidered != MOVE_NONE
-          && aiThink->score[aiThink->movesetIndex] > 0
-          && ShouldConsiderMoveForBattler(battlerAtk, battlerDef, aiThink->moveConsidered))
-        {
-            if (IsChaseEffect(GetMoveEffect(aiThink->moveConsidered)))
-            {
-                // Save new switchin data
-                simulatedDamageSwitchin[aiThink->movesetIndex] = aiData->simulatedDmg[battlerAtk][battlerDef][aiThink->movesetIndex];
-                effectivenessSwitchin[aiThink->movesetIndex] = aiData->effectiveness[battlerAtk][battlerDef][aiThink->movesetIndex];
-                moveAccuracySwitchin[aiThink->movesetIndex] = aiData->moveAccuracy[battlerAtk][battlerDef][aiThink->movesetIndex];
-
-                // Restore old switchout data
-                gBattleMons[battlerDef] = switchoutCandidate;
-                SetBattlerAiData(battlerDef, aiData);
-                aiData->simulatedDmg[battlerAtk][battlerDef][aiThink->movesetIndex] = simulatedDamageSwitchout[aiThink->movesetIndex];
-                aiData->effectiveness[battlerAtk][battlerDef][aiThink->movesetIndex] = effectivenessSwitchout[aiThink->movesetIndex];
-                aiData->moveAccuracy[battlerAtk][battlerDef][aiThink->movesetIndex] = moveAccuracySwitchout[aiThink->movesetIndex];
-
-                if (aiThink->aiLogicId < ARRAY_COUNT(sBattleAiFuncTable)
-                && sBattleAiFuncTable[aiThink->aiLogicId] != NULL)
-                {
-                    // Call AI function
-                    aiThink->score[aiThink->movesetIndex] =
-                        sBattleAiFuncTable[aiThink->aiLogicId](battlerAtk,
-                        battlerDef,
-                        aiThink->moveConsidered,
-                        aiThink->score[aiThink->movesetIndex]);
-                }
-
-                // Restore new switchin data
-                gBattleMons[battlerDef] = switchinCandidate;
-                SetBattlerAiData(battlerDef, aiData);
-                aiData->simulatedDmg[battlerAtk][battlerDef][aiThink->movesetIndex] = simulatedDamageSwitchin[aiThink->movesetIndex];
-                aiData->effectiveness[battlerAtk][battlerDef][aiThink->movesetIndex] = effectivenessSwitchin[aiThink->movesetIndex];
-                aiData->moveAccuracy[battlerAtk][battlerDef][aiThink->movesetIndex] = moveAccuracySwitchin[aiThink->movesetIndex];
-            }
-
-            else
-            {
-                if (aiThink->aiLogicId < ARRAY_COUNT(sBattleAiFuncTable)
-                && sBattleAiFuncTable[aiThink->aiLogicId] != NULL)
-                {
-                    // Call AI function
-                    aiThink->score[aiThink->movesetIndex] =
-                        sBattleAiFuncTable[aiThink->aiLogicId](battlerAtk,
-                        battlerDef,
-                        aiThink->moveConsidered,
-                        aiThink->score[aiThink->movesetIndex]);
-                }
-            }
-        }
-        else
-        {
-            aiThink->score[aiThink->movesetIndex] = 0;
-        }
-        aiThink->movesetIndex++;
-    } while (aiThink->movesetIndex < MAX_MON_MOVES && !(aiThink->aiAction & AI_ACTION_DO_NOT_ATTACK));
-
-    aiThink->movesetIndex = 0;
-
-    // Restore original battler data and moves
-    FreeRestoreBattleMons(savedBattleMons);
-    SetBattlerAiData(battlerDef, aiData);
-    for (moveIndex = 0; moveIndex < MAX_MON_MOVES; moveIndex++)
-    {
-        aiData->simulatedDmg[battlerAtk][battlerDef][moveIndex] = simulatedDamageSwitchout[moveIndex];
-        aiData->effectiveness[battlerAtk][battlerDef][moveIndex] = effectivenessSwitchout[moveIndex];
-        aiData->moveAccuracy[battlerAtk][battlerDef][moveIndex] = moveAccuracySwitchout[moveIndex];
-    }
+static void ScoreMovesForTarget(u32 battlerAtk, u32 battlerDef)
+{
+    u32 index = gAiLogicData->mostSuitableMonId[battlerDef];
+    if ((gAiThinkingStruct->aiFlags[battlerAtk] & AI_FLAG_PREDICT_INCOMING_MON)
+     && index < PARTY_SIZE && IsBattlerPredictedToSwitch(battlerDef))
+        ScorePredictedSwitch(battlerAtk, battlerDef, index);
+    else
+        RunScoringRules(battlerAtk, battlerDef, NULL);
 }
 
 // AI Score Functions
@@ -1208,7 +1250,6 @@ static s32 AI_CheckBadMove(u32 battlerAtk, u32 battlerDef, u32 move, s32 score)
     u32 predictedMoveSpeedCheck = GetIncomingMoveSpeedCheck(battlerAtk, battlerDef, gAiLogicData);
     enum Ability abilityAtk = aiData->abilities[battlerAtk];
     enum Ability abilityDef = aiData->abilities[battlerDef];
-    s32 atkPriority = GetBattleMovePriorityForTarget(battlerAtk, abilityAtk, move, battlerDef);
 
     SetTypeBeforeUsingMove(move, battlerAtk);
     moveType = GetBattleMoveType(move);
@@ -1236,7 +1277,8 @@ static s32 AI_CheckBadMove(u32 battlerAtk, u32 battlerDef, u32 move, s32 score)
     }
 
     // Don't use anything but super effective thawing moves if target is frozen if any other attack available
-    if (((GetMoveType(move) == TYPE_FIRE && GetMovePower(move) != 0) || CanBurnHitThaw(move)) && effectiveness < UQ_4_12(2.0) && (gBattleMons[battlerDef].status1 & STATUS1_ICY_ANY))
+    if ((gBattleMons[battlerDef].status1 & STATUS1_ICY_ANY) && effectiveness < UQ_4_12(2.0)
+     && ((GetMoveType(move) == TYPE_FIRE && GetMovePower(move) != 0) || CanBurnHitThaw(move)))
     {
         u32 aiMove;
         for (i = 0; i < MAX_MON_MOVES; i++)
@@ -1290,7 +1332,7 @@ static s32 AI_CheckBadMove(u32 battlerAtk, u32 battlerDef, u32 move, s32 score)
         abilityDef = ABILITY_NONE;
 
     // If a pokemon can be guaranteed flinched, don't target the pokemon that can't be flinched.
-    if (hasTwoOpponents
+    if (hasTwoOpponents && MoveHasAdditionalEffect(move, MOVE_EFFECT_FLINCH)
      && !IsFlinchGuaranteed(battlerAtk, battlerDef, move) && IsFlinchGuaranteed(battlerAtk, BATTLE_PARTNER(battlerDef), move)
      && aiData->effectiveness[battlerAtk][BATTLE_PARTNER(battlerDef)][gAiThinkingStruct->movesetIndex] != UQ_4_12(0.0))
         ADJUST_SCORE(-5);
@@ -1439,7 +1481,8 @@ static s32 AI_CheckBadMove(u32 battlerAtk, u32 battlerDef, u32 move, s32 score)
                 RETURN_SCORE_MINUS(20);
         }
 
-        if (IsBattlerTerrainAffected(battlerAtk, abilityAtk, aiData->holdEffects[battlerAtk], STATUS_FIELD_PSYCHIC_TERRAIN) && atkPriority > 0)
+        if (IsBattlerTerrainAffected(battlerAtk, abilityAtk, aiData->holdEffects[battlerAtk], STATUS_FIELD_PSYCHIC_TERRAIN)
+         && GetBattleMovePriorityForTarget(battlerAtk, abilityAtk, move, battlerDef) > 0)
         {
             RETURN_SCORE_MINUS(20);
         }
@@ -1490,7 +1533,9 @@ static s32 AI_CheckBadMove(u32 battlerAtk, u32 battlerDef, u32 move, s32 score)
     switch (moveEffect)
     {
         case EFFECT_HIT: // only applies to Vital Throw
-            if (GetBattleMovePriority(battlerAtk, aiData->abilities[battlerAtk], move) < 0 && AI_IsFaster(battlerAtk, battlerDef, move, predictedMoveSpeedCheck, CONSIDER_PRIORITY) && aiData->hpPercents[battlerAtk] < 40)
+            if (aiData->hpPercents[battlerAtk] < 40
+             && GetBattleMovePriority(battlerAtk, aiData->abilities[battlerAtk], move) < 0
+             && AI_IsFaster(battlerAtk, battlerDef, move, predictedMoveSpeedCheck, CONSIDER_PRIORITY))
                 ADJUST_SCORE(-2);    // don't want to move last
             break;
         default:
@@ -3366,7 +3411,6 @@ static s32 AI_DoubleBattle(u32 battlerAtk, u32 battlerDef, u32 move, s32 score)
     u32 atkPartnerAbility = aiData->abilities[BATTLE_PARTNER(battlerAtk)];
     u32 atkPartnerHoldEffect = aiData->holdEffects[BATTLE_PARTNER(battlerAtk)];
     enum BattleMoveEffects partnerEffect = GetMoveEffect(aiData->partnerMove);
-    bool32 partnerProtecting = IsAllyProtectingFromMove(battlerAtk, move, aiData->partnerMove) && !MoveIgnoresProtect(move);
     bool32 partnerHasBadAbility = (gAbilitiesInfo[atkPartnerAbility].aiRating < 0);
     u32 predictedMove = GetIncomingMove(battlerAtk, battlerDef, gAiLogicData);
     u32 predictedMoveSpeedCheck = GetIncomingMoveSpeedCheck(battlerAtk, battlerDef, gAiLogicData);
@@ -3376,11 +3420,19 @@ static s32 AI_DoubleBattle(u32 battlerAtk, u32 battlerDef, u32 move, s32 score)
 
     bool32 hasTwoOpponents = HasTwoOpponents(battlerAtk);
     bool32 hasPartner = HasPartner(battlerAtk);
-    u32 friendlyFireThreshold = GetFriendlyFireKOThreshold(battlerAtk);
-    u32 noOfHitsToKOPartner = GetNoOfHitsToKOBattler(battlerAtk, battlerAtkPartner, gAiThinkingStruct->movesetIndex, AI_ATTACKING);
-    bool32 wouldPartnerFaint = hasPartner && CanIndexMoveFaintTarget(battlerAtk, battlerAtkPartner, gAiThinkingStruct->movesetIndex, AI_ATTACKING)
-        && !partnerProtecting;
-    bool32 isFriendlyFireOK = !wouldPartnerFaint && (noOfHitsToKOPartner == 0 || noOfHitsToKOPartner > friendlyFireThreshold);
+    bool32 partnerProtecting = FALSE;
+    bool32 wouldPartnerFaint = FALSE;
+    bool32 isFriendlyFireOK = TRUE;
+
+    // An attack aimed only at the foe can't damage the ally.
+    if (moveTarget == MOVE_TARGET_FOES_AND_ALLY || IsTargetingPartner(battlerAtk, battlerDef))
+    {
+        u32 slot = gAiThinkingStruct->movesetIndex;
+        u32 hits = GetNoOfHitsToKOBattler(battlerAtk, battlerAtkPartner, slot, AI_ATTACKING);
+        partnerProtecting = IsAllyProtectingFromMove(battlerAtk, move, aiData->partnerMove) && !MoveIgnoresProtect(move);
+        wouldPartnerFaint = hasPartner && !partnerProtecting && CanIndexMoveFaintTarget(battlerAtk, battlerAtkPartner, slot, AI_ATTACKING);
+        isFriendlyFireOK = !wouldPartnerFaint && (hits == 0 || hits > GetFriendlyFireKOThreshold(battlerAtk));
+    }
 
     if (ShouldAvoidRedundantTarget(battlerAtk, battlerDef, move))
         ADJUST_SCORE(WORST_EFFECT);
@@ -4136,73 +4188,70 @@ static enum MoveComparisonResult CompareGuaranteeFaintTarget(u32 battlerAtk, u32
     return MOVE_NEUTRAL_COMPARISON;
 }
 
-static inline bool32 ShouldUseSpreadDamageMove(u32 battlerAtk, u32 move, u32 moveIndex, u32 hitsToFaintOpposingBattler)
+static void GetDamageComparison(u32 battlerAtk, u32 battlerDef, const u16 *moves, struct DamageComparison *result)
 {
-    u32 partnerBattler = BATTLE_PARTNER(battlerAtk);
-    u32 noOfHitsToFaintPartner = GetNoOfHitsToKOBattler(battlerAtk, partnerBattler, moveIndex, AI_ATTACKING);
-    u32 friendlyFireThreshold = GetFriendlyFireKOThreshold(battlerAtk);
-    return (HasPartnerIgnoreFlags(battlerAtk)
-         && noOfHitsToFaintPartner != 0 // Immunity check
-         && GetBattlerMoveTargetType(battlerAtk, move) == MOVE_TARGET_FOES_AND_ALLY
-         && !(noOfHitsToFaintPartner < friendlyFireThreshold && hitsToFaintOpposingBattler == 1)
-         && noOfHitsToFaintPartner < (friendlyFireThreshold * 2));
+    u32 bestMove = MOVE_NONE;
+    if (gAiThinkingStruct->aiFlags[battlerAtk] & (AI_FLAG_RISKY | AI_FLAG_PREFER_HIGHEST_DAMAGE_MOVE))
+        bestMove = GetBestDmgMoveFromBattler(battlerAtk, battlerDef, AI_ATTACKING);
+
+    result->ready = TRUE;
+    result->leastHits = 1000;
+    result->eligible = result->charging = 0;
+    for (u32 i = 0; i < MAX_MON_MOVES; i++)
+    {
+        u32 move = moves[i];
+        result->hits[i] = -1;
+        if (move == MOVE_NONE || GetMovePower(move) == 0)
+            continue;
+
+        u32 hits = GetNoOfHitsToKOBattler(battlerAtk, battlerDef, i, AI_ATTACKING);
+        if (hits && move != bestMove)
+            result->eligible |= 1u << i;
+        if (IsTwoTurnNotSemiInvulnerableMove(battlerAtk, move))
+            result->charging |= 1u << i;
+
+        if (HasPartnerIgnoreFlags(battlerAtk) && GetBattlerMoveTargetType(battlerAtk, move) == MOVE_TARGET_FOES_AND_ALLY)
+        {
+            u32 allyHits = GetNoOfHitsToKOBattler(battlerAtk, BATTLE_PARTNER(battlerAtk), i, AI_ATTACKING);
+            u32 threshold = GetFriendlyFireKOThreshold(battlerAtk);
+            if (allyHits && !(allyHits < threshold && hits == 1) && allyHits < threshold * 2)
+                continue;
+        }
+        result->hits[i] = hits;
+        if (hits && hits < result->leastHits)
+            result->leastHits = hits;
+    }
 }
 
-static bool32 ShouldCompareMove(u32 battlerAtk, u32 battlerDef, u32 moveIndex, u16 move)
+static void AI_CompareDamagingMoves(u32 battlerAtk, u32 battlerDef, struct DamageComparison *comparison)
 {
     if (IsTargetingPartner(battlerAtk, battlerDef))
-        return FALSE;
-    if (GetMovePower(move) == 0)
-        return FALSE;
-    if (GetNoOfHitsToKOBattler(battlerAtk, battlerDef, moveIndex, AI_ATTACKING) == 0)
-        return FALSE;
-    if (gAiThinkingStruct->aiFlags[battlerAtk] & (AI_FLAG_RISKY | AI_FLAG_PREFER_HIGHEST_DAMAGE_MOVE) && GetBestDmgMoveFromBattler(battlerAtk, battlerDef, AI_ATTACKING) == move)
-        return FALSE;
-    return TRUE;
-}
+        return;
 
-static void AI_CompareDamagingMoves(u32 battlerAtk, u32 battlerDef)
-{
+    struct DamageComparison local;
+    u16 *moves = GetMovesArray(battlerAtk);
+    if (comparison == NULL || (gAiThinkingStruct->aiFlags[battlerAtk] & AI_FLAG_DYNAMIC_FUNC))
+    {
+        comparison = &local;
+        comparison->ready = FALSE;
+    }
+    if (!comparison->ready)
+        GetDamageComparison(battlerAtk, battlerDef, moves, comparison);
+
     u32 i, currId;
     u32 tempMoveScores[MAX_MON_MOVES];
-    u32 moveComparisonScores[MAX_MON_MOVES];
+    u32 moveComparisonScores[MAX_MON_MOVES] = {0};
     u32 bestScore = AI_SCORE_DEFAULT;
     bool32 multipleBestMoves = FALSE;
-    s32 noOfHits[MAX_MON_MOVES];
-    s32 leastHits = 1000;
-    u16 *moves = GetMovesArray(battlerAtk);
-    bool8 isTwoTurnNotSemiInvulnerableMove[MAX_MON_MOVES];
+    const s16 *noOfHits = comparison->hits;
+    s32 leastHits = comparison->leastHits;
 
     for (currId = 0; currId < MAX_MON_MOVES; currId++)
     {
-        moveComparisonScores[currId] = 0;
-        if (!ShouldCompareMove(battlerAtk, battlerDef, currId, moves[currId]))
+        if (!(comparison->eligible & (1u << currId)))
             continue;
         for (i = 0; i < MAX_MON_MOVES; i++)
-        {
-            if (moves[i] != MOVE_NONE && GetMovePower(moves[i]) != 0)
-            {
-                noOfHits[i] = GetNoOfHitsToKOBattler(battlerAtk, battlerDef, i, AI_ATTACKING);
-                if (ShouldUseSpreadDamageMove(battlerAtk,moves[i], i, noOfHits[i]))
-                {
-                    noOfHits[i] = -1;
-                    tempMoveScores[i] = 0;
-                    isTwoTurnNotSemiInvulnerableMove[i] = FALSE;
-                }
-                else if (noOfHits[i] < leastHits && noOfHits[i] != 0)
-                {
-                    leastHits = noOfHits[i];
-                }
-                tempMoveScores[i] = AI_SCORE_DEFAULT;
-                isTwoTurnNotSemiInvulnerableMove[i] = IsTwoTurnNotSemiInvulnerableMove(battlerAtk, moves[i]);
-            }
-            else
-            {
-                noOfHits[i] = -1;
-                tempMoveScores[i] = 0;
-                isTwoTurnNotSemiInvulnerableMove[i] = FALSE;
-            }
-        }
+            tempMoveScores[i] = AI_SCORE_DEFAULT;
 
         // Priority list:
         // 1. Less no of hits to ko
@@ -4223,9 +4272,9 @@ static void AI_CompareDamagingMoves(u32 battlerAtk, u32 battlerDef)
                 {
                     multipleBestMoves = TRUE;
                     // We need to make sure it's the current move which is objectively better.
-                    if (isTwoTurnNotSemiInvulnerableMove[i] && !isTwoTurnNotSemiInvulnerableMove[currId])
+                    if ((comparison->charging & (1u << i)) && !(comparison->charging & (1u << currId)))
                         tempMoveScores[currId] += MathUtil_Exponent(MAX_MON_MOVES, PRIORITY_NOT_CHARGING);
-                    else if (!isTwoTurnNotSemiInvulnerableMove[i] && isTwoTurnNotSemiInvulnerableMove[currId])
+                    else if (!(comparison->charging & (1u << i)) && (comparison->charging & (1u << currId)))
                         tempMoveScores[i] += MathUtil_Exponent(MAX_MON_MOVES, PRIORITY_NOT_CHARGING);
 
                     // Comparing KOs

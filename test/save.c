@@ -14,6 +14,7 @@
 #include "event_data.h"
 #include "pokeball.h"
 #include "frontier_facility.h"
+#include "frontier_rest.h"
 #include "frontier_util.h"
 #include "pokemon_storage_system.h"
 #include "test/test.h"
@@ -628,6 +629,26 @@ TEST("Save format isolates trainer, Dex and Nuzlocke reservations from adjacent 
     EndStorageTest(flash);
 }
 
+TEST("Save format replaces retired Frontier sets in saved NPC teams without duplicating a species")
+{
+    u8 *flash = StartStorageTest();
+    VarSet(VAR_FRONTIER_FACILITY, FRONTIER_FACILITY_TOWER);
+    VarSet(VAR_FRONTIER_BATTLE_MODE, FRONTIER_MULTI_RESTRICTED);
+    struct BattleFrontier *frontier = &gSaveBlock2Ptr->frontier;
+    frontier->challengeStatus = CHALLENGE_STATUS_PAUSED;
+    frontier->trainerIds[TOWER_PARTNER_ID] = 0;
+    frontier->trainerIds[TOWER_PARTNER_MONS] = CUSTOM_FRONTIER_MON_COSMOG_RESTRICTED_1;
+    frontier->domeTrainers[0].trainerId = 0;
+    frontier->domeMonIds[0][0] = CUSTOM_FRONTIER_MON_COSMOEM_RESTRICTED_2;
+    frontier->domeMonIds[0][1] = CUSTOM_FRONTIER_MON_SOLGALEO_RESTRICTED_2;
+    EXPECT_EQ(HandleSavingData(SAVE_NORMAL), SAVE_STATUS_OK);
+    EXPECT_EQ(LoadGameSave(SAVE_NORMAL), SAVE_STATUS_OK);
+    EXPECT_EQ(frontier->trainerIds[TOWER_PARTNER_MONS], CUSTOM_FRONTIER_MON_SOLGALEO_RESTRICTED_1);
+    EXPECT_EQ(frontier->domeMonIds[0][0], CUSTOM_FRONTIER_MON_LUNALA_RESTRICTED_1);
+    EXPECT_EQ(frontier->domeMonIds[0][1], CUSTOM_FRONTIER_MON_SOLGALEO_RESTRICTED_2);
+    EndStorageTest(flash);
+}
+
 TEST("Save format restores an unlocked visiting Brain as a Tower Multi partner")
 {
     u8 *flash = StartStorageTest();
@@ -700,6 +721,88 @@ TEST("Save format preserves original levels and experience through a reordered P
         EXPECT_EQ(gPlayerParty[i].level, 5 + i * 18);
     }
     EXPECT_EQ(gPlayerParty[PARTY_SIZE - 1].hp, 0);
+    EndStorageTest(flash);
+}
+
+TEST("Save format validates a suspended Palace bracket before accessing drafted sets")
+{
+    u8 *flash = StartStorageTest();
+    VarSet(VAR_FRONTIER_FACILITY, FRONTIER_FACILITY_PALACE);
+    VarSet(VAR_FRONTIER_BATTLE_MODE, FRONTIER_MODE_DOUBLES);
+    struct BattleFrontier *frontier = &gSaveBlock2Ptr->frontier;
+    frontier->challengeStatus = CHALLENGE_STATUS_PAUSED;
+    frontier->progress[FRONTIER_FACILITY_PALACE].stage = 1;
+    struct FrontierRest rest = {
+        .signature = FRONTIER_REST_SIGNATURE,
+        .facility = FRONTIER_FACILITY_PALACE,
+        .brainStatus = FRONTIER_BRAIN_SILVER,
+        .palace = {
+            .cpuTrainers = {0, 1, 2, 3, 4, 5, 6},
+            .entrants = {1, 2, 5, 6},
+            .roundSize = 4,
+            .playerPosition = 0,
+            .playerSlot = 1,
+            .lobbyX = 19,
+        },
+    };
+    for (u32 i = 0; i < DRAFT_HOUSE_TOTAL_PICKS; i++)
+    {
+        rest.palace.pickedSets[i] = i + 1;
+        rest.palace.pickedSlots[i] = DRAFT_HOUSE_BOARD_CAPACITY - 1 - i;
+    }
+    memcpy(frontier->rentalMons, &rest, sizeof(rest));
+    EXPECT(ValidFrontierRest());
+    EXPECT_EQ(HandleSavingData(SAVE_NORMAL), SAVE_STATUS_OK);
+    ClearSav2();
+    EXPECT_EQ(LoadGameSave(SAVE_NORMAL), SAVE_STATUS_OK);
+    EXPECT(HasFrontierRest());
+    EXPECT_EQ(memcmp(frontier->rentalMons, &rest, sizeof(rest)), 0);
+
+    rest.palace.entrants[2] = 4; // Spenser must win his half of the bracket.
+    memcpy(frontier->rentalMons, &rest, sizeof(rest));
+    EXPECT(!ValidFrontierRest());
+    rest.palace.entrants[2] = 5;
+    rest.palace.playerPosition = 255;
+    memcpy(frontier->rentalMons, &rest, sizeof(rest));
+    EXPECT(!ValidFrontierRest());
+    rest.palace.playerPosition = 0;
+    rest.palace.pickedSlots[1] = rest.palace.pickedSlots[0];
+    memcpy(frontier->rentalMons, &rest, sizeof(rest));
+    EXPECT(!ValidFrontierRest());
+    rest.palace.pickedSlots[1]--;
+    rest.palace.pickedSets[1] = NUM_CUSTOM_FRONTIER_MONS;
+    memcpy(frontier->rentalMons, &rest, sizeof(rest));
+    EXPECT_EQ(HandleSavingData(SAVE_NORMAL), SAVE_STATUS_OK);
+    EXPECT_EQ(LoadGameSave(SAVE_NORMAL), SAVE_STATUS_CORRUPT);
+    EndStorageTest(flash);
+}
+
+TEST("Save format rejects an invalid Casino schedule, regulation or round")
+{
+    u8 *flash = StartStorageTest();
+    VarSet(VAR_FRONTIER_FACILITY, FRONTIER_FACILITY_ARENA);
+    struct BattleFrontier *frontier = &gSaveBlock2Ptr->frontier;
+    frontier->challengeStatus = CHALLENGE_STATUS_PAUSED;
+    frontier->progress[FRONTIER_FACILITY_ARENA].stage = 3;
+    *GetSavedPlayerPartyCount() = PARTY_SIZE;
+    struct FrontierRest rest = {
+        .signature = FRONTIER_REST_SIGNATURE,
+        .facility = FRONTIER_FACILITY_ARENA,
+        .casino = { .opponents = {0, 1, 2, 3, 4}, .round = 3, .regulation = CASINO_REG_NO_LEGENDARIES },
+    };
+    memcpy(frontier->rentalMons, &rest, sizeof(rest));
+    EXPECT(ValidFrontierRest());
+    rest.casino.round = GRAND_CASINO_ROUNDS;
+    memcpy(frontier->rentalMons, &rest, sizeof(rest));
+    EXPECT(!ValidFrontierRest());
+    rest.casino.round = 3;
+    rest.casino.regulation = CASINO_REG_COUNT;
+    memcpy(frontier->rentalMons, &rest, sizeof(rest));
+    EXPECT(!ValidFrontierRest());
+    rest.casino.regulation = CASINO_REG_NO_LEGENDARIES;
+    rest.casino.opponents[3] = rest.casino.opponents[2];
+    memcpy(frontier->rentalMons, &rest, sizeof(rest));
+    EXPECT(!ValidFrontierRest());
     EndStorageTest(flash);
 }
 

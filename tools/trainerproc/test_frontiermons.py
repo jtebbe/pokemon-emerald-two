@@ -7,7 +7,7 @@ from pathlib import Path
 
 TOOLS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOOLS))
-from frontier_points import eligibility, regulation, scores, update
+from frontier_points import MYTHICAL_MEGA_POINTS, MYTHICAL_POINTS, eligibility, regulation, scores, species, update
 
 CATALOG = TOOLS.parent / "src/data/battle_frontier/frontiermons.party"
 
@@ -191,9 +191,21 @@ Tera Types: Electric / Grass / Water
         catalog = CATALOG.read_text(encoding="utf8")
         revised = update(catalog, {"incineroar": 48})
         self.assertEqual(update(revised, {"incineroar": 48}), revised)
-        self.assertEqual(revised.count("Points: 48\n"), catalog.count("\nIncineroar @ "))
-        self.assertEqual(revised.count("Points: 1\n") + revised.count("Points: 48\n"),
-                         catalog.count("\n=== "))
+        self.assertEqual(revised.count("\nPoints: "), catalog.count("\n=== "))
+        mythicals = set()
+        megas = set()
+        for before, after in zip(catalog.split("\n=== ")[1:], revised.split("\n=== ")[1:]):
+            name = species(re.search(r"^([^@\n]+) @ ", before, re.M)[1])
+            if re.search(r"^Tags: .*\bMythical\b", before, re.M):
+                mythicals.add(name)
+                if re.search(r"^Tags: .*\bMega\b", before, re.M):
+                    megas.add((name, re.search(r" @ (.+)$", before, re.M)[1]))
+                self.assertEqual(before, after)
+                self.assertGreater(int(re.search(r"Points: (\d+)", after)[1]), 2)
+            else:
+                self.assertIn("Points: 48\n" if name == "incineroar" else "Points: 1\n", after)
+        self.assertEqual(mythicals, set(MYTHICAL_POINTS))
+        self.assertEqual(megas, set(MYTHICAL_MEGA_POINTS))
         self.assertEqual(re.sub(r"Points: \d+", "", revised), re.sub(r"Points: \d+", "", catalog))
 
 

@@ -8038,9 +8038,9 @@ Battle Type: Doubles
 AI: Smart Trainer
 Mugshot: Purple
 Preference: Psychic Terrain / Tailroom / Balance
-Greeting: I can feel how eager\nyour friends are.
-Victory: They gave you everything they had.
-Defeat: That joy reached me, too.
+Greeting: Greetings…\nMy name is Anabel.
+Victory: It's very disappointing…
+Defeat: Okay, I understand…
 Offer: May I listen to your team?
 Accept: Our hearts are already in step.
 Decline: Take your time. They'll tell you.
@@ -8055,9 +8055,9 @@ Battle Type: Doubles
 AI: Smart Trainer
 Mugshot: Purple
 Preference: Tailwind / Hyper Offense / Setup
-Greeting: Even here, my fans find\nthe best seats!
-Victory: Listen to them! One more bow!
-Defeat: They're calling your name!\nTake a bow!
+Greeting: I must burn!\nBrighter and more brilliant!
+Victory: My Dome Ace title isn't just for show!
+Defeat: Ahahaha!\nYou're inspiring!
 Offer: I have a role just for you!
 Accept: We'll share the spotlight!
 Decline: I'll have to recast the part!
@@ -8072,9 +8072,9 @@ Battle Type: Doubles
 AI: Smart Trainer
 Mugshot: Purple
 Preference: Trick Room / Bulky Offense / Grassy Terrain
-Greeting: Even an old tree stirs in this breeze.
-Victory: The roots held firm, young one.
-Defeat: Ho ho! The sapling\novertakes the tree.
+Greeting: Hohoho… Who would you have\npicked first?
+Victory: Each pick had its part to play.
+Defeat: Even a draft king can learn\nfrom you.
 Offer: Walk beside\nan old man a while?
 Accept: Let us see what grows from this.
 Decline: Go where your heart leads.
@@ -8089,9 +8089,9 @@ Battle Type: Doubles
 AI: Smart Trainer
 Mugshot: Purple
 Preference: Hyper Offense / Tailwind / Spread Offense
-Greeting: No judging today! Just you and me!
-Victory: Yes! Now that's how you finish!
-Defeat: Gah! I want another round!
+Greeting: I bet I can call your first move!\nCome on, show me!
+Victory: Ha! Double or nothing?
+Defeat: Ouch! There goes my last chip!
 Offer: Got a spot for a\nsparring partner?
 Accept: All right! Let's get moving!
 Decline: I'll warm up on my own!
@@ -8106,9 +8106,9 @@ Battle Type: Doubles
 AI: Smart Trainer
 Mugshot: Purple
 Preference: Balance / Rain / Pivot Balance
-Greeting: Pop quiz! What's my first move?
-Victory: Better hit the books again!
-Defeat: Ha! That one's going in my next quiz.
+Greeting: Shake out every last bit of your\nknowledge and bring it on!
+Victory: Way to work!\nThat was a good lesson, eh?
+Defeat: Good job!\nYou know what you're doing!
 Offer: Hey! Want to\nswap a few ideas?
 Accept: Watch closely. There'll be a test!
 Decline: Go on. Do a bit more research.
@@ -8123,9 +8123,9 @@ Battle Type: Doubles
 AI: Smart Trainer
 Mugshot: Purple
 Preference: Stall / Screens / Trick Room
-Greeting: …You again. Make it interesting.
-Victory: …Is that all?
-Defeat: …You can stay a little longer.
+Greeting: …I'm not one for idle chatter.\nHurry. Come on…
+Victory: Humph…
+Defeat: Urk…
 Offer: …You. With me?
 Accept: …Good. Don't fall behind.
 Decline: …Suit yourself.
@@ -8140,9 +8140,9 @@ Battle Type: Doubles
 AI: Smart Trainer
 Mugshot: Purple
 Preference: Sand / Trick Room / Bulky Offense
-Greeting: What lies beyond your fear? Show me!
-Victory: You stopped a step from the summit!
-Defeat: Splendid! Your courage held fast!
+Greeting: Hahahah!\nThis should be exciting!
+Victory: Hey! Don't you give up now!\nGet up! Don't lose faith in yourself!
+Defeat: That's it! You've done great!\nYou've worked hard for this!
 Offer: Ready for an expedition?
 Accept: Then onward, brave explorer!
 Decline: Prepare well before you set out.

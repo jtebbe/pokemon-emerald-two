@@ -788,6 +788,13 @@ struct MultichoiceListStruct
     u8 count;
 };
 
+static const struct MenuAction sFrontierIntermission[] =
+{
+    {COMPOUND_STRING("Continue")},
+    {COMPOUND_STRING("Save and quit")},
+    {gText_Retire},
+};
+
 static const struct MenuAction sGrandCasinoRegulations[] =
 {
     {COMPOUND_STRING("One restricted")},
@@ -799,6 +806,7 @@ static const struct MenuAction sGrandCasinoRegulations[] =
 
 static const struct MultichoiceListStruct sMultichoiceLists[] =
 {
+    [MULTI_FRONTIER_INTERMISSION]    = MULTICHOICE(sFrontierIntermission),
     [MULTI_GRAND_CASINO_REGULATION]  = MULTICHOICE(sGrandCasinoRegulations),
     [MULTI_BRINEY_ON_DEWFORD]          = MULTICHOICE(MultichoiceList_BrineyOnDewford),
     [MULTI_PC]                         = MULTICHOICE(MultichoiceList_Exit),

@@ -135,6 +135,20 @@ static const struct YesNoFuncTable sUseTMHMYesNoFuncTable =
 };
 
 #define tEnigmaBerryType data[4]
+static void CloseBagForItemUse(u8 taskId, MainCallback callback)
+{
+#if !SWSH_BAG_PYRAMID
+    if (CurrentBattlePyramidLocation() != PYRAMID_LOCATION_NONE)
+    {
+        gPyramidBagMenu->newScreenCallback = callback;
+        CloseBattlePyramidBag(taskId);
+        return;
+    }
+#endif
+    gBagMenu->newScreenCallback = callback;
+    Task_FadeAndCloseBagMenu(taskId);
+}
+
 static void SetUpItemUseCallback(u8 taskId)
 {
     u8 type;
@@ -151,16 +165,7 @@ static void SetUpItemUseCallback(u8 taskId)
     }
     else
     {
-        if (CurrentBattlePyramidLocation() == PYRAMID_LOCATION_NONE)
-        {
-            gBagMenu->newScreenCallback = sItemUseCallbacks[type];
-            Task_FadeAndCloseBagMenu(taskId);
-        }
-        else
-        {
-            gPyramidBagMenu->newScreenCallback = sItemUseCallbacks[type];
-            CloseBattlePyramidBag(taskId);
-        }
+        CloseBagForItemUse(taskId, sItemUseCallbacks[type]);
     }
 }
 
@@ -1262,16 +1267,7 @@ void ItemUseInBattle_PokeBall(u8 taskId)
 
 static void ItemUseInBattle_ShowPartyMenu(u8 taskId)
 {
-    if (CurrentBattlePyramidLocation() == PYRAMID_LOCATION_NONE)
-    {
-        gBagMenu->newScreenCallback = ChooseMonForInBattleItem;
-        Task_FadeAndCloseBagMenu(taskId);
-    }
-    else
-    {
-        gPyramidBagMenu->newScreenCallback = ChooseMonForInBattleItem;
-        CloseBattlePyramidBag(taskId);
-    }
+    CloseBagForItemUse(taskId, ChooseMonForInBattleItem);
 }
 
 void ItemUseInBattle_PartyMenu(u8 taskId)

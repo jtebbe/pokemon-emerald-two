@@ -12,6 +12,7 @@
 #include "event_data.h"
 #include "field_screen_effect.h"
 #include "frontier_facility.h"
+#include "frontier_rest.h"
 #include "frontier_util.h"
 #include "constants/frontier_util.h"
 #include "gpu_regs.h"
@@ -61,9 +62,9 @@
 #define DRAFT_HOUSE_WINS_PER_MATCH 2
 #define PALTAG_DRAFT_HOUSE_GRAYSCALE 0xD500
 
-STATIC_ASSERT(DRAFT_HOUSE_SLOT_COUNT <= NUM_CUSTOM_FRONTIER_MONS, DraftHousePoolFillsGrid);
-STATIC_ASSERT(DRAFT_HOUSE_SLOT_COUNT < 256, DraftHousePickOrderFitsInByte);
-STATIC_ASSERT(DRAFT_HOUSE_SLOT_COUNT == DRAFT_HOUSE_ORDER_SLOTS * DRAFT_HOUSE_ROSTER_CAPACITY, DraftHouseRoundsFillRosters);
+STATIC_ASSERT(DRAFT_HOUSE_BOARD_CAPACITY <= NUM_CUSTOM_FRONTIER_MONS, DraftHousePoolFillsGrid);
+STATIC_ASSERT(DRAFT_HOUSE_BOARD_CAPACITY < 256, DraftHouseBoardIndexFitsInByte);
+STATIC_ASSERT(DRAFT_HOUSE_TOTAL_PICKS <= DRAFT_HOUSE_BOARD_CAPACITY, DraftHouseBoardFillsRosters);
 STATIC_ASSERT(DRAFT_HOUSE_ROSTER_CAPACITY == PARTY_SIZE, DraftHouseRosterFitsBattleParty);
 STATIC_ASSERT(FRONTIER_TRAINER_COUNT >= DRAFT_HOUSE_ORDER_SLOTS - 1, DraftHousePoolFillsCpuSlots);
 // An internal pair, independent of authored team preferences.
@@ -77,7 +78,6 @@ enum DraftHouseTransition
     DRAFT_HOUSE_OPEN_SUMMARY,
     DRAFT_HOUSE_COMPLETE,
     DRAFT_HOUSE_START_GAUNTLET,
-    DRAFT_HOUSE_CANCEL,
 };
 
 enum DraftHouseCpuPhase
@@ -118,14 +118,14 @@ struct DraftHouseState
     struct Pokemon draftParty[DRAFT_HOUSE_ROSTER_CAPACITY];
     struct Pokemon summaryMons[DRAFT_HOUSE_ROSTER_CAPACITY];
     ALIGNED(2) u8 rosterTiles[DRAFT_HOUSE_ROSTER_CAPACITY][DRAFT_HOUSE_ROSTER_ICON_BYTES];
-    u16 boardMons[DRAFT_HOUSE_SLOT_COUNT];
-    struct DraftHouseMonProfile boardProfiles[DRAFT_HOUSE_SLOT_COUNT];
+    u16 boardMons[DRAFT_HOUSE_BOARD_CAPACITY];
+    struct DraftHouseMonProfile boardProfiles[DRAFT_HOUSE_BOARD_CAPACITY];
     u8 brainStatus;
     struct FrontierTrainer spenser;
     u16 cpuTrainers[DRAFT_HOUSE_ORDER_SLOTS - 1];
-    struct DraftHousePick picks[DRAFT_HOUSE_SLOT_COUNT];
+    struct DraftHousePick picks[DRAFT_HOUSE_TOTAL_PICKS];
     u16 fieldMusic;
-    bool8 picked[DRAFT_HOUSE_SLOT_COUNT];
+    bool8 picked[DRAFT_HOUSE_BOARD_CAPACITY];
     u8 rosterSpriteIds[DRAFT_HOUSE_ROSTER_CAPACITY];
     u8 iconSpriteIds[DRAFT_HOUSE_MONS_PER_PAGE];
     u8 pickCount;
@@ -146,9 +146,9 @@ struct DraftHouseGauntlet
 {
     struct Pokemon draftParty[PARTY_SIZE];
     struct Pokemon originalParty[PARTY_SIZE];
-    u16 boardMons[DRAFT_HOUSE_SLOT_COUNT];
+    u16 pickedSets[DRAFT_HOUSE_TOTAL_PICKS];
     u16 cpuTrainers[DRAFT_HOUSE_ORDER_SLOTS - 1];
-    u8 picks[DRAFT_HOUSE_SLOT_COUNT];
+    u8 pickedSlots[DRAFT_HOUSE_TOTAL_PICKS];
     u8 entrants[DRAFT_HOUSE_ORDER_SLOTS];
     u8 roundSize;
     u8 brainStatus;
@@ -192,17 +192,17 @@ static bool32 BuildDraftHousePool(u32 mode)
          && FrontierSpeciesAllowed(FRONTIER_FACILITY_PALACE, mode, gCustomBattleFrontierMons[i].species))
             candidates[candidateCount++] = i;
     }
-    if (candidateCount < DRAFT_HOUSE_SLOT_COUNT)
+    if (candidateCount < DRAFT_HOUSE_BOARD_CAPACITY)
     {
         Free(candidates);
         return FALSE;
     }
     Shuffle(candidates, candidateCount, sizeof(*candidates));
 
-    u16 selectedSpecies[DRAFT_HOUSE_SLOT_COUNT];
+    u16 selectedSpecies[DRAFT_HOUSE_BOARD_CAPACITY];
     u32 selected = 0;
     u32 duplicates = 0;
-    for (u32 i = 0; i < candidateCount && selected < DRAFT_HOUSE_SLOT_COUNT; i++)
+    for (u32 i = 0; i < candidateCount && selected < DRAFT_HOUSE_BOARD_CAPACITY; i++)
     {
         u16 mon = candidates[i];
         u16 dexNum = SpeciesToNationalPokedexNum(gCustomBattleFrontierMons[mon].species);
@@ -222,14 +222,14 @@ static bool32 BuildDraftHousePool(u32 mode)
         }
     }
 
-    if (selected < DRAFT_HOUSE_SLOT_COUNT)
+    if (selected < DRAFT_HOUSE_BOARD_CAPACITY)
     {
-        for (u32 i = 0; selected < DRAFT_HOUSE_SLOT_COUNT; i++)
+        for (u32 i = 0; selected < DRAFT_HOUSE_BOARD_CAPACITY; i++)
             sDraftHouse->boardMons[selected++] = candidates[i];
-        Shuffle(sDraftHouse->boardMons, DRAFT_HOUSE_SLOT_COUNT, sizeof(sDraftHouse->boardMons[0]));
+        Shuffle(sDraftHouse->boardMons, DRAFT_HOUSE_BOARD_CAPACITY, sizeof(sDraftHouse->boardMons[0]));
     }
 
-    for (u32 i = 0; i < DRAFT_HOUSE_SLOT_COUNT; i++)
+    for (u32 i = 0; i < DRAFT_HOUSE_BOARD_CAPACITY; i++)
     {
         u16 id = sDraftHouse->boardMons[i];
         sDraftHouse->boardProfiles[i] = GetDraftHouseMonProfile(&gCustomBattleFrontierMons[id]);
@@ -404,8 +404,7 @@ static void CB2_InitDraftHouse(void)
     ShowBg(0);
     ShowBg(1);
     ShowBg(2);
-    if (GetCurrentMapMusic() != MUS_B_PALACE)
-        PlayNewMapMusic(MUS_B_PALACE);
+    Overworld_PlaySpecialMapMusic();
     SetMainCallback2(CB2_DraftHouse);
 }
 
@@ -449,7 +448,7 @@ static u32 GetActiveDraftHouseSlot(void)
     // Keep the CPU's turn on screen while its new roster entry is visible.
     if (sDraftHouse->cpuPhase == DRAFT_HOUSE_CPU_SHOWING_PICK)
         pick--;
-    if (pick >= DRAFT_HOUSE_SLOT_COUNT)
+    if (pick >= DRAFT_HOUSE_TOTAL_PICKS)
         return DRAFT_HOUSE_ORDER_SLOTS;
 
     return GetDraftHouseRoundSlot(pick / DRAFT_HOUSE_ORDER_SLOTS, pick % DRAFT_HOUSE_ORDER_SLOTS);
@@ -622,14 +621,14 @@ static void AdvanceDraftHouseTurn(void)
         DrawDraftHouseOrder();
     }
     PrintDraftHouseTurn();
-    if (sDraftHouse->pickCount == DRAFT_HOUSE_SLOT_COUNT)
+    if (sDraftHouse->pickCount == DRAFT_HOUSE_TOTAL_PICKS)
         StartDraftHouseCompletion();
 }
 
 static void PickDraftHouseMon(void)
 {
     u32 slotId = GetDraftHouseSlotId(sDraftHouse->cursorSlot);
-    if (IsDraftHouseSlotPicked(slotId))
+    if (sDraftHouse->pickCount >= DRAFT_HOUSE_TOTAL_PICKS || IsDraftHouseSlotPicked(slotId))
         return;
 
     u32 activeSlot = GetActiveDraftHouseSlot();
@@ -834,7 +833,7 @@ static void PrepareDraftHouseTurn(void)
     {
         u32 preDelay = RandomUniform(RNG_DRAFT_HOUSE_CPU_PRE_DELAY, DRAFT_HOUSE_CPU_MIN_PRE_DELAY, DRAFT_HOUSE_CPU_MAX_PRE_DELAY);
         sDraftHouse->cpuFrames = preDelay - DRAFT_HOUSE_CPU_HOVER_FRAMES;
-        sDraftHouse->cpuPickSlot = DRAFT_HOUSE_SLOT_COUNT;
+        sDraftHouse->cpuPickSlot = DRAFT_HOUSE_BOARD_CAPACITY;
     }
 }
 
@@ -1827,7 +1826,7 @@ static u32 GetDraftHouseCpuPick(void)
         u32 index = round * DRAFT_HOUSE_ORDER_SLOTS + GetDraftHouseRoundSlot(round, activeSlot);
         AddDraftHouseTeammate(&team, &sDraftHouse->boardProfiles[sDraftHouse->picks[index].slotId]);
     }
-    for (u32 slot = 0; slot < DRAFT_HOUSE_SLOT_COUNT; slot++)
+    for (u32 slot = 0; slot < DRAFT_HOUSE_BOARD_CAPACITY; slot++)
     {
         if (!IsDraftHouseSlotPicked(slot))
             AddDraftHouseOption(&board, &sDraftHouse->boardProfiles[slot]);
@@ -1835,10 +1834,10 @@ static u32 GetDraftHouseCpuPick(void)
 
     u32 slotsLeft = DRAFT_HOUSE_ROSTER_CAPACITY - team.count;
     GetDraftHousePreferences(&team, &board, slotsLeft, trainer->preferences, preferences);
-    u32 bestSlot = DRAFT_HOUSE_SLOT_COUNT;
+    u32 bestSlot = DRAFT_HOUSE_BOARD_CAPACITY;
     s32 bestPoints = 0;
     // Ties favor the first slot in the shuffled board order, including negative scores.
-    for (u32 slot = 0; slot < DRAFT_HOUSE_SLOT_COUNT; slot++)
+    for (u32 slot = 0; slot < DRAFT_HOUSE_BOARD_CAPACITY; slot++)
     {
         if (IsDraftHouseSlotPicked(slot))
             continue;
@@ -1846,7 +1845,7 @@ static u32 GetDraftHouseCpuPick(void)
         s32 points = ScoreDraftHouseOption(gCustomBattleFrontierMons[sDraftHouse->boardMons[slot]].draftPoints,
                                           profile, &team, &board, slotsLeft, preferences, TRUE);
         points += SpecialtyBonus(trainer->specialty, profile);
-        if (bestSlot == DRAFT_HOUSE_SLOT_COUNT || points > bestPoints)
+        if (bestSlot == DRAFT_HOUSE_BOARD_CAPACITY || points > bestPoints)
         {
             bestSlot = slot;
             bestPoints = points;
@@ -1858,7 +1857,7 @@ static u32 GetDraftHouseCpuPick(void)
 static void RunDraftHouseCpuTurn(void)
 {
     // Evaluate the board on the first waiting frame, before a possible page redraw.
-    if (sDraftHouse->cpuPhase == DRAFT_HOUSE_CPU_WAITING && sDraftHouse->cpuPickSlot == DRAFT_HOUSE_SLOT_COUNT)
+    if (sDraftHouse->cpuPhase == DRAFT_HOUSE_CPU_WAITING && sDraftHouse->cpuPickSlot == DRAFT_HOUSE_BOARD_CAPACITY)
         sDraftHouse->cpuPickSlot = GetDraftHouseCpuPick();
 
     if (sDraftHouse->cpuFrames > 0 && --sDraftHouse->cpuFrames > 0)
@@ -1877,7 +1876,7 @@ static void RunDraftHouseCpuTurn(void)
     }
 
     u32 slotId = sDraftHouse->cpuPickSlot;
-    if (slotId == DRAFT_HOUSE_SLOT_COUNT)
+    if (slotId == DRAFT_HOUSE_BOARD_CAPACITY)
         return;
 
     u32 page = slotId / DRAFT_HOUSE_MONS_PER_PAGE;
@@ -1996,10 +1995,15 @@ static void StartDraftHouseGauntlet(void)
     struct DraftHouseGauntlet *gauntlet = &sDraftHouseGauntlet;
     memset(gauntlet, 0, sizeof(*gauntlet));
     memcpy(gauntlet->draftParty, sDraftHouse->draftParty, sizeof(gauntlet->draftParty));
-    memcpy(gauntlet->boardMons, sDraftHouse->boardMons, sizeof(gauntlet->boardMons));
     memcpy(gauntlet->cpuTrainers, sDraftHouse->cpuTrainers, sizeof(gauntlet->cpuTrainers));
-    for (u32 i = 0; i < DRAFT_HOUSE_SLOT_COUNT; i++)
-        gauntlet->picks[i] = sDraftHouse->picks[i].slotId;
+    // Keep only the picks in draft order. The original slot seeds the same
+    // Pokémon that appeared in the draft summary, even on the last page.
+    for (u32 i = 0; i < DRAFT_HOUSE_TOTAL_PICKS; i++)
+    {
+        u32 slot = sDraftHouse->picks[i].slotId;
+        gauntlet->pickedSets[i] = sDraftHouse->boardMons[slot];
+        gauntlet->pickedSlots[i] = slot;
+    }
     for (u32 i = 0; i < DRAFT_HOUSE_ORDER_SLOTS; i++)
         gauntlet->entrants[i] = i;
     gauntlet->roundSize = DRAFT_HOUSE_ORDER_SLOTS;
@@ -2475,6 +2479,79 @@ u32 GetFrontierFacilityTrainerCount(void)
     return FRONTIER_TRAINER_COUNT;
 }
 
+bool32 StorePalaceRest(struct FrontierRest *rest)
+{
+    const struct DraftHouseGauntlet *g = &sDraftHouseGauntlet;
+    if (!IsDraftHouseGauntletActive() || g->partyReplaced || g->score.player || g->score.opponent)
+        return FALSE;
+
+    rest->previousOpponentGfx = g->previousOpponentGfx;
+    rest->brainStatus = g->brainStatus;
+    rest->palace.roundSize = g->roundSize;
+    rest->palace.playerPosition = g->playerPosition;
+    rest->palace.playerSlot = g->playerSlot;
+    rest->palace.lobbyX = g->lobbyX;
+    memcpy(rest->palace.pickedSets, g->pickedSets, sizeof(g->pickedSets));
+    memcpy(rest->palace.pickedSlots, g->pickedSlots, sizeof(g->pickedSlots));
+    memcpy(rest->palace.cpuTrainers, g->cpuTrainers, sizeof(g->cpuTrainers));
+    memcpy(rest->palace.entrants, g->entrants, sizeof(g->entrants));
+    return TRUE;
+}
+
+bool32 ValidPalaceRest(const struct FrontierRest *rest, u32 stage, u32 mode)
+{
+    const typeof(rest->palace) *p = &rest->palace;
+    if (mode > FRONTIER_MODE_DOUBLES || p->lobbyX != (mode == FRONTIER_MODE_DOUBLES ? 19 : 5)
+     || (stage != 1 && stage != 2) || p->roundSize != (DRAFT_HOUSE_ORDER_SLOTS >> stage)
+     || p->playerSlot >= DRAFT_HOUSE_ORDER_SLOTS || p->playerPosition != (p->playerSlot >> stage)
+     || p->entrants[p->playerPosition] != p->playerSlot)
+        return FALSE;
+
+    // Each winner must come from its original branch, including Spenser.
+    for (u32 i = 0; i < p->roundSize; i++)
+        if ((p->entrants[i] >> stage) != i)
+            return FALSE;
+    u32 spenser = SpenserSlot(p->playerSlot);
+    if (rest->brainStatus && p->entrants[spenser >> stage] != spenser)
+        return FALSE;
+
+    bool8 used[DRAFT_HOUSE_BOARD_CAPACITY] = {0};
+    for (u32 i = 0; i < DRAFT_HOUSE_TOTAL_PICKS; i++)
+    {
+        u32 id = p->pickedSets[i];
+        u32 slot = p->pickedSlots[i];
+        if (slot >= DRAFT_HOUSE_BOARD_CAPACITY || used[slot] || id >= NUM_CUSTOM_FRONTIER_MONS
+         || !FrontierSpeciesAllowed(FRONTIER_FACILITY_PALACE, mode, gCustomBattleFrontierMons[id].species))
+            return FALSE;
+        used[slot] = TRUE;
+    }
+    return TRUE;
+}
+
+void RestorePalaceRest(const struct FrontierRest *rest)
+{
+    struct DraftHouseGauntlet *g = &sDraftHouseGauntlet;
+    memset(g, 0, sizeof(*g));
+    g->previousOpponentGfx = rest->previousOpponentGfx;
+    g->brainStatus = rest->brainStatus;
+    g->roundSize = rest->palace.roundSize;
+    g->playerPosition = rest->palace.playerPosition;
+    g->playerSlot = rest->palace.playerSlot;
+    g->lobbyX = rest->palace.lobbyX;
+    memcpy(g->pickedSets, rest->palace.pickedSets, sizeof(g->pickedSets));
+    memcpy(g->pickedSlots, rest->palace.pickedSlots, sizeof(g->pickedSlots));
+    memcpy(g->cpuTrainers, rest->palace.cpuTrainers, sizeof(g->cpuTrainers));
+    memcpy(g->entrants, rest->palace.entrants, sizeof(g->entrants));
+
+    // Recreate the identical player builds with the original board-slot seeds.
+    // PrepareDraftHouseGame uses the same saved picks for every CPU seat.
+    for (u32 round = 0; round < PARTY_SIZE; round++)
+    {
+        u32 i = round * DRAFT_HOUSE_ORDER_SLOTS + GetDraftHouseRoundSlot(round, g->playerSlot);
+        GenerateDraftHouseRosterMon(&g->draftParty[round], g->pickedSets[i], g->pickedSlots[i], g->playerSlot, NULL);
+    }
+}
+
 void PrepareDraftHouseOpponent(void)
 {
     static const u8 quarterfinal[] = _("Quarterfinal");
@@ -2483,6 +2560,7 @@ void PrepareDraftHouseOpponent(void)
     const struct Trainer *trainer = GetDraftHouseOpponent();
     VarSet(VAR_OBJ_GFX_ID_F, GetFrontierFacilityTrainerGraphics(trainer));
     u16 id = DraftHouseOpponentId();
+    VarSet(VAR_TEMP_5, id == TRAINER_FRONTIER_BRAIN ? sDraftHouseGauntlet.brainStatus : FRONTIER_BRAIN_NOT_READY);
     VarSet(VAR_TEMP_4, id == TRAINER_FRONTIER_BRAIN ? GetFrontierGuestId(FRONTIER_FACILITY_PALACE) : id);
     StringCopy(gStringVar1, trainer->trainerName);
     u32 roundSize = sDraftHouseGauntlet.roundSize;
@@ -2505,9 +2583,9 @@ void PrepareDraftHouseGame(void)
     for (u32 round = 0; round < PARTY_SIZE; round++)
     {
         u32 index = round * DRAFT_HOUSE_ORDER_SLOTS + GetDraftHouseRoundSlot(round, opponentSlot);
-        u32 slot = gauntlet->picks[index];
-        SetFrontierPreviewSet(round, gauntlet->boardMons[slot]);
-        GenerateDraftHouseRosterMon(&gEnemyParty[round], gauntlet->boardMons[slot], slot, opponentSlot, opponent);
+        u32 setId = gauntlet->pickedSets[index];
+        SetFrontierPreviewSet(round, setId);
+        GenerateDraftHouseRosterMon(&gEnemyParty[round], setId, gauntlet->pickedSlots[index], opponentSlot, opponent);
     }
     CalculateEnemyPartyCount();
 
@@ -2571,10 +2649,7 @@ u16 RecordDraftHouseGame(void)
         return DRAFT_HOUSE_GAME_REMATCH;
     AdvanceDraftHouseBracket(gauntlet);
     if (gauntlet->roundSize == 1)
-    {
-        AwardPreparedFrontierClear(FRONTIER_FACILITY_PALACE, gauntlet->brainStatus);
         return DRAFT_HOUSE_BRACKET_WON;
-    }
     return DRAFT_HOUSE_MATCH_WON;
 }
 
@@ -2593,15 +2668,6 @@ static void CB2_DraftHouse(void)
 {
     if (!gPaletteFade.active)
     {
-        if (sDraftHouse->transition == DRAFT_HOUSE_CANCEL)
-        {
-            ResetPreparedFrontierStreak(FRONTIER_FACILITY_PALACE);
-            CloseDraftHouseDisplay();
-            Free(sDraftHouse);
-            sDraftHouse = NULL;
-            SetMainCallback2(CB2_ReturnToFieldContinueScriptPlayMapMusic);
-            return;
-        }
         if (sDraftHouse->transition == DRAFT_HOUSE_START_GAUNTLET)
         {
             StartDraftHouseGauntlet();
@@ -2638,14 +2704,10 @@ static void CB2_DraftHouse(void)
 
         u32 activeSlot = GetActiveDraftHouseSlot();
         bool32 cpuTurn = activeSlot < DRAFT_HOUSE_ORDER_SLOTS && activeSlot != sDraftHouse->playerDraftSlot;
+        // B can close a pick menu or summary. Retirement is offered between matches.
         if (sDraftHouse->menuOpen)
         {
             HandleDraftHouseActionMenu();
-        }
-        else if (JOY_NEW(B_BUTTON))
-        {
-            sDraftHouse->transition = DRAFT_HOUSE_CANCEL;
-            BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 16, RGB_BLACK);
         }
         else if (cpuTurn)
         {
@@ -2657,11 +2719,11 @@ static void CB2_DraftHouse(void)
         }
         else if (JOY_NEW(L_BUTTON))
         {
-            ChangeDraftHousePage(0);
+            ChangeDraftHousePage((sDraftHouse->page + DRAFT_HOUSE_PAGE_COUNT - 1) % DRAFT_HOUSE_PAGE_COUNT);
         }
         else if (JOY_NEW(R_BUTTON))
         {
-            ChangeDraftHousePage(1);
+            ChangeDraftHousePage((sDraftHouse->page + 1) % DRAFT_HOUSE_PAGE_COUNT);
         }
         else if (JOY_NEW(A_BUTTON))
         {

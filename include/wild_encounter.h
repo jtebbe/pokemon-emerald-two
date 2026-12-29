@@ -62,6 +62,8 @@ bool8 TryDoDoubleWildBattle(void);
 bool8 StandardWildEncounter_Debug(void);
 u32 CalculateChainFishingShinyRolls(void);
 void CreateWildMon(u16 species, u8 level);
+bool32 TryCreateFrontierWildSet(bool32 pike, u16 lead, u8 level, u32 bstLimit);
+u16 ResolveWildEncounterSpecies(u16 species);
 u16 GetCurrentMapWildMonHeaderId(void);
 u16 GetRandomizedWildEncounterSlotSpecies(const struct WildPokemon *wildPokemon, u8 wildMonIndex, enum WildPokemonArea area);
 bool32 IsWildEncounterSlotType(const struct WildPokemon *wildPokemon, u8 wildMonIndex, enum WildPokemonArea area, enum Type type);

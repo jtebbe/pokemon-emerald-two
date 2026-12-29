@@ -152,7 +152,9 @@ Route119_EventScript_RivalExitScottArrive::
 	applymovement LOCALID_ROUTE119_SCOTT, Route119_Movement_ScottEnter
 	waitmovement 0
 	addvar VAR_SCOTT_STATE, 1
-	msgbox Route119_Text_ScottWayToGoBeSeeingYou, MSGBOX_DEFAULT
+	msgbox Route119_Text_ScottWatchedBattle, MSGBOX_DEFAULT
+	giveitem ITEM_TM_PIXIE_BARRAGE
+	msgbox Route119_Text_ScottPixieBarrage, MSGBOX_DEFAULT
 	closemessage
 	call_if_eq VAR_TEMP_1, 1, Route119_EventScript_ScottExit1
 	call_if_eq VAR_TEMP_1, 2, Route119_EventScript_ScottExit2
@@ -533,20 +535,23 @@ Route119_Text_BrendanExplainFly:
 	.string "to do that.\p"
 	.string "Anyway, I have to move along.$"
 
-Route119_Text_ScottWayToGoBeSeeingYou:
+Route119_Text_ScottWatchedBattle:
 	.string "Scott: Hahahah!\n"
 	.string "Way to go, {PLAYER}{KUN}!\p"
-	.string "I just passed by a Trainer riding\n"
-	.string "a Bike.\p"
-	.string "You just beat that Trainer, didn't you?\n"
-	.string "It was pretty obvious that you did.\p"
-	.string "The kid looked really upset with\n"
-	.string "a face all red from anger.\p"
-	.string "I sure seem to run into you often.\n"
-	.string "Are you off to Fortree Gym next?\p"
-	.string "I expect that you'll do well at the Gym.\n"
-	.string "Well, I'll be seeing you!$"
+	.string "I stopped to watch you two battle.\n"
+	.string "Good thing I had a front-row seat!\p"
+	.string "You know, the minute you won,\n"
+	.string "I thought of a move I'd love to see\l"
+	.string "you try. Here, take this!$"
 
+Route119_Text_ScottPixieBarrage:
+	.string "Scott: That's Pixie Barrage!\n"
+	.string "Picture this in a Double Battle.\p"
+	.string "Stars go flying at both Pokémon\n"
+	.string "on the other side. If you're lucky,\l"
+	.string "you might even confuse them both!\p"
+	.string "Off to Fortree Gym, are you?\n"
+	.string "I'll be rooting for you, {PLAYER}{KUN}!$"
 
 Route119_Text_ScottYouWonAtFortreeGym:
 	.string "… … … … … …\n"

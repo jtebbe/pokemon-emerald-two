@@ -2,6 +2,7 @@
 #include "constants/battle_pyramid.h"
 #include "save.h"
 #include "frontier_facility.h"
+#include "frontier_rest.h"
 #include "battle_factory.h"
 #include "data.h"
 #include "load_save.h"
@@ -582,12 +583,17 @@ static bool32 ValidTowerRecord(const struct EmeraldBattleTowerRecord *record)
     return TRUE;
 }
 
-static bool32 ValidTowerPartner(const struct BattleFrontier *frontier)
+static bool32 HasSavedTowerPartner(const struct BattleFrontier *frontier)
 {
     u32 mode = gSaveBlock1Ptr->vars[VAR_FRONTIER_BATTLE_MODE - VARS_START];
-    if (frontier->challengeStatus != CHALLENGE_STATUS_PAUSED
-     || gSaveBlock1Ptr->vars[VAR_FRONTIER_FACILITY - VARS_START] != FRONTIER_FACILITY_TOWER
-     || (mode != FRONTIER_MODE_MULTIS && mode != FRONTIER_MULTI_RESTRICTED))
+    return frontier->challengeStatus == CHALLENGE_STATUS_PAUSED
+        && gSaveBlock1Ptr->vars[VAR_FRONTIER_FACILITY - VARS_START] == FRONTIER_FACILITY_TOWER
+        && (mode == FRONTIER_MODE_MULTIS || mode == FRONTIER_MULTI_RESTRICTED);
+}
+
+static bool32 ValidTowerPartner(const struct BattleFrontier *frontier)
+{
+    if (!HasSavedTowerPartner(frontier))
         return TRUE;
     u32 id = frontier->trainerIds[TOWER_PARTNER_ID];
     u32 limit;
@@ -604,6 +610,51 @@ static bool32 ValidTowerPartner(const struct BattleFrontier *frontier)
         if (frontier->trainerIds[TOWER_PARTNER_MONS + i] >= limit)
             return FALSE;
     return TRUE;
+}
+
+// These four restricted sets were removed. Prefer their final evolutions,
+// then another restricted set if species or held items would overlap.
+static void ReplaceRetiredFrontierSets(u16 *ids, u32 size)
+{
+    for (u32 slot = 0; slot < size; slot++)
+    {
+        if (ids[slot] < CUSTOM_FRONTIER_MON_COSMOG_RESTRICTED_1 || ids[slot] > CUSTOM_FRONTIER_MON_COSMOEM_RESTRICTED_2)
+            continue;
+
+        u32 count;
+        const struct TrainerMon *sets = GetFrontierFacilitySets(&count);
+        for (u32 id = CUSTOM_FRONTIER_MON_SOLGALEO_RESTRICTED_1; id < count; id++)
+        {
+            if (!FrontierIsRestricted(sets[id].species))
+                continue;
+            u32 i;
+            for (i = 0; i < size; i++)
+            {
+                const struct TrainerMon *other = &sets[ids[i]];
+                if (other->species == sets[id].species || (other->heldItem && other->heldItem == sets[id].heldItem))
+                    break;
+            }
+            if (i == size)
+            {
+                ids[slot] = id;
+                break;
+            }
+        }
+    }
+}
+
+static void RestoreFrontierSetIds(struct BattleFrontier *frontier)
+{
+    // Player and Tucker entries store species directly. Record partners
+    // use indices into their own teams. Neither is a catalog reference.
+    for (u32 i = 0; i < DOME_TOURNAMENT_TRAINERS_COUNT; i++)
+    {
+        u32 id = frontier->domeTrainers[i].trainerId;
+        if (id != TRAINER_PLAYER && id != TRAINER_FRONTIER_BRAIN)
+            ReplaceRetiredFrontierSets(frontier->domeMonIds[i], FRONTIER_ROSTER_SIZE);
+    }
+    if (HasSavedTowerPartner(frontier) && IsFrontierTrainerId(frontier->trainerIds[TOWER_PARTNER_ID]))
+        ReplaceRetiredFrontierSets(&frontier->trainerIds[TOWER_PARTNER_MONS], MULTI_PARTY_SIZE);
 }
 
 static bool32 ValidFactorySchedule(const struct BattleFrontier *frontier)
@@ -665,12 +716,20 @@ static bool32 ValidFrontier(const struct BattleFrontier *frontier)
         if (frontier->selectedPartyMons[i] > PARTY_SIZE || heldItem >= ITEMS_COUNT)
             return FALSE;
     }
-    for (u32 i = 0; i < ARRAY_COUNT(frontier->rentalMons); i++)
+    if (HasFrontierRest())
     {
-        const struct RentalMon *rental = &frontier->rentalMons[i];
-        if (rental->monId != UINT16_MAX && (rental->monId >= NUM_CUSTOM_FRONTIER_MONS
-         || rental->ball >= POKEBALL_COUNT || !ValidTowerMon(&rental->mon)))
+        if (!ValidFrontierRest())
             return FALSE;
+    }
+    else
+    {
+        for (u32 i = 0; i < ARRAY_COUNT(frontier->rentalMons); i++)
+        {
+            const struct RentalMon *rental = &frontier->rentalMons[i];
+            if (rental->monId != UINT16_MAX && (rental->monId >= NUM_CUSTOM_FRONTIER_MONS
+             || rental->ball >= POKEBALL_COUNT || !ValidTowerMon(&rental->mon)))
+                return FALSE;
+        }
     }
     for (u32 i = 0; i < DOME_TOURNAMENT_TRAINERS_COUNT; i++)
     {
@@ -780,6 +839,7 @@ u8 LoadGameSave(u8 saveType)
     }
     if (!ValidCore() || !PCStorageWindow(StorageGetCurrentBox()))
         goto corrupt;
+    RestoreFrontierSetIds(&gSaveBlock2Ptr->frontier);
     CopyPartyAndObjectsFromSave();
     gDifferentSaveFile = FALSE;
     return gSaveFileStatus = SAVE_STATUS_OK;

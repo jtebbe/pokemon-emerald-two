@@ -20,6 +20,7 @@ extern const u8 gBattleAnimMove_CinderSweep[];
 extern const u8 gBattleAnimMove_PollenDrift[];
 extern const u8 gBattleAnimMove_SnowballBarrage[];
 extern const u8 gBattleAnimMove_GeodeBurst[];
+extern const u8 gBattleAnimMove_PixieBarrage[];
 extern const u8 gBattleAnimMove_SerratedSlice[];
 extern const u8 gBattleAnimMove_DazzlingDash[];
 extern const u8 gBattleAnimMove_MindCrush[];

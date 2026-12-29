@@ -1254,6 +1254,14 @@ static const union AffineAnimCmd sAffineAnims_UproarDistortion[] =
     AFFINEANIMCMD_END,
 };
 
+// Stay at or below the standing height so tall users fit in the rear doubles slot.
+static const union AffineAnimCmd sAffineAnims_SnarlCrouch[] =
+{
+    AFFINEANIMCMD_FRAME(-3, 4, 0, 6),
+    AFFINEANIMCMD_FRAME(3, -4, 0, 6),
+    AFFINEANIMCMD_END,
+};
+
 const struct SpriteTemplate gJaggedMusicNoteSpriteTemplate =
 {
     .tileTag = ANIM_TAG_JAGGED_MUSIC_NOTE,
@@ -3782,6 +3790,14 @@ void AnimTask_UproarDistortion(u8 taskId)
     u8 spriteId = GetAnimBattlerSpriteId(gBattleAnimArgs[0]);
 
     PrepareAffineAnimInTaskData(&gTasks[taskId], spriteId, sAffineAnims_UproarDistortion);
+    gTasks[taskId].func = AnimTask_UproarDistortion_Step;
+}
+
+void AnimTask_SnarlCrouch(u8 taskId)
+{
+    u8 spriteId = GetAnimBattlerSpriteId(ANIM_ATTACKER);
+
+    PrepareAffineAnimInTaskData(&gTasks[taskId], spriteId, sAffineAnims_SnarlCrouch);
     gTasks[taskId].func = AnimTask_UproarDistortion_Step;
 }
 

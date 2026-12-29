@@ -277,7 +277,6 @@ enum BattleScriptOpcode
 #define sB_ANIM_TURN                 (gBattleScripting + 0x18) // animTurn
 #define sB_ANIM_TARGETS_HIT          (gBattleScripting + 0x19) // animTargetsHit
 #define sSTATCHANGER                 (gBattleScripting + 0x1A) // statChanger
-#define sSTAT_ANIM_PLAYED            (gBattleScripting + 0x1B) // statAnimPlayed
 #define sGIVEEXP_STATE               (gBattleScripting + 0x1C) // getexpState
 #define sBATTLE_STYLE                (gBattleScripting + 0x1D) // battleStyle
 #define sLVLBOX_STATE                (gBattleScripting + 0x1E) // drawlvlupboxState
@@ -372,6 +371,13 @@ enum CmdVarious
 #define STAT_CHANGE_UPDATE_MOVE_EFFECT      (1 << 4)
 #define STAT_CHANGE_CHECK_PREVENTION        (1 << 5)
 #define STAT_CHANGE_CERTAIN                 (1 << 6)
+#define STAT_CHANGE_GROUPED                 (1 << 7)   // Report with showstatchanges after this effect.
+
+#define STAT_CHANGE_REACTION                (1 << 8)
+
+#define STAT_REPORT_NORMAL 0
+#define STAT_REPORT_ITEM   1
+#define STAT_REPORT_MIRROR_HERB 2
 
 // stat flags for TryPlayStatChangeAnimation
 #define BIT_HP                      (1 << 0)
@@ -390,6 +396,7 @@ enum SetMoveEffectFlags
     NO_FLAGS = 0,
     EFFECT_PRIMARY = (1 << 0),
     EFFECT_CERTAIN = (1 << 1),
+    EFFECT_GROUP_STATS = (1 << 2),
 };
 
 // cases for Cmd_moveend - Order matters!

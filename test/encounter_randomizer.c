@@ -6,6 +6,7 @@
 #include "wild_encounter.h"
 #include "test/test.h"
 #include "constants/layouts.h"
+#include "constants/maps.h"
 #include "constants/vars.h"
 
 static u16 FindMappableSeedForSlot(u16 species, u16 settings, u32 slotSalt)
@@ -333,6 +334,76 @@ TEST("Encounter randomizer rejects banned and battle-only forms")
 
     ASSUME(foundBanned);
     ASSUME(foundBattleOnly);
+}
+
+TEST("Altering Cave lists only Zubat even with an old cave set and the randomizer enabled")
+{
+    struct WarpData oldLocation = gSaveBlock1Ptr->location;
+    u16 oldLayout = gMapHeader.mapLayoutId;
+    gSaveBlock1Ptr->location.mapGroup = MAP_GROUP(MAP_ALTERING_CAVE);
+    gSaveBlock1Ptr->location.mapNum = MAP_NUM(MAP_ALTERING_CAVE);
+    gMapHeader.mapLayoutId = LAYOUT_ALTERING_CAVE;
+    VarSet(VAR_ALTERING_CAVE_WILD_SET, 8);
+    VarSet(VAR_ENCOUNTER_RANDOMIZER_ENABLED, TRUE);
+    VarSet(VAR_ENCOUNTER_RANDOMIZER_SEED, 123);
+
+    u16 header = GetCurrentMapWildMonHeaderId();
+    ASSUME(header != HEADER_NONE);
+    const struct WildPokemonInfo *land = gWildMonHeaders[header].encounterTypes[TIME_MORNING].landMonsInfo;
+    ASSUME(land != NULL);
+    EXPECT_EQ(land->encounterRate, 14);
+    for (u32 i = 0; i < LAND_WILD_COUNT; i++)
+    {
+        EXPECT_EQ(land->wildPokemon[i].species, SPECIES_ZUBAT);
+        EXPECT_EQ(GetRandomizedWildEncounterSlotSpecies(land->wildPokemon, i, WILD_AREA_LAND), SPECIES_ZUBAT);
+        EXPECT_EQ(land->wildPokemon[i].minLevel, 50);
+        EXPECT_EQ(land->wildPokemon[i].maxLevel, 70);
+    }
+    gSaveBlock1Ptr->location = oldLocation;
+    gMapHeader.mapLayoutId = oldLayout;
+}
+
+TEST("Altering Cave rolls eligible first stages only when an encounter is generated")
+{
+    static const u16 species[] = {SPECIES_PICHU, SPECIES_RATTATA_ALOLA, SPECIES_DITTO, SPECIES_COSMOG, SPECIES_MEWTWO, SPECIES_MEW};
+    u16 oldLayout = gMapHeader.mapLayoutId;
+    gMapHeader.mapLayoutId = LAYOUT_ALTERING_CAVE;
+    for (u32 i = 0; i < ARRAY_COUNT(species); i++)
+    {
+        SET_RNG(RNG_ALTERING_CAVE_SPECIES, species[i]);
+        EXPECT_EQ(ResolveWildEncounterSpecies(SPECIES_ZUBAT), species[i]);
+        SET_RNG(RNG_ALTERING_CAVE_SHINY, i % 2);
+        CreateWildMon(species[i], 50);
+        EXPECT_EQ(IsMonShiny(&gEnemyParty[0]), i % 2);
+    }
+    gMapHeader.mapLayoutId = LAYOUT_LITTLEROOT_TOWN;
+    EXPECT_EQ(ResolveWildEncounterSpecies(SPECIES_ZUBAT), SPECIES_ZUBAT);
+    gMapHeader.mapLayoutId = oldLayout;
+}
+
+TEST("Abandoned Ship has the same nine distinct Water types in both rooms")
+{
+    struct WarpData oldLocation = gSaveBlock1Ptr->location;
+    gSaveBlock1Ptr->location.mapGroup = MAP_GROUP(MAP_ABANDONED_SHIP_ROOMS_B1F);
+    gSaveBlock1Ptr->location.mapNum = MAP_NUM(MAP_ABANDONED_SHIP_ROOMS_B1F);
+    u16 rooms = GetCurrentMapWildMonHeaderId();
+    gSaveBlock1Ptr->location.mapGroup = MAP_GROUP(MAP_ABANDONED_SHIP_HIDDEN_FLOOR_CORRIDORS);
+    gSaveBlock1Ptr->location.mapNum = MAP_NUM(MAP_ABANDONED_SHIP_HIDDEN_FLOOR_CORRIDORS);
+    u16 corridors = GetCurrentMapWildMonHeaderId();
+    gSaveBlock1Ptr->location = oldLocation;
+    ASSUME(rooms != HEADER_NONE && corridors != HEADER_NONE);
+    const struct WildPokemonInfo *a = gWildMonHeaders[rooms].encounterTypes[TIME_MORNING].waterMonsInfo;
+    const struct WildPokemonInfo *b = gWildMonHeaders[corridors].encounterTypes[TIME_MORNING].waterMonsInfo;
+    ASSUME(a != NULL && b != NULL);
+    EXPECT_EQ(a->encounterRate, 4);
+    EXPECT_EQ(b->encounterRate, 0);
+    for (u32 i = 0; i < 9; i++)
+    {
+        EXPECT_EQ(a->wildPokemon[i].species, b->wildPokemon[i].species);
+        EXPECT(IsSpeciesOfType(a->wildPokemon[i].species, TYPE_WATER));
+        for (u32 j = 0; j < i; j++)
+            EXPECT_NE(a->wildPokemon[i].species, a->wildPokemon[j].species);
+    }
 }
 
 TEST("Encounter randomizer does not change direct CreateWildMon calls")

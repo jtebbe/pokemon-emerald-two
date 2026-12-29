@@ -109,6 +109,8 @@
 .include "sound/voicegroups/end.inc"
 .include "sound/voicegroups/b_frontier.inc"
 .include "sound/voicegroups/b_arena.inc"
+.include "sound/voicegroups/casino_night.inc"
+.include "sound/voicegroups/windmill_isle.inc"
 .include "sound/voicegroups/register_match_call.inc"
 .include "sound/voicegroups/b_pyramid.inc"
 .include "sound/voicegroups/b_pyramid_top.inc"

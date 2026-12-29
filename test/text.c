@@ -633,6 +633,17 @@ TEST("Battle strings fit on the battle message window")
     // so ability is chosen because it's longer.
     switch (battleStringId)
     {
+    case STRINGID_STAT_CHANGE_REPORT:
+    {
+        const struct StatChangeReport report = {
+            .battler = 1, .count = 7,
+            .stat = { STAT_DEF, STAT_SPDEF, STAT_ATK, STAT_SPATK, STAT_SPEED, STAT_ACC, STAT_EVASION },
+            .delta = { 1, 1, 2, 2, 2, 3, 3 },
+        };
+        memcpy(gBattleTextBuff1, &report, sizeof(report));
+        gBattleTextBuff2[0] = 0;
+        break;
+    }
     // Testing Trainer messages is out of the current scope for this test.
     case STRINGID_TRAINER1LOSETEXT:
     case STRINGID_TRAINER2LOSETEXT:

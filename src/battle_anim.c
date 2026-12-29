@@ -392,7 +392,8 @@ void DoMoveAnim(u16 move)
         }
     }
     // The first opponent may have protected against a spread move.
-    if ((move == MOVE_GEMSHOT || move == MOVE_HARSH_ZEPHYR || (move >= MOVE_STAMPEDE && move <= MOVE_SNOWBALL_BARRAGE))
+    if ((move == MOVE_GEMSHOT || move == MOVE_HARSH_ZEPHYR || move == MOVE_PIXIE_BARRAGE
+      || (move >= MOVE_STAMPEDE && move <= MOVE_SNOWBALL_BARRAGE))
      && !IsContest() && IsDoubleBattle()
      && GetBattlerMoveTargetType(gBattleAnimAttacker, move) == MOVE_TARGET_BOTH
      && !IsSpreadAnimTarget(gBattleAnimTarget)

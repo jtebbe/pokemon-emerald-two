@@ -2,6 +2,7 @@
 #include "battle.h"
 #include "battle_tower.h"
 #include "constants/battle_dome.h"
+#include "constants/battle_ai.h"
 #include "constants/battle_tower.h"
 #include "field_message_box.h"
 extern void CallBattleDomeFunction(void);
@@ -24,6 +25,9 @@ extern void Task_HandleMonMenu(u8);
 #include "event_object_movement.h"
 #include "field_screen_effect.h"
 #include "grand_casino.h"
+#include "frontier_rest.h"
+#include "save.h"
+#include "constants/script_menu.h"
 #include "load_save.h"
 #include "main.h"
 #include "menu.h"
@@ -36,6 +40,7 @@ extern void Task_HandleMonMenu(u8);
 #include "script.h"
 #include "string_util.h"
 #include "constants/maps.h"
+#include "constants/songs.h"
 #include "constants/layouts.h"
 #include "wild_encounter.h"
 #include "constants/battle_script_commands.h"
@@ -60,13 +65,18 @@ extern bool16 IsGrandCasinoActive(void);
 
 enum
 {
-    CASINO_REGULAR_WIN,
-    CASINO_WIN,
+    CASINO_CLEAR_1,
+    CASINO_CLEAR_2,
+    CASINO_SILVER,
+    CASINO_CLEAR_4,
+    CASINO_CLEAR_5,
+    CASINO_GOLD,
     CASINO_FORFEIT,
-    DRAFT_CANCEL,
     DRAFT_LOSS,
-    DRAFT_REGULAR_WIN,
-    DRAFT_WIN,
+    DRAFT_CLEAR_1,
+    DRAFT_SILVER,
+    DRAFT_CLEAR_3,
+    DRAFT_GOLD,
     TOWER_SIGNUP,
     MULTI_SIGNUP,
     PYRAMID_SIGNUP,
@@ -94,9 +104,15 @@ enum
 static struct
 {
     u32 ready, frame, age, boardVisits, summaryLeft;
+    u8 restMenuFrames, rests;
+    struct FrontierRest rest;
+    struct Pokemon draftedParty[PARTY_SIZE];
     struct FrontierProgress beforeMatch;
     u16 lastMap;
-    u8 caseId, checked, bouts;
+    u8 caseId, checked, bouts, backCase, backStep, draftPageStep;
+    bool8 draftComplete, testedBoardBack, testedCpuBack, testedMenuBack;
+    u16 draftSets[DRAFT_HOUSE_TOTAL_PICKS];
+    u8 draftSlots[DRAFT_HOUSE_TOTAL_PICKS];
     bool8 entered, active, summaryDone, runChosen;
     bool8 visitedCorridor, visitedBattleRoom;
     struct Pokemon playerParty[PARTY_SIZE];
@@ -158,6 +174,20 @@ static void Done(unsigned status)
         [40] = "Wager did not settle on the final result",
         [41] = "Specialist generated an illegal team",
         [42] = "Salon visitor, dialogue or team mismatch",
+        [43] = "Wrong preview badge or field status",
+        [44] = "B failed to undo the first preview pick",
+        [45] = "Draft did not finish with six unique picks per trainer and 24 unclaimed slots",
+        [46] = "Draft page navigation or third-page selection failed",
+        [47] = "Tournament did not retain the drafted sets and original slots",
+        [48] = "B exited the draft or failed to close the pick menu",
+        [49] = "Wrong Battle Casino map music",
+        [50] = "Wrong Battle Palace map music",
+        [51] = "Draft board did not retain the Battle Palace theme",
+        [52] = "Rest offered outside a completed round",
+        [53] = "Suspended challenge did not load from Flash",
+        [54] = "Suspended opponents or drafted builds changed",
+        [55] = "Unexpected number of rest opportunities",
+        [56] = "Incorrect Silver or Gold host introduction",
     };
     if (status == 0)
 #ifdef FRONTIER_AUDIT
@@ -177,14 +207,93 @@ static void Done(unsigned status)
     for (;;) {}
 }
 
+// Exercise both B paths in the first preview of each challenge. The rest of
+// the playthrough must still reach the battle with the requested lead.
+static bool32 CheckPreviewBack(u32 selected)
+{
+    if (probe.backCase != probe.caseId)
+    {
+        probe.backCase = probe.caseId;
+        probe.backStep = 0;
+    }
+    if (probe.backStep == 0 || (probe.backStep == 1 && selected == 1))
+    {
+        probe.backStep++;
+        return TRUE;
+    }
+    if (probe.backStep == 2)
+    {
+        if (selected != 0)
+            Done(44);
+        probe.backStep++;
+    }
+    return FALSE;
+}
+
 static bool32 IsCasino(void)
 {
     return probe.caseId <= CASINO_FORFEIT;
 }
 
+// Use the actual menu, saving, map reload and resume scripts. Only bypass
+// the title screen, so the probe can compare the two sides of the reset.
+extern bool8 __real_ScriptMenu_Multichoice(u8, u8, u8, bool8);
+bool8 __wrap_ScriptMenu_Multichoice(u8 left, u8 top, u8 id, bool8 ignoreB)
+{
+    bool8 opened = __real_ScriptMenu_Multichoice(left, top, id, ignoreB);
+    if (opened && id == MULTI_FRONTIER_INTERMISSION
+     && (probe.caseId == CASINO_SILVER || probe.caseId == DRAFT_SILVER))
+    {
+        memset(&probe.rest, 0, sizeof(probe.rest));
+        if (IsCasino())
+        {
+            if (!StoreCasinoRest(&probe.rest) || probe.rest.casino.round != probe.rests + 1)
+                Done(52);
+        }
+        else
+        {
+            if (!StorePalaceRest(&probe.rest) || probe.rest.palace.roundSize != (4 >> probe.rests))
+                Done(52);
+            memcpy(probe.draftedParty, sDraftHouseGauntlet.draftParty, sizeof(probe.draftedParty));
+        }
+        probe.restMenuFrames = 16;
+    }
+    return opened;
+}
+
+static void ReloadFrontierRest(void)
+{
+    SetVBlankHBlankCallbacksToNull();
+    memset(&sDraftHouseGauntlet, 0, sizeof(sDraftHouseGauntlet));
+    ZeroPlayerPartyMons();
+    if (LoadGameSave(SAVE_NORMAL) != SAVE_STATUS_OK || !HasFrontierRest() || !UseContinueGameWarp())
+        Done(53);
+    SetMainCallback2(CB2_ContinueSavedGame);
+}
+
+void __wrap_DoSoftReset(void)
+{
+    Log("Reloading suspended challenge");
+    SetMainCallback2(ReloadFrontierRest);
+}
+
+extern bool16 __real_ResumeFrontierRest(void);
+bool16 __wrap_ResumeFrontierRest(void)
+{
+    struct FrontierRest restored = {0};
+    if (!__real_ResumeFrontierRest() || HasFrontierRest()
+     || !(IsCasino() ? StoreCasinoRest(&restored) : StorePalaceRest(&restored))
+     || memcmp(&restored, &probe.rest, sizeof(restored)) != 0
+     || (!IsCasino() && memcmp(sDraftHouseGauntlet.draftParty, probe.draftedParty, sizeof(probe.draftedParty)) != 0))
+        Done(54);
+    probe.rests++;
+    Log("Restored original challenge and all rosters");
+    return TRUE;
+}
+
 static s16 LobbyDeskX(void)
 {
-    return IsCasino() ? 7 : probe.caseId == DRAFT_WIN ? 19 : 5;
+    return IsCasino() ? 7 : probe.caseId == DRAFT_LOSS ? 5 : 19;
 }
 
 static void GoToLobby(void)
@@ -321,20 +430,87 @@ void FrontierTestInit(void)
     GoToLobby();
 }
 
+static void CheckCompleteDraft(void)
+{
+    bool8 used[DRAFT_HOUSE_BOARD_CAPACITY] = {0};
+    u8 counts[DRAFT_HOUSE_ORDER_SLOTS] = {0};
+    u32 unclaimed = 0;
+
+    if (sDraftHouse->pickCount != 48 || GetActiveDraftHouseSlot() != DRAFT_HOUSE_ORDER_SLOTS)
+        Done(45);
+    for (u32 i = 0; i < sDraftHouse->pickCount; i++)
+    {
+        u32 slot = sDraftHouse->picks[i].slotId;
+        if (slot >= ARRAY_COUNT(used) || used[slot] || !sDraftHouse->picked[slot])
+            Done(45);
+        used[slot] = TRUE;
+        probe.draftSlots[i] = slot;
+        probe.draftSets[i] = sDraftHouse->boardMons[slot];
+
+        u32 round = i / DRAFT_HOUSE_ORDER_SLOTS;
+        u32 seat = GetDraftHouseRoundSlot(round, i % DRAFT_HOUSE_ORDER_SLOTS);
+        counts[seat]++;
+        if (seat == sDraftHouse->playerDraftSlot)
+        {
+            if (round == 0 && slot / DRAFT_HOUSE_MONS_PER_PAGE != 2)
+                Done(46);
+            if (GetMonData(&sDraftHouse->draftParty[round], MON_DATA_SPECIES) != gCustomBattleFrontierMons[probe.draftSets[i]].species)
+                Done(45);
+        }
+    }
+    for (u32 i = 0; i < ARRAY_COUNT(counts); i++)
+        if (counts[i] != PARTY_SIZE)
+            Done(45);
+    for (u32 i = 0; i < ARRAY_COUNT(used); i++)
+        if (!sDraftHouse->picked[i])
+            unclaimed++;
+    if (unclaimed != 24)
+        Done(45);
+    if (!probe.testedCpuBack || !probe.testedBoardBack || !probe.testedMenuBack)
+        Done(48);
+    probe.draftComplete = TRUE;
+    Log("Draft passed with 48 picks and 24 unclaimed slots");
+}
+
 static unsigned InputDraft(void)
 {
     if (gPaletteFade.active || sDraftHouse->transition != DRAFT_HOUSE_STAY)
         return 0;
-    if (probe.caseId == DRAFT_CANCEL)
+    // B must not abort either the player or the CPU turn.
+    if (!probe.testedCpuBack && GetActiveDraftHouseSlot() != sDraftHouse->playerDraftSlot)
+    {
+        probe.testedCpuBack = TRUE;
         return B_BUTTON;
+    }
     unsigned pick = sDraftHouse->pickCount % DRAFT_HOUSE_ORDER_SLOTS;
     if (sDraftHouse->pickCount / DRAFT_HOUSE_ORDER_SLOTS % 2)
         pick = DRAFT_HOUSE_ORDER_SLOTS - 1 - pick;
-    if (pick != sDraftHouse->playerDraftSlot)
+    if (pick != sDraftHouse->playerDraftSlot || sDraftHouse->cpuPhase == DRAFT_HOUSE_CPU_SHOWING_PICK)
         return 0;
+    if (!probe.testedBoardBack)
+    {
+        probe.testedBoardBack = TRUE;
+        return B_BUTTON;
+    }
+    // Test wraparound in both directions, then inspect and draft a third-page set.
+    static const u8 pages[] = {0, 2, 0, 1, 2};
+    if (probe.draftPageStep < ARRAY_COUNT(pages))
+    {
+        if (!probe.draftPageStep && sDraftHouse->page != 0)
+            return R_BUTTON;
+        if (sDraftHouse->page != pages[probe.draftPageStep++])
+            Done(46);
+        if (probe.draftPageStep < ARRAY_COUNT(pages))
+            return probe.draftPageStep == 1 ? L_BUTTON : R_BUTTON;
+    }
     if (sDraftHouse->menuOpen)
     {
-        if (!probe.summaryDone && probe.caseId == DRAFT_WIN)
+        if (!probe.testedMenuBack)
+        {
+            probe.testedMenuBack = TRUE;
+            return B_BUTTON;
+        }
+        if (!probe.summaryDone && probe.caseId == DRAFT_SILVER)
         {
             probe.summaryDone = 1;
             probe.summaryLeft = 0;
@@ -357,7 +533,7 @@ static unsigned InputDraft(void)
             return DPAD_UP;
         return cursor < slot ? DPAD_RIGHT : DPAD_LEFT;
     }
-    return sDraftHouse->page == 0 ? R_BUTTON : L_BUTTON;
+    return R_BUTTON;
 }
 
 // Run the NPC scripts against a full party and verify the changes in box 1.
@@ -762,6 +938,8 @@ static u16 RunMatchCase(bool32 readyField)
         unsigned selected = 0;
         while (selected < pick && sBXPYState->selectedMons[selected] < PARTY_SIZE)
             selected++;
+        if (CheckPreviewBack(selected))
+            return B_BUTTON;
         if (selected == pick)
             return START_BUTTON;
         return sBXPYState->position == (selected + probe.bouts) % bring ? A_BUTTON : DPAD_DOWN;
@@ -770,6 +948,9 @@ static u16 RunMatchCase(bool32 readyField)
     {
         if (!probe.active && gBattleMainFunc == HandleTurnActionSelectionState)
         {
+            if (gAiThinkingStruct->aiFlags[B_POSITION_OPPONENT_LEFT] != (AI_FLAG_FRONTIER | AI_FLAG_DOUBLE_BATTLE)
+             || gAiThinkingStruct->aiFlags[B_POSITION_OPPONENT_RIGHT] != (AI_FLAG_FRONTIER | AI_FLAG_DOUBLE_BATTLE))
+                Done(61);
             // Two trainers occupy disjoint three-slot halves with a gap.
             if (!(gBattleTypeFlags & BATTLE_TYPE_DOUBLE) || (gBattleTypeFlags & BATTLE_TYPE_LINK)
              || GetMonData(&gPlayerParty[0], MON_DATA_LEVEL) != 50
@@ -901,6 +1082,8 @@ static u16 Run(void)
 {
     probe.frame++;
     probe.age++;
+    if (probe.restMenuFrames)
+        return --probe.restMenuFrames == 0 ? DPAD_DOWN : 0;
     u16 map = (u8)gSaveBlock1Ptr->location.mapGroup << 8 | (u8)gSaveBlock1Ptr->location.mapNum;
     bool32 readyField = gMain.callback2 == CB2_Overworld && !gPaletteFade.active;
     if (probe.caseId >= TOWER_SIGNUP && probe.caseId <= PYRAMID_SIGNUP)
@@ -912,7 +1095,7 @@ static u16 Run(void)
     if (probe.caseId >= PC_TRADE)
         return RunStorageCase(readyField);
     bool32 isActive = IsCasino() ? IsGrandCasinoActive() : IsDraftHouseGauntletActive();
-    if (probe.frame >= 80000 || probe.age >= 18500)
+    if (probe.age >= 22000)
     {
         Log("Timeout: total and case frames");
         Hex(probe.frame);
@@ -938,6 +1121,8 @@ static u16 Run(void)
         }
         Done(10);
     }
+    if (readyField && gMapHeader.music != (IsCasino() ? MUS_CASINO_NIGHT : MUS_GAIA_GATE))
+        Done(IsCasino() ? 49 : 50);
     if (map == (IsCasino() ? MAP_BATTLE_FRONTIER_BATTLE_ARENA_CORRIDOR : MAP_BATTLE_FRONTIER_BATTLE_PALACE_CORRIDOR))
         probe.visitedCorridor = TRUE;
     if (map == (IsCasino() ? MAP_BATTLE_FRONTIER_BATTLE_ARENA_BATTLE_ROOM : MAP_BATTLE_FRONTIER_BATTLE_PALACE_BATTLE_ROOM))
@@ -962,10 +1147,8 @@ static u16 Run(void)
             // an intermediate round should settle a wager for a full run.
             VarSet(VAR_FRONTIER_GAMBLER_SET_CHALLENGE, IsCasino() ? 9 : 7);
             VarSet(VAR_FRONTIER_GAMBLER_STATE, FRONTIER_GAMBLER_PLACED_BET);
-            // Exercise ordinary finals, milestones, and reset paths through the actual desks.
-            if (probe.caseId == CASINO_WIN)
-                VarSet(VAR_GRAND_CASINO_CLEAR_STREAK, 2);
-            if (probe.caseId == DRAFT_CANCEL || probe.caseId == DRAFT_LOSS)
+            // Only seed the loss case. Play every subsequent run through Gold.
+            if (probe.caseId == DRAFT_LOSS)
                 VarSet(VAR_DRAFT_HOUSE_CLEAR_STREAK, 1);
             return A_BUTTON; // Interact with the actual desk in front of the player.
         }
@@ -973,20 +1156,27 @@ static u16 Run(void)
     }
     if (gMain.callback2 == CB2_DraftHouse)
     {
+        if (GetCurrentMapMusic() != MUS_GAIA_GATE)
+            Done(51);
         probe.boardVisits++;
         if (probe.boardVisits == 1)
         {
+            probe.draftPageStep = 0;
+            probe.draftComplete = FALSE;
+            probe.testedBoardBack = probe.testedCpuBack = probe.testedMenuBack = FALSE;
             bool32 hasSpenser = GetDraftHouseCpuTrainer(SpenserSlot(sDraftHouse->playerDraftSlot))->trainer.trainerPic == TRAINER_PIC_PALACE_MAVEN_SPENSER;
-            if (hasSpenser != (probe.caseId != DRAFT_REGULAR_WIN))
+            if (hasSpenser != (probe.caseId == DRAFT_LOSS || probe.caseId == DRAFT_SILVER || probe.caseId == DRAFT_GOLD))
                 Done(39);
             u32 mode = LobbyDeskX() == 19 ? FRONTIER_MODE_DOUBLES : FRONTIER_MODE_SINGLES;
             if (VarGet(VAR_FRONTIER_BATTLE_MODE) != mode)
                 Done(100);
-            for (u32 i = 0; i < DRAFT_HOUSE_SLOT_COUNT; i++)
+            for (u32 i = 0; i < DRAFT_HOUSE_BOARD_CAPACITY; i++)
                 if (!FrontierSpeciesAllowed(FRONTIER_FACILITY_PALACE, mode, gCustomBattleFrontierMons[sDraftHouse->boardMons[i]].species))
                     Done(101);
             Log("Draft board loaded");
         }
+        if (!probe.draftComplete && sDraftHouse->transition == DRAFT_HOUSE_COMPLETE)
+            CheckCompleteDraft();
         if (probe.frame % 4 == 0)
             return InputDraft();
         return 0;
@@ -1004,7 +1194,14 @@ static u16 Run(void)
             return A_BUTTON;
         if (FindTaskIdByFunc(Task_BXPY_PartySelection) == TASK_NONE)
             return B_BUTTON;
-        if (probe.caseId == DRAFT_WIN && probe.bouts >= 4)
+        if (!IsCasino() && (!probe.draftComplete
+            || memcmp(probe.draftSets, sDraftHouseGauntlet.pickedSets, sizeof(probe.draftSets))
+            || memcmp(probe.draftSlots, sDraftHouseGauntlet.pickedSlots, sizeof(probe.draftSlots))))
+            Done(47);
+        bool32 spenserFinal = (probe.caseId == DRAFT_SILVER || probe.caseId == DRAFT_GOLD) && probe.bouts >= 4;
+        if (!IsCasino() && (GetDraftHouseOpponent() == GetSpenser()) != spenserFinal)
+            Done(39);
+        if (spenserFinal)
         {
             const struct DraftHouseGauntlet *draft = &sDraftHouseGauntlet;
             u32 seat = SpenserSlot(draft->playerSlot);
@@ -1013,20 +1210,20 @@ static u16 Run(void)
             for (u32 turn = 0; turn < PARTY_SIZE; turn++)
             {
                 u32 pos = turn * DRAFT_HOUSE_ORDER_SLOTS + GetDraftHouseRoundSlot(turn, seat);
-                u32 set = draft->boardMons[draft->picks[pos]];
+                u32 set = probe.draftSets[pos];
                 if (GetMonData(&gEnemyParty[turn], MON_DATA_SPECIES) != gCustomBattleFrontierMons[set].species
                  || GetMonData(&gEnemyParty[turn], MON_DATA_HELD_ITEM) != gCustomBattleFrontierMons[set].heldItem)
                     Done(39);
             }
         }
-        if (probe.caseId == DRAFT_REGULAR_WIN && GetDraftHouseOpponent() == GetSpenser())
-            Done(39);
         if (IsCasino() && (GetGrandCasinoOpponent()->trainerPic == TRAINER_PIC_ARENA_TYCOON_GRETA)
-            != (probe.caseId == CASINO_WIN && probe.bouts == 4))
+            != ((probe.caseId == CASINO_SILVER || probe.caseId == CASINO_GOLD) && probe.bouts == 4))
             Done(39);
         unsigned selected = 0;
         while (selected < 4 && sBXPYState->selectedMons[selected] < PARTY_SIZE)
             selected++;
+        if (CheckPreviewBack(selected))
+            return B_BUTTON;
         if (selected == 4)
         {
             // The level font must have dark ink and a gray shadow on both
@@ -1079,6 +1276,9 @@ static u16 Run(void)
         {
             if (!probe.active)
             {
+                if (gAiThinkingStruct->aiFlags[B_POSITION_OPPONENT_LEFT] != (AI_FLAG_FRONTIER | AI_FLAG_DOUBLE_BATTLE)
+                 || gAiThinkingStruct->aiFlags[B_POSITION_OPPONENT_RIGHT] != (AI_FLAG_FRONTIER | AI_FLAG_DOUBLE_BATTLE))
+                    Done(61);
                 if (!(gBattleTypeFlags & BATTLE_TYPE_PREPARED_FACILITY) || !IsDoubleBattle()
                  || gPlayerPartyCount != PREPARED_FRONTIER_PARTY_SIZE || gEnemyPartyCount != PREPARED_FRONTIER_PARTY_SIZE
                  || GetMonData(&gPlayerParty[0], MON_DATA_LEVEL) != 50)
@@ -1087,7 +1287,7 @@ static u16 Run(void)
                 probe.bouts++;
                 Log("Picked four and entered prepared doubles battle");
                 Hex(probe.bouts);
-                if (probe.caseId == DRAFT_WIN && probe.bouts == 1)
+                if (probe.caseId == DRAFT_SILVER && probe.bouts == 1)
                 {
                     // Keep both leads alive for one actual turn before forcing results.
                     u16 hp = 800;
@@ -1118,9 +1318,9 @@ static u16 Run(void)
                 }
                 return A_BUTTON;
             }
-            if (probe.caseId == DRAFT_WIN && probe.bouts == 1 && !gBattleResults.battleTurnCounter)
+            if (probe.caseId == DRAFT_SILVER && probe.bouts == 1 && !gBattleResults.battleTurnCounter)
                 return probe.frame % 6 == 0 ? A_BUTTON : 0;
-            if (probe.caseId == DRAFT_WIN && probe.bouts == 1)
+            if (probe.caseId == DRAFT_SILVER && probe.bouts == 1)
                 Log("Draft House completed a real doubles turn");
             if (probe.caseId == DRAFT_LOSS)
             {
@@ -1143,39 +1343,60 @@ static u16 Run(void)
             Done(13);
         probe.active = 0;
     }
-    static const u8 expected[] = {5, 5, 1, 0, 2, 6, 6};
+    u32 expected = IsCasino() ? (probe.caseId == CASINO_FORFEIT ? 1 : 5) : (probe.caseId == DRAFT_LOSS ? 2 : 6);
     u16 lobby = IsCasino() ? MAP_BATTLE_FRONTIER_BATTLE_ARENA_LOBBY : MAP_BATTLE_FRONTIER_BATTLE_PALACE_LOBBY;
-    if (!isActive && readyField && map == lobby && probe.bouts == expected[probe.caseId] && (probe.caseId != DRAFT_CANCEL || probe.boardVisits))
+    if (!IsCasino() && !isActive && readyField && map == lobby && probe.boardVisits && !probe.draftComplete)
+        Done(48);
+    if (!isActive && readyField && map == lobby && probe.bouts == expected)
     {
         if (memcmp(probe.playerParty, gPlayerParty, sizeof(probe.playerParty)) || gPlayerPartyCount != PARTY_SIZE)
             Done(14);
-        if (probe.visitedCorridor != (probe.caseId != DRAFT_CANCEL)
-          || probe.visitedBattleRoom != (probe.caseId != DRAFT_CANCEL)
+        if (!probe.visitedCorridor || !probe.visitedBattleRoom
           || gSaveBlock1Ptr->pos.x != LobbyDeskX() || gSaveBlock1Ptr->pos.y != (IsCasino() ? 8 : 7))
             Done(17);
         const struct FrontierProgress *casino = &gSaveBlock2Ptr->frontier.progress[FRONTIER_FACILITY_ARENA];
         const struct FrontierProgress *draft = &gSaveBlock2Ptr->frontier.progress[FRONTIER_FACILITY_PALACE];
-        if (probe.caseId == CASINO_REGULAR_WIN && (FlagGet(FLAG_SYS_ARENA_SILVER) || casino->brainWins
-          || VarGet(VAR_GRAND_CASINO_CLEAR_STREAK) != 1))
-            Done(15);
-        if (probe.caseId == CASINO_WIN && (!FlagGet(FLAG_SYS_ARENA_SILVER) || casino->stage != 5
-          || casino->matchesWon != 10 || casino->brainWins != 1 || casino->clears != 2 || casino->bpEarned != 12
-          || VarGet(VAR_GRAND_CASINO_CLEAR_STREAK) != 3))
-            Done(15);
-        if (probe.caseId == CASINO_FORFEIT && (VarGet(VAR_GRAND_CASINO_CLEAR_STREAK) || !FlagGet(FLAG_SYS_ARENA_SILVER)))
-            Done(15);
-        if ((probe.caseId == DRAFT_CANCEL || probe.caseId == DRAFT_LOSS) && VarGet(VAR_DRAFT_HOUSE_CLEAR_STREAK))
-            Done(16);
-        if (probe.caseId == DRAFT_REGULAR_WIN && (FlagGet(FLAG_SYS_PALACE_SILVER) || draft->brainWins
-          || VarGet(VAR_DRAFT_HOUSE_CLEAR_STREAK) != 1))
-            Done(16);
-        if (probe.caseId == DRAFT_WIN && (!FlagGet(FLAG_SYS_PALACE_SILVER) || gSaveBlock2Ptr->frontier.battlePoints != 30
-          || draft->stage != 3 || draft->matchesWon != 6 || draft->brainWins != 1 || draft->clears != 2 || draft->bpEarned != 18
-          || VarGet(VAR_DRAFT_HOUSE_CLEAR_STREAK) != 2))
-            Done(16);
-        bool32 lost = probe.caseId == CASINO_FORFEIT || probe.caseId == DRAFT_CANCEL || probe.caseId == DRAFT_LOSS;
+        if (probe.caseId == CASINO_FORFEIT)
+        {
+            if (VarGet(VAR_GRAND_CASINO_CLEAR_STREAK) || !FlagGet(FLAG_SYS_ARENA_GOLD) || casino->clears != 6)
+                Done(15);
+        }
+        else if (IsCasino())
+        {
+            u32 clear = probe.caseId - CASINO_CLEAR_1 + 1;
+            if (VarGet(VAR_GRAND_CASINO_CLEAR_STREAK) != clear || casino->stage != 5 || casino->matchesWon != 5 * clear
+             || casino->brainWins != clear / 3 || casino->clears != clear || casino->bpEarned != 6 * clear
+             || FlagGet(FLAG_SYS_ARENA_SILVER) != (clear >= 3) || FlagGet(FLAG_SYS_ARENA_GOLD) != (clear == 6))
+                Done(15);
+        }
+        else if (probe.caseId == DRAFT_LOSS)
+        {
+            if (VarGet(VAR_DRAFT_HOUSE_CLEAR_STREAK) || draft->clears || draft->matchesLost != 1)
+                Done(16);
+        }
+        else
+        {
+            u32 clear = probe.caseId - DRAFT_CLEAR_1 + 1;
+            if (VarGet(VAR_DRAFT_HOUSE_CLEAR_STREAK) != clear || draft->stage != 3 || draft->matchesWon != 3 * clear
+             || draft->brainWins != clear / 2 || draft->clears != clear || draft->bpEarned != 9 * clear
+             || FlagGet(FLAG_SYS_PALACE_SILVER) != (clear >= 2) || FlagGet(FLAG_SYS_PALACE_GOLD) != (clear == 4)
+             || gSaveBlock2Ptr->frontier.battlePoints != 36 + 9 * clear)
+                Done(16);
+        }
+        // Each host has separate first-visit bits for Silver and Gold.
+        u32 facility = IsCasino() ? FRONTIER_FACILITY_ARENA : FRONTIER_FACILITY_PALACE;
+        u32 heard = (gSaveBlock2Ptr->frontier.battledBrainFlags >> (2 * facility)) & 3;
+        u32 expectedSpeeches = IsCasino()
+            ? (probe.caseId >= CASINO_GOLD ? 3 : probe.caseId >= CASINO_SILVER)
+            : (probe.caseId >= DRAFT_GOLD ? 3 : probe.caseId >= DRAFT_SILVER);
+        if (heard != expectedSpeeches)
+            Done(56);
+        bool32 lost = probe.caseId == CASINO_FORFEIT || probe.caseId == DRAFT_LOSS;
         if (VarGet(VAR_FRONTIER_GAMBLER_STATE) != (lost ? FRONTIER_GAMBLER_LOST : FRONTIER_GAMBLER_WON))
             Done(40);
+        if (probe.rests != (probe.caseId == CASINO_SILVER ? 4 : probe.caseId == DRAFT_SILVER ? 2 : 0))
+            Done(55);
+        probe.rests = 0;
         Log("Facility case frames");
         Hex(probe.age);
         Log("Facility case passed");

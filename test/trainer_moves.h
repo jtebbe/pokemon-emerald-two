@@ -31,4 +31,49 @@ static inline bool32 TrainerCanLearnMove(u32 species, u32 move)
     return FALSE;
 }
 
+// Check the evolved form's mechanics even though the party lists its base ability.
+static inline bool32 TrainerHasMegaSynergy(const struct TrainerMon *mon)
+{
+    bool32 payoff = FALSE;
+    for (u32 i = 0; i < MAX_MON_MOVES; i++)
+    {
+        u32 move = mon->moves[i];
+        if (move == MOVE_NONE)
+            continue;
+        switch (mon->heldItem)
+        {
+        case ITEM_ABSOLITE_Z:
+        case ITEM_BAXCALIBRITE:
+            payoff |= IsSlicingMove(move);
+            break;
+        case ITEM_CHIMECHITE:
+            payoff |= IsSoundMove(move) && GetMoveCategory(move) != DAMAGE_CATEGORY_STATUS;
+            break;
+        case ITEM_MEOWSTICITE:
+            if (move == MOVE_FAKE_OUT)
+                return FALSE;
+            payoff |= move == MOVE_EXPANDING_FORCE;
+            break;
+        case ITEM_STARMINITE:
+            if (move == MOVE_SKILL_SWAP)
+                return FALSE;
+            payoff |= GetMoveCategory(move) == DAMAGE_CATEGORY_PHYSICAL;
+            break;
+        case ITEM_FERALIGITE:
+            payoff |= GetMoveType(move) == TYPE_NORMAL && GetMoveCategory(move) == DAMAGE_CATEGORY_PHYSICAL;
+            break;
+        case ITEM_STARAPTITE:
+        case ITEM_CRABOMINITE:
+            payoff |= move == MOVE_CLOSE_COMBAT || move == MOVE_ICE_HAMMER;
+            break;
+        case ITEM_VICTREEBELITE:
+            payoff |= GetMoveType(move) == TYPE_POISON && GetMoveCategory(move) != DAMAGE_CATEGORY_STATUS;
+            break;
+        default:
+            return TRUE;
+        }
+    }
+    return payoff;
+}
+
 #endif

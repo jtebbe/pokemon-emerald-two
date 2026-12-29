@@ -52,7 +52,29 @@ BattleFrontier_BattlePalaceBattleRoom_NextOpponent:
 	setobjectxyperm LOCALID_PALACE_BATTLE_OPPONENT, 13, 5
 	setobjectmovementtype LOCALID_PALACE_BATTLE_OPPONENT, MOVEMENT_TYPE_FACE_LEFT
 	msgbox BattleFrontier_BattlePalaceBattleRoom_Text_Entry, MSGBOX_DEFAULT
+	goto_if_ne VAR_TEMP_5, FRONTIER_BRAIN_NOT_READY, BattleFrontier_BattlePalaceBattleRoom_MeetSpenser
 	frontier_speak FRONTIER_BEFORE_TEXT
+	goto BattleFrontier_BattlePalaceBattleRoom_BeginMatch
+
+BattleFrontier_BattlePalaceBattleRoom_MeetSpenser:
+	@ A Silver rematch must not mark the Gold introduction as heard.
+	goto_if_ge VAR_TEMP_5, FRONTIER_BRAIN_STREAK, BattleFrontier_BattlePalaceBattleRoom_SpenserChallenge
+	frontier_get FRONTIER_DATA_HEARD_BRAIN_SPEECH
+	goto_if_ne VAR_RESULT, FALSE, BattleFrontier_BattlePalaceBattleRoom_SpenserChallenge
+	goto_if_eq VAR_TEMP_5, FRONTIER_BRAIN_GOLD, BattleFrontier_BattlePalaceBattleRoom_SpenserGoldIntro
+	msgbox BattleFrontier_BattlePalaceBattleRoom_Text_SpenserIntro, MSGBOX_DEFAULT
+	goto BattleFrontier_BattlePalaceBattleRoom_SpenserHeard
+
+BattleFrontier_BattlePalaceBattleRoom_SpenserGoldIntro:
+	msgbox BattleFrontier_BattlePalaceBattleRoom_Text_SpenserGoldIntro, MSGBOX_DEFAULT
+
+BattleFrontier_BattlePalaceBattleRoom_SpenserHeard:
+	frontier_set FRONTIER_DATA_HEARD_BRAIN_SPEECH
+
+BattleFrontier_BattlePalaceBattleRoom_SpenserChallenge:
+	msgbox BattleFrontier_BattlePalaceBattleRoom_Text_SpenserChallenge, MSGBOX_DEFAULT
+
+BattleFrontier_BattlePalaceBattleRoom_BeginMatch:
 	closemessage
 
 BattleFrontier_BattlePalaceBattleRoom_PlayGame:
@@ -66,16 +88,46 @@ BattleFrontier_BattlePalaceBattleRoom_PlayGame:
 	fadescreen FADE_TO_BLACK
 	special LaunchPreparedFrontierBattle
 	waitstate
-	frontier_getsymbols
-	copyvar VAR_TEMP_3, VAR_RESULT
 	specialvar VAR_RESULT, RecordDraftHouseGame
 	switch VAR_RESULT
 	case DRAFT_HOUSE_MATCH_LOST, BattleFrontier_BattlePalaceBattleRoom_Lost
 	case DRAFT_HOUSE_GAME_ABORTED, BattleFrontier_BattlePalaceBattleRoom_Finish
 	case DRAFT_HOUSE_GAME_REMATCH, BattleFrontier_BattlePalaceBattleRoom_Rematch
 	copyvar VAR_TEMP_2, VAR_RESULT
+	goto_if_ne VAR_TEMP_5, FRONTIER_BRAIN_NOT_READY, BattleFrontier_BattlePalaceBattleRoom_DefeatedSpenser
 	frontier_speak FRONTIER_PLAYER_WON_TEXT
 	msgbox BattleFrontier_BattlePalaceBattleRoom_Text_MatchWon, MSGBOX_DEFAULT
+	goto_if_ne VAR_TEMP_2, DRAFT_HOUSE_BRACKET_WON, BattleFrontier_BattlePalaceBattleRoom_OpponentExit
+	special FinishPreparedFrontierClear
+	goto BattleFrontier_BattlePalaceBattleRoom_OpponentExit
+
+BattleFrontier_BattlePalaceBattleRoom_DefeatedSpenser:
+	msgbox BattleFrontier_BattlePalaceBattleRoom_Text_MatchWon, MSGBOX_DEFAULT
+	goto_if_eq VAR_TEMP_5, FRONTIER_BRAIN_SILVER, BattleFrontier_BattlePalaceBattleRoom_SpenserSilver
+	goto_if_eq VAR_TEMP_5, FRONTIER_BRAIN_GOLD, BattleFrontier_BattlePalaceBattleRoom_SpenserGold
+	msgbox BattleFrontier_BattlePalaceBattleRoom_Text_SpenserRematch, MSGBOX_DEFAULT
+	goto BattleFrontier_BattlePalaceBattleRoom_SpenserFarewell
+
+BattleFrontier_BattlePalaceBattleRoom_SpenserSilver:
+	msgbox BattleFrontier_BattlePalaceBattleRoom_Text_SpenserDefeated, MSGBOX_DEFAULT
+	playfanfare MUS_OBTAIN_SYMBOL
+	message BattleFrontier_BattlePalaceBattleRoom_Text_Silver
+	goto BattleFrontier_BattlePalaceBattleRoom_ReceiveSymbol
+
+BattleFrontier_BattlePalaceBattleRoom_SpenserGold:
+	msgbox BattleFrontier_BattlePalaceBattleRoom_Text_SpenserDefeatedGold, MSGBOX_DEFAULT
+	playfanfare MUS_OBTAIN_SYMBOL
+	message BattleFrontier_BattlePalaceBattleRoom_Text_Gold
+
+BattleFrontier_BattlePalaceBattleRoom_ReceiveSymbol:
+	waitmessage
+	waitfanfare
+
+BattleFrontier_BattlePalaceBattleRoom_SpenserFarewell:
+	special FinishPreparedFrontierClear
+	msgbox BattleFrontier_BattlePalaceBattleRoom_Text_SpenserFarewell, MSGBOX_DEFAULT
+
+BattleFrontier_BattlePalaceBattleRoom_OpponentExit:
 	closemessage
 	applymovement LOCALID_PALACE_BATTLE_OPPONENT, BattleFrontier_BattlePalaceBattleRoom_Movement_OpponentExit
 	waitmovement LOCALID_PALACE_BATTLE_OPPONENT
@@ -86,7 +138,7 @@ BattleFrontier_BattlePalaceBattleRoom_PlayGame:
 	setobjectmovementtype LOCALID_PALACE_BATTLE_OPPONENT, MOVEMENT_TYPE_FACE_DOWN
 	goto_if_eq VAR_TEMP_2, DRAFT_HOUSE_BRACKET_WON, BattleFrontier_BattlePalaceBattleRoom_Won
 	delay 45
-	msgbox BattleFrontier_BattlePalaceBattleRoom_Text_Continue, MSGBOX_YESNO
+	call BattleFrontier_Intermission
 	goto_if_ne VAR_RESULT, YES, BattleFrontier_BattlePalaceBattleRoom_Finish
 	goto BattleFrontier_BattlePalaceBattleRoom_NextOpponent
 
@@ -99,24 +151,20 @@ BattleFrontier_BattlePalaceBattleRoom_Rematch:
 	goto BattleFrontier_BattlePalaceBattleRoom_PlayGame
 
 BattleFrontier_BattlePalaceBattleRoom_Lost:
+	goto_if_ne VAR_TEMP_5, FRONTIER_BRAIN_NOT_READY, BattleFrontier_BattlePalaceBattleRoom_SpenserWon
 	frontier_speak FRONTIER_PLAYER_LOST_TEXT
+	goto BattleFrontier_BattlePalaceBattleRoom_AnnounceLoss
+
+BattleFrontier_BattlePalaceBattleRoom_SpenserWon:
+	msgbox BattleFrontier_BattlePalaceBattleRoom_Text_SpenserWon, MSGBOX_DEFAULT
+
+BattleFrontier_BattlePalaceBattleRoom_AnnounceLoss:
 	msgbox BattleFrontier_BattlePalaceBattleRoom_Text_Lost, MSGBOX_DEFAULT
 	goto BattleFrontier_BattlePalaceBattleRoom_Finish
 
 BattleFrontier_BattlePalaceBattleRoom_Won:
 	buffernumberstring STR_VAR_1, VAR_DRAFT_HOUSE_CLEAR_STREAK
 	msgbox BattleFrontier_BattlePalaceBattleRoom_Text_Won, MSGBOX_DEFAULT
-	frontier_getsymbols
-	goto_if_eq VAR_RESULT, VAR_TEMP_3, BattleFrontier_BattlePalaceBattleRoom_Finish
-	playfanfare MUS_OBTAIN_SYMBOL
-	goto_if_eq VAR_RESULT, 2, BattleFrontier_BattlePalaceBattleRoom_Gold
-	msgbox BattleFrontier_BattlePalaceBattleRoom_Text_Silver, MSGBOX_DEFAULT
-	waitfanfare
-	goto BattleFrontier_BattlePalaceBattleRoom_Finish
-
-BattleFrontier_BattlePalaceBattleRoom_Gold:
-	msgbox BattleFrontier_BattlePalaceBattleRoom_Text_Gold, MSGBOX_DEFAULT
-	waitfanfare
 
 BattleFrontier_BattlePalaceBattleRoom_Finish:
 	closemessage
@@ -157,17 +205,13 @@ BattleFrontier_BattlePalaceBattleRoom_Text_Challenge:
 	.string "Let the battle begin.$"
 
 BattleFrontier_BattlePalaceBattleRoom_Text_Score:
-	.string "The score so far…\n"
-	.string "You {STR_VAR_1}, your opponent\l"
-	.string "{STR_VAR_2}.$"
+	.string "You {STR_VAR_1}, your opponent {STR_VAR_2}.$"
 
 BattleFrontier_BattlePalaceBattleRoom_Text_MatchWon:
-	.string "The match is yours, {STR_VAR_1} to\n"
-	.string "{STR_VAR_2}.$"
+	.string "The match is yours, {STR_VAR_1} to {STR_VAR_2}.$"
 
 BattleFrontier_BattlePalaceBattleRoom_Text_Lost:
-	.string "You lost the match, {STR_VAR_1} to\n"
-	.string "{STR_VAR_2}.\l"
+	.string "You lost the match, {STR_VAR_1} to {STR_VAR_2}.\n"
 	.string "Your challenge ends here.$"
 
 BattleFrontier_BattlePalaceBattleRoom_Text_Won:
@@ -176,11 +220,63 @@ BattleFrontier_BattlePalaceBattleRoom_Text_Won:
 	.string "Titles in a row: {STR_VAR_1}\n"
 	.string "You earned 9 Battle Points.$"
 
-BattleFrontier_BattlePalaceBattleRoom_Text_Continue:
+BattleFrontier_BattlePalaceBattleRoom_Text_Continue::
 	.string "Will you face your next opponent?$"
 
+BattleFrontier_BattlePalaceBattleRoom_Text_SpenserIntro:
+	.string "Spenser: Hohoho… So it is you.\p"
+	.string "I am Spenser, the Palace Maven.\n"
+	.string "Some call me the king of the draft.\p"
+	.string "Would you like to know my secret?\p"
+	.string "With every pick, I ask myself…\n"
+	.string "Which of these Pokémon would my\l"
+	.string "last choice wish to stand beside?$"
+
+BattleFrontier_BattlePalaceBattleRoom_Text_SpenserGoldIntro:
+	.string "Spenser: Ah, {PLAYER}. Did you notice?\p"
+	.string "Twice I reached for a Pokémon,\n"
+	.string "and twice you chose it before me.\p"
+	.string "Hohoho! It has been many years\n"
+	.string "since I so enjoyed a draft.$"
+
+BattleFrontier_BattlePalaceBattleRoom_Text_SpenserChallenge:
+	.string "Spenser: Our choices are made.\n"
+	.string "Now let us hear what the Pokémon\l"
+	.string "themselves have to say.$"
+
+BattleFrontier_BattlePalaceBattleRoom_Text_SpenserDefeated:
+	.string "Spenser: Well, well… I see it now.\p"
+	.string "Six strangers sat down beside you.\n"
+	.string "They leave here as friends.\p"
+	.string "That is the spirit I hoped to see.\n"
+	.string "May I see your Frontier Pass?$"
+
+BattleFrontier_BattlePalaceBattleRoom_Text_SpenserDefeatedGold:
+	.string "Spenser: Hohoho! Splendid!\p"
+	.string "I thought I knew your plan with\n"
+	.string "the very first pick. How wrong I was!\p"
+	.string "This old king yields his crown.\n"
+	.string "Your Frontier Pass, if you please.$"
+
 BattleFrontier_BattlePalaceBattleRoom_Text_Silver:
-	.string "You earned the Silver Spirits Symbol!$"
+	.string "{PLAYER} received the Spirits Symbol!$"
 
 BattleFrontier_BattlePalaceBattleRoom_Text_Gold:
-	.string "You earned the Gold Spirits Symbol!$"
+	.string "The Spirits Symbol on the Frontier\n"
+	.string "Pass took on a golden shine!$"
+
+BattleFrontier_BattlePalaceBattleRoom_Text_SpenserRematch:
+	.string "Spenser: Even now you surprise me.\n"
+	.string "What a fine team you have raised\l"
+	.string "in so short a time!$"
+
+BattleFrontier_BattlePalaceBattleRoom_Text_SpenserFarewell:
+	.string "Spenser: Come sit across from me\n"
+	.string "again, {PLAYER}.\p"
+	.string "I wonder which six friends will\n"
+	.string "choose you next time…$"
+
+BattleFrontier_BattlePalaceBattleRoom_Text_SpenserWon:
+	.string "Spenser: Hohoho… Do not be downcast.\p"
+	.string "When next you sit at the table,\n"
+	.string "think back on this match.$"

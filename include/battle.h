@@ -634,6 +634,16 @@ struct EventStates
     u32 padding:24;
 };
 
+// One source and one recipient. Keep the resolved values in script order.
+// The controller receives a copy in a single battle text buffer.
+struct StatChangeReport
+{
+    u8 battler;
+    u8 count;
+    u8 stat[NUM_BATTLE_STATS - 1];
+    s8 delta[NUM_BATTLE_STATS - 1];
+};
+
 // Cleared at the beginning of the battle. Fields need to be cleared when needed manually otherwise.
 struct BattleStruct
 {
@@ -737,6 +747,12 @@ struct BattleStruct
     struct DynamaxData dynamax;
     struct BattleGimmickData gimmick;
     const u8 *trainerSlideMsg;
+    struct StatChangeReport statReport;
+    struct StatChangeReport reflectedStatReport;
+    // Defiant and Competitive resolve between drops, then announce each activation.
+    s8 statReactions[NUM_BATTLE_STATS - 1];
+    u8 statReactionCount;
+    u8 statReactionIndex;
     u8 stolenStats[NUM_BATTLE_STATS]; // hp byte is used for which stats to raise, other inform about by how many stages
     u8 lastMoveTarget[MAX_BATTLERS_COUNT]; // The last target on which each mon used a move, for the sake of Instruct
     enum Ability tracedAbility[MAX_BATTLERS_COUNT];
@@ -911,7 +927,7 @@ struct BattleScripting
     u8 animTurn;
     u8 animTargetsHit;
     u8 statChanger;
-    bool8 statAnimPlayed;
+    u8 unusedStatAnimByte; // Preserve BattleScripting offsets used by assembly.
     u8 getexpState;
     u8 battleStyle;
     u8 drawlvlupboxState;

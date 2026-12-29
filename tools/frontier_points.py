@@ -9,7 +9,8 @@ Game availability: https://github.com/smogon/pokemon-showdown/tree/master/data
 Rules: https://victoryroad.pro/sv-rules-regulations/
 Regional form exceptions: https://bulbapedia.bulbagarden.net/wiki/Video_Game_Championships
 Champions rosters: https://vgchistory.com/regulations/m-a (also m-b and m-c).
-A species absent from all reported teams receives the floor of one.
+Species absent from reported teams receive one point, except for Mythicals.
+Their limited eligibility makes tournament absence a poor proxy for strength.
 """
 import csv
 import json
@@ -18,6 +19,48 @@ import sys
 from collections import Counter, defaultdict
 from math import sqrt
 from pathlib import Path
+
+
+# Doubles ratings for the actual Frontier sets. See docs/frontier-mythical-points.md
+# for the comparison picks, standalone utility and constraints behind each score.
+MYTHICAL_POINTS = {
+    "mew": 36,
+    "celebi": 38,
+    "jirachi": 33,
+    "deoxys": 30,
+    "deoxys-attack": 37,
+    "deoxys-defense": 24,
+    "deoxys-speed": 35,
+    "phione": 11,
+    "manaphy": 30,
+    "darkrai": 35,
+    "shaymin": 28,
+    "shaymin-sky": 38,
+    "arceus": 48,
+    "arceus-fairy": 48,
+    "arceus-ground": 48,
+    "victini": 41,
+    "keldeo": 35,
+    "meloetta": 29,
+    "genesect": 36,
+    "diancie": 34,
+    "hoopa": 27,
+    "hoopa-unbound": 42,
+    "volcanion": 36,
+    "magearna": 46,
+    "marshadow": 44,
+    "zeraora": 39,
+    "zarude": 34,
+    "pecharunt": 33,
+    "melmetal": 38,
+}
+MYTHICAL_MEGA_POINTS = {
+    ("darkrai", "Darkranite"): 40,
+    ("diancie", "Diancite"): 38,
+    ("magearna", "Magearnite"): 48,
+    ("zeraora", "Zeraorite"): 44,
+    ("melmetal", "Melmetalite"): 40,
+}
 
 
 def tournaments(path):
@@ -120,7 +163,13 @@ def update(text, points):
 
     def assign(match):
         header, name = match.groups()
-        return header + "Points: " + str(points.get(species(name), 1)) + "\n"
+        key = species(name)
+        if re.search(r"^Tags: .*\bMythical\b", header, re.M):
+            item = header.split("\n", 1)[0].split(" @ ", 1)[1]
+            value = MYTHICAL_MEGA_POINTS.get((key, item), MYTHICAL_POINTS[key])
+        else:
+            value = points.get(key, 1)
+        return header + "Points: " + str(value) + "\n"
 
     return re.sub(r"^(([^@\n]+) @ [^\n]+\n(?:[^\n]+\n)*?Tags: [^\n]+\n)(?:Points: \d+\n)?",
                   assign, text, flags=re.M)

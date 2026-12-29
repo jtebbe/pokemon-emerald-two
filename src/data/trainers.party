@@ -4622,9 +4622,9 @@ Tera Type: Dark
 EVs: 4 HP / 252 Atk / 252 Spe
 Jolly Nature
 - Shadow Claw
-- Close Combat
-- Protect
 - Play Rough
+- Protect
+- Night Slash
 
 Illumise (F) @ Sitrus Berry
 Ability: Prankster
@@ -5246,7 +5246,7 @@ EVs: 252 HP / 252 Atk / 4 SpD
 Adamant Nature
 Tags: Mega
 - Leech Life
-- Liquidation
+- Iron Head
 - First Impression
 - Protect
 
@@ -33570,10 +33570,10 @@ Tera Type: Poison
 EVs: 4 HP / 252 Atk / 252 Spe
 Jolly Nature
 Tags: Mega
-- Knock Off
+- Night Slash
 - Protect
 - Rock Slide
-- Play Rough
+- Sacred Sword
 
 === TRAINER_PHOEBE ===
 Difficulty: Easy
@@ -69111,7 +69111,7 @@ EVs: 4 HP / 252 Atk / 252 Spe
 Jolly Nature
 - Gigaton Hammer
 - Fake Out
-- Play Rough
+- Pixie Barrage
 - Encore
 
 Volbeat (M) @ Mental Herb
@@ -101532,7 +101532,7 @@ Ability: Intimidate
 Tera Type: Fairy
 EVs: 252 HP / 252 Atk / 4 SpD
 Adamant Nature
-- Play Rough
+- Pixie Barrage
 - Body Slam
 - Ice Punch
 - Fire Punch
@@ -101582,7 +101582,7 @@ Ability: Intimidate
 Tera Type: Fairy
 EVs: 252 HP / 252 Atk / 4 SpD
 Adamant Nature
-- Play Rough
+- Pixie Barrage
 - Fire Punch
 - Crunch
 - Ice Punch

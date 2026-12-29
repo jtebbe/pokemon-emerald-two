@@ -3,6 +3,7 @@
 #include "malloc.h"
 #include "battle.h"
 #include "battle_main.h"
+#include "battle_gimmick.h"
 #include "battle_util.h"
 #include "battle_ai_util.h"
 #include "battle_ai_main.h"
@@ -12,6 +13,7 @@
 #include "battle_controllers.h"
 #include "bxpy_ai.h"
 #include "grand_casino.h"
+#include "item.h"
 #include "random.h"
 #include "constants/battle_ai.h"
 
@@ -72,7 +74,7 @@ bool32 BXPY_SetupAIData(void)
     for (u32 i = 0; i < MAX_BATTLERS_COUNT; ++i)
     {
         gBattlerPositions[i] = i;
-        gAiThinkingStruct->aiFlags[i] = AI_FLAG_OMNISCIENT;
+        gAiThinkingStruct->aiFlags[i] = IsFrontierTeraBattle() ? AI_FLAG_FRONTIER : AI_FLAG_OMNISCIENT;
         gBattlerPartyIndexes[i] = 0;
     }
     InitBattleStartingStatus();
@@ -103,6 +105,23 @@ static void LoadCandidate(u32 battler, u32 slot)
 {
     gBattlerPartyIndexes[battler] = slot;
     PokemonToBattleMon(&GetBattlerParty(battler)[slot], &gBattleMons[battler]);
+
+    // Each matchup starts with that candidate's public team sheet. The
+    // preview history is discarded before the actual picks enter battle.
+    if (!IsFrontierTeraBattle() || IsAiBattlerAware(battler))
+        return;
+    ClearBattlerMoveHistory(battler);
+    ClearBattlerAbilityHistory(battler);
+    ClearBattlerItemEffectHistory(battler);
+    if (BXPY_OPEN_TEAM_SHEET && BXPY_OPEN_TEAM_SHEET_SHOW_ENEMY_MOVE)
+    {
+        for (u32 i = 0; i < MAX_MON_MOVES; i++)
+            RecordKnownMove(battler, gBattleMons[battler].moves[i]);
+    }
+    if (BXPY_OPEN_TEAM_SHEET && BXPY_OPEN_TEAM_SHEET_SHOW_ENEMY_ABILITY)
+        RecordAbilityBattle(battler, gBattleMons[battler].ability);
+    if (BXPY_OPEN_TEAM_SHEET && BXPY_OPEN_TEAM_SHEET_SHOW_ENEMY_ITEM == BXPY_ITEM_SHOW_ITEM)
+        RecordItemEffectBattle(battler, GetItemHoldEffect(gBattleMons[battler].item));
 }
 
 // Simulate entry effects on the two temporary battle mons, never the preview parties.

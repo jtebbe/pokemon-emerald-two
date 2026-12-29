@@ -598,3 +598,7 @@ gSpecials::
 	def_special PrepareSelectedTradeMon
 	def_special FinishBoxMonScene
 	def_special CanTeachSelectedStorageMon
+	def_special SaveFrontierRest
+	def_special GetFrontierRestStatus
+	def_special ResumeFrontierRest
+	def_special FinishPreparedFrontierClear

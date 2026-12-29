@@ -108,7 +108,7 @@
 #define BAG_POKEBALLS_COUNT 27
 #define BAG_TMHM_BASE_COUNT 250 // Fixed in the v2 Bag layout.
 #define BAG_TMHM_EXTENSION_COUNT 13 // Frozen machine extension in v2 saves.
-#define BAG_TMHM_COUNT 281
+#define BAG_TMHM_COUNT 282
 #define BAG_BERRIES_COUNT 68
 
 // Number of facilities for Ranking Hall.

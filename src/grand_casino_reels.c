@@ -375,10 +375,18 @@ static void VBlankCB_GrandCasinoReels(void)
     TransferPlttBuffer();
 }
 
+static void BlankReelDisplay(void)
+{
+    // Keep the backdrop black while either screen rebuilds its graphics.
+    SetVBlankHBlankCallbacksToNull();
+    BlendPalettes(PALETTES_ALL, 16, RGB_BLACK);
+    TransferPlttBuffer();
+    SetGpuReg(REG_OFFSET_DISPCNT, 0);
+}
+
 static void CloseReels(void)
 {
-    SetVBlankHBlankCallbacksToNull();
-    SetGpuReg(REG_OFFSET_DISPCNT, 0);
+    BlankReelDisplay();
     ResetSpriteData();
     FreeAllSpritePalettes();
     SetMainCallback2(CB2_ReturnToFieldContinueScript);
@@ -406,8 +414,7 @@ static void CB2_GrandCasinoReels(void)
 
 static void CB2_InitGrandCasinoReels(void)
 {
-    SetVBlankHBlankCallbacksToNull();
-    SetGpuReg(REG_OFFSET_DISPCNT, 0);
+    BlankReelDisplay();
     ScanlineEffect_Stop();
     ClearScheduledBgCopiesToVram();
     ResetBgsAndClearDma3BusyFlags(0);
@@ -467,8 +474,9 @@ static void CB2_InitGrandCasinoReels(void)
     SetGpuReg(REG_OFFSET_WIN0V, WIN_RANGE(17, 143));
     SetGpuReg(REG_OFFSET_WININ, WININ_WIN0_BG0 | WININ_WIN0_OBJ);
     SetGpuReg(REG_OFFSET_WINOUT, WINOUT_WIN01_BG0);
+    // The first fade step updates only backgrounds. Start the symbols at black too.
+    BlendPalettes(PALETTES_ALL, 16, RGB_BLACK);
     BeginNormalPaletteFade(PALETTES_ALL, 0, 16, 0, RGB_BLACK);
-    TransferPlttBuffer();
     SetGpuReg(REG_OFFSET_DISPCNT, DISPCNT_BG0_ON | DISPCNT_OBJ_ON | DISPCNT_OBJ_1D_MAP | DISPCNT_WIN0_ON);
     SetVBlankCallback(VBlankCB_GrandCasinoReels);
     SetMainCallback2(CB2_GrandCasinoReels);

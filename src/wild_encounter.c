@@ -1,5 +1,9 @@
 #include "global.h"
 #include "battle_setup.h"
+#include "battle.h"
+#include "battle_ai_util.h"
+#include "constants/battle_frontier.h"
+#include "constants/moves.h"
 #include "battle_pike.h"
 #include "battle_pyramid.h"
 #include "encounter_randomizer.h"
@@ -14,15 +18,13 @@
 #include "overworld.h"
 #include "pokeblock.h"
 #include "pokemon.h"
-#include "random.h"
 #include "roamer.h"
 #include "safari_zone.h"
 #include "script.h"
 #include "tv.h"
 #include "wild_encounter.h"
 #include "battle_debug.h"
-#include "battle_pike.h"
-#include "battle_pyramid.h"
+#include "data/battle_frontier/frontier_wild_mons.h"
 #include "constants/abilities.h"
 #include "constants/game_stat.h"
 #include "constants/item.h"
@@ -412,19 +414,7 @@ u16 GetCurrentMapWildMonHeaderId(void)
 
         if (gWildMonHeaders[i].mapGroup == gSaveBlock1Ptr->location.mapGroup &&
             gWildMonHeaders[i].mapNum == gSaveBlock1Ptr->location.mapNum)
-        {
-            if (gSaveBlock1Ptr->location.mapGroup == MAP_GROUP(MAP_ALTERING_CAVE) &&
-                gSaveBlock1Ptr->location.mapNum == MAP_NUM(MAP_ALTERING_CAVE))
-            {
-                u16 alteringCaveId = VarGet(VAR_ALTERING_CAVE_WILD_SET);
-                if (alteringCaveId >= NUM_ALTERING_CAVE_TABLES)
-                    alteringCaveId = 0;
-
-                i += alteringCaveId;
-            }
-
             return i;
-        }
     }
 
     return HEADER_NONE;
@@ -531,15 +521,44 @@ void CreateWildMon(u16 species, u8 level)
             gender = MON_FEMALE;
 
         CreateMonWithGenderNatureLetter(&gEnemyParty[0], species, level, USE_RANDOM_IVS, gender, PickWildMonNature(), 0);
-        return;
+    }
+    else
+    {
+        CreateMonWithNature(&gEnemyParty[0], species, level, USE_RANDOM_IVS, PickWildMonNature());
     }
 
-    CreateMonWithNature(&gEnemyParty[0], species, level, USE_RANDOM_IVS, PickWildMonNature());
+    if (gMapHeader.mapLayoutId == LAYOUT_ALTERING_CAVE)
+    {
+        // Replace the usual result so charms and chains can't stack with the cave's odds.
+        bool8 shiny = RandomChance(RNG_ALTERING_CAVE_SHINY, 1, 25);
+        SetMonData(&gEnemyParty[0], MON_DATA_IS_SHINY, &shiny);
+    }
+}
+
+static bool32 RejectAlteringCaveSpecies(u32 species)
+{
+    const u16 settings = ENCOUNTER_RANDOMIZER_SETTING_RESTRICTED_LEGENDS
+                       | ENCOUNTER_RANDOMIZER_SETTING_SUBLEGENDS
+                       | ENCOUNTER_RANDOMIZER_SETTING_MYTHICALS;
+
+    return !IsValidEncounterRandomizerSpecies(species, SPECIES_ZUBAT, settings)
+        || GetSpeciesPreEvolution(species) != SPECIES_NONE;
+}
+
+// Roll only when an encounter is generated, never while browsing the encounter list.
+u16 ResolveWildEncounterSpecies(u16 species)
+{
+    if (gMapHeader.mapLayoutId == LAYOUT_ALTERING_CAVE)
+        return RandomUniformExcept(RNG_ALTERING_CAVE_SPECIES, SPECIES_BULBASAUR, NUM_SPECIES - 1, RejectAlteringCaveSpecies);
+    return species;
 }
 
 u16 GetRandomizedWildEncounterSlotSpecies(const struct WildPokemon *wildPokemon, u8 wildMonIndex, enum WildPokemonArea area)
 {
     u32 slotSalt = ((u32)wildPokemon >> 2) ^ ((u32)area << 24) ^ wildMonIndex;
+
+    if (wildPokemon == gAlteringCave_LandMons)
+        return SPECIES_ZUBAT;
 
     return GetRandomizedWildEncounterSpeciesForSlot(wildPokemon[wildMonIndex].species, slotSalt);
 }
@@ -611,36 +630,58 @@ static bool8 TryGenerateWildMon(const struct WildPokemonInfo *wildMonInfo, enum 
     if (gMapHeader.mapLayoutId != LAYOUT_BATTLE_FRONTIER_BATTLE_PIKE_ROOM_WILD_MONS && flags & WILD_CHECK_KEEN_EYE && !IsAbilityAllowingEncounter(level))
         return FALSE;
 
-    CreateWildMon(GetRandomizedWildEncounterSlotSpecies(wildMonInfo->wildPokemon, wildMonIndex, area), level);
+    u16 species = GetRandomizedWildEncounterSlotSpecies(wildMonInfo->wildPokemon, wildMonIndex, area);
+    CreateWildMon(ResolveWildEncounterSpecies(species), level);
     return TRUE;
 }
 
-// Frontier tables have twelve entries. The overworld picker and its ability
-// scans expect twenty, and randomizing a Pyramid placeholder changes its ID.
-#define FRONTIER_WILD_COUNT ARRAY_COUNT(gBattlePike_1_LandMons)
-STATIC_ASSERT(FRONTIER_WILD_COUNT == ARRAY_COUNT(gBattlePyramid_1_LandMons), FrontierWildTableSizes);
+// Filter before drawing so even runs with a low stat cap sample uniformly.
+// A partner cannot be another form of the lead.
+bool32 TryCreateFrontierWildSet(bool32 pike, u16 lead, u8 level, u32 bstLimit)
+{
+    const struct FrontierWildSet *sets = pike ? sPikeWildSets : sPyramidWildSets;
+    u32 count = pike ? ARRAY_COUNT(sPikeWildSets) : ARRAY_COUNT(sPyramidWildSets);
+    u8 candidates[max(ARRAY_COUNT(sPikeWildSets), ARRAY_COUNT(sPyramidWildSets))];
+    u32 eligible = 0;
+    for (u32 i = 0; i < count; i++)
+    {
+        u16 species = sets[i].species;
+        if (IsSpeciesEnabled(species) && GET_BASE_SPECIES_ID(species) != GET_BASE_SPECIES_ID(lead)
+            && (pike || GetTotalBaseStat(species) <= bstLimit))
+            candidates[eligible++] = i;
+    }
+    if (!eligible)
+        return FALSE;
+    const struct FrontierWildSet *set = &sets[candidates[RandomUniform(RNG_NONE, 0, eligible - 1)]];
+    CreateWildMon(set->species, level);
+    for (u32 i = 0; i < MAX_MON_MOVES; i++)
+        SetMonMoveSlot(&gEnemyParty[0], set->moves[i], i);
+    return TRUE;
+}
 
 static bool32 GenerateFrontierWildPair(const struct WildPokemonInfo *info, bool32 pike, bool32 checkAbility)
 {
+    // CreateWildMon clears the enemy party, so keep the completed lead locally.
     struct Pokemon first;
     for (u32 i = 0; i < 2; i++)
     {
-        u32 slot = RandomUniform(RNG_NONE, 0, FRONTIER_WILD_COUNT - 1);
-        const struct WildPokemon *entry = &info->wildPokemon[slot];
-        // Both facility converters work on slot zero. CreateWildMon clears
-        // the enemy party, so keep the first completed entrant locally.
-        CreateWildMon(entry->species, entry->minLevel);
+        u16 lead = i == 0 ? SPECIES_NONE : GetMonData(&first, MON_DATA_SPECIES);
         if (pike)
         {
-            if (!TryGenerateBattlePikeWildMon(i == 0 && checkAbility))
+            if (!TryCreateFrontierWildSet(TRUE, lead, FRONTIER_MAX_LEVEL_50 - 4 - Random() % 2, 0))
                 return FALSE;
         }
         else
         {
-            GenerateBattlePyramidWildMon(i == 0 ? SPECIES_NONE : GetMonData(&first, MON_DATA_SPECIES));
-            if (i == 0 && checkAbility && !IsAbilityAllowingEncounter(gEnemyParty[0].level))
-                return FALSE;
+            // Pyramid placeholders encode difficulty. Never randomize their species
+            // or index them with the larger overworld encounter count.
+            u32 slot = RandomUniform(RNG_NONE, 0, ARRAY_COUNT(gBattlePyramid_1_LandMons) - 1);
+            const struct WildPokemon *entry = &info->wildPokemon[slot];
+            CreateWildMon(entry->species, entry->minLevel);
+            GenerateBattlePyramidWildMon(lead);
         }
+        if (i == 0 && checkAbility && !IsAbilityAllowingEncounter(gEnemyParty[0].level))
+            return FALSE;
         if (i == 0)
             first = gEnemyParty[0];
     }

@@ -192,7 +192,7 @@ static void Task_BXPY_PartySelection(u8 taskId)
     {
         // Room scripts are already in a match. Back undoes the last pick
         // without forfeiting the series or leaving a link partner waiting.
-        if (BXPY_GetBattleFlags() & BATTLE_TYPE_FRONTIER)
+        if (BXPY_GetBattleFlags() & (BATTLE_TYPE_FRONTIER | BATTLE_TYPE_PREPARED_FACILITY))
         {
             u32 count = BXPY_CountNumberSelected();
             if (count)

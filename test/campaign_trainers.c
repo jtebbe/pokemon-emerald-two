@@ -199,7 +199,7 @@ TEST("Campaign sets can use their offensive abilities and held items")
                 continue;
             const struct Trainer *trainer = &gTrainers[d][id];
             for (u32 i = 0; i < RosterSize(trainer); i++)
-                if (!HasCompatibleMoves(&trainer->party[i]))
+                if (!HasCompatibleMoves(&trainer->party[i]) || !TrainerHasMegaSynergy(&trainer->party[i]))
                     Test_ExitWithResult(TEST_RESULT_FAIL, __LINE__, "Difficulty %d trainer %d incompatible set %d", d, id, i);
         }
     }

@@ -9,7 +9,6 @@
 #include "frontier_util.h"
 #include "battle_tower.h"
 #include "random.h"
-#include "constants/battle_ai.h"
 #include "constants/battle_factory.h"
 #include "constants/battle_frontier.h"
 #include "constants/battle_frontier_custom_mons.h"
@@ -602,23 +601,6 @@ u8 GetNumPastRentalsRank(u8 battleMode, u8 lvlMode)
         ret = 5;
 
     return ret;
-}
-
-u64 GetAiScriptsInBattleFactory(void)
-{
-    int lvlMode = gSaveBlock2Ptr->frontier.lvlMode;
-
-    int battleMode = VarGet(VAR_FRONTIER_BATTLE_MODE);
-    int challengeNum = gSaveBlock2Ptr->frontier.factoryWinStreaks[battleMode][lvlMode] / FACTORY_MATCHES_PER_CHALLENGE;
-
-    if (TRAINER_BATTLE_PARAM.opponentA == TRAINER_FRONTIER_BRAIN)
-        return AI_FLAG_SMART_TRAINER | AI_FLAG_OMNISCIENT;
-    else if (challengeNum < 2)
-        return AI_FLAG_SMART_TRAINER;
-    else if (challengeNum < 4)
-        return AI_FLAG_SMART_TRAINER;
-    else
-        return AI_FLAG_SMART_TRAINER;
 }
 
 void SetMonMoveAvoidReturn(struct Pokemon *mon, u16 moveArg, u8 moveSlot)

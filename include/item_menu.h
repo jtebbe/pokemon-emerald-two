@@ -184,6 +184,7 @@ struct BagMenu
     u8 multiFullPage; // 0 = player team, 1 = partner team (12v12 multi battle)
 #endif
 #if SWSH_BAG_PYRAMID
+    struct BagPosition regularBagPosition;
     struct ItemSlot pyramidScratch[PYRAMID_BAG_ITEMS_COUNT];
     struct BagPocket pyramidScratchPocket;
 #endif

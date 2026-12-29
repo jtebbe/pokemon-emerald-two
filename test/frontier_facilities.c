@@ -29,6 +29,7 @@
 #include "string_util.h"
 #include "text.h"
 #include "../src/data/frontiertrainers_data.h"
+#include "../src/data/battle_frontier/frontier_wild_mons.h"
 #include "grand_casino.h"
 #include "move.h"
 #include "pokemon.h"
@@ -110,6 +111,12 @@ TEST("Frontier catalog uses legal abilities and learnable, distinct moves")
     {
         const struct TrainerMon *set = &sets[i];
         u32 species = set->species;
+        if (i >= CUSTOM_FRONTIER_MON_COSMOG_RESTRICTED_1 && i <= CUSTOM_FRONTIER_MON_COSMOEM_RESTRICTED_2)
+        {
+            EXPECT_EQ(species, SPECIES_NONE);
+            EXPECT(!FrontierSpeciesAllowed(FRONTIER_FACILITY_TOWER, FRONTIER_MODE_DOUBLES, species));
+            continue;
+        }
         EXPECT(species > SPECIES_NONE && species < NUM_SPECIES);
         u32 slot;
         for (slot = 0; slot < NUM_ABILITY_SLOTS; slot++)
@@ -118,11 +125,11 @@ TEST("Frontier catalog uses legal abilities and learnable, distinct moves")
         if (slot == NUM_ABILITY_SLOTS || set->ability == ABILITY_NONE)
             Test_ExitWithResult(TEST_RESULT_FAIL, __LINE__, "Frontier set %d: species %d lacks ability %d", i, species, set->ability);
 
+        if (!TrainerHasMegaSynergy(set))
+            Test_ExitWithResult(TEST_RESULT_FAIL, __LINE__, "Frontier set %d does not support Mega Stone %d", i, set->heldItem);
         u32 required = MAX_MON_MOVES;
         if (species == SPECIES_DITTO || species == SPECIES_UNOWN)
             required = 1;
-        else if (species == SPECIES_COSMOG || species == SPECIES_COSMOEM)
-            required = 2;
         for (slot = 0; slot < MAX_MON_MOVES; slot++)
         {
             u32 move = set->moves[slot];
@@ -140,6 +147,64 @@ TEST("Frontier catalog uses legal abilities and learnable, distinct moves")
              || set->ability == ABILITY_HEAVY_ARMOR || set->ability == ABILITY_RAGEBAITER)
                 EXPECT(!IsBattleMoveStatus(move) || GetMoveEffect(move) == EFFECT_ME_FIRST);
         }
+    }
+}
+
+TEST("Frontier covers every enabled Mythical except Meltan and reserves them for restricted formats")
+{
+    u32 count;
+    const struct TrainerMon *sets = GetFrontierFacilitySets(&count);
+    u8 seen[POKEMON_SLOTS_NUMBER] = {0};
+    u32 normal = 0, fairy = 0, ground = 0;
+    for (u32 i = 0; i < count; i++)
+    {
+        const struct TrainerMon *set = &sets[i];
+        if (!gSpeciesInfo[set->species].isMythical)
+            continue;
+        u32 dex = SpeciesToNationalPokedexNum(set->species);
+        EXPECT(dex > 0 && dex < ARRAY_COUNT(seen));
+        seen[dex]++;
+        EXPECT(!FrontierSpeciesAllowed(FRONTIER_FACILITY_TOWER, FRONTIER_MODE_SINGLES, set->species));
+        EXPECT(FrontierSpeciesAllowed(FRONTIER_FACILITY_TOWER, FRONTIER_MODE_DOUBLES, set->species));
+        if (dex == NATIONAL_DEX_ARCEUS)
+        {
+            struct Pokemon mon;
+            CreateFacilityMonSeeded(set, 50, 31, 1, 42, &mon);
+            EXPECT_EQ((u32)set->draftPoints, 48);
+            u32 species = GetMonData(&mon, MON_DATA_SPECIES);
+            if (species == SPECIES_ARCEUS)
+            {
+                normal++;
+                EXPECT_EQ(GetMonAbility(&mon), ABILITY_OMNIPOTENCE);
+            }
+            else
+            {
+                EXPECT_EQ(GetMonAbility(&mon), ABILITY_MULTITYPE);
+                EXPECT_EQ(GetMonData(&mon, MON_DATA_MOVE1), MOVE_JUDGMENT);
+                if (species == SPECIES_ARCEUS_FAIRY)
+                {
+                    fairy++;
+                    EXPECT_EQ(GetMonData(&mon, MON_DATA_HELD_ITEM), ITEM_PIXIE_PLATE);
+                }
+                else if (species == SPECIES_ARCEUS_GROUND)
+                {
+                    ground++;
+                    EXPECT_EQ(GetMonData(&mon, MON_DATA_HELD_ITEM), ITEM_EARTH_PLATE);
+                }
+            }
+        }
+    }
+    EXPECT_EQ(seen[NATIONAL_DEX_ARCEUS], 4);
+    EXPECT_EQ(normal, 2);
+    EXPECT_EQ(fairy, 1);
+    EXPECT_EQ(ground, 1);
+    EXPECT_EQ(seen[NATIONAL_DEX_MELTAN], 0);
+    for (u32 species = 1; species < NUM_SPECIES; species++)
+    {
+        if (species == SPECIES_MELTAN || !gSpeciesInfo[species].isMythical || !IsSpeciesEnabled(species))
+            continue;
+        if (!seen[SpeciesToNationalPokedexNum(species)])
+            Test_ExitWithResult(TEST_RESULT_FAIL, __LINE__, "No Frontier set for Mythical species %d", species);
     }
 }
 
@@ -169,6 +234,10 @@ TEST("Frontier catalog preserves authored IVs and tags")
     u32 tags = 0;
     for (u32 i = 0; i < count; i++)
     {
+        EXPECT_NE(sets[i].species, SPECIES_COSMOG);
+        EXPECT_NE(sets[i].species, SPECIES_COSMOEM);
+        if (sets[i].species == SPECIES_NONE)
+            continue;
         EXPECT(sets[i].hasFixedIv);
         EXPECT(sets[i].draftPoints >= 1 && sets[i].draftPoints <= 48);
         EXPECT_EQ(!!(sets[i].tags & MON_POOL_TAG_NONRESTRICTED), !gSpeciesInfo[sets[i].species].isRestrictedLegendary);
@@ -192,15 +261,14 @@ TEST("Frontier catalog preserves authored IVs and tags")
         case SPECIES_WHIMSICOTT:
             EXPECT_EQ((u32)sets[i].draftPoints, (u32)48);
             break;
-        case SPECIES_COSMOG:
-            EXPECT_EQ((u32)sets[i].draftPoints, (u32)1);
-            break;
         }
         tags |= sets[i].tags;
         const struct SpeciesInfo *info = &gSpeciesInfo[sets[i].species];
         EXPECT_EQ(!!(sets[i].tags & MON_POOL_TAG_SUBLEGENDARY), info->isSubLegendary);
         EXPECT_EQ(!!(sets[i].tags & MON_POOL_TAG_RESTRICTED), info->isRestrictedLegendary);
         EXPECT_EQ(!!(sets[i].tags & MON_POOL_TAG_MYTHICAL), info->isMythical);
+        if (info->isMythical)
+            EXPECT(sets[i].draftPoints > 2);
         u64 roles = sets[i].draftRolesAdd;
         EXPECT(roles && (roles & (roles - 1)));
         EXPECT(!(roles & sets[i].draftRolesRemove));
@@ -556,7 +624,7 @@ TEST("Frontier covers restricted species and coverage additions with distinct do
         SPECIES_MEWTWO, SPECIES_LUGIA, SPECIES_HO_OH, SPECIES_KYOGRE, SPECIES_GROUDON,
         SPECIES_RAYQUAZA, SPECIES_DIALGA, SPECIES_PALKIA, SPECIES_GIRATINA, SPECIES_RESHIRAM,
         SPECIES_ZEKROM, SPECIES_KYUREM, SPECIES_XERNEAS, SPECIES_YVELTAL, SPECIES_ZYGARDE,
-        SPECIES_COSMOG, SPECIES_COSMOEM, SPECIES_SOLGALEO, SPECIES_LUNALA, SPECIES_NECROZMA,
+        SPECIES_SOLGALEO, SPECIES_LUNALA, SPECIES_NECROZMA,
         SPECIES_ZACIAN, SPECIES_ZAMAZENTA, SPECIES_ETERNATUS, SPECIES_CALYREX_ICE, SPECIES_CALYREX_SHADOW,
         SPECIES_KORAIDON, SPECIES_MIRAIDON, SPECIES_TERAPAGOS,
     };
@@ -570,10 +638,8 @@ TEST("Frontier covers restricted species and coverage additions with distinct do
     u32 expectedRestricted = 0;
     for (u32 i = 0; i < ARRAY_COUNT(species); i++)
     {
-        // Cosmog and Cosmoem lack four distinct moves. Keep their original pairs.
         // Calyrex's four slots are split between its two rider forms.
-        u32 expected = species[i] == SPECIES_COSMOG || species[i] == SPECIES_COSMOEM
-                    || species[i] == SPECIES_CALYREX_ICE || species[i] == SPECIES_CALYREX_SHADOW ? 2
+        u32 expected = species[i] == SPECIES_CALYREX_ICE || species[i] == SPECIES_CALYREX_SHADOW ? 2
                      : species[i] == SPECIES_FARIGIRAF ? 5 : 4;
         const struct TrainerMon *seen[5];
         u32 found = 0;
@@ -1189,6 +1255,48 @@ TEST("Frontier Pyramid each floor offers ten reachable rewards and Pickup wraps 
             EXPECT(j < count);
         }
     }
+}
+
+TEST("Frontier wild pools each offer 25 distinct regular species and exclude the lead")
+{
+    bool32 pike = FALSE;
+    PARAMETRIZE { pike = TRUE; }
+    PARAMETRIZE { pike = FALSE; }
+    const struct FrontierWildSet *sets = pike ? sPikeWildSets : sPyramidWildSets;
+    u32 count = pike ? ARRAY_COUNT(sPikeWildSets) : ARRAY_COUNT(sPyramidWildSets);
+    EXPECT_EQ(count, 25);
+    for (u32 i = 0; i < count; i++)
+    {
+        u16 species = sets[i].species;
+        EXPECT(IsSpeciesEnabled(species));
+        EXPECT(!FrontierIsRestricted(species));
+        EXPECT(!FrontierIsSublegendary(species));
+        for (u32 j = 0; j < i; j++)
+            EXPECT_NE(GET_BASE_SPECIES_ID(sets[j].species), GET_BASE_SPECIES_ID(species));
+        EXPECT(GetMovePower(sets[i].moves[0]));
+        for (u32 j = 0; j < MAX_MON_MOVES; j++)
+        {
+            EXPECT_NE(sets[i].moves[j], MOVE_NONE);
+            for (u32 k = 0; k < j; k++)
+                EXPECT_NE(sets[i].moves[j], sets[i].moves[k]);
+        }
+        EXPECT(TryCreateFrontierWildSet(pike, species, pike ? 46 : 41, 500));
+        u16 partner = GetMonData(&gEnemyParty[0], MON_DATA_SPECIES);
+        EXPECT_NE(GET_BASE_SPECIES_ID(partner), GET_BASE_SPECIES_ID(species));
+        u32 j;
+        for (j = 0; j < count && sets[j].species != partner; j++);
+        EXPECT(j < count);
+        if (j < count)
+        {
+            for (u32 k = 0; k < MAX_MON_MOVES; k++)
+            {
+                EXPECT_EQ(GetMonData(&gEnemyParty[0], MON_DATA_MOVE1 + k), sets[j].moves[k]);
+                EXPECT(GetMonData(&gEnemyParty[0], MON_DATA_PP1 + k));
+            }
+        }
+    }
+    if (!pike)
+        EXPECT(!TryCreateFrontierWildSet(FALSE, SPECIES_NONE, 41, 0));
 }
 
 TEST("Frontier Pyramid generates distinct wild pairs with moves and PP across all ascents")

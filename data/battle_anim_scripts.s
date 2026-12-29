@@ -327,6 +327,38 @@ SnowballBarrageHit:
 	createvisualtask AnimTask_ShakeMon2, 2, ANIM_TARGET, 5, 0, 9, 1
 	return
 
+gBattleAnimMove_PixieBarrage::
+	loadspritegfx ANIM_TAG_YELLOW_STAR
+	loadspritegfx ANIM_TAG_PINK_PETAL
+	loadspritegfx ANIM_TAG_BLUE_STAR
+	loadspritegfx ANIM_TAG_IMPACT
+	playsewithpan SE_M_HEAL_BELL, SOUND_PAN_ATTACKER
+	createsprite gHealingBlueStarSpriteTemplate, ANIM_ATTACKER, 2, -12, -18, ANIM_ATTACKER, 0
+	delay 4
+	createsprite gHealingBlueStarSpriteTemplate, ANIM_ATTACKER, 2, 12, -10, ANIM_ATTACKER, 0
+	delay 4
+	bothfoes PixieBarrageVolley
+PixieBarrageVolley:
+	playsewithpan SE_M_SWIFT, SOUND_PAN_ATTACKER
+	createsprite gPixieBarrageStarSpriteTemplate, ANIM_TARGET, 3, 12, -12, 20, -32
+	delay 3
+	createsprite gPixieBarrageStarSpriteTemplate, ANIM_TARGET, 3, 12, 6, 20, 22
+	delay 3
+	playsewithpan SE_M_SWIFT, SOUND_PAN_ATTACKER
+	createsprite gPixieBarrageStarSpriteTemplate, ANIM_TARGET, 3, 18, -4, 20, -6
+	delay 14
+	playsewithpan SE_M_COMET_PUNCH, SOUND_PAN_TARGET
+	createvisualtask AnimTask_ShakeMon2, 2, ANIM_TARGET, 4, 0, 10, 1
+	createsprite gBasicHitSplatSpriteTemplate, ANIM_TARGET, 3, -6, -6, ANIM_TARGET, 2
+	delay 3
+	createsprite gBasicHitSplatSpriteTemplate, ANIM_TARGET, 3, 6, 6, ANIM_TARGET, 2
+	delay 3
+	playsewithpan SE_M_DIZZY_PUNCH, SOUND_PAN_TARGET
+	createsprite gBasicHitSplatSpriteTemplate, ANIM_TARGET, 3, 0, 0, ANIM_TARGET, 1
+	createsprite gHealingBlueStarSpriteTemplate, ANIM_TARGET, 2, -18, 6, ANIM_TARGET, 0
+	createsprite gHealingBlueStarSpriteTemplate, ANIM_TARGET, 2, 12, -16, ANIM_TARGET, 0
+	return
+
 gBattleAnimMove_GeodeBurst::
 	loadspritegfx ANIM_TAG_ROCKS
 	loadspritegfx ANIM_TAG_IMPACT
@@ -7854,20 +7886,20 @@ gBattleAnimMove_Snarl::
 	loadspritegfx ANIM_TAG_IMPACT
 	monbg ANIM_DEF_PARTNER
 	fadetobg BG_DARK
-	waitbgfadeout
-	createvisualtask AnimTask_UproarDistortion, 0x2, 0x0
+	waitbgfadein
+	createvisualtask AnimTask_SnarlCrouch, 2
 	createsprite gUproarRingSpriteTemplate, ANIM_ATTACKER, 3, 0, 0, 0, 0, RGB_RED, 8
 	playsewithpan SE_M_UPROAR, SOUND_PAN_ATTACKER
 	createsprite gJaggedMusicNoteSpriteTemplate, ANIM_ATTACKER, 2, 0x0, 0x1d, 0xfff4, 0x0
 	createsprite gJaggedMusicNoteSpriteTemplate, ANIM_ATTACKER, 2, 0x0, 0xfff4, 0xffe3, 0x1
 	delay 16
-	createvisualtask AnimTask_UproarDistortion, 0x2, 0x0
+	createvisualtask AnimTask_SnarlCrouch, 2
 	createsprite gUproarRingSpriteTemplate, ANIM_ATTACKER, 3, 0, 0, 0, 0, RGB_RED, 8
 	playsewithpan SE_M_UPROAR, SOUND_PAN_ATTACKER
 	createsprite gJaggedMusicNoteSpriteTemplate, ANIM_ATTACKER, 2, 0x0, 0xc, 0xffe3, 0x1
 	createsprite gJaggedMusicNoteSpriteTemplate, ANIM_ATTACKER, 2, 0x0, 0xffe3, 0xfff4, 0x0
 	delay 16
-	createvisualtask AnimTask_UproarDistortion, 0x2, 0x0
+	createvisualtask AnimTask_SnarlCrouch, 2
 	createsprite gUproarRingSpriteTemplate, ANIM_ATTACKER, 3, 0, 0, 0, 0, RGB_RED, 8
 	playsewithpan SE_M_UPROAR, SOUND_PAN_ATTACKER
 	createsprite gJaggedMusicNoteSpriteTemplate, ANIM_ATTACKER, 2, 0x0, 0x18, 0xffe8, 0x1
@@ -7875,8 +7907,8 @@ gBattleAnimMove_Snarl::
 	waitforvisualfinish
 	createsprite gBasicHitSplatSpriteTemplate, ANIM_TARGET, 3, -32, -16, ANIM_TARGET, 3
 	playsewithpan SE_M_COMET_PUNCH, SOUND_PAN_TARGET
-	createvisualtask AnimTask_ShakeMonInPlace, 2, ANIM_TARGET, 3, 0, 12, 1
-	createvisualtask AnimTask_ShakeMonInPlace, 2, ANIM_DEF_PARTNER, 3, 0, 12, 1
+	createvisualtask AnimTask_ShakeMonInPlace, 2, ANIM_TARGET, 2, 0, 6, 3
+	createvisualtask AnimTask_ShakeMonInPlace, 2, ANIM_DEF_PARTNER, 2, 0, 6, 3
 	delay 4
 	createsprite gRandomPosHitSplatSpriteTemplate, ANIM_TARGET, 3, ANIM_TARGET, 3
 	playsewithpan SE_M_COMET_PUNCH, SOUND_PAN_TARGET

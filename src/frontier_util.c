@@ -137,20 +137,12 @@ const struct FrontierBrain gFrontierBrainInfo[NUM_FRONTIER_FACILITIES] =
         .objEventGfx = OBJ_EVENT_GFX_SPENSER,
         .isFemale = FALSE,
         .lostTexts = {
-            COMPOUND_STRING(
-                "Ah…\n"
-                "Now this is something else…"), //Silver
-            COMPOUND_STRING(
-                "Gwah!\n"
-                "Hahahaha!")                    //Gold
+            COMPOUND_STRING("Hoho! What a fine last pick!"),
+            COMPOUND_STRING("Ah… The crown is yours."),
         },
         .wonTexts = {
-            COMPOUND_STRING(
-                "Your Pokémon are wimpy because\n"
-                "you're wimpy as a Trainer!"),           //Silver
-            COMPOUND_STRING(
-                "Gwahahaha!\n"
-                "My brethren, we have nothing to fear!") //Gold
+            COMPOUND_STRING("My first pick saw us through."),
+            COMPOUND_STRING("Even the last pick has a role."),
         },
         .battledBit = {1 << 4, 1 << 5},
         .silverClear = 2,
@@ -161,20 +153,12 @@ const struct FrontierBrain gFrontierBrainInfo[NUM_FRONTIER_FACILITIES] =
         .objEventGfx = OBJ_EVENT_GFX_GRETA,
         .isFemale = TRUE,
         .lostTexts = {
-            COMPOUND_STRING(
-                "No way!\n"
-                "Good job!"),        //Silver
-            COMPOUND_STRING(
-                "Huh?\n"
-                "Are you serious?!") //Gold
+            COMPOUND_STRING("I bet it all on that last turn!"),
+            COMPOUND_STRING("There goes my lucky streak!"),
         },
         .wonTexts = {
-            COMPOUND_STRING(
-                "Oh, come on!\n"
-                "You have to try harder than that!"), //Silver
-            COMPOUND_STRING(
-                "Heheh!\n"
-                "What did you expect?")               //Gold
+            COMPOUND_STRING("Jackpot! Let's go again!"),
+            COMPOUND_STRING("I knew that bet would pay off!"),
         },
         .battledBit = {1 << 6, 1 << 7},
         .silverClear = 3,
@@ -1295,6 +1279,8 @@ u32 GetNextFrontierBrainClear(u32 facility, u32 completed)
         return 0;
     u32 silver = gFrontierBrainInfo[facility].silverClear;
     u32 symbols = GetPlayerSymbolCountForFacility(facility);
+    if (completed < silver)
+        return silver;
     if (symbols < 2)
         return max(completed + 1, silver * (symbols + 1));
     return (completed / silver + 1) * silver;
@@ -1310,10 +1296,12 @@ u8 GetFrontierBrainStatusForClear(u32 facility, u32 clear)
     u32 symbols = GetPlayerSymbolCountForFacility(facility);
     if (symbols == 0)
         return clear >= silver ? FRONTIER_BRAIN_SILVER : FRONTIER_BRAIN_NOT_READY;
-    if (symbols == 1)
-        return clear >= 2 * silver ? FRONTIER_BRAIN_GOLD : FRONTIER_BRAIN_NOT_READY;
+    // Every new streak has a Silver final, even on a different desk.
+    // A rematch counts as a Brain win but cannot award another symbol.
     if (clear == silver)
         return FRONTIER_BRAIN_STREAK;
+    if (symbols == 1)
+        return clear >= 2 * silver ? FRONTIER_BRAIN_GOLD : FRONTIER_BRAIN_NOT_READY;
     if (clear % silver == 0)
         return FRONTIER_BRAIN_STREAK_LONG;
     return FRONTIER_BRAIN_NOT_READY;
@@ -2043,15 +2031,12 @@ void SetFrontierBrainObjEventGfx_2(void)
 
 #define FRONTIER_BRAIN_OTID 61226
 
-// Once both symbols are held, only the original silver milestone replays
-// the silver team. Never use the symbol count (2) as a two-element index.
+// A fresh streak can replay the Silver team with either one or two symbols.
 bool32 IsGoldFrontierBrain(void)
 {
     u32 facility = VarGet(VAR_FRONTIER_FACILITY);
-    u32 symbols = GetPlayerSymbolCountForFacility(facility);
-    if (symbols < 2)
-        return symbols == 1;
-    return GetFrontierBrainStatus() != FRONTIER_BRAIN_STREAK;
+    return GetPlayerSymbolCountForFacility(facility) != 0
+        && GetFrontierBrainStatus() != FRONTIER_BRAIN_STREAK;
 }
 
 const struct TrainerMon *GetCurrentFrontierBrainRoster(void)

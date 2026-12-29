@@ -8880,7 +8880,7 @@ const struct Item gItemsInfo[] =
             "Latias' Psychic and\n"
             "Dragon-type moves."),
         #else
-            "Hold item: raises\n"
+            "Raises both the\n"
             "Sp. Atk & Sp. Def of\n"
             "Latios & Latias."),
         #endif
@@ -16253,6 +16253,7 @@ const struct Item gItemsInfo[] =
     CUSTOM_TM(POLLEN_DRIFT, "TM271", "Each foe hit\nheals the user\nand ally."),
     CUSTOM_TM(SNOWBALL_BARRAGE, "TM272", "Snowballs may\ninflict\nfrostbite."),
     CUSTOM_TM(GEODE_BURST, "TM273", "A blast that\ncan't be used\ntwice in a row."),
+    CUSTOM_TM(PIXIE_BARRAGE, "TM274", "Pelts both foes\nwith stars. May\ncause confusion."),
 #undef CUSTOM_TM
 
     [ITEM_HM_CUT] =

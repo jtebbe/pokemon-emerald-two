@@ -869,6 +869,29 @@ const struct SpriteTemplate gSwiftStarSpriteTemplate =
     .callback = AnimTranslateLinearSingleSineWave,
 };
 
+// Small spinning stars fan out along different arcs and meet at the target.
+static const union AffineAnimCmd sAffineAnim_PixieStar[] =
+{
+    AFFINEANIMCMD_FRAME(0xD0, 0x140, 0, 0),
+    AFFINEANIMCMD_FRAME(0, 0, 12, 1),
+    AFFINEANIMCMD_JUMP(1),
+};
+
+static const union AffineAnimCmd *const sAffineAnims_PixieStar[] =
+{
+    sAffineAnim_PixieStar,
+};
+
+const struct SpriteTemplate gPixieBarrageStarSpriteTemplate =
+{
+    .tileTag = ANIM_TAG_YELLOW_STAR,
+    .paletteTag = ANIM_TAG_PINK_PETAL,
+    .oam = &gOamData_AffineNormal_ObjNormal_32x32,
+    .anims = gDummySpriteAnimTable,
+    .affineAnims = sAffineAnims_PixieStar,
+    .callback = AnimMoveWorrySeed,
+};
+
 static const union AnimCmd sAnim_ConstrictBinding[] =
 {
     ANIMCMD_FRAME(0, 4),

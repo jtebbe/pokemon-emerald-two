@@ -820,8 +820,11 @@ static u8 GetSearchLevel(u16 species)
 
 static void SetUpDexNavSearch(void)
 {
-    u16 species = sDexNavSearchDataPtr->species;
+    u16 species = ResolveWildEncounterSpecies(sDexNavSearchDataPtr->species);
     u8 searchLevel = GetSearchLevel(species);
+
+    // The search preview, generated moves and actual battle must share the same roll.
+    sDexNavSearchDataPtr->species = species;
 
     // init sprites
     sDexNavSearchDataPtr->iconSpriteId = MAX_SPRITES;
