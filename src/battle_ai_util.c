@@ -3125,7 +3125,7 @@ bool32 HasDamagingMoveOfType(u32 battler, enum Type type)
                 return TRUE;
             if (GetMoveType(moves[i]) == type)
                 return TRUE;
-            if (GetMoveEffect(moves[i]) == EFFECT_NATURE_POWER && GetMoveType(GetNaturePowerMove(moves[i])) == type)
+            if (GetMoveEffect(moves[i]) == EFFECT_NATURE_POWER && GetMoveType(GetNaturePowerMove(battler)) == type)
                 return TRUE;
         }
     }
@@ -3155,9 +3155,13 @@ bool32 IsTwoTurnNotSemiInvulnerableMove(u32 battlerAtk, u32 move)
     {
     case EFFECT_SOLAR_BEAM:
     case EFFECT_TWO_TURNS_ATTACK:
-        return !(gAiLogicData->holdEffects[battlerAtk] == HOLD_EFFECT_POWER_HERB
-              || (AI_GetWeather() & GetMoveTwoTurnAttackWeather(move))
-              || GetBattlerAbility(battlerAtk) == ABILITY_LORD_OF_TIME);
+    {
+        enum HoldEffect holdEffect = gAiLogicData->holdEffects[battlerAtk];
+        enum Ability ability = GetBattlerAbility(battlerAtk);
+        return !(holdEffect == HOLD_EFFECT_POWER_HERB
+              || ability == ABILITY_LORD_OF_TIME
+              || (GetAttackerWeather(holdEffect, ability, AI_GetWeather()) & GetMoveTwoTurnAttackWeather(move)));
+    }
     default:
         return FALSE;
     }
@@ -6542,7 +6546,7 @@ static s32 ScoreAbilityMoveset(u32 battler, enum Ability ability, struct AiLogic
                 return BEST_EFFECT;
             break;
         case ABILITY_STORMBREAKER:
-            if (type == TYPE_WATER || move == MOVE_HURRICANE || move == MOVE_THUNDER)
+            if (type == TYPE_WATER || type == TYPE_ELECTRIC || MoveAlwaysHitsInRain(move))
                 return GOOD_EFFECT;
             break;
         case ABILITY_MEGA_SOL:

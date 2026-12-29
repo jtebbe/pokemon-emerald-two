@@ -6,6 +6,7 @@
 #include "constants/moves.h"
 #include "battle_pike.h"
 #include "battle_pyramid.h"
+#include "frontier_facility.h"
 #include "encounter_randomizer.h"
 #include "event_data.h"
 #include "fieldmap.h"
@@ -646,7 +647,8 @@ bool32 TryCreateFrontierWildSet(bool32 pike, u16 lead, u8 level, u32 bstLimit)
     for (u32 i = 0; i < count; i++)
     {
         u16 species = sets[i].species;
-        if (IsSpeciesEnabled(species) && GET_BASE_SPECIES_ID(species) != GET_BASE_SPECIES_ID(lead)
+        if (IsSpeciesEnabled(species) && !FrontierIsRestricted(species) && !FrontierIsSublegendary(species)
+            && GET_BASE_SPECIES_ID(species) != GET_BASE_SPECIES_ID(lead)
             && (pike || GetTotalBaseStat(species) <= bstLimit))
             candidates[eligible++] = i;
     }
@@ -797,6 +799,43 @@ static bool8 AreLegendariesInSootopolisPreventingEncounters(void)
     return FlagGet(FLAG_LEGENDARIES_IN_SOOTOPOLIS);
 }
 
+// Facility headers are independent of the overworld table. Walking checks
+// encounter odds and the lead ability. Forced encounters use the same pair.
+static bool8 TryStartFrontierWildBattle(bool32 walking, bool32 newMetatile)
+{
+    const struct WildPokemonHeader *header;
+    bool32 pike = gMapHeader.mapLayoutId == LAYOUT_BATTLE_FRONTIER_BATTLE_PIKE_ROOM_WILD_MONS;
+    if (pike)
+    {
+        u32 tier = GetBattlePikeWildMonHeaderId();
+        if (tier >= ARRAY_COUNT(gBattlePikeWildMonHeaders) - 1)
+            return FALSE;
+        header = &gBattlePikeWildMonHeaders[tier];
+    }
+    else if (gMapHeader.mapLayoutId == LAYOUT_BATTLE_FRONTIER_BATTLE_PYRAMID_FLOOR)
+    {
+        u32 floor = gSaveBlock2Ptr->frontier.curChallengeBattleNum;
+        if (floor >= PYRAMID_FLOORS_PER_CHALLENGE || floor >= ARRAY_COUNT(gBattlePyramidWildMonHeaders) - 1)
+            return FALSE;
+        header = &gBattlePyramidWildMonHeaders[floor];
+    }
+    else
+        return FALSE;
+
+    const struct WildPokemonInfo *info = header->encounterTypes[OW_TIME_OF_DAY_FALLBACK].landMonsInfo;
+    if (!info || !info->wildPokemon)
+        return FALSE;
+    if (walking && ((newMetatile && !AllowWildCheckOnNewMetatile()) || !WildEncounterCheck(info->encounterRate, FALSE)))
+        return FALSE;
+    if (!GenerateFrontierWildPair(info, pike, walking))
+        return FALSE;
+    if (pike)
+        BattleSetup_StartBattlePikeWildBattle();
+    else
+        BattleSetup_StartDoubleWildBattle();
+    return TRUE;
+}
+
 bool8 StandardWildEncounter(u16 curMetatileBehavior, u16 prevMetatileBehavior)
 {
     u32 headerId;
@@ -808,38 +847,7 @@ bool8 StandardWildEncounter(u16 curMetatileBehavior, u16 prevMetatileBehavior)
 
     headerId = GetCurrentMapWildMonHeaderId();
     if (headerId == HEADER_NONE)
-    {
-        if (gMapHeader.mapLayoutId == LAYOUT_BATTLE_FRONTIER_BATTLE_PIKE_ROOM_WILD_MONS)
-        {
-            headerId = GetBattlePikeWildMonHeaderId();
-            timeOfDay = GetTimeOfDayForEncounters(headerId, WILD_AREA_LAND);
-
-            if (prevMetatileBehavior != curMetatileBehavior && !AllowWildCheckOnNewMetatile())
-                return FALSE;
-            else if (WildEncounterCheck(gBattlePikeWildMonHeaders[headerId].encounterTypes[timeOfDay].landMonsInfo->encounterRate, FALSE) != TRUE)
-                return FALSE;
-            else if (!GenerateFrontierWildPair(gBattlePikeWildMonHeaders[headerId].encounterTypes[timeOfDay].landMonsInfo, TRUE, TRUE))
-                return FALSE;
-
-            BattleSetup_StartBattlePikeWildBattle();
-            return TRUE;
-        }
-        if (gMapHeader.mapLayoutId == LAYOUT_BATTLE_FRONTIER_BATTLE_PYRAMID_FLOOR)
-        {
-            headerId = gSaveBlock2Ptr->frontier.curChallengeBattleNum;
-            timeOfDay = GetTimeOfDayForEncounters(headerId, WILD_AREA_LAND);
-
-            if (prevMetatileBehavior != curMetatileBehavior && !AllowWildCheckOnNewMetatile())
-                return FALSE;
-            else if (WildEncounterCheck(gBattlePyramidWildMonHeaders[headerId].encounterTypes[timeOfDay].landMonsInfo->encounterRate, FALSE) != TRUE)
-                return FALSE;
-            else if (!GenerateFrontierWildPair(gBattlePyramidWildMonHeaders[headerId].encounterTypes[timeOfDay].landMonsInfo, FALSE, TRUE))
-                return FALSE;
-
-            BattleSetup_StartDoubleWildBattle();
-            return TRUE;
-        }
-    }
+        return TryStartFrontierWildBattle(TRUE, prevMetatileBehavior != curMetatileBehavior);
     else
     {
         if (MetatileBehavior_IsLandWildEncounter(curMetatileBehavior) == TRUE)
@@ -991,30 +999,7 @@ bool8 SweetScentWildEncounter(void)
     PlayerGetDestCoords(&x, &y);
     headerId = GetCurrentMapWildMonHeaderId();
     if (headerId == HEADER_NONE)
-    {
-        if (gMapHeader.mapLayoutId == LAYOUT_BATTLE_FRONTIER_BATTLE_PIKE_ROOM_WILD_MONS)
-        {
-            headerId = GetBattlePikeWildMonHeaderId();
-            timeOfDay = GetTimeOfDayForEncounters(headerId, WILD_AREA_LAND);
-
-            if (!GenerateFrontierWildPair(gBattlePikeWildMonHeaders[headerId].encounterTypes[timeOfDay].landMonsInfo, TRUE, FALSE))
-                return FALSE;
-
-            BattleSetup_StartBattlePikeWildBattle();
-            return TRUE;
-        }
-        if (gMapHeader.mapLayoutId == LAYOUT_BATTLE_FRONTIER_BATTLE_PYRAMID_FLOOR)
-        {
-            headerId = gSaveBlock2Ptr->frontier.curChallengeBattleNum;
-            timeOfDay = GetTimeOfDayForEncounters(headerId, WILD_AREA_LAND);
-
-            if (!GenerateFrontierWildPair(gBattlePyramidWildMonHeaders[headerId].encounterTypes[timeOfDay].landMonsInfo, FALSE, FALSE))
-                return FALSE;
-
-            BattleSetup_StartDoubleWildBattle();
-            return TRUE;
-        }
-    }
+        return TryStartFrontierWildBattle(FALSE, FALSE);
     else
     {
         if (MetatileBehavior_IsLandWildEncounter(MapGridGetMetatileBehaviorAt(x, y)) == TRUE)
@@ -1347,7 +1332,11 @@ bool8 TryDoDoubleWildBattle(void)
 bool8 StandardWildEncounter_Debug(void)
 {
     u32 headerId = GetCurrentMapWildMonHeaderId();
+    if (headerId == HEADER_NONE)
+        return TryStartFrontierWildBattle(FALSE, FALSE);
     enum TimeOfDay timeOfDay = GetTimeOfDayForEncounters(headerId, WILD_AREA_LAND);
+    if (gWildMonHeaders[headerId].encounterTypes[timeOfDay].landMonsInfo == NULL)
+        return FALSE;
 
     if (TryGenerateWildMon(gWildMonHeaders[headerId].encounterTypes[timeOfDay].landMonsInfo, WILD_AREA_LAND, 0) != TRUE)
         return FALSE;

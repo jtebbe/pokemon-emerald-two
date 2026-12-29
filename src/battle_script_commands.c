@@ -3613,7 +3613,8 @@ void SetMoveEffect(u32 battler, u32 effectBattler, enum MoveEffect moveEffect, c
             gBattlescriptCurrInstr = battleScript;
         }
         else if (GetItemPocket(gBattleMons[gEffectBattler].item) == POCKET_BERRIES
-            && battlerAbility != ABILITY_STICKY_HOLD)
+            && battlerAbility != ABILITY_STICKY_HOLD
+            && !IsItemlessPyramidOpponent(gBattlerAttacker))
         {
             // target loses their berry
             gLastUsedItem = gBattleMons[gEffectBattler].item;

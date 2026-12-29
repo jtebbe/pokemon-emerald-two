@@ -26,6 +26,8 @@
 #include "data.h"
 #include "link.h"
 #include "field_message_box.h"
+#include "field_weather.h"
+#include "palette.h"
 #include "tv.h"
 #include "battle_factory.h"
 #include "random.h"
@@ -1291,7 +1293,8 @@ void CreateFacilityMon(const struct TrainerMon *fmon, u16 level, u8 fixedIV, u32
     }
 
     SetMonData(dst, MON_DATA_FRIENDSHIP, &friendship);
-    SetMonData(dst, MON_DATA_HELD_ITEM, &fmon->heldItem);
+    if (!(flags & FLAG_FRONTIER_MON_NO_ITEM))
+        SetMonData(dst, MON_DATA_HELD_ITEM, &fmon->heldItem);
     SetMonData(dst, MON_DATA_HIDDEN_NATURE, &hiddenNature);
 
     // try to set ability. Otherwise, random of non-hidden as per vanilla
@@ -1450,7 +1453,9 @@ static void FillTrainerParty(u16 trainerId, u8 firstMonId, u8 monCount, u8 level
         return;
     }
 
-    // Regular battle frontier trainer.
+    // Brandon uses his own roster above. Only floor trainers go without items.
+    u32 flags = (gBattleTypeFlags & BATTLE_TYPE_PYRAMID) ? FLAG_FRONTIER_MON_NO_ITEM : 0;
+
     // Check both teams for duplicate species and held items in multi battles.
     i = 0;
     otID = Random32();
@@ -1465,7 +1470,7 @@ static void FillTrainerParty(u16 trainerId, u8 firstMonId, u8 monCount, u8 level
         // Ensure this Pokémon species isn't a duplicate.
         for (j = 0; j < i + firstMonId; j++)
         {
-            if (GetMonData(&gEnemyParty[j], MON_DATA_SPECIES, NULL) == gCustomBattleFrontierMons[monId].species)
+            if (FrontierSameSpecies(GetMonData(&gEnemyParty[j], MON_DATA_SPECIES), gCustomBattleFrontierMons[monId].species))
                 break;
         }
         if (j != i + firstMonId)
@@ -1489,7 +1494,7 @@ static void FillTrainerParty(u16 trainerId, u8 firstMonId, u8 monCount, u8 level
         SetFrontierPreviewSet(firstMonId + i, monId);
 
         // Place the chosen Pokémon into the trainer's party.
-        CreateFacilityMon(&gCustomBattleFrontierMons[monId], level, fixedIV, otID, 0, &gEnemyParty[i + firstMonId]);
+        CreateFacilityMon(&gCustomBattleFrontierMons[monId], level, fixedIV, otID, flags, &gEnemyParty[i + firstMonId]);
 
         // The Pokémon was successfully added to the trainer's party, so it's safe to move on to
         // the next party slot.
@@ -1749,6 +1754,19 @@ static void PrepareFrontierGame(void)
     BXPY_InitFrontier(bring, pick, flags);
 }
 
+bool32 IsBXPYBattle(void)
+{
+    return sFrontierMatch.active || (gBattleTypeFlags & BATTLE_TYPE_PREPARED_FACILITY) || FlagGet(B_FLAG_BXPY);
+}
+
+static void Task_WaitForFrontierPreview(u8 taskId)
+{
+    if (gPaletteFade.active)
+        return;
+    DestroyTask(taskId);
+    PrepareFrontierGame();
+}
+
 static void FrontierStartPreview(u32 type)
 {
     sFrontierMatch.active = TRUE;
@@ -1764,7 +1782,10 @@ static void FrontierStartPreview(u32 type)
     sFrontierMatch.partner = gPartnerTrainerId;
     memcpy(sFrontierMatch.player, gPlayerParty, sizeof(sFrontierMatch.player));
     memcpy(sFrontierMatch.opponent, gEnemyParty, sizeof(sFrontierMatch.opponent));
-    PrepareFrontierGame();
+    // Later games return from an already black battle screen. Only the
+    // initial preview needs the field's weather-aware fade.
+    FadeScreen(FADE_TO_BLACK, 0);
+    CreateTask(Task_WaitForFrontierPreview, 1);
 }
 
 void FrontierTrackSelection(const u8 *slots)
@@ -2096,7 +2117,7 @@ static bool32 IsMultiPartnerSpeciesAvailable(u16 species)
     if (!FrontierSpeciesAllowed(FRONTIER_FACILITY_TOWER, VarGet(VAR_FRONTIER_BATTLE_MODE), species))
         return FALSE;
     for (u32 i = 0; i < MULTI_PARTY_SIZE; i++)
-        if (GetMonData(&gPlayerParty[i], MON_DATA_SPECIES) == species)
+        if (FrontierSameSpecies(GetMonData(&gPlayerParty[i], MON_DATA_SPECIES), species))
             return FALSE;
     return TRUE;
 }

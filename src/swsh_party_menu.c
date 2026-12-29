@@ -9020,7 +9020,7 @@ static u8 CheckBattleEntriesAndGetMessage(void)
         u16 item = GetMonData(&party[order[i] - 1], MON_DATA_HELD_ITEM);
         for (j = i + 1; j < maxBattlers; j++)
         {
-            if (species == GetMonData(&party[order[j] - 1], MON_DATA_SPECIES))
+            if (FrontierSameSpecies(species, GetMonData(&party[order[j] - 1], MON_DATA_SPECIES)))
                 return PARTY_MSG_MONS_CANT_BE_SAME;
             if (facility != FRONTIER_FACILITY_PYRAMID && item != ITEM_NONE
                 && item == GetMonData(&party[order[j] - 1], MON_DATA_HELD_ITEM))

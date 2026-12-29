@@ -389,9 +389,29 @@ void CreateFactoryOpponent(u32 slot, u16 setId, u8 iv)
     RestoreFactoryOpponent(slot);
 }
 
-void SwapFactoryRental(u32 player, u32 opponent)
+enum FactorySwapResult CheckFactorySwap(u32 player, u32 opponent)
 {
     if (player >= FACTORY_TEAM_SIZE || opponent >= FACTORY_TEAM_SIZE)
+        return FACTORY_SWAP_INVALID;
+    u16 species = GetMonData(&gEnemyParty[opponent], MON_DATA_SPECIES);
+    u16 item = GetMonData(&gEnemyParty[opponent], MON_DATA_HELD_ITEM);
+    if (!species)
+        return FACTORY_SWAP_INVALID;
+    for (u32 i = 0; i < FACTORY_TEAM_SIZE; i++)
+    {
+        if (i == player)
+            continue;
+        if (FrontierSameSpecies(species, GetMonData(&gPlayerParty[i], MON_DATA_SPECIES)))
+            return FACTORY_SWAP_DUPLICATE_SPECIES;
+        if (item != ITEM_NONE && item == GetMonData(&gPlayerParty[i], MON_DATA_HELD_ITEM))
+            return FACTORY_SWAP_DUPLICATE_ITEM;
+    }
+    return FACTORY_SWAP_OK;
+}
+
+void SwapFactoryRental(u32 player, u32 opponent)
+{
+    if (CheckFactorySwap(player, opponent) != FACTORY_SWAP_OK)
         return;
     u16 id = gSaveBlock2Ptr->frontier.trainerIds[FACTORY_SET_INDEX(opponent)];
     struct RentalMon *rental = &gSaveBlock2Ptr->frontier.rentalMons[player];

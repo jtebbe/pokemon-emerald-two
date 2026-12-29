@@ -576,6 +576,12 @@ static void SetFrontierData(void)
     }
 }
 
+bool32 FrontierSameSpecies(u16 first, u16 second)
+{
+    return first != SPECIES_NONE && second != SPECIES_NONE
+        && SpeciesToNationalPokedexNum(first) == SpeciesToNationalPokedexNum(second);
+}
+
 bool32 FrontierIsRestricted(u16 species)
 {
     if (!species || species >= NUM_SPECIES)
@@ -645,7 +651,7 @@ bool32 FrontierRosterAllowed(u32 facility, u32 mode, const u8 *order, u32 count)
         for (u32 j = 0; j < i; j++)
         {
             const struct BoxPokemon *other = &gPlayerParty[order[j] - 1].box;
-            if (species == other->species || (facility != FRONTIER_FACILITY_PYRAMID
+            if (FrontierSameSpecies(species, other->species) || (facility != FRONTIER_FACILITY_PYRAMID
                 && item != ITEM_NONE && item == other->heldItem))
                 return FALSE;
         }
@@ -1471,9 +1477,12 @@ u32 FrontierPointTarget(u32 facility, u32 streak)
 
 u32 GetCurrentFacilityWinStreak(void)
 {
+    return GetFacilityWinStreakForMode(VarGet(VAR_FRONTIER_FACILITY), VarGet(VAR_FRONTIER_BATTLE_MODE));
+}
+
+u32 GetFacilityWinStreakForMode(u32 facility, u32 battleMode)
+{
     s32 lvlMode = gSaveBlock2Ptr->frontier.lvlMode;
-    s32 battleMode = VarGet(VAR_FRONTIER_BATTLE_MODE);
-    s32 facility = VarGet(VAR_FRONTIER_FACILITY);
 
     switch (facility)
     {

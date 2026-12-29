@@ -6,6 +6,7 @@
 #include "battle_util.h"
 #include "bg.h"
 #include "battle_tower.h"
+#include "battle_factory.h"
 #include "battle_pike.h"
 #include "data.h"
 #include "decompress.h"
@@ -16,7 +17,9 @@
 #include "frontier_util.h"
 #include "constants/frontier_util.h"
 #include "gpu_regs.h"
+#include "grand_casino.h"
 #include "international_string_util.h"
+#include "item.h"
 #include "main.h"
 #include "malloc.h"
 #include "menu.h"
@@ -2169,16 +2172,20 @@ static u32 WeatherBenefit(const struct TrainerMon *mon)
     return sDraftHouseAbilityPayoffs[mon->ability] & DRAFT_WEATHER_STYLES;
 }
 
-static u16 ChooseSetByPreferences(const enum FrontierTeamPreference *preferences, u32 specialty, const u16 *picks, u32 count, const u16 *sample, u32 size)
+static s32 FrontierOpponentTarget(u32 facility, u32 mode)
+{
+    s32 target = FrontierPointTarget(facility, GetFacilityWinStreakForMode(facility, mode));
+    if (facility == FRONTIER_FACILITY_PIKE && IsHardPikeBattle())
+        target += 6;
+    return target;
+}
+
+static u16 ChooseSetByPreferences(const enum FrontierTeamPreference *preferences, u32 specialty, const u16 *picks, u32 count, const u16 *sample, u32 size, s32 target)
 {
     struct DraftHouseTeamProfile team = {0};
     struct DraftHousePairOptions available = {0};
     s32 bestScore = 0;
     u16 best = 0;
-    u32 facility = VarGet(VAR_FRONTIER_FACILITY);
-    s32 target = FrontierPointTarget(facility, GetCurrentFacilityWinStreak());
-    if (facility == FRONTIER_FACILITY_PIKE && IsHardPikeBattle())
-        target += 6;
 
     // Outside the live draft, use a soft team strength target. Every legal
     // set is eligible, even if its rating exceeds the target.
@@ -2227,7 +2234,8 @@ static u16 ChooseSetByPreferences(const enum FrontierTeamPreference *preferences
 
 u16 ChooseFrontierSetFromSample(u32 profileId, const u16 *picks, u32 count, const u16 *sample, u32 size)
 {
-    return ChooseSetByPreferences(gFrontierTrainers[profileId].preferences, gFrontierTrainers[profileId].specialty, picks, count, sample, size);
+    s32 target = FrontierOpponentTarget(VarGet(VAR_FRONTIER_FACILITY), VarGet(VAR_FRONTIER_BATTLE_MODE));
+    return ChooseSetByPreferences(gFrontierTrainers[profileId].preferences, gFrontierTrainers[profileId].specialty, picks, count, sample, size, target);
 }
 
 // Retain the authored set IDs through preview. Species alone is ambiguous
@@ -2240,6 +2248,35 @@ void SetFrontierPreviewSet(u32 slot, u16 setId)
     sPreviewSetIds[slot] = setId;
 }
 
+static struct DraftHouseMonProfile GetFrontierPreviewProfile(u32 slot)
+{
+    const struct TrainerMon *set = &gCustomBattleFrontierMons[sPreviewSetIds[slot]];
+    if (!GrandCasinoHasRule(CASINO_RULE_SWAP | CASINO_RULE_SHUFFLE_ITEMS) || slot >= PARTY_SIZE)
+        return GetDraftHouseMonProfile(set);
+
+    // The reels run after the opponent's set IDs are recorded. Keep tags
+    // only for slots still occupied by the original trainer's Pokémon.
+    struct Pokemon *mon = &gEnemyParty[slot];
+    struct TrainerMon current = {0};
+    u8 evs[NUM_STATS];
+    if (GrandCasinoOpponentSlotSwapped(slot))
+    {
+        current.species = GetMonData(mon, MON_DATA_SPECIES);
+        current.ability = GetMonAbility(mon);
+        current.nature = GetNature(mon);
+        for (u32 i = 0; i < MAX_MON_MOVES; i++)
+            current.moves[i] = GetMonData(mon, MON_DATA_MOVE1 + i);
+        const u8 fields[NUM_STATS] = {MON_DATA_HP_EV, MON_DATA_ATK_EV, MON_DATA_DEF_EV, MON_DATA_SPATK_EV, MON_DATA_SPDEF_EV, MON_DATA_SPEED_EV};
+        for (u32 i = 0; i < NUM_STATS; i++)
+            evs[i] = GetMonData(mon, fields[i]);
+        current.ev = evs;
+    }
+    else
+        current = *set;
+    current.heldItem = GetMonData(mon, MON_DATA_HELD_ITEM);
+    return GetDraftHouseMonProfile(&current);
+}
+
 bool32 ChooseFrontierPreviewParty(u32 profile, u32 offset, u32 size, u32 count, const u32 *matchups, u32 *order)
 {
     struct DraftHouseTeamProfile team = {0};
@@ -2249,7 +2286,7 @@ bool32 ChooseFrontierPreviewParty(u32 profile, u32 offset, u32 size, u32 count, 
     if (profile >= FRONTIER_TRAINER_COUNT || size > PARTY_SIZE || offset > ARRAY_COUNT(sPreviewSetIds) - size || count > size)
         return FALSE;
     for (u32 i = 0; i < size; i++)
-        candidates[i] = GetDraftHouseMonProfile(&gCustomBattleFrontierMons[sPreviewSetIds[offset + i]]);
+        candidates[i] = GetFrontierPreviewProfile(offset + i);
 
     // Re-evaluate synergy after each pick. Matchups replace the draft price
     // as the base score now that the opposing roster is known.
@@ -2309,9 +2346,13 @@ static bool32 IsFactoryOpponentSetAvailable(u32 id)
     u16 dexNum = SpeciesToNationalPokedexNum(gCustomBattleFrontierMons[id].species);
     if (dexNum == SpeciesToNationalPokedexNum(SPECIES_UNOWN))
         return FALSE;
-    for (u32 i = 0; i < ARRAY_COUNT(gSaveBlock2Ptr->frontier.rentalMons); i++)
+    // All six offers matter before registration. Only four snapshots
+    // represent the actual team after the first match.
+    const struct BattleFrontier *frontier = &gSaveBlock2Ptr->frontier;
+    u32 count = frontier->curChallengeBattleNum ? FACTORY_TEAM_SIZE : ARRAY_COUNT(frontier->rentalMons);
+    for (u32 i = 0; i < count; i++)
     {
-        u16 rental = gSaveBlock2Ptr->frontier.rentalMons[i].monId;
+        u16 rental = frontier->rentalMons[i].monId;
         if (rental < NUM_CUSTOM_FRONTIER_MONS && dexNum == SpeciesToNationalPokedexNum(gCustomBattleFrontierMons[rental].species))
             return FALSE;
     }
@@ -2349,6 +2390,46 @@ u16 ChooseFrontierSetWithLimit(u32 trainerId, const u16 *picks, u32 count, u32 l
     return ChooseFrontierSetForMode(VarGet(VAR_FRONTIER_FACILITY), VarGet(VAR_FRONTIER_BATTLE_MODE), trainerId, picks, count, limit);
 }
 
+static bool32 IsOpponentSetAvailable(u32 facility, u32 id)
+{
+    if (facility == FRONTIER_FACILITY_FACTORY)
+        return IsFactoryOpponentSetAvailable(id);
+    if (facility != FRONTIER_FACILITY_PYRAMID)
+        return TRUE;
+
+    // Floor trainers fight without items. Skip sets built around an item
+    // transformation or a move that would always fail without one.
+    const struct TrainerMon *mon = &gCustomBattleFrontierMons[id];
+    switch (GetItemHoldEffect(mon->heldItem))
+    {
+    case HOLD_EFFECT_MEGA_STONE:
+    case HOLD_EFFECT_Z_CRYSTAL:
+    case HOLD_EFFECT_OGERPON_MASK:
+    case HOLD_EFFECT_PLATE:
+    case HOLD_EFFECT_MEMORY:
+    case HOLD_EFFECT_DRIVE:
+        return FALSE;
+    default:
+        break;
+    }
+
+    for (u32 i = 0; i < MAX_MON_MOVES; i++)
+    {
+        switch (mon->moves[i])
+        {
+        case MOVE_TRICK:
+        case MOVE_SWITCHEROO:
+        case MOVE_BESTOW:
+        case MOVE_RECYCLE:
+        case MOVE_FLING:
+        case MOVE_NATURAL_GIFT:
+        case MOVE_STUFF_CHEEKS:
+            return FALSE;
+        }
+    }
+    return TRUE;
+}
+
 static bool32 IsExcludedPartnerSpecies(u16 species, const u16 *excluded, u32 n)
 {
     if (n == 0)
@@ -2365,7 +2446,7 @@ static u16 ChooseFacilitySet(u32 facility, u32 mode, u32 trainerId, const u16 *p
 {
     u16 sample[FRONTIER_CANDIDATE_COUNT];
     u32 profile = GetFrontierTrainerProfileId(trainerId);
-    s32 target = FrontierPointTarget(facility, GetCurrentFacilityWinStreak());
+    s32 target = FrontierOpponentTarget(facility, mode);
     if (profile == FRONTIER_TRAINER_COUNT)
         profile = FRONTIER_TRAINER_EXPERT_M;
 
@@ -2401,7 +2482,7 @@ static u16 ChooseFacilitySet(u32 facility, u32 mode, u32 trainerId, const u16 *p
             if (FrontierSpeciesAllowed(facility, mode, mon->species) && IsSpeciesEnabled(mon->species)
                 && !FrontierIsRestricted(mon->species) && IsFrontierSetUnique(id, picks, count)
                 && !IsExcludedPartnerSpecies(mon->species, excluded, excludedCount)
-                && (facility != FRONTIER_FACILITY_FACTORY || IsFactoryOpponentSetAvailable(id)))
+                && IsOpponentSetAvailable(facility, id))
             {
                 sample[size++] = id;
                 break;
@@ -2434,15 +2515,15 @@ static u16 ChooseFacilitySet(u32 facility, u32 mode, u32 trainerId, const u16 *p
             && !(specialty & ((1u << GetSpeciesType(species, 0)) | (1u << GetSpeciesType(species, 1)))))
             continue;
         // Filter before scoring so repeated random rolls can't trap the rental picker.
-        if (!IsFrontierSetUnique(id, picks, count) || (facility == FRONTIER_FACILITY_FACTORY && !IsFactoryOpponentSetAvailable(id)))
+        if (!IsFrontierSetUnique(id, picks, count) || !IsOpponentSetAvailable(facility, id))
             continue;
         sample[size++] = id;
     }
     if (size == 0 && wantRestricted)
         return ChooseFacilitySet(facility, mode, trainerId, picks, count, 0, excluded, excludedCount);
     if (trainerId == TRAINER_FRONTIER_BRAIN && facility == FRONTIER_FACILITY_FACTORY)
-        return ChooseSetByPreferences(GetFrontierBrainPreferences(facility, mode, IsGoldFrontierBrain()), 0, picks, count, sample, size);
-    return ChooseFrontierSetFromSample(profile, picks, count, sample, size);
+        return ChooseSetByPreferences(GetFrontierBrainPreferences(facility, mode, IsGoldFrontierBrain()), 0, picks, count, sample, size, target);
+    return ChooseSetByPreferences(gFrontierTrainers[profile].preferences, specialty, picks, count, sample, size, target);
 }
 
 u16 ChooseFrontierSetForMode(u32 facility, u32 mode, u32 trainerId, const u16 *picks, u32 count, u32 limit)
@@ -2459,8 +2540,26 @@ u16 ChooseFrontierPartnerSet(u32 trainerId, const u16 *picks, u32 count, const u
 
 u16 ChooseFrontierTrainerSet(u32 trainerId, const u16 *picks, u32 count)
 {
-    u32 limit = FrontierRestrictedLimit(VarGet(VAR_FRONTIER_FACILITY), VarGet(VAR_FRONTIER_BATTLE_MODE));
-    return ChooseFrontierSetWithLimit(trainerId, picks, count, limit);
+    u32 facility = VarGet(VAR_FRONTIER_FACILITY);
+    u32 mode = VarGet(VAR_FRONTIER_BATTLE_MODE);
+    u32 limit = FrontierRestrictedLimit(facility, mode);
+    // The attendant previews the next regular opponent BEFORE offering a
+    // swap. Keep every previous opponent available to rent, even after rest.
+    // Noland builds his party after the swap, when the team is already final.
+    if (facility == FRONTIER_FACILITY_FACTORY && trainerId != TRAINER_FRONTIER_BRAIN
+        && gSaveBlock2Ptr->frontier.curChallengeBattleNum)
+    {
+        u16 excluded[FACTORY_TEAM_SIZE];
+        u32 n = 0;
+        for (u32 i = 0; i < FACTORY_TEAM_SIZE; i++)
+        {
+            u16 id = gSaveBlock2Ptr->frontier.trainerIds[FACTORY_SET_INDEX(i)];
+            if (id < NUM_CUSTOM_FRONTIER_MONS)
+                excluded[n++] = SpeciesToNationalPokedexNum(gCustomBattleFrontierMons[id].species);
+        }
+        return ChooseFacilitySet(facility, mode, trainerId, picks, count, limit, excluded, n);
+    }
+    return ChooseFrontierSetForMode(facility, mode, trainerId, picks, count, limit);
 }
 
 const struct TrainerMon *GetFrontierFacilitySets(u32 *count)

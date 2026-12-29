@@ -2370,7 +2370,9 @@ void BtlController_HandleDrawTrainerPic(u32 battler, u32 trainerPicId, bool32 is
             gSprites[gBattleStruct->trainerSlideSpriteIds[battler]].oam.paletteNum = IndexOfSpritePaletteTag(gTrainerSprites[trainerPicId].palette.tag);
             gSprites[gBattleStruct->trainerSlideSpriteIds[battler]].oam.affineMode = ST_OAM_AFFINE_OFF;
             gSprites[gBattleStruct->trainerSlideSpriteIds[battler]].hFlip = 1;
-            gSprites[gBattleStruct->trainerSlideSpriteIds[battler]].y2 = 48;
+            // Only the sliding partner intro starts below the dialogue box.
+            if (!B_FAST_INTRO_NO_SLIDE && !gTestRunnerHeadless)
+                gSprites[gBattleStruct->trainerSlideSpriteIds[battler]].y2 = 48;
         }
         else
         {
@@ -2732,42 +2734,46 @@ bool32 TwoOpponentIntroMons(u32 battler) // Double battle with both opponent pok
 // Sprite data for SpriteCB_FreePlayerSpriteLoadMonSprite
 #define sBattlerId data[5]
 
+static void SlideIntroTrainerOffscreen(u32 battler, u16 tagTrainerPal, const u16 *trainerPal)
+{
+    struct Sprite *sprite = &gSprites[gBattleStruct->trainerSlideSpriteIds[battler]];
+    bool32 player = IsOnPlayerSide(battler);
+
+    SetSpritePrimaryCoordsFromSecondaryCoords(sprite);
+    sprite->data[0] = player ? 50 : 35;
+    sprite->data[2] = player ? -40 : 280;
+    sprite->data[4] = sprite->y;
+    sprite->callback = StartAnimLinearTranslation;
+    sprite->sBattlerId = battler;
+
+    if (player)
+    {
+        StoreSpriteCallbackInData6(sprite, SpriteCB_FreePlayerSpriteLoadMonSprite);
+        StartSpriteAnim(sprite, ShouldDoSlideInAnim(battler) ? 2 : 1);
+
+        // The original back-pic slot may now belong to a Poké Ball.
+        u8 paletteNum = AllocSpritePalette(tagTrainerPal);
+        if (paletteNum != 0xFF)
+        {
+            LoadPalette(trainerPal, OBJ_PLTT_ID(paletteNum), PLTT_SIZE_4BPP);
+            sprite->oam.paletteNum = paletteNum;
+        }
+        sprite->oam.affineParam = tagTrainerPal;
+    }
+    else
+        StoreSpriteCallbackInData6(sprite, SpriteCB_FreeOpponentSprite);
+}
+
 void BtlController_HandleIntroTrainerBallThrow(u32 battler, u16 tagTrainerPal, const u16 *trainerPal, s16 framesToWait, void (*controllerCallback)(u32 battler))
 {
-    u8 paletteNum, taskId;
-    enum BattleSide side = GetBattlerSide(battler);
-
-    SetSpritePrimaryCoordsFromSecondaryCoords(&gSprites[gBattleStruct->trainerSlideSpriteIds[battler]]);
-    if (side == B_SIDE_PLAYER)
-    {
-        gSprites[gBattleStruct->trainerSlideSpriteIds[battler]].data[0] = 50;
-        gSprites[gBattleStruct->trainerSlideSpriteIds[battler]].data[2] = -40;
-    }
+    // Without an ally portrait there is no trainer palette to replace or
+    // free, and no slide callback to load the Pokémon before it emerges.
+    if (gBattleStruct->trainerSlideSpriteIds[battler] == SPRITE_NONE)
+        BattleLoadMonSpriteGfx(GetBattlerMon(battler), battler);
     else
-    {
-        gSprites[gBattleStruct->trainerSlideSpriteIds[battler]].data[0] = 35;
-        gSprites[gBattleStruct->trainerSlideSpriteIds[battler]].data[2] = 280;
-    }
+        SlideIntroTrainerOffscreen(battler, tagTrainerPal, trainerPal);
 
-    gSprites[gBattleStruct->trainerSlideSpriteIds[battler]].data[4] = gSprites[gBattleStruct->trainerSlideSpriteIds[battler]].y;
-    gSprites[gBattleStruct->trainerSlideSpriteIds[battler]].callback = StartAnimLinearTranslation;
-    gSprites[gBattleStruct->trainerSlideSpriteIds[battler]].sBattlerId = battler;
-
-    if (side == B_SIDE_PLAYER)
-    {
-        StoreSpriteCallbackInData6(&gSprites[gBattleStruct->trainerSlideSpriteIds[battler]], SpriteCB_FreePlayerSpriteLoadMonSprite);
-        StartSpriteAnim(&gSprites[gBattleStruct->trainerSlideSpriteIds[battler]], ShouldDoSlideInAnim(battler) ? 2 : 1);
-
-        paletteNum = AllocSpritePalette(tagTrainerPal);
-        LoadPalette(trainerPal, OBJ_PLTT_ID(paletteNum), PLTT_SIZE_4BPP);
-        gSprites[gBattleStruct->trainerSlideSpriteIds[battler]].oam.paletteNum = (8 + battler/2);
-    }
-    else
-    {
-        StoreSpriteCallbackInData6(&gSprites[gBattleStruct->trainerSlideSpriteIds[battler]], SpriteCB_FreeOpponentSprite);
-    }
-
-    taskId = CreateTask(Task_StartSendOutAnim, 5);
+    u8 taskId = CreateTask(Task_StartSendOutAnim, 5);
     gTasks[taskId].tBattlerId = battler;
     gTasks[taskId].tFramesToWait = framesToWait;
     SetWordTaskArg(taskId, tControllerFunc_1, (uint32_t)(controllerCallback));
@@ -2844,7 +2850,7 @@ static void SpriteCB_FreePlayerSpriteLoadMonSprite(struct Sprite *sprite)
 
     // Free player trainer sprite
     FreeSpriteOamMatrix(sprite);
-    FreeSpritePaletteByTag(GetSpritePaletteTagByPaletteNum(sprite->oam.paletteNum));
+    FreeSpritePaletteByTag(sprite->oam.affineParam);
     DestroySprite(sprite);
 
     // Load mon sprite

@@ -9,6 +9,7 @@ u16 GetFrontierCardBattlePoints(void);
 void AwardFrontierClear(u32 facility, u16 points);
 void CopyFrontierTrainerText(u8 whichText, u16 trainerId);
 void ResetWinStreaks(void);
+u32 GetFacilityWinStreakForMode(u32 facility, u32 battleMode);
 u32 GetCurrentFacilityWinStreak(void);
 void ResetFrontierTrainerIds(void);
 u8 GetPlayerSymbolCountForFacility(u8 facility);

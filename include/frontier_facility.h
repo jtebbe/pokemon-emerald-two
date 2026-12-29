@@ -28,6 +28,7 @@ enum FrontierMatchResult
 #define FACTORY_TEAM_SIZE FRONTIER_DOUBLES_PARTY_SIZE
 
 void DescribeFrontierTeam(const struct TrainerMon *mons, u32 size, const u8 **report);
+bool32 FrontierSameSpecies(u16 first, u16 second);
 bool32 FrontierIsRestricted(u16 species);
 bool32 FrontierIsSublegendary(u16 species);
 u32 FrontierRestrictedLimit(u32 facility, u32 mode);

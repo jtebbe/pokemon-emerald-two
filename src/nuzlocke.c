@@ -271,6 +271,13 @@ void HardcoreNuzlockeClearBattleState(void)
     sNuzlockeAllowedFamilies[1] = SPECIES_NONE;
 }
 
+// Frontier battles use temporary parties and their own loss conditions.
+// Wild rooms also share a map section with ordinary outdoor encounters.
+static bool32 IsFrontierChallengeBattle(void)
+{
+    return (gBattleTypeFlags & (BATTLE_TYPE_FRONTIER | BATTLE_TYPE_PREPARED_FACILITY | BATTLE_TYPE_TOWER_LINK_MULTI)) != 0;
+}
+
 void HardcoreNuzlockePrepareWildBattle(bool32 isDouble)
 {
     u32 i;
@@ -278,7 +285,7 @@ void HardcoreNuzlockePrepareWildBattle(bool32 isDouble)
 
     HardcoreNuzlockeClearBattleState();
 
-    if (!IsHardcoreNuzlockeEnabled() || !IsHardcoreNuzlockeStarted())
+    if (IsFrontierChallengeBattle() || !IsHardcoreNuzlockeEnabled() || !IsHardcoreNuzlockeStarted())
         return;
 
     sNuzlockeBattleMapSec = GetCurrentRegionMapSectionId();
@@ -342,19 +349,27 @@ void HardcoreNuzlockeRegisterCaughtSpecies(u16 species)
     sNuzlockeCaughtInBattle = TRUE;
 }
 
+static bool32 ApplyNuzlockeDeathRules(void)
+{
+    return !IsFrontierChallengeBattle() && IsHardcoreNuzlockeStarted();
+}
+
 bool32 HardcoreNuzlockePartyWiped(void)
 {
-    return IsHardcoreNuzlockeStarted() && CountPartyAliveNonEggMonsExcept(PARTY_SIZE) == 0;
+    return ApplyNuzlockeDeathRules() && CountPartyAliveNonEggMonsExcept(PARTY_SIZE) == 0;
 }
 
 bool32 HardcoreNuzlockeHandleBattleEnd(void)
 {
-    if ((gBattleTypeFlags & BATTLE_TYPE_PREPARED_FACILITY) || !IsHardcoreNuzlockeStarted())
-        return FALSE;
-
     if (HardcoreNuzlockePartyWiped())
     {
-        HardcoreNuzlockeDeleteSaveAndReset();
+#if TESTING
+        gSpecialVar_Result = TRUE;
+#else
+        ClearSaveData();
+        Save_ResetSaveCounters();
+        DoSoftReset();
+#endif
         return TRUE;
     }
 
@@ -367,7 +382,7 @@ void HardcoreNuzlockeDeleteFaintedPartyMons(void)
     u32 i;
     u32 noItem = ITEM_NONE;
 
-    if (!IsHardcoreNuzlockeStarted())
+    if (!ApplyNuzlockeDeathRules())
         return;
 
     for (i = 0; i < PARTY_SIZE; i++)
@@ -392,15 +407,4 @@ void HardcoreNuzlockeDeleteFaintedPartyMons(void)
 
     CompactPartySlots();
     CalculatePlayerPartyCount();
-}
-
-void HardcoreNuzlockeDeleteSaveAndReset(void)
-{
-#if TESTING
-    gSpecialVar_Result = TRUE;
-#else
-    ClearSaveData();
-    Save_ResetSaveCounters();
-    DoSoftReset();
-#endif
 }

@@ -85,9 +85,6 @@ BattleFrontier_BattlePalaceBattleRoom_PlayGame:
 	special ChoosePreparedFrontierParty
 	waitstate
 	goto_if_eq VAR_RESULT, FALSE, BattleFrontier_BattlePalaceBattleRoom_Finish
-	fadescreen FADE_TO_BLACK
-	special LaunchPreparedFrontierBattle
-	waitstate
 	specialvar VAR_RESULT, RecordDraftHouseGame
 	switch VAR_RESULT
 	case DRAFT_HOUSE_MATCH_LOST, BattleFrontier_BattlePalaceBattleRoom_Lost

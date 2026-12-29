@@ -20,6 +20,7 @@ struct Pokemon *BXPY_GetParty(enum BattleTrainer trainer);
 u32 BXPY_PartySize(enum BattleTrainer trainer);
 bool32 BXPY_IsValid(struct Pokemon *mon);
 void BXPY_Exit(u32 battleFlags, bool32 confirmed);
+bool32 IsBXPYBattle(void);
 void BXPY_RestoreParty(void);
 bool8 BXPY_ShouldHideEnemyIndividualValues(enum PokemonSummaryScreenMode mode, enum PokemonSummarySkillsMode stats);
 u32 IsDoingBringXPickYSelection(void);

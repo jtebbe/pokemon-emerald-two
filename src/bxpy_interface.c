@@ -31,6 +31,7 @@
 #include "bxpy_ai.h"
 
 static void Task_BXPY_PartySelection(u8 taskId);
+static void Task_BXPY_SwitchPage(u8 taskId);
 static void BXPY_AddRemoveSelectedMon(void);
 static void BXPY_RemoveIndexFromSelected(u32 currentIndex);
 static void BXPY_SetMusicFlag(bool32 isFirsTime);
@@ -228,11 +229,23 @@ static void Task_BXPY_PartySelection(u8 taskId)
             return;
         }
         PlaySE(SE_BXPY_SWITCH_PAGE);
-        BXPY_TogglePage();
-        BXPY_DrawPage();
-        BXPY_CreateCursorSprite();
-        BXPY_CreateHighlightSprite();
+        BeginNormalPaletteFade(PALETTES_ALL, -4, 0, 16, RGB_BLACK);
+        gTasks[taskId].func = Task_BXPY_SwitchPage;
     }
+}
+
+static void Task_BXPY_SwitchPage(u8 taskId)
+{
+    if (gPaletteFade.active)
+        return;
+
+    BXPY_TogglePage();
+    BXPY_DrawPage();
+    BXPY_CreateCursorSprite();
+    BXPY_CreateHighlightSprite();
+    CpuFill32(RGB_BLACK, gPlttBufferFaded, PLTT_SIZE);
+    BeginNormalPaletteFade(PALETTES_ALL, -4, 16, 0, RGB_BLACK);
+    gTasks[taskId].func = Task_BXPY_PartySelection;
 }
 
 static void BXPY_AddRemoveSelectedMon(void)
@@ -781,6 +794,8 @@ static void BXPY_VBlankCB(void)
 static void BXPY_MainCB(void)
 {
     RunTasks();
+    if (gMain.callback2 != BXPY_MainCB)
+        return;
     AnimateSprites();
     BuildOamBuffer();
     DoScheduledBgTilemapCopiesToVram();
@@ -817,6 +832,7 @@ static void HandleAndShowBgs(void)
 {
     ResetBgsAndClearDma3BusyFlags(0);
     InitBgsFromTemplates(0, sBXPYBgTemplates, NELEMS(sBXPYBgTemplates));
+    SetGpuReg(REG_OFFSET_DISPCNT, DISPCNT_OBJ_ON | DISPCNT_OBJ_1D_MAP);
 
     for (enum BXPYBackgrounds backgroundId = 0; backgroundId < BG_BXPY_COUNT; backgroundId++)
     {
@@ -866,7 +882,6 @@ static void LoadGraphics(void)
 
         LoadSpritePalette(&sBXPYSpriteSheets[spriteId].palette);
     }
-    CpuFill32(RGB_BLACK, gPlttBufferFaded, PLTT_SIZE);
 }
 
 static void LoadBXPYPalettes(void)
@@ -896,7 +911,7 @@ static void Task_WaitFadeAndExitGracefully(u8 taskId)
     bool32 confirmed = !gTasks[taskId].data[0] && BXPY_HasSelectedEnough();
     memcpy(slots[B_TRAINER_PLAYER], sBXPYState->selectedMons, PARTY_SIZE);
     DestroyTask(taskId);
-    SetVBlankCallback(NULL);
+    SetVBlankHBlankCallbacksToNull();
     BXPY_FreeResources();
     if (confirmed)
     {
@@ -979,15 +994,18 @@ void BXPY_SetupCallback(void)
     switch (gMain.state)
     {
     case 0:
-        DmaClearLarge16(3, (void *)VRAM, VRAM_SIZE, 0x1000);
         SetVBlankHBlankCallbacksToNull();
+        ScanlineEffect_Stop();
+        SetGpuReg(REG_OFFSET_DISPCNT, 0);
+        SetGpuReg(REG_OFFSET_BLDCNT, 0);
+        SetGpuReg(REG_OFFSET_BLDY, 0);
         ClearScheduledBgCopiesToVram();
+        DmaClearLarge16(3, (void *)VRAM, VRAM_SIZE, 0x1000);
         if (BXPY_GetMusicFlag())
             PlayBGM(MUS_BXPY_BACKGROUND);
         gMain.state++;
         break;
     case 1:
-        ScanlineEffect_Stop();
         ResetPaletteFade();
         ResetTasks();
         FreeSpritePalettesResetSpriteData();
@@ -1007,6 +1025,8 @@ void BXPY_SetupCallback(void)
         gMain.state++;
         break;
     case 3:
+        if (FreeTempTileDataBuffersIfPossible())
+            return;
         BXPY_InitWindows();
         BXPY_DrawPage();
         BXPY_CreateCursorSprite();
@@ -1014,7 +1034,11 @@ void BXPY_SetupCallback(void)
         gMain.state++;
         break;
     case 4:
+        if (IsDma3ManagerBusyWithBgCopy())
+            return;
         CreateTask(Task_BXPY_PartySelection,0);
+        // Sprite creation can reload palettes after the backgrounds load.
+        CpuFill32(RGB_BLACK, gPlttBufferFaded, PLTT_SIZE);
         BeginNormalPaletteFade(PALETTES_ALL, 0, 16, 0, RGB_BLACK);
         SetVBlankCallback(BXPY_VBlankCB);
         SetMainCallback2(BXPY_MainCB);
@@ -1903,6 +1927,7 @@ static void Task_LoadPokemonSummary(u8 taskId)
         return;
 
     DestroyTask(taskId);
+    SetVBlankHBlankCallbacksToNull();
     FreeAllWindowBuffers();
 
     enum BattleSide side = BXPY_IsCursorOnEnemy() ? B_SIDE_OPPONENT : B_SIDE_PLAYER;

@@ -330,6 +330,7 @@ bool32 TryBattleFormChange(u32 battler, enum FormChanges method);
 bool32 DoBattlersShareType(u32 battler1, u32 battler2);
 bool32 IsGenreBlenderType(enum Type type);
 enum Type GetRandomGenreBlenderType(enum Type currentType);
+bool32 IsItemlessPyramidOpponent(u32 battler);
 bool32 CanBattlerGetOrLoseItem(u32 battler, u16 itemId);
 u32 GetBattlerVisualSpecies(u32 battler);
 bool32 TryClearIllusion(u32 battler, enum AbilityEffect caseID);

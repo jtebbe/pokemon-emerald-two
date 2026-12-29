@@ -4,8 +4,10 @@
 #include "battle_main.h"
 #include "battle_setup.h"
 #include "bg.h"
+#include "bxpy.h"
 #include "gpu_regs.h"
 #include "main.h"
+#include "palette.h"
 #include "scanline_effect.h"
 #include "task.h"
 #include "test_runner.h"
@@ -184,6 +186,14 @@ static void BattleIntroNoSlide(u8 taskId)
             gTasks[taskId].tState++;
             SetGpuReg(REG_OFFSET_WININ, WININ_WIN0_BG_ALL | WININ_WIN0_OBJ | WININ_WIN0_CLR);
             gScanlineEffect.state = 3;
+            if (!gTestRunnerHeadless && IsBXPYBattle())
+            {
+                // Fade the whole scene, including trainer palettes loaded
+                // during the intro, instead of opening a horizontal slit.
+                gBattle_WIN0V = WIN_RANGE(0, DISPLAY_HEIGHT);
+                BeginHardwarePaletteFade(BLDCNT_TGT1_ALL | BLDCNT_EFFECT_DARKEN, 0, 16, 0, TRUE);
+                gTasks[taskId].tState = 3;
+            }
         }
         break;
     case 2:
@@ -202,6 +212,8 @@ static void BattleIntroNoSlide(u8 taskId)
         SetGpuReg(REG_OFFSET_BG2CNT, BGCNT_PRIORITY(0) | BGCNT_CHARBASE(0) | BGCNT_16COLOR | BGCNT_SCREENBASE(30) | BGCNT_TXT512x256);
         break;
     case 4:
+        if (gPaletteFade.active)
+            return;
         BattleIntroSlideEnd(taskId);
         break;
     }
@@ -578,6 +590,11 @@ static void BattleIntroSlideLink(u8 taskId)
 
 static void BattleIntroSlidePartner(u8 taskId)
 {
+    // Fast intros do not load the partner tilemaps. Never scroll the
+    // dialogue layer or switch to those tilemaps when they are absent.
+    if (B_FAST_INTRO_NO_SLIDE || gTestRunnerHeadless)
+        return BattleIntroNoSlide(taskId);
+
     switch (gTasks[taskId].tState)
     {
     case 0:

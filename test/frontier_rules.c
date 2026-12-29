@@ -1,6 +1,7 @@
 #include "global.h"
 #include "battle.h"
 #include "battle_pike.h"
+#include "battle_factory.h"
 #include "battle_tower.h"
 #include "battle_util.h"
 #include "event_data.h"
@@ -219,6 +220,72 @@ TEST("Frontier registration counts restricted picks per trainer at each desk")
         EXPECT_EQ(gPlayerParty[i].level, 50);
         EXPECT_EQ(gPlayerParty[i].hp, gPlayerParty[i].maxHP);
     }
+}
+
+TEST("Frontier registration and Multi partners count alternate forms as one species")
+{
+    const u8 order[] = {2, 1};
+    const u32 facilities[] = {FRONTIER_FACILITY_TOWER, FRONTIER_FACILITY_DOME, FRONTIER_FACILITY_PIKE, FRONTIER_FACILITY_PYRAMID};
+    u16 first[MULTI_PARTY_SIZE] = {SPECIES_ROTOM_HEAT};
+    u16 second[MULTI_PARTY_SIZE] = {SPECIES_ROTOM_WASH};
+    CreateMon(&gPlayerParty[0], first[0], 50, 31, FALSE, 0, OT_ID_PLAYER_ID, 0);
+    CreateMon(&gPlayerParty[1], second[0], 50, 31, FALSE, 0, OT_ID_PLAYER_ID, 0);
+    EXPECT(AreBattleTowerLinkSpeciesSame(first, second));
+    for (u32 i = 0; i < ARRAY_COUNT(facilities); i++)
+    {
+        EXPECT(FrontierRosterAllowed(facilities[i], FRONTIER_MODE_SINGLES, order, 1));
+        EXPECT(!FrontierRosterAllowed(facilities[i], FRONTIER_MODE_SINGLES, order, 2));
+    }
+}
+
+TEST("Frontier Factory excludes all four possible trades when scouting the next opponent")
+{
+    struct BattleFrontier *frontier = &gSaveBlock2Ptr->frontier;
+    VarSet(VAR_FRONTIER_FACILITY, FRONTIER_FACILITY_FACTORY);
+    VarSet(VAR_FRONTIER_BATTLE_MODE, FRONTIER_MODE_SINGLES);
+    frontier->lvlMode = FRONTIER_LVL_50;
+    frontier->curChallengeBattleNum = 1;
+    for (u32 i = 0; i < FACTORY_TEAM_SIZE; i++)
+    {
+        frontier->rentalMons[i].monId = i;
+        frontier->trainerIds[FACTORY_SET_INDEX(i)] = UINT16_MAX;
+    }
+    u32 count;
+    const struct TrainerMon *sets = GetFrontierFacilitySets(&count);
+    u16 picks[FACTORY_TEAM_SIZE];
+    for (u32 slot = 0; slot < FACTORY_TEAM_SIZE; slot++)
+    {
+        rng_value_t old = PushRandomSeed(17);
+        u16 original = ChooseFrontierTrainerSet(0, picks, 0);
+        PopRandomSeed(old);
+        frontier->trainerIds[FACTORY_SET_INDEX(slot)] = original;
+        old = PushRandomSeed(17);
+        for (u32 i = 0; i < FACTORY_TEAM_SIZE; i++)
+        {
+            picks[i] = ChooseFrontierTrainerSet(0, picks, i);
+            EXPECT(!FrontierSameSpecies(sets[picks[i]].species, sets[original].species));
+        }
+        PopRandomSeed(old);
+        frontier->trainerIds[FACTORY_SET_INDEX(slot)] = UINT16_MAX;
+    }
+}
+
+TEST("Frontier Factory swaps check only retained rentals for duplicate species and items")
+{
+    ZeroPlayerPartyMons();
+    CreateMon(&gPlayerParty[0], SPECIES_ROTOM_HEAT, 50, 31, FALSE, 0, OT_ID_PLAYER_ID, 0);
+    CreateMon(&gPlayerParty[1], SPECIES_PIKACHU, 50, 31, FALSE, 0, OT_ID_PLAYER_ID, 0);
+    CreateMon(&gEnemyParty[3], SPECIES_ROTOM_WASH, 50, 31, FALSE, 0, OT_ID_PLAYER_ID, 0);
+    EXPECT_EQ(CheckFactorySwap(1, 3), FACTORY_SWAP_DUPLICATE_SPECIES);
+    EXPECT_EQ(CheckFactorySwap(0, 3), FACTORY_SWAP_OK);
+    CreateMon(&gEnemyParty[3], SPECIES_MILOTIC, 50, 31, FALSE, 0, OT_ID_PLAYER_ID, 0);
+    gPlayerParty[0].box.heldItem = ITEM_LEFTOVERS;
+    gEnemyParty[3].box.heldItem = ITEM_LEFTOVERS;
+    EXPECT_EQ(CheckFactorySwap(1, 3), FACTORY_SWAP_DUPLICATE_ITEM);
+    SwapFactoryRental(1, 3);
+    EXPECT_EQ(GetMonData(&gPlayerParty[1], MON_DATA_SPECIES), SPECIES_PIKACHU);
+    EXPECT_EQ(CheckFactorySwap(0, 3), FACTORY_SWAP_OK);
+    EXPECT_EQ(CheckFactorySwap(0, FACTORY_TEAM_SIZE), FACTORY_SWAP_INVALID);
 }
 
 TEST("Frontier separates registration, rental and team preview sizes")

@@ -126,5 +126,6 @@
 
 // CreateFacilityMonFlags
 #define FLAG_FRONTIER_MON_FACTORY       (1 << 0)
+#define FLAG_FRONTIER_MON_NO_ITEM       (1 << 1)
 
 #endif // GUARD_CONSTANTS_BATTLE_FRONTIER_H

@@ -1402,6 +1402,7 @@ static void CB2_EndPreparedFrontierBattle(void)
 {
     RestoreGrandCasinoPlayerParty();
     RestoreDraftHousePlayerParty();
+    gSpecialVar_Result = TRUE; // The preview was confirmed. Record the result from gBattleOutcome.
     CB2_ReturnToFieldContinueScriptPlayMapMusic();
 }
 
@@ -1491,6 +1492,13 @@ void ChoosePreparedFrontierParty(void)
     BXPY_InitPreparedFacility(TRAINER_PREPARED_FACILITY, gBattleTypeFlags & BATTLE_TYPE_PREPARED_FACILITY);
 }
 
+void LaunchPreparedFrontierBattle(void)
+{
+    gMain.savedCallback = CB2_EndPreparedFrontierBattle;
+    PlayMapChosenOrBattleBGM(MUS_VS_TRAINER);
+    SetMainCallback2(CB2_InitBattle);
+}
+
 void BXPY_Exit(u32 battleFlags, bool32 confirmed)
 {
     if (battleFlags & BATTLE_TYPE_FRONTIER)
@@ -1511,29 +1519,28 @@ void BXPY_Exit(u32 battleFlags, bool32 confirmed)
         else
             BXPY_RestoreParty();
         gPartnerTrainerId = PARTNER_NONE;
+        SetMainCallback2(CB2_ReturnToFieldContinueScriptPlayMapMusic);
+        return;
     }
+
+    // The preview is already black and has released its windows. Do not
+    // reload the field or run a field transition over the freed display.
+    CalculatePlayerPartyCount();
+    CalculateEnemyPartyCount();
+    CleanupOverworldWindowsAndTilemaps();
+    RestartWildEncounterImmunitySteps();
+    ClearPoisonStepCounter();
+    if (battleFlags & BATTLE_TYPE_PREPARED_FACILITY)
+        LaunchPreparedFrontierBattle();
     else
     {
-        CalculatePlayerPartyCount();
-        CalculateEnemyPartyCount();
-        if (!(battleFlags & BATTLE_TYPE_PREPARED_FACILITY))
-        {
-            FlagSet(B_FLAG_BXPY);
-            gMain.savedCallback = CB2_EndTrainerBattle;
-            CreateBattleStartTask_Debug(GetTrainerBattleTransition(), 0);
-            IncrementGameStat(GAME_STAT_TOTAL_BATTLES);
-            IncrementGameStat(GAME_STAT_TRAINER_BATTLES);
-            return;
-        }
+        FlagSet(B_FLAG_BXPY);
+        gMain.savedCallback = CB2_EndTrainerBattle;
+        PlayMapChosenOrBattleBGM(0);
+        SetMainCallback2(CB2_InitBattle);
+        IncrementGameStat(GAME_STAT_TOTAL_BATTLES);
+        IncrementGameStat(GAME_STAT_TRAINER_BATTLES);
     }
-    SetMainCallback2(CB2_ReturnToFieldContinueScriptPlayMapMusic);
-}
-
-void LaunchPreparedFrontierBattle(void)
-{
-    gMain.savedCallback = CB2_EndPreparedFrontierBattle;
-    CreateBattleStartTask_Debug(GetTrainerBattleTransition(), MUS_VS_TRAINER);
-    ScriptContext_Stop();
 }
 
 void BattleSetup_StartTrainerBattle_Debug(void)

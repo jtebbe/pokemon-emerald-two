@@ -436,6 +436,83 @@ TEST("Hardcore nuzlocke does not delete fainted party mons in non-nuzlocke runs"
     EXPECT_EQ(GetMonData(&gPlayerParty[0], MON_DATA_HELD_ITEM), ITEM_LEFTOVERS);
 }
 
+TEST("Hardcore nuzlocke leaves Frontier parties, items and wipes to the challenge")
+{
+    u32 flags = 0;
+    PARAMETRIZE { flags = BATTLE_TYPE_BATTLE_TOWER | BATTLE_TYPE_TRAINER; }
+    PARAMETRIZE { flags = BATTLE_TYPE_BATTLE_TOWER | BATTLE_TYPE_TRAINER | BATTLE_TYPE_TWO_OPPONENTS; }
+    PARAMETRIZE { flags = BATTLE_TYPE_BATTLE_TOWER | BATTLE_TYPE_TRAINER | BATTLE_TYPE_MULTI | BATTLE_TYPE_INGAME_PARTNER | BATTLE_TYPE_TWO_OPPONENTS; }
+    PARAMETRIZE { flags = BATTLE_TYPE_TOWER_LINK_MULTI | BATTLE_TYPE_LINK | BATTLE_TYPE_MULTI; }
+    PARAMETRIZE { flags = BATTLE_TYPE_DOME | BATTLE_TYPE_TRAINER; }
+    PARAMETRIZE { flags = BATTLE_TYPE_FACTORY | BATTLE_TYPE_TRAINER; }
+    PARAMETRIZE { flags = BATTLE_TYPE_ARENA | BATTLE_TYPE_TRAINER; }
+    PARAMETRIZE { flags = BATTLE_TYPE_PALACE | BATTLE_TYPE_TRAINER; }
+    PARAMETRIZE { flags = BATTLE_TYPE_GRAND_CASINO | BATTLE_TYPE_TRAINER; }
+    PARAMETRIZE { flags = BATTLE_TYPE_DRAFT_HOUSE | BATTLE_TYPE_TRAINER; }
+    PARAMETRIZE { flags = BATTLE_TYPE_PYRAMID | BATTLE_TYPE_TRAINER; }
+    PARAMETRIZE { flags = BATTLE_TYPE_PYRAMID | BATTLE_TYPE_TRAINER | BATTLE_TYPE_TWO_OPPONENTS; }
+    PARAMETRIZE { flags = BATTLE_TYPE_PYRAMID; }
+    PARAMETRIZE { flags = BATTLE_TYPE_PIKE; }
+
+    ResetNuzlockeTestState();
+    SetHardcoreNuzlockeEnabled(TRUE);
+    StartHardcoreNuzlocke();
+    gBattleTypeFlags = flags | BATTLE_TYPE_DOUBLE;
+    CreateMon(&gPlayerParty[0], SPECIES_PIKACHU, 50, 31, FALSE, 0, OT_ID_PLAYER_ID, 0);
+    CreateMon(&gPlayerParty[1], SPECIES_RAICHU, 50, 31, FALSE, 0, OT_ID_PLAYER_ID, 0);
+    gPlayerParty[0].hp = 0;
+    gPlayerParty[0].box.heldItem = ITEM_LEFTOVERS;
+    EXPECT(!HardcoreNuzlockeHandleBattleEnd());
+    HardcoreNuzlockeDeleteFaintedPartyMons();
+    EXPECT_EQ(gPlayerParty[0].hp, 0);
+    EXPECT_EQ(GetMonData(&gPlayerParty[0], MON_DATA_SPECIES), SPECIES_PIKACHU);
+    EXPECT_EQ(GetMonData(&gPlayerParty[0], MON_DATA_HELD_ITEM), ITEM_LEFTOVERS);
+    EXPECT(!CheckBagHasItem(ITEM_LEFTOVERS, 1));
+
+    gPlayerParty[1].hp = 0;
+    gSpecialVar_Result = FALSE;
+    EXPECT(!HardcoreNuzlockePartyWiped());
+    EXPECT(!HardcoreNuzlockeHandleBattleEnd());
+    EXPECT(!gSpecialVar_Result);
+    EXPECT_EQ(GetMonData(&gPlayerParty[0], MON_DATA_SPECIES), SPECIES_PIKACHU);
+    EXPECT_EQ(GetMonData(&gPlayerParty[1], MON_DATA_SPECIES), SPECIES_RAICHU);
+
+    // Ordinary trainer battles must still enforce deaths after a challenge.
+    gBattleTypeFlags = BATTLE_TYPE_TRAINER;
+    gPlayerParty[1].hp = 1;
+    EXPECT(!HardcoreNuzlockeHandleBattleEnd());
+    EXPECT_EQ(GetMonData(&gPlayerParty[0], MON_DATA_SPECIES), SPECIES_RAICHU);
+    EXPECT(CheckBagHasItem(ITEM_LEFTOVERS, 1));
+    gPlayerParty[0].hp = 0;
+    EXPECT(HardcoreNuzlockePartyWiped());
+    EXPECT(HardcoreNuzlockeHandleBattleEnd());
+    EXPECT(gSpecialVar_Result);
+}
+
+TEST("Hardcore nuzlocke Frontier wild pairs do not use the outdoor encounter")
+{
+    ResetNuzlockeTestState();
+    SetHardcoreNuzlockeEnabled(TRUE);
+    StartHardcoreNuzlocke();
+    CreateMon(&gEnemyParty[0], SPECIES_POOCHYENA, 45, 31, FALSE, 0, OT_ID_PLAYER_ID, 0);
+    CreateMon(&gEnemyParty[1], SPECIES_ZIGZAGOON, 45, 31, FALSE, 0, OT_ID_PLAYER_ID, 0);
+    gSaveBlock1Ptr->location.mapGroup = MAP_GROUP(MAP_BATTLE_FRONTIER_BATTLE_PIKE_ROOM_WILD_MONS);
+    gSaveBlock1Ptr->location.mapNum = MAP_NUM(MAP_BATTLE_FRONTIER_BATTLE_PIKE_ROOM_WILD_MONS);
+    gBattleTypeFlags = BATTLE_TYPE_PIKE | BATTLE_TYPE_DOUBLE;
+    HardcoreNuzlockePrepareWildBattle(TRUE);
+    EXPECT(!HardcoreNuzlockeHasMapSecEncounter(MAPSEC_BATTLE_FRONTIER));
+    gSaveBlock1Ptr->location.mapGroup = MAP_GROUP(MAP_BATTLE_FRONTIER_BATTLE_PYRAMID_FLOOR);
+    gSaveBlock1Ptr->location.mapNum = MAP_NUM(MAP_BATTLE_FRONTIER_BATTLE_PYRAMID_FLOOR);
+    gBattleTypeFlags = BATTLE_TYPE_PYRAMID | BATTLE_TYPE_DOUBLE;
+    HardcoreNuzlockePrepareWildBattle(TRUE);
+    EXPECT(!HardcoreNuzlockeHasMapSecEncounter(MAPSEC_BATTLE_FRONTIER));
+    gSaveBlock1Ptr->location.mapGroup = MAP_GROUP(MAP_BATTLE_FRONTIER_OUTSIDE_EAST);
+    gSaveBlock1Ptr->location.mapNum = MAP_NUM(MAP_BATTLE_FRONTIER_OUTSIDE_EAST);
+    gBattleTypeFlags = 0;
+    HardcoreNuzlockePrepareWildBattle(FALSE);
+    EXPECT(HardcoreNuzlockeHasMapSecEncounter(MAPSEC_BATTLE_FRONTIER));
+}
+
 TEST("Hardcore nuzlocke detects a full party wipe")
 {
     u32 hp = 0;

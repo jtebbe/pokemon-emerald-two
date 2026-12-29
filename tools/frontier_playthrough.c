@@ -1,11 +1,30 @@
 #include "global.h"
+#include "gpu_regs.h"
 #include "battle.h"
 #include "battle_tower.h"
+#include "battle_pyramid.h"
+#include "battle_factory.h"
+#include "battle_pike.h"
+#include "constants/battle_factory.h"
+#include "constants/battle_pike.h"
+#include "constants/battle_pyramid.h"
+#include "constants/event_object_movement.h"
+#include "constants/frontier_util.h"
+#include "constants/trainer_types.h"
+#include "event_scripts.h"
+#include "field_player_avatar.h"
+#include "fieldmap.h"
+#include "frontier_util.h"
+#include "scanline_effect.h"
+#include "trainer_see.h"
 #include "constants/battle_dome.h"
 #include "constants/battle_ai.h"
 #include "constants/battle_tower.h"
+#include "constants/battle_partner.h"
+#include "constants/opponents.h"
+#include "pokeball.h"
 #include "field_message_box.h"
-extern void CallBattleDomeFunction(void);
+#include "battle_dome.h"
 extern void ChoosePartyForBattleFrontier(void);
 #include "bxpy.h"
 #include "bxpy_ai.h"
@@ -32,6 +51,7 @@ extern void Task_HandleMonMenu(u8);
 #include "main.h"
 #include "menu.h"
 #include "new_game.h"
+#include "nuzlocke.h"
 #include "overworld.h"
 #include "palette.h"
 #include "constants/rgb.h"
@@ -89,8 +109,12 @@ enum
     PIKE_BRAIN,
     FACTORY_MATCH,
     PYRAMID_MATCH,
+    STEVEN_MULTI,
     PIKE_WILD,
     PYRAMID_WILD,
+    PIKE_WALK,
+    PYRAMID_WALK,
+    PYRAMID_FLOOR,
     PC_TRADE,
     PC_TUTOR,
     PC_TUTOR_REPLACE,
@@ -114,6 +138,9 @@ static struct
     u16 draftSets[DRAFT_HOUSE_TOTAL_PICKS];
     u8 draftSlots[DRAFT_HOUSE_TOTAL_PICKS];
     bool8 entered, active, summaryDone, runChosen;
+    bool8 previewIn, previewOut, checkingIntro, battleFade;
+    bool8 checkedTrainers;
+    u8 introBalls;
     bool8 visitedCorridor, visitedBattleRoom;
     struct Pokemon playerParty[PARTY_SIZE];
 } probe;
@@ -188,6 +215,25 @@ static void Done(unsigned status)
         [54] = "Suspended opponents or drafted builds changed",
         [55] = "Unexpected number of rest opportunities",
         [56] = "Incorrect Silver or Gold host introduction",
+        [57] = "Pyramid trainer approach or floor timeout",
+        [58] = "Pyramid trainer or team mismatch",
+        [59] = "Pyramid vision lost during floor popup",
+        [60] = "Pyramid trainer flag leaked, missed or repeated",
+        [61] = "Unexpected Frontier AI flags",
+        [62] = "Pyramid did not restore party after loss",
+        [63] = "Pyramid floor trainer received an item",
+        [64] = "Brandon lost a held item",
+        [65] = "Invalid trainer draw or rental offer",
+        [66] = "Facility knockout triggered Hardcore Nuzlocke death rules",
+        [67] = "Preview handoff was not black",
+        [68] = "Missing preview fade",
+        [69] = "Tower Multi scrolled the dialogue or used unloaded partner graphics",
+        [70] = "Preview sprites disabled",
+        [71] = "Missing fade from black into battle",
+        [72] = "Wrong Multi intro portraits",
+        [73] = "Wrong send-out ball palette",
+        [74] = "Incomplete Multi intro",
+        [75] = "Steven battle timed out",
     };
     if (status == 0)
 #ifdef FRONTIER_AUDIT
@@ -205,6 +251,45 @@ static void Done(unsigned status)
     register unsigned r0 asm("r0") = status;
     asm volatile("swi 3" : : "r"(r0) : "memory");
     for (;;) {}
+}
+
+// Use each live battle's flags and actual party layout, including Multi gaps.
+// Check the wipe predicate without ever invoking the save reset path.
+static void CheckFacilityKnockouts(void)
+{
+    u16 hp[PARTY_SIZE], species[PARTY_SIZE], items[PARTY_SIZE];
+    u8 mode = gSaveBlock3Ptr->nuzlockeMode;
+    u8 style = gSaveBlock2Ptr->optionsBattleStyle;
+    SetHardcoreNuzlockeEnabled(TRUE);
+    StartHardcoreNuzlocke();
+    for (u32 i = 0; i < PARTY_SIZE; i++)
+    {
+        hp[i] = gPlayerParty[i].hp;
+        species[i] = gPlayerParty[i].box.species;
+        items[i] = gPlayerParty[i].box.heldItem;
+        gPlayerParty[i].hp = 0;
+    }
+    if (!IsHardcoreNuzlockeStarted() || HardcoreNuzlockePartyWiped())
+    {
+        Log("Unexpected wipe or inactive Hardcore Nuzlocke");
+        Hex(gBattleTypeFlags);
+        Done(66);
+    }
+    HardcoreNuzlockeDeleteFaintedPartyMons();
+    for (u32 i = 0; i < PARTY_SIZE; i++)
+    {
+        if (species[i] != gPlayerParty[i].box.species || items[i] != gPlayerParty[i].box.heldItem)
+        {
+            Log("Party slot changed during knockout cleanup");
+            Hex(i);
+            Done(66);
+        }
+        if (species[i] == SPECIES_NONE && hp[i])
+            Log("Empty party slot already had HP before knockout check");
+        gPlayerParty[i].hp = hp[i];
+    }
+    gSaveBlock3Ptr->nuzlockeMode = mode;
+    gSaveBlock2Ptr->optionsBattleStyle = style;
 }
 
 // Exercise both B paths in the first preview of each challenge. The rest of
@@ -766,6 +851,10 @@ static u16 RunMatchCase(bool32 readyField)
             return 0;
         Log("Starting Frontier match");
         Hex(probe.caseId);
+        // Fast mode runs presentation tasks twice on some frames. Cover
+        // both speeds across the two Multi desks and restore the default.
+        if (multi)
+            gSaveBlock2Ptr->optionsBattleSpeed = restrictedMulti;
         VarSet(VAR_FRONTIER_FACILITY, tower ? FRONTIER_FACILITY_TOWER : dome ? FRONTIER_FACILITY_DOME
             : factory ? FRONTIER_FACILITY_FACTORY : summit ? FRONTIER_FACILITY_PYRAMID : FRONTIER_FACILITY_PIKE);
         VarSet(VAR_FRONTIER_BATTLE_MODE, restrictedMulti ? FRONTIER_MULTI_RESTRICTED : multi ? FRONTIER_MODE_MULTIS : dome ? FRONTIER_MODE_DOUBLES : FRONTIER_MODE_SINGLES);
@@ -788,8 +877,29 @@ static u16 RunMatchCase(bool32 readyField)
             hp = 42;
             SetMonData(&gPlayerParty[1], MON_DATA_HP, &hp);
         }
-        TRAINER_BATTLE_PARAM.opponentA = summit || lucy ? TRAINER_FRONTIER_BRAIN : 0;
-        TRAINER_BATTLE_PARAM.opponentB = 1;
+        if (summit)
+            SetFrontierBrainObjEventGfx(FRONTIER_FACILITY_PYRAMID);
+        if (probe.caseId == TOWER_MATCH)
+        {
+            gSpecialVar_0x8004 = BATTLE_TOWER_FUNC_SET_OPPONENT;
+            CallBattleTowerFunc();
+        }
+        if (injured || lucy || probe.caseId == PIKE_DOUBLE)
+        {
+            struct BattleFrontier *frontier = &gSaveBlock2Ptr->frontier;
+            frontier->curChallengeBattleNum = lucy ? NUM_PIKE_ROOMS : 1;
+            frontier->pikeHintedRoomIndex = gSpecialVar_0x8007 = PIKE_ROOM_CENTER;
+            frontier->pikeHintedRoomType = lucy ? PIKE_ROOM_BRAIN : injured ? PIKE_ROOM_HARD_BATTLE : PIKE_ROOM_DOUBLE_BATTLE;
+            gSpecialVar_0x8004 = BATTLE_PIKE_FUNC_CLEAR_TRAINER_IDS;
+            CallBattlePikeFunction();
+            gSpecialVar_0x8004 = BATTLE_PIKE_FUNC_SET_ROOM_TYPE;
+            CallBattlePikeFunction();
+            gSpecialVar_0x8004 = BATTLE_PIKE_FUNC_SET_ROOM_OBJECTS;
+            CallBattlePikeFunction();
+            if (probe.caseId == PIKE_DOUBLE && (!IsFrontierTrainerId(TRAINER_BATTLE_PARAM.opponentB)
+                || TRAINER_BATTLE_PARAM.opponentA == TRAINER_BATTLE_PARAM.opponentB))
+                Done(65);
+        }
         if (dome)
         {
             gSpecialVar_0x8004 = BATTLE_DOME_FUNC_INIT;
@@ -875,8 +985,28 @@ static u16 RunMatchCase(bool32 readyField)
             probe.checked = 0;
         }
         if (factory)
-            for (unsigned i = 0; i < FACTORY_TEAM_SIZE; ++i)
-                gFrontierTempParty[i] = ChooseFrontierTrainerSet(0, gFrontierTempParty, i);
+        {
+            gSpecialVar_0x8004 = BATTLE_FACTORY_FUNC_INIT;
+            CallBattleFactoryFunction();
+            gSpecialVar_0x8004 = BATTLE_FACTORY_FUNC_GENERATE_RENTAL_MONS;
+            CallBattleFactoryFunction();
+            gSpecialVar_0x8004 = BATTLE_FACTORY_FUNC_GENERATE_OPPONENT_MONS;
+            CallBattleFactoryFunction();
+            // Take the first four offers, bypassing only the rental UI.
+            struct RentalMon *offers = gSaveBlock2Ptr->frontier.rentalMons;
+            for (u32 i = 0; i < FACTORY_TEAM_SIZE; i++)
+            {
+                const struct TrainerMon *set = &gCustomBattleFrontierMons[gFrontierTempParty[i]];
+                for (u32 j = 0; j < PARTY_SIZE; j++)
+                    if (FrontierSameSpecies(set->species, gCustomBattleFrontierMons[offers[j].monId].species))
+                        Done(65);
+                CreateFacilityMon(&gCustomBattleFrontierMons[offers[i].monId], 50, GetFactoryMonFixedIV(0, FALSE),
+                                  1, FLAG_FRONTIER_MON_FACTORY, &gPlayerParty[i]);
+                StoreFactoryRental(&offers[i], offers[i].monId, &gPlayerParty[i]);
+            }
+        }
+        if (!lucy && !summit && !restrictedMulti && !IsFrontierTrainerId(TRAINER_BATTLE_PARAM.opponentA))
+            Done(65);
         probe.bouts = probe.active = 0;
         probe.entered = TRUE;
         probe.boardVisits = gSaveBlock2Ptr->frontier.battlesCount;
@@ -906,6 +1036,12 @@ static u16 RunMatchCase(bool32 readyField)
         if (sBXPYState->bringSize != bring || sBXPYState->pickSize != pick || gPlayerPartyCount != (multi ? 6 : bring - injured)
          || gEnemyPartyCount != (factory || summit || lucy ? 4 : 6))
             Done(30);
+        if (summit)
+        {
+            for (u32 i = 0; i < PYRAMID_ROSTER_SIZE; i++)
+                if (gEnemyParty[i].box.heldItem == ITEM_NONE)
+                    Done(64);
+        }
         if (multi)
         {
             for (u32 trainer = 0; trainer < 3; trainer++)
@@ -948,7 +1084,8 @@ static u16 RunMatchCase(bool32 readyField)
     {
         if (!probe.active && gBattleMainFunc == HandleTurnActionSelectionState)
         {
-            if (gAiThinkingStruct->aiFlags[B_POSITION_OPPONENT_LEFT] != (AI_FLAG_FRONTIER | AI_FLAG_DOUBLE_BATTLE)
+            if (gBattleHistory->itemsNo != 0
+             || gAiThinkingStruct->aiFlags[B_POSITION_OPPONENT_LEFT] != (AI_FLAG_FRONTIER | AI_FLAG_DOUBLE_BATTLE)
              || gAiThinkingStruct->aiFlags[B_POSITION_OPPONENT_RIGHT] != (AI_FLAG_FRONTIER | AI_FLAG_DOUBLE_BATTLE))
                 Done(61);
             // Two trainers occupy disjoint three-slot halves with a gap.
@@ -961,10 +1098,12 @@ static u16 RunMatchCase(bool32 readyField)
                    || BXPY_IsValid(&gEnemyParty[4]) != multi || BXPY_IsValid(&gEnemyParty[5])
                  : gEnemyPartyCount != pick)
              || (multi && (!BXPY_IsValid(&gPlayerParty[3]) || !BXPY_IsValid(&gPlayerParty[4]) || BXPY_IsValid(&gPlayerParty[5])))
-             || GetMonData(&gPlayerParty[0], MON_DATA_SPECIES) != GetMonData(&probe.playerParty[probe.bouts + injured], MON_DATA_SPECIES))
+             || GetMonData(&gPlayerParty[0], MON_DATA_SPECIES) != (factory ? gSaveBlock2Ptr->frontier.rentalMons[0].mon.species
+                 : GetMonData(&probe.playerParty[probe.bouts + injured], MON_DATA_SPECIES)))
                 Done(31);
             if (injured && GetMonData(&gPlayerParty[0], MON_DATA_HP) != 42)
                 Done(35);
+            CheckFacilityKnockouts();
             probe.active = TRUE;
             probe.bouts++;
             Log("Frontier team selection entered battle");
@@ -978,7 +1117,8 @@ static u16 RunMatchCase(bool32 readyField)
         }
         return probe.frame % 8 ? 0 : A_BUTTON;
     }
-    if (readyField && probe.age > 90)
+    // The field also becomes idle for one frame as its fade finishes.
+    if (readyField && probe.bouts && probe.age > 90)
     {
         const struct FrontierProgress *progress = &gSaveBlock2Ptr->frontier.progress[VarGet(VAR_FRONTIER_FACILITY)];
         if (progress->matchesWon != probe.beforeMatch.matchesWon + 1
@@ -991,12 +1131,40 @@ static u16 RunMatchCase(bool32 readyField)
         if (gPlayerPartyCount != bring)
             Done(12);
         for (unsigned i = 0; i < bring; i++)
-            if (GetMonData(&gPlayerParty[i], MON_DATA_SPECIES) != GetMonData(&probe.playerParty[i], MON_DATA_SPECIES))
+            if (GetMonData(&gPlayerParty[i], MON_DATA_SPECIES) != (factory ? gSaveBlock2Ptr->frontier.rentalMons[i].mon.species
+                : GetMonData(&probe.playerParty[i], MON_DATA_SPECIES)))
                 Done(12);
         if (injured && (GetMonData(&gPlayerParty[0], MON_DATA_HP) != 0 || GetMonData(&gPlayerParty[1], MON_DATA_HP) != 42))
             Done(35);
         if (multi)
+        {
             Log("All four Tower trainers brought three and picked two");
+            Log(gSaveBlock2Ptr->optionsBattleSpeed ? "Fast Multi intro passed" : "Normal Multi intro passed");
+        }
+        if (factory)
+        {
+            // The hint is generated before the swap. Preserve the old team
+            // while drawing the next one, exactly as in the pre-battle room.
+            gSaveBlock2Ptr->frontier.curChallengeBattleNum = 1;
+            gSpecialVar_0x8004 = BATTLE_FACTORY_FUNC_SET_OPPONENT_MONS;
+            CallBattleFactoryFunction();
+            gSpecialVar_0x8004 = BATTLE_FACTORY_FUNC_GENERATE_OPPONENT_MONS;
+            CallBattleFactoryFunction();
+            for (u32 i = 0; i < FACTORY_TEAM_SIZE; i++)
+                for (u32 j = 0; j < FACTORY_TEAM_SIZE; j++)
+                    if (FrontierSameSpecies(gEnemyParty[i].box.species, gCustomBattleFrontierMons[gFrontierTempParty[j]].species))
+                        Done(65);
+            u32 slot = 0;
+            while (slot < FACTORY_TEAM_SIZE && CheckFactorySwap(slot, 3) != FACTORY_SWAP_OK)
+                slot++;
+            if (slot == FACTORY_TEAM_SIZE)
+                Done(65);
+            SwapFactoryRental(slot, 3);
+            if (gPlayerParty[slot].box.personality != gEnemyParty[3].box.personality
+             || gPlayerParty[slot].box.species != gEnemyParty[3].box.species)
+                Done(65);
+            Log("Factory restored four offers, scouted and swapped");
+        }
         if (lucy)
             Log("Pike Queen faced four picks");
         Log("Frontier match returned complete roster and one result");
@@ -1006,9 +1174,197 @@ static u16 RunMatchCase(bool32 readyField)
     return 0;
 }
 
+// Use the lobby's party and floor setup, then walk the actual trainer scripts.
+// Only the trainer positions and the outcomes at the first turn are forced.
+static void EnterPyramidFloor(void)
+{
+    VarSet(VAR_FRONTIER_FACILITY, FRONTIER_FACILITY_PYRAMID);
+    VarSet(VAR_FRONTIER_BATTLE_MODE, FRONTIER_MODE_DOUBLES);
+    gSaveBlock2Ptr->frontier.lvlMode = FRONTIER_LVL_50;
+    gSpecialVar_0x8004 = BATTLE_PYRAMID_FUNC_INIT;
+    CallBattlePyramidFunction();
+    gSpecialVar_0x8004 = BATTLE_PYRAMID_FUNC_SEED_FLOOR;
+    CallBattlePyramidFunction();
+    memcpy(gPlayerParty, probe.playerParty, sizeof(probe.playerParty));
+    CalculatePlayerPartyCount();
+    SavePlayerParty();
+    for (u32 i = 0; i < PYRAMID_ROSTER_SIZE; i++)
+        gSaveBlock2Ptr->frontier.selectedPartyMons[i] = i + 1;
+    gSpecialVar_0x8004 = BATTLE_PYRAMID_FUNC_HELD_ITEMS;
+    gSpecialVar_0x8005 = TRUE;
+    CallBattlePyramidFunction();
+    gSpecialVar_0x8004 = FRONTIER_UTIL_FUNC_SET_PARTY_ORDER;
+    gSpecialVar_0x8005 = PYRAMID_ROSTER_SIZE;
+    CallFrontierUtilFunc();
+
+    u16 map = MAP_BATTLE_FRONTIER_BATTLE_PYRAMID_FLOOR;
+    SetWarpDestination(MAP_GROUP(map), MAP_NUM(map), -1, 1, 1);
+    WarpIntoMap();
+    ResetInitialPlayerAvatarState();
+    gFieldCallback = FieldCB_DefaultWarpExit;
+    SetMainCallback2(CB2_LoadMap);
+}
+
+static u8 PositionPyramidTrainer(u8 localId, bool32 right)
+{
+    struct ObjectEventTemplate *trainer = &gSaveBlock1Ptr->objectEventTemplates[localId - 1];
+    u16 id = LocalIdToPyramidTrainerId(localId);
+    const struct Trainer *profile = GetFrontierOpponent(id);
+    u8 name[TRAINER_NAME_LENGTH + 1];
+    if (profile == NULL || GetFrontierTrainerFrontSpriteId(id) != profile->trainerPic
+     || GetFrontierOpponentClass(id) != profile->trainerClass
+     || trainer->graphicsId != GetFrontierFacilityTrainerGraphics(profile))
+        Done(58);
+    GetFrontierTrainerDisplayName(name, id);
+    if (StringCompare(name, profile->trainerName))
+        Done(58);
+
+    u8 map = gSaveBlock1Ptr->location.mapNum;
+    u8 group = gSaveBlock1Ptr->location.mapGroup;
+    u8 event = GetObjectEventIdByLocalIdAndMap(localId, map, group);
+    if (event < OBJECT_EVENTS_COUNT)
+        RemoveObjectEvent(&gObjectEvents[event]);
+
+    s16 x, y;
+    PlayerGetDestCoords(&x, &y);
+    trainer->x = x - MAP_OFFSET + (right ? 1 : -1);
+    trainer->y = y - MAP_OFFSET;
+    trainer->movementType = right ? MOVEMENT_TYPE_FACE_LEFT : MOVEMENT_TYPE_FACE_RIGHT;
+    trainer->trainerType = TRAINER_TYPE_NORMAL;
+    trainer->trainerRange_berryTreeId = 1;
+    event = TrySpawnObjectEvent(localId, map, group);
+    if (event >= OBJECT_EVENTS_COUNT)
+        Done(57);
+    return event;
+}
+
+static u16 RunPyramidFloorCase(bool32 readyField, u16 map)
+{
+    const struct BattleFrontier *frontier = &gSaveBlock2Ptr->frontier;
+    u16 advance = probe.frame % 6 ? 0 : A_BUTTON;
+    if (probe.age > 6000 || sBXPYState)
+        Done(57);
+    if (gMain.callback2 == BattleMainCB2)
+    {
+        if (!probe.active && gBattleMainFunc == HandleTurnActionSelectionState && !gBattleOutcome)
+        {
+            bool32 pair = probe.bouts == 1;
+            if (TRAINER_BATTLE_PARAM.opponentA != LocalIdToPyramidTrainerId(pair ? 2 : 1)
+             || (pair && TRAINER_BATTLE_PARAM.opponentB != LocalIdToPyramidTrainerId(3))
+             || !!(gBattleTypeFlags & BATTLE_TYPE_TWO_OPPONENTS) != pair
+             || !(gBattleTypeFlags & BATTLE_TYPE_PYRAMID) || gBattlersCount != 4
+             || gBattlerPartyIndexes[1] != 0 || gBattlerPartyIndexes[3] != (pair ? 3 : 1)
+             || gBattleMons[1].level != 50 || gBattleMons[3].level != 50
+             || !BXPY_IsValid(&gEnemyParty[0]) || !BXPY_IsValid(&gEnemyParty[pair ? 3 : 1]))
+                Done(58);
+            if (gBattleHistory->itemsNo != 0
+             || gEnemyParty[0].box.heldItem != ITEM_NONE || gEnemyParty[pair ? 3 : 1].box.heldItem != ITEM_NONE
+             || gBattleMons[1].item != ITEM_NONE || gBattleMons[3].item != ITEM_NONE)
+                Done(63);
+            CheckFacilityKnockouts();
+            probe.active = TRUE;
+            if (++probe.bouts == 3)
+            {
+                gBattleOutcome = B_OUTCOME_LOST;
+                gBattleMainFunc = HandleEndTurn_BattleLost;
+            }
+            else
+                BattleDebug_WonBattle();
+        }
+        return advance;
+    }
+    // The exit script increments the floor number before the old map
+    // fades out. Wait for the map loader before checking the new radius.
+    if (probe.bouts == 2 && !probe.active && gMain.callback2 != CB2_Overworld)
+        probe.entered = FALSE;
+    if (!readyField)
+        return 0;
+    if (map == MAP_BATTLE_FRONTIER_BATTLE_PYRAMID_LOBBY && probe.bouts == 3)
+    {
+        if (frontier->challengeStatus || ScriptContext_IsEnabled())
+            return advance;
+        if (gPlayerPartyCount != PARTY_SIZE)
+            Done(62);
+        for (u32 i = 0; i < PARTY_SIZE; i++)
+            if (gPlayerParty[i].box.species != probe.playerParty[i].box.species
+             || gPlayerParty[i].level != probe.playerParty[i].level
+             || gPlayerParty[i].box.heldItem != probe.playerParty[i].box.heldItem)
+                Done(62);
+        Log("Pyramid trainers, hints, darkness, floor change and loss passed");
+        probe.entered = probe.active = probe.age = probe.bouts = probe.checked = 0;
+        probe.caseId++;
+        GoToLobby();
+        return 0;
+    }
+    if (map != MAP_BATTLE_FRONTIER_BATTLE_PYRAMID_FLOOR || probe.bouts == 3)
+        return 0;
+    if (!probe.entered)
+    {
+        // Leave the popup up without input. The outside of WIN0 must only
+        // show BG0, and the middle scanline must contain the 32-pixel radius.
+        if (frontier->pyramidLightRadius != 32 || !gScanlineEffect.state
+         || (REG_WINOUT & 0x1F) != WINOUT_WIN01_BG0
+         || gScanlineEffectRegBuffers[0][DISPLAY_HEIGHT / 2] != WIN_RANGE(88, 152))
+            Done(59);
+        if (++probe.checked < 100)
+            return 0;
+        if (frontier->curChallengeBattleNum != (probe.bouts == 2) || frontier->pyramidTrainerFlags || gPlayerPartyCount != PYRAMID_ROSTER_SIZE)
+            Done(60);
+        probe.entered = TRUE;
+        probe.checked = 0;
+        u8 event = PositionPyramidTrainer(1, FALSE);
+        if (probe.bouts == 0)
+        {
+            if (!CheckForTrainersWantingBattle() || gNoOfApproachingTrainers != 1)
+                Done(57);
+        }
+        else
+        {
+            gSelectedObjectEvent = event;
+            gSpecialVar_LastTalked = 1;
+            ScriptContext_SetupScript(gSaveBlock1Ptr->objectEventTemplates[0].script);
+        }
+        return 0;
+    }
+    if (ScriptContext_IsEnabled())
+        return advance;
+    if (probe.active && frontier->pyramidLightRadius == 32 + 4 * probe.bouts)
+    {
+        probe.active = FALSE;
+        if (frontier->pyramidTrainerFlags != (probe.bouts == 1 ? 1 : 7))
+            Done(60);
+        if (probe.bouts == 1)
+        {
+            gSelectedObjectEvent = PositionPyramidTrainer(1, FALSE);
+            if (CheckForTrainersWantingBattle())
+                Done(60);
+            gSpecialVar_LastTalked = 1;
+            ScriptContext_SetupScript(gSaveBlock1Ptr->objectEventTemplates[0].script);
+            probe.checked = 1;
+        }
+        else
+        {
+            if (CheckForTrainersWantingBattle())
+                Done(60);
+            ScriptContext_SetupScript(BattlePyramid_WarpToNextFloor);
+            probe.checked = 0;
+        }
+    }
+    else if (probe.checked && probe.bouts == 1)
+    {
+        probe.checked = 0;
+        PositionPyramidTrainer(2, FALSE);
+        PositionPyramidTrainer(3, TRUE);
+        if (!CheckForTrainersWantingBattle() || gNoOfApproachingTrainers != 2)
+            Done(60);
+    }
+    return 0;
+}
+
 static u16 RunWildCase(bool32 readyField)
 {
-    bool32 pike = probe.caseId == PIKE_WILD;
+    bool32 pike = probe.caseId == PIKE_WILD || probe.caseId == PIKE_WALK;
+    bool32 walking = probe.caseId == PIKE_WALK || probe.caseId == PYRAMID_WALK;
     u32 size = pike ? FRONTIER_ROSTER_SIZE : PYRAMID_ROSTER_SIZE;
     if (sBXPYState || probe.age > 1800)
     {
@@ -1027,16 +1383,18 @@ static u16 RunWildCase(bool32 readyField)
         CalculatePlayerPartyCount();
         FrontierNormalizeParty();
         VarSet(VAR_FRONTIER_FACILITY, pike ? FRONTIER_FACILITY_PIKE : FRONTIER_FACILITY_PYRAMID);
-        gSaveBlock2Ptr->frontier.curChallengeBattleNum = 0;
+        gSaveBlock2Ptr->frontier.curChallengeBattleNum = walking && !pike ? PYRAMID_FLOORS_PER_CHALLENGE - 1 : 0;
         // Drive the facility encounter tables from the test lobby.
         u16 layout = gMapHeader.mapLayoutId;
         gMapHeader.mapLayoutId = pike ? LAYOUT_BATTLE_FRONTIER_BATTLE_PIKE_ROOM_WILD_MONS : LAYOUT_BATTLE_FRONTIER_BATTLE_PYRAMID_FLOOR;
-        if (!SweetScentWildEncounter())
-        {
-            Log("No Sweet Scent encounter");
-            Done(37);
-        }
+        bool32 started = walking ? StandardWildEncounter(0, 0) : SweetScentWildEncounter();
         gMapHeader.mapLayoutId = layout;
+        if (!started)
+        {
+            if (!walking)
+                Done(37);
+            return 0;
+        }
         probe.entered = TRUE;
         probe.active = FALSE;
         return 0;
@@ -1047,6 +1405,9 @@ static u16 RunWildCase(bool32 readyField)
         {
             if (!(gBattleTypeFlags & BATTLE_TYPE_DOUBLE) || (gBattleTypeFlags & BATTLE_TYPE_TRAINER)
              || gPlayerPartyCount != size || gEnemyPartyCount != 2 || gBattlersCount != 4
+             || !(gBattleTypeFlags & (pike ? BATTLE_TYPE_PIKE : BATTLE_TYPE_PYRAMID))
+             || FrontierSameSpecies(gEnemyParty[0].box.species, gEnemyParty[1].box.species)
+             || gEnemyParty[0].box.heldItem || gEnemyParty[1].box.heldItem
              || !BXPY_IsValid(&gEnemyParty[0]) || !BXPY_IsValid(&gEnemyParty[1]))
             {
                 Hex(gBattleTypeFlags);
@@ -1059,6 +1420,8 @@ static u16 RunWildCase(bool32 readyField)
                 Hex(gEnemyParty[1].hp);
                 Done(37);
             }
+            CheckFacilityKnockouts();
+            Log(walking ? "Walking encounter" : "Sweet Scent encounter");
             Log(pike ? "Pike wild doubles with all six" : "Pyramid wild doubles with all four");
             probe.active = TRUE;
             BattleDebug_WonBattle();
@@ -1068,14 +1431,118 @@ static u16 RunWildCase(bool32 readyField)
     if (readyField && probe.active && probe.age > 90)
     {
         probe.entered = probe.active = probe.age = 0;
-        if (++probe.caseId == PC_TRADE)
+        if (++probe.caseId == PYRAMID_FLOOR)
         {
-            memcpy(gPlayerParty, probe.playerParty, sizeof(probe.playerParty));
-            CalculatePlayerPartyCount();
-            GoToLobby();
+            probe.checked = probe.bouts = 0;
+            EnterPyramidFloor();
         }
     }
     return 0;
+}
+
+static void CheckMultiSendOut(bool32 tower)
+{
+    if (!probe.checkedTrainers && gBattleStruct->eventState.battleIntro == BATTLE_INTRO_STATE_INTRO_TEXT)
+    {
+        for (u32 i = 0; i < MAX_BATTLERS_COUNT; i++)
+        {
+            u32 id = gBattleStruct->trainerSlideSpriteIds[i];
+            if (tower && IsOnPlayerSide(i))
+            {
+                if (id != SPRITE_NONE)
+                    Done(72);
+            }
+            else if (id >= MAX_SPRITES || !gSprites[id].inUse || gSprites[id].invisible)
+                Done(72);
+        }
+        probe.checkedTrainers = TRUE;
+    }
+    for (u32 i = 0; i < MAX_SPRITES; i++)
+    {
+        const struct Sprite *sprite = &gSprites[i];
+        if (!sprite->inUse || sprite->invisible)
+            continue;
+        for (u32 ball = 0; ball < POKEBALL_COUNT; ball++)
+        {
+            if (sprite->template != &gBallSpriteTemplates[ball])
+                continue;
+            u32 pal = sprite->oam.paletteNum;
+            if (GetSpritePaletteTagByPaletteNum(pal) != gBallSpritePalettes[ball].tag
+             || memcmp(&gPlttBufferUnfaded[OBJ_PLTT_ID(pal)], gBallSpritePalettes[ball].data, PLTT_SIZE_4BPP))
+            {
+                Hex(ball);
+                Hex(pal);
+                Done(73);
+            }
+            // Check the displayed colors too, skipping the transparent index.
+            for (u32 j = 1; j < PLTT_SIZE_4BPP / sizeof(u16); j++)
+                if (((vu16 *)PLTT)[OBJ_PLTT_ID(pal) + j] != gBallSpritePalettes[ball].data[j])
+                {
+                    Hex(ball);
+                    Hex(pal);
+                    Hex(j);
+                    Done(73);
+                }
+            if (tower)
+            {
+                if (ball < BALL_POKE || ball > BALL_MASTER)
+                    Done(73);
+                probe.introBalls |= 1 << (ball - BALL_POKE);
+            }
+            // Steven's team can share a ball type. Count send-outs by sBattler.
+            else if ((u16)sprite->data[6] < MAX_BATTLERS_COUNT)
+                probe.introBalls |= 1 << sprite->data[6];
+            break;
+        }
+    }
+    if (gBattleMainFunc == HandleTurnActionSelectionState && (!probe.checkedTrainers || probe.introBalls != 0xF))
+    {
+        Hex(probe.introBalls);
+        Done(74);
+    }
+}
+
+static u16 RunStevenCase(bool32 readyField)
+{
+    if (probe.age > 4000)
+        Done(75);
+    if (!probe.entered)
+    {
+        if (!readyField || probe.age < 60)
+            return 0;
+        ZeroPlayerPartyMons();
+        memcpy(gPlayerParty, probe.playerParty, MULTI_PARTY_SIZE * sizeof(*gPlayerParty));
+        CalculatePlayerPartyCount();
+        SavePlayerParty();
+        TRAINER_BATTLE_PARAM.opponentA = TRAINER_MAXIE_MOSSDEEP;
+        TRAINER_BATTLE_PARAM.opponentB = TRAINER_TABITHA_MOSSDEEP;
+        gSpecialVar_0x8004 = SPECIAL_BATTLE_MULTI;
+        gSpecialVar_0x8005 = MULTI_BATTLE_2_VS_2;
+        gSpecialVar_0x8006 = PARTNER_STEVEN;
+        probe.entered = TRUE;
+        probe.active = probe.checkedTrainers = probe.introBalls = 0;
+        DoSpecialTrainerBattle();
+        return 0;
+    }
+    if (gMain.callback2 == BattleMainCB2 && !probe.active)
+    {
+        if (gPartnerTrainerId != TRAINER_PARTNER(PARTNER_STEVEN))
+            Done(72);
+        CheckMultiSendOut(FALSE);
+        if (gBattleMainFunc == HandleTurnActionSelectionState)
+        {
+            probe.active = TRUE;
+            gBattleOutcome = B_OUTCOME_LOST;
+            gBattleMainFunc = HandleEndTurn_BattleLost;
+        }
+    }
+    if (readyField && probe.active)
+    {
+        Log("Steven Multi portraits and send-outs passed");
+        probe.age = probe.entered = probe.active = probe.bouts = 0;
+        probe.caseId++;
+    }
+    return probe.frame % 8 ? 0 : A_BUTTON;
 }
 
 static u16 Run(void)
@@ -1088,10 +1555,14 @@ static u16 Run(void)
     bool32 readyField = gMain.callback2 == CB2_Overworld && !gPaletteFade.active;
     if (probe.caseId >= TOWER_SIGNUP && probe.caseId <= PYRAMID_SIGNUP)
         return RunRegistrationCase(readyField);
-    if (probe.caseId >= TOWER_MATCH && probe.caseId < PIKE_WILD)
+    if (probe.caseId == STEVEN_MULTI)
+        return RunStevenCase(readyField);
+    if (probe.caseId >= TOWER_MATCH && probe.caseId < STEVEN_MULTI)
         return RunMatchCase(readyField);
-    if (probe.caseId == PIKE_WILD || probe.caseId == PYRAMID_WILD)
+    if (probe.caseId >= PIKE_WILD && probe.caseId < PYRAMID_FLOOR)
         return RunWildCase(readyField);
+    if (probe.caseId == PYRAMID_FLOOR)
+        return RunPyramidFloorCase(readyField, map);
     if (probe.caseId >= PC_TRADE)
         return RunStorageCase(readyField);
     bool32 isActive = IsCasino() ? IsGrandCasinoActive() : IsDraftHouseGauntletActive();
@@ -1276,13 +1747,15 @@ static u16 Run(void)
         {
             if (!probe.active)
             {
-                if (gAiThinkingStruct->aiFlags[B_POSITION_OPPONENT_LEFT] != (AI_FLAG_FRONTIER | AI_FLAG_DOUBLE_BATTLE)
+                if (gBattleHistory->itemsNo != 0
+                 || gAiThinkingStruct->aiFlags[B_POSITION_OPPONENT_LEFT] != (AI_FLAG_FRONTIER | AI_FLAG_DOUBLE_BATTLE)
                  || gAiThinkingStruct->aiFlags[B_POSITION_OPPONENT_RIGHT] != (AI_FLAG_FRONTIER | AI_FLAG_DOUBLE_BATTLE))
                     Done(61);
                 if (!(gBattleTypeFlags & BATTLE_TYPE_PREPARED_FACILITY) || !IsDoubleBattle()
                  || gPlayerPartyCount != PREPARED_FRONTIER_PARTY_SIZE || gEnemyPartyCount != PREPARED_FRONTIER_PARTY_SIZE
                  || GetMonData(&gPlayerParty[0], MON_DATA_LEVEL) != 50)
                     Done(11);
+                CheckFacilityKnockouts();
                 probe.active = 1;
                 probe.bouts++;
                 Log("Picked four and entered prepared doubles battle");
@@ -1410,10 +1883,81 @@ static u16 Run(void)
     return probe.frame % 8 == 0 ? A_BUTTON : 0;
 }
 
+static void CheckPreviewTransition(void)
+{
+    bool32 entering = gMain.callback2 == BXPY_SetupCallback && !gMain.state;
+    bool32 leaving = gMain.callback2 == CB2_InitBattle && IsBXPYBattle();
+    bool32 towerMulti = probe.caseId == TOWER_MULTI || probe.caseId == TOWER_RESTRICTED_MULTI;
+    if (entering || leaving)
+    {
+        for (u32 i = 0; i < PLTT_BUFFER_SIZE; i++)
+            if (((vu16 *)PLTT)[i] & RGB_WHITE)
+            {
+                Log(entering ? "Entering preview" : "Entering battle");
+                Hex(i);
+                Hex(((vu16 *)PLTT)[i]);
+                Done(67);
+            }
+        if (leaving && (!probe.previewIn || !probe.previewOut))
+            Done(68);
+        probe.previewIn = probe.previewOut = probe.battleFade = FALSE;
+        probe.checkingIntro = leaving && (B_FAST_INTRO_NO_SLIDE || towerMulti);
+        if (leaving && towerMulti)
+        {
+            // Exercise independent palette allocations on both sides.
+            probe.introBalls = probe.checkedTrainers = 0;
+            gPlayerParty[0].box.pokeball = BALL_GREAT;
+            gPlayerParty[MULTI_PARTY_SIZE].box.pokeball = BALL_ULTRA;
+            gEnemyParty[0].box.pokeball = BALL_POKE;
+            gEnemyParty[MULTI_PARTY_SIZE].box.pokeball = BALL_MASTER;
+        }
+    }
+    if (sBXPYState && FindTaskIdByFunc(Task_BXPY_PartySelection) != TASK_NONE)
+    {
+        if (gPaletteFade.active && gPaletteFade.targetY == 0)
+        {
+            probe.previewIn = TRUE;
+            // Returning from a summary or page switch requires a new
+            // fade out before the final handoff to battle.
+            probe.previewOut = FALSE;
+        }
+        if (!gPaletteFade.active && !(REG_DISPCNT & DISPCNT_OBJ_ON))
+            Done(70);
+    }
+    if (sBXPYState && gPaletteFade.active && gPaletteFade.targetY == 16)
+        probe.previewOut = TRUE;
+    if (!probe.checkingIntro || gMain.callback2 != BattleMainCB2)
+        return;
+    if (towerMulti)
+        CheckMultiSendOut(TRUE);
+    if (!B_FAST_INTRO_NO_SLIDE)
+    {
+        if (gBattleMainFunc == HandleTurnActionSelectionState)
+            probe.checkingIntro = FALSE;
+        return;
+    }
+    // BLDY is write-only on hardware.
+    u16 brightness = GetGpuReg(REG_OFFSET_BLDY);
+    if ((REG_BLDCNT & BLDCNT_EFFECT_EFF_MASK) == BLDCNT_EFFECT_DARKEN && brightness > 0 && brightness < 16)
+        probe.battleFade = TRUE;
+    if ((gBattleTypeFlags & BATTLE_TYPE_INGAME_PARTNER)
+     && (gBattle_BG0_Y != 0 || (REG_DISPCNT & DISPCNT_WIN1_ON)
+      || (REG_BG1CNT & BGCNT_CHARBASE(3)) == BGCNT_CHARBASE(2)
+      || (REG_BG2CNT & BGCNT_CHARBASE(3)) == BGCNT_CHARBASE(2)))
+        Done(69);
+    if (gBattleMainFunc == HandleTurnActionSelectionState)
+    {
+        if (!probe.battleFade)
+            Done(71);
+        probe.checkingIntro = FALSE;
+    }
+}
+
 bool8 FrontierTestFrame(void)
 {
     if (probe.ready == 0xFACE0812)
     {
+        CheckPreviewTransition();
         u16 keys = Run();
         gMain.newKeys = gMain.heldKeys = gMain.newAndRepeatedKeys = keys;
     }

@@ -15,6 +15,7 @@
 #include "battle_scripts.h"
 #include "battle_setup.h"
 #include "battle_tower.h"
+#include "bxpy.h"
 #include "battle_util.h"
 #include "battle_z_move.h"
 #include "battle_gimmick.h"
@@ -466,7 +467,10 @@ void CB2_InitBattle(void)
 
     if (gBattleTypeFlags & BATTLE_TYPE_MULTI && gBattleTypeFlags & BATTLE_TYPE_TRAINER)
     {
-        if (gBattleTypeFlags & BATTLE_TYPE_RECORDED)
+        // BXPY already showed both teams. The legacy partner showcase
+        // would reopen the party menu between the preview and the intro.
+        if ((gBattleTypeFlags & BATTLE_TYPE_RECORDED)
+         || ((gBattleTypeFlags & BATTLE_TYPE_INGAME_PARTNER) && IsBXPYBattle()))
         {
             CB2_InitBattleInternal();
         }
@@ -504,7 +508,8 @@ static void CB2_InitBattleInternal(void)
 
     gBattle_WIN0H = DISPLAY_WIDTH;
 
-    if (gBattleTypeFlags & BATTLE_TYPE_INGAME_PARTNER && gPartnerTrainerId < TRAINER_PARTNER(PARTNER_NONE))
+    if (!B_FAST_INTRO_NO_SLIDE && !gTestRunnerHeadless
+     && (gBattleTypeFlags & BATTLE_TYPE_INGAME_PARTNER) && gPartnerTrainerId < TRAINER_PARTNER(PARTNER_NONE))
     {
         gBattle_WIN0V = DISPLAY_HEIGHT - 1;
         gBattle_WIN1H = DISPLAY_WIDTH;
@@ -3215,6 +3220,17 @@ static void DoBattleIntro(void)
                         gBattleMons[battler].ability = TestRunner_Battle_GetForcedAbility(array, partyIndex);
                 }
                 #endif
+            }
+
+            // The two Tower Multi desks show only the opposing trainers.
+            // Story partners (including Steven) still use their back sprites.
+            if ((gBattleTypeFlags & BATTLE_TYPE_BATTLE_TOWER)
+             && (gBattleTypeFlags & BATTLE_TYPE_MULTI)
+             && (gBattleTypeFlags & BATTLE_TYPE_INGAME_PARTNER)
+             && IsOnPlayerSide(battler))
+            {
+                gBattleStruct->trainerSlideSpriteIds[battler] = SPRITE_NONE;
+                continue;
             }
 
             // Draw sprite.

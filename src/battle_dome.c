@@ -40,6 +40,7 @@
 #include "constants/frontier_util.h"
 #include "constants/moves.h"
 #include "constants/trainers.h"
+#include "constants/opponents.h"
 #include "constants/abilities.h"
 #include "constants/songs.h"
 #include "constants/battle_frontier.h"
@@ -108,7 +109,7 @@ enum {
 static void SwapDomeTrainers(int, int, u16 *);
 static void CalcDomeMonStats(const struct TrainerMon *fmon, int level, u8 ivs, int *stats);
 static void CreateDomeOpponentMons(u16);
-static int GetTypeEffectivenessPoints(int, int, int);
+static int GetTypeEffectivenessPoints(int, const struct TrainerMon *, int);
 static void Task_ShowTourneyInfoCard(u8);
 static void Task_HandleInfoCardInput(u8);
 static u8 Task_GetInfoCardInput(u8);
@@ -1686,13 +1687,30 @@ static void SetDomeData(void)
     }
 }
 
+// Both the lobby's sample results and a live tournament use the same draw.
+// The sample has no player, so all sixteen slots are NPCs.
+static void GenerateDomeOpponents(u32 first, u32 mode)
+{
+    u16 previous[DOME_TOURNAMENT_TRAINERS_COUNT];
+    u32 limit = FrontierRestrictedLimit(FRONTIER_FACILITY_DOME, mode);
+    for (u32 i = first; i < DOME_TOURNAMENT_TRAINERS_COUNT; i++)
+    {
+        u16 id = DrawFrontierOpponent(FRONTIER_FACILITY_DOME, previous, i - first);
+        previous[i - first] = id;
+        DOME_TRAINERS[i].trainerId = id;
+        DOME_TRAINERS[i].isEliminated = FALSE;
+        DOME_TRAINERS[i].eliminatedAt = 0;
+        DOME_TRAINERS[i].forfeited = FALSE;
+        for (u32 j = 0; j < FRONTIER_ROSTER_SIZE; j++)
+            DOME_MONS[i][j] = ChooseFrontierSetForMode(FRONTIER_FACILITY_DOME, mode, id, DOME_MONS[i], j, limit);
+    }
+}
+
 static void InitDomeTrainers(void)
 {
-    int i, j, k;
+    int i, j;
     int monLevel;
     int monTypesBits, monTypesCount;
-    int trainerId;
-    int monId;
     u16 *rankingScores;
     int *statValues;
     u8 ivs = 0;
@@ -1719,45 +1737,7 @@ static void InitDomeTrainers(void)
         gSaveBlock2Ptr->frontier.domePlayerPartyData[i].nature = GetNature(&gPlayerParty[gSaveBlock2Ptr->frontier.selectedPartyMons[i] - 1]);
     }
 
-    // Populate the tourney roster with random frontier trainers (dependent on streak)
-    for (i = 1; i < DOME_TOURNAMENT_TRAINERS_COUNT; i++)
-    {
-        // Sample identities without replacement, then build by set points.
-        do
-        {
-            trainerId = GetRandomFrontierTrainerId();
-            for (j = 1; j < i; j++)
-            {
-                if (DOME_TRAINERS[j].trainerId == trainerId)
-                    break;
-            }
-        } while (j != i);
-        DOME_TRAINERS[i].trainerId = trainerId;
-
-        // Choose party
-        for (j = 0; j < FRONTIER_ROSTER_SIZE; j++)
-        {
-            do
-            {
-                monId = ChooseFrontierTrainerSet(trainerId, DOME_MONS[i], j);
-                for (k = 0; k < j; k++)
-                {
-                    // Make sure the mon is valid.
-                    int alreadySelectedMonId = DOME_MONS[i][k];
-                    if (alreadySelectedMonId == monId
-                        || gCustomBattleFrontierMons[alreadySelectedMonId].species == gCustomBattleFrontierMons[monId].species
-                        || gCustomBattleFrontierMons[alreadySelectedMonId].heldItem == gCustomBattleFrontierMons[monId].heldItem)
-                        break;
-                }
-            } while (k != j);
-
-            DOME_MONS[i][j] = monId;
-        }
-
-        DOME_TRAINERS[i].isEliminated = FALSE;
-        DOME_TRAINERS[i].eliminatedAt = 0;
-        DOME_TRAINERS[i].forfeited = FALSE;
-    }
+    GenerateDomeOpponents(1, VarGet(VAR_FRONTIER_BATTLE_MODE));
 
     // rankingScores is used to determine the seed (ranking) of the trainers
     // rankingScores[0] is for the player, rankingScores[1-15] are for the opponent trainers
@@ -1950,8 +1930,14 @@ static void CreateDomeOpponentMons(u16 tournamentTrainerId)
 #define TYPE_x2     40
 #define TYPE_x4     80
 
-static int GetTypeEffectivenessPoints(int move, int targetSpecies, int mode)
+static enum Ability DomeSetAbility(const struct TrainerMon *set)
 {
+    return set->ability == ABILITY_NONE ? GetSpeciesAbility(set->species, 0) : set->ability;
+}
+
+static int GetTypeEffectivenessPoints(int move, const struct TrainerMon *target, int mode)
+{
+    u16 targetSpecies = target->species;
     enum Type defType1, defType2, moveType;
     int typePower = TYPE_x1;
     enum Ability defAbility;
@@ -1961,7 +1947,7 @@ static int GetTypeEffectivenessPoints(int move, int targetSpecies, int mode)
 
     defType1 = GetSpeciesType(targetSpecies, 0);
     defType2 = GetSpeciesType(targetSpecies, 1);
-    defAbility = GetSpeciesAbility(targetSpecies, 0);
+    defAbility = DomeSetAbility(target);
     moveType = GetMoveType(move);
 
     if (defAbility == ABILITY_LEVITATE && moveType == TYPE_GROUND)
@@ -3418,6 +3404,18 @@ static u8 Task_GetInfoCardInput(u8 taskId)
 
 #undef tUsingAlternateSlot
 
+// History can be opened after a different challenge or after earning a Symbol.
+// Tucker's saved row holds species, so match it to the roster for that desk.
+static const struct TrainerMon *GetDomeBrainRoster(u32 slot)
+{
+    u32 mode = gSaveBlock2Ptr->frontier.domeBattleMode - 1;
+    const struct TrainerMon *gold = GetFrontierBrainRoster(FRONTIER_FACILITY_DOME, mode, TRUE);
+    for (u32 i = 0; i < FRONTIER_DOUBLES_PARTY_SIZE; i++)
+        if (DOME_MONS[slot][i] != gold[i].species)
+            return GetFrontierBrainRoster(FRONTIER_FACILITY_DOME, mode, FALSE);
+    return gold;
+}
+
 static int DomeRosterSize(int trainerId)
 {
     return trainerId == TRAINER_FRONTIER_BRAIN ? FRONTIER_DOUBLES_PARTY_SIZE : FRONTIER_ROSTER_SIZE;
@@ -3474,7 +3472,7 @@ static void DisplayTrainerInfoOnCard(u8 flags, u8 trainerTourneyId)
     if (trainerId == TRAINER_PLAYER)
         sInfoCard->spriteIds[arrId] = CreateTrainerPicSprite(PlayerGenderToFrontTrainerPicId(gSaveBlock2Ptr->playerGender), TRUE, x + 48, y + 64, palSlot + 12, TAG_NONE);
     else if (trainerId == TRAINER_FRONTIER_BRAIN)
-        sInfoCard->spriteIds[arrId] = CreateTrainerPicSprite(GetFrontierBrainTrainerPicIndex(), TRUE, x + 48, y + 64, palSlot + 12, TAG_NONE);
+        sInfoCard->spriteIds[arrId] = CreateTrainerPicSprite(GetTrainerPicFromId(TRAINER_TUCKER), TRUE, x + 48, y + 64, palSlot + 12, TAG_NONE);
     else
         sInfoCard->spriteIds[arrId] = CreateTrainerPicSprite(GetFrontierTrainerFrontSpriteId(trainerId), TRUE, x + 48, y + 64, palSlot + 12, TAG_NONE);
 
@@ -3501,7 +3499,7 @@ static void DisplayTrainerInfoOnCard(u8 flags, u8 trainerTourneyId)
     if (trainerId == TRAINER_PLAYER)
         j = gFacilityClassToTrainerClass[FACILITY_CLASS_BRENDAN];
     else if (trainerId == TRAINER_FRONTIER_BRAIN)
-        j = GetFrontierBrainTrainerClass();
+        j = GetTrainerClassFromId(TRAINER_TUCKER);
     else
         j = GetFrontierOpponentClass(trainerId);
 
@@ -3516,7 +3514,7 @@ static void DisplayTrainerInfoOnCard(u8 flags, u8 trainerTourneyId)
     }
     else if (trainerId == TRAINER_FRONTIER_BRAIN)
     {
-        CopyFrontierBrainTrainerName(gStringVar2);
+        StringCopy(gStringVar2, GetTrainerNameFromId(TRAINER_TUCKER));
         StringAppend(gStringVar1, gStringVar2);
     }
     else
@@ -3540,7 +3538,7 @@ static void DisplayTrainerInfoOnCard(u8 flags, u8 trainerTourneyId)
     struct TrainerMon team[FRONTIER_ROSTER_SIZE] = {0};
     const u8 *report[3];
     int size = DomeRosterSize(trainerId);
-    const struct TrainerMon *brain = trainerId == TRAINER_FRONTIER_BRAIN ? GetCurrentFrontierBrainRoster() : NULL;
+    const struct TrainerMon *brain = trainerId == TRAINER_FRONTIER_BRAIN ? GetDomeBrainRoster(trainerTourneyId) : NULL;
     for (i = 0; i < size; i++)
     {
         u16 id = DOME_MONS[trainerTourneyId][i];
@@ -3586,7 +3584,7 @@ static int BufferDomeWinString(u8 matchNum, u8 *tournamentIds)
             if (DOME_TRAINERS[tournamentId].trainerId == TRAINER_PLAYER)
                 StringCopy(gStringVar1, gSaveBlock2Ptr->playerName);
             else if (DOME_TRAINERS[tournamentId].trainerId == TRAINER_FRONTIER_BRAIN)
-                CopyFrontierBrainTrainerName(gStringVar1);
+                StringCopy(gStringVar1, GetTrainerNameFromId(TRAINER_TUCKER));
             else
                 CopyDomeTrainerName(gStringVar1, DOME_TRAINERS[tournamentId].trainerId);
             count++;
@@ -3621,7 +3619,7 @@ static int BufferDomeWinString(u8 matchNum, u8 *tournamentIds)
                 if (DOME_TRAINERS[tournamentId].trainerId == TRAINER_PLAYER)
                     StringCopy(gStringVar1, gSaveBlock2Ptr->playerName);
                 else if (DOME_TRAINERS[tournamentId].trainerId == TRAINER_FRONTIER_BRAIN)
-                    CopyFrontierBrainTrainerName(gStringVar1);
+                    StringCopy(gStringVar1, GetTrainerNameFromId(TRAINER_TUCKER));
                 else
                     CopyDomeTrainerName(gStringVar1, DOME_TRAINERS[tournamentId].trainerId);
             }
@@ -3678,7 +3676,7 @@ static void DisplayMatchInfoOnCard(u8 flags, u8 matchNo)
     if (trainerIds[0] == TRAINER_PLAYER)
         sInfoCard->spriteIds[arrId] = CreateTrainerPicSprite(PlayerGenderToFrontTrainerPicId(gSaveBlock2Ptr->playerGender), TRUE, x + 48, y + 88, palSlot + 12, TAG_NONE);
     else if (trainerIds[0] == TRAINER_FRONTIER_BRAIN)
-        sInfoCard->spriteIds[arrId] = CreateTrainerPicSprite(GetFrontierBrainTrainerPicIndex(), TRUE, x + 48, y + 88, palSlot + 12, TAG_NONE);
+        sInfoCard->spriteIds[arrId] = CreateTrainerPicSprite(GetTrainerPicFromId(TRAINER_TUCKER), TRUE, x + 48, y + 88, palSlot + 12, TAG_NONE);
     else
         sInfoCard->spriteIds[arrId] = CreateTrainerPicSprite(GetFrontierTrainerFrontSpriteId(trainerIds[0]), TRUE, x + 48, y + 88, palSlot + 12, TAG_NONE);
 
@@ -3691,7 +3689,7 @@ static void DisplayMatchInfoOnCard(u8 flags, u8 matchNo)
     if (trainerIds[1] == TRAINER_PLAYER)
         sInfoCard->spriteIds[1 + arrId] = CreateTrainerPicSprite(PlayerGenderToFrontTrainerPicId(gSaveBlock2Ptr->playerGender), TRUE, x + 192, y + 88, palSlot + 13, TAG_NONE);
     else if (trainerIds[1] == TRAINER_FRONTIER_BRAIN)
-        sInfoCard->spriteIds[1 + arrId] = CreateTrainerPicSprite(GetFrontierBrainTrainerPicIndex(), TRUE, x + 192, y + 88, palSlot + 13, TAG_NONE);
+        sInfoCard->spriteIds[1 + arrId] = CreateTrainerPicSprite(GetTrainerPicFromId(TRAINER_TUCKER), TRUE, x + 192, y + 88, palSlot + 13, TAG_NONE);
     else
         sInfoCard->spriteIds[1 + arrId] = CreateTrainerPicSprite(GetFrontierTrainerFrontSpriteId(trainerIds[1]), TRUE, x + 192, y + 88, palSlot + 13, TAG_NONE);
 
@@ -3728,7 +3726,7 @@ static void DisplayMatchInfoOnCard(u8 flags, u8 matchNo)
     if (trainerIds[0] == TRAINER_PLAYER)
         StringCopy(gStringVar1, gSaveBlock2Ptr->playerName);
     else if (trainerIds[0] == TRAINER_FRONTIER_BRAIN)
-        CopyFrontierBrainTrainerName(gStringVar1);
+        StringCopy(gStringVar1, GetTrainerNameFromId(TRAINER_TUCKER));
     else
         CopyDomeTrainerName(gStringVar1, trainerIds[0]);
 
@@ -3746,7 +3744,7 @@ static void DisplayMatchInfoOnCard(u8 flags, u8 matchNo)
     if (trainerIds[1] == TRAINER_PLAYER)
         StringCopy(gStringVar1, gSaveBlock2Ptr->playerName);
     else if (trainerIds[1] == TRAINER_FRONTIER_BRAIN)
-        CopyFrontierBrainTrainerName(gStringVar1);
+        StringCopy(gStringVar1, GetTrainerNameFromId(TRAINER_TUCKER));
     else
         CopyDomeTrainerName(gStringVar1, trainerIds[1]);
 
@@ -4014,7 +4012,7 @@ static u16 GetWinningMove(int winnerTournamentId, int loserTournamentId, u8 roun
     int movePower = 0;
 
     int winnerSize = DomeRosterSize(DOME_TRAINERS[winnerTournamentId].trainerId);
-    const struct TrainerMon *brain = DOME_TRAINERS[winnerTournamentId].trainerId == TRAINER_FRONTIER_BRAIN ? GetCurrentFrontierBrainRoster() : NULL;
+    const struct TrainerMon *brain = DOME_TRAINERS[winnerTournamentId].trainerId == TRAINER_FRONTIER_BRAIN ? GetDomeBrainRoster(winnerTournamentId) : NULL;
     for (i = 0; i < winnerSize; i++)
     {
         for (j = 0; j < MAX_MON_MOVES; j++)
@@ -4038,23 +4036,8 @@ static u16 GetWinningMove(int winnerTournamentId, int loserTournamentId, u8 roun
 
             for (k = 0; k < FRONTIER_ROSTER_SIZE; k++)
             {
-                u32 personality = 0;
-                u32 targetSpecies = 0;
-                enum Ability targetAbility = 0;
-                uq4_12_t typeMultiplier = 0;
-                do
-                {
-                    personality = Random32();
-                } while (gCustomBattleFrontierMons[DOME_MONS[loserTournamentId][k]].nature != GetNatureFromPersonality(personality));
-
-                targetSpecies = gCustomBattleFrontierMons[DOME_MONS[loserTournamentId][k]].species;
-
-                if (personality & 1)
-                    targetAbility = GetSpeciesAbility(targetSpecies, 1);
-                else
-                    targetAbility = GetSpeciesAbility(targetSpecies, 0);
-
-                typeMultiplier = CalcPartyMonTypeEffectivenessMultiplier(moves[i * 4 + j], targetSpecies, targetAbility);
+                const struct TrainerMon *target = &gCustomBattleFrontierMons[DOME_MONS[loserTournamentId][k]];
+                uq4_12_t typeMultiplier = CalcPartyMonTypeEffectivenessMultiplier(moves[i * MAX_MON_MOVES + j], target->species, DomeSetAbility(target));
                 if (typeMultiplier == UQ_4_12(0))
                     moveScores[i * MAX_MON_MOVES + j] += 0;
                 else if (typeMultiplier >= UQ_4_12(2.0))
@@ -4592,72 +4575,35 @@ static void BufferLastDomeWinnerName(void)
 // For showing the previous tourney results before the player has entered a challenge
 static void InitRandomTourneyTreeResults(void)
 {
-    int i, j, k;
+    int i, j;
     int monLevel;
     int monTypesBits;
     int trainerId;
-    int monId;
-    int zero1;
-    int zero2;
     u8 lvlMode;
     u16 *statSums;
     int *statValues;
     u8 ivs = 0;
 
-    if ((gSaveBlock2Ptr->frontier.domeLvlMode != -gSaveBlock2Ptr->frontier.domeBattleMode) && gSaveBlock2Ptr->frontier.challengeStatus != CHALLENGE_STATUS_SAVING)
-        return;
+    if (gSaveBlock2Ptr->frontier.domeLvlMode && gSaveBlock2Ptr->frontier.domeBattleMode)
+    {
+        if (gSaveBlock2Ptr->frontier.challengeStatus != CHALLENGE_STATUS_SAVING)
+            return;
+        // The initial save precedes seeding and still contains the previous
+        // results. Only replace an interrupted bracket with no sole winner.
+        u32 remaining = 0;
+        for (u32 i = 0; i < DOME_TOURNAMENT_TRAINERS_COUNT; i++)
+            remaining += !DOME_TRAINERS[i].isEliminated;
+        if (remaining == 1)
+            return;
+    }
 
     statSums = AllocZeroed(sizeof(u16) * DOME_TOURNAMENT_TRAINERS_COUNT);
     statValues = AllocZeroed(sizeof(int) * NUM_STATS);
     lvlMode = gSaveBlock2Ptr->frontier.lvlMode;
     gSaveBlock2Ptr->frontier.lvlMode = FRONTIER_LVL_50;
-    zero1 = 0;
-    zero2 = 0;
-
-    gSaveBlock2Ptr->frontier.domeLvlMode = zero1 + 1;
-    gSaveBlock2Ptr->frontier.domeBattleMode = zero2 + 1;
-
-    for (i = 0; i < DOME_TOURNAMENT_TRAINERS_COUNT; i++)
-    {
-        do
-        {
-            if (i < 5)
-                trainerId = Random() % 10;
-            else if (i < 15)
-                trainerId = Random() % 20 + 10;
-            else
-                trainerId = Random() % 10 + 30;
-
-            for (j = 0; j < i; j++)
-            {
-                if (DOME_TRAINERS[j].trainerId == trainerId)
-                    break;
-            }
-        } while (j != i);
-
-        DOME_TRAINERS[i].trainerId = trainerId;
-        for (j = 0; j < FRONTIER_ROSTER_SIZE; j++)
-        {
-            do
-            {
-                monId = ChooseFrontierTrainerSet(trainerId, DOME_MONS[i], j);
-                for (k = 0; k < j; k++)
-                {
-                    // Make sure the mon is valid.
-                    int alreadySelectedMonId = DOME_MONS[i][k];
-                    if (alreadySelectedMonId == monId
-                        || gCustomBattleFrontierMons[alreadySelectedMonId].species == gCustomBattleFrontierMons[monId].species
-                        || gCustomBattleFrontierMons[alreadySelectedMonId].heldItem == gCustomBattleFrontierMons[monId].heldItem)
-                        break;
-                }
-            } while (k != j);
-
-            DOME_MONS[i][j] = monId;
-        }
-        DOME_TRAINERS[i].isEliminated = FALSE;
-        DOME_TRAINERS[i].eliminatedAt = 0;
-        DOME_TRAINERS[i].forfeited = FALSE;
-    }
+    gSaveBlock2Ptr->frontier.domeLvlMode = FRONTIER_LVL_50 + 1;
+    gSaveBlock2Ptr->frontier.domeBattleMode = FRONTIER_MODE_SINGLES + 1;
+    GenerateDomeOpponents(0, FRONTIER_MODE_SINGLES);
 
     monLevel = FRONTIER_MAX_LEVEL_50;
     for (i = 0; i < DOME_TOURNAMENT_TRAINERS_COUNT; i++)
@@ -4794,7 +4740,7 @@ static void DecideRoundWinners(u8 roundId)
                     for (monId2 = 0; monId2 < FRONTIER_ROSTER_SIZE; monId2++)
                     {
                         points1 += GetTypeEffectivenessPoints(gCustomBattleFrontierMons[DOME_MONS[tournamentId1][monId1]].moves[moveSlot],
-                                                gCustomBattleFrontierMons[DOME_MONS[tournamentId2][monId2]].species, EFFECTIVENESS_MODE_AI_VS_AI);
+                                                &gCustomBattleFrontierMons[DOME_MONS[tournamentId2][monId2]], EFFECTIVENESS_MODE_AI_VS_AI);
                     }
                 }
                 species = gCustomBattleFrontierMons[DOME_MONS[tournamentId1][monId1]].species;
@@ -4812,7 +4758,7 @@ static void DecideRoundWinners(u8 roundId)
                     for (monId2 = 0; monId2 < FRONTIER_ROSTER_SIZE; monId2++)
                     {
                         points2 += GetTypeEffectivenessPoints(gCustomBattleFrontierMons[DOME_MONS[tournamentId2][monId1]].moves[moveSlot],
-                                                gCustomBattleFrontierMons[DOME_MONS[tournamentId1][monId2]].species, EFFECTIVENESS_MODE_AI_VS_AI);
+                                                &gCustomBattleFrontierMons[DOME_MONS[tournamentId1][monId2]], EFFECTIVENESS_MODE_AI_VS_AI);
                     }
                 }
                 species = gCustomBattleFrontierMons[DOME_MONS[tournamentId2][monId1]].species;
@@ -4858,7 +4804,7 @@ static void CopyDomeTrainerName(u8 *str, u16 trainerId)
 
     if (trainerId == TRAINER_FRONTIER_BRAIN)
     {
-        CopyFrontierBrainTrainerName(str);
+        StringCopy(str, GetTrainerNameFromId(TRAINER_TUCKER));
     }
     else
     {

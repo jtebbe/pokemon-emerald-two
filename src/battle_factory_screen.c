@@ -229,14 +229,13 @@ static void Swap_OptionSwap(u8);
 static void Swap_OptionSummary(u8);
 static void Swap_OptionRechoose(u8);
 static void Swap_RunActionFunc(u8);
-static void Swap_TaskCantHaveSameMons(u8);
+static void Swap_TaskInvalidRental(u8);
 static void Swap_CreateMonSprite(void);
 static void Swap_PrintActionStrings(void);
 static void Swap_PrintActionStrings2(void);
 static void Swap_PrintOneActionString(u8);
 static void Swap_InitActions(u8);
 static void Swap_HighlightActionButton(u8);
-static bool8 Swap_AlreadyHasSameSpecies(u8);
 static void Swap_ActionMon(u8);
 static void Swap_ActionCancel(u8);
 static void Swap_ActionPkmnForSwap(u8);
@@ -2212,7 +2211,7 @@ static bool32 Select_AreSpeciesValid(u16 monId)
         {
             if (sFactorySelectScreen->mons[j].selectedId == i)
             {
-                if (gCustomBattleFrontierMons[sFactorySelectScreen->mons[j].monId].species == species)
+                if (FrontierSameSpecies(gCustomBattleFrontierMons[sFactorySelectScreen->mons[j].monId].species, species))
                     return FALSE;
 
                 break;
@@ -3983,12 +3982,12 @@ static void Swap_ActionMon(u8 taskId)
         gTasks[taskId].tFollowUpTaskPtrLo = (u32)(Swap_Task_HandleMenu);
         gTasks[taskId].tFollowUpTaskState = STATE_MENU_INIT;
     }
-    else if (Swap_AlreadyHasSameSpecies(sFactorySwapScreen->cursorPos) == TRUE)
+    else if (CheckFactorySwap(sFactorySwapScreen->playerMonId, sFactorySwapScreen->cursorPos) != FACTORY_SWAP_OK)
     {
         OpenMonPic(&sFactorySwapScreen->monPic.bgSpriteId, &sFactorySwapScreen->monPicAnimating, TRUE);
         gTasks[taskId].tState = 0;
         gTasks[taskId].tFollowUpTaskState = STATE_CHOOSE_MONS_HANDLE_INPUT;
-        gTasks[taskId].func = Swap_TaskCantHaveSameMons;
+        gTasks[taskId].func = Swap_TaskInvalidRental;
         return;
     }
     else
@@ -4053,15 +4052,17 @@ static void HideMonPic(struct FactoryMonPic pic, bool8 *animating)
     *animating = FALSE;
 }
 
-static void Swap_TaskCantHaveSameMons(u8 taskId)
+static void Swap_TaskInvalidRental(u8 taskId)
 {
+    static const u8 sText_DuplicateRentalItem[] = _("Same item in party already.");
     if (sFactorySwapScreen->monPicAnimating == TRUE)
         return;
 
     switch (gTasks[taskId].tState)
     {
     case 0:
-        Swap_PrintOnInfoWindow(gText_SamePkmnInPartyAlready);
+        Swap_PrintOnInfoWindow(CheckFactorySwap(sFactorySwapScreen->playerMonId, sFactorySwapScreen->cursorPos) == FACTORY_SWAP_DUPLICATE_ITEM
+                               ? sText_DuplicateRentalItem : gText_SamePkmnInPartyAlready);
         sFactorySwapScreen->monSwapped = FALSE;
         gTasks[taskId].tState++;
         break;
@@ -4093,19 +4094,6 @@ static void Swap_TaskCantHaveSameMons(u8 taskId)
         gTasks[taskId].func = Swap_Task_HandleChooseMons;
         break;
     }
-}
-
-static bool8 Swap_AlreadyHasSameSpecies(u8 monId)
-{
-    u8 i;
-    u16 species = GetMonData(&gEnemyParty[monId], MON_DATA_SPECIES, NULL);
-
-    for (i = 0; i < FACTORY_TEAM_SIZE; i++)
-    {
-        if (i != sFactorySwapScreen->playerMonId && (u16)(GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL)) == species)
-            return TRUE;
-    }
-    return FALSE;
 }
 
 static void SpriteCB_OpenMonPic(struct Sprite *sprite)

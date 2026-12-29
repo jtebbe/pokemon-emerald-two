@@ -9,6 +9,7 @@
 #include "field_message_box.h"
 #include "field_specials.h"
 #include "field_weather.h"
+#include "frontier_facility.h"
 #include "international_string_util.h"
 #include "link.h"
 #include "link_rfu.h"
@@ -448,7 +449,7 @@ bool32 AreBattleTowerLinkSpeciesSame(u16 *speciesList1, u16 *speciesList2)
     {
         for (u32 j = 0; j < MULTI_PARTY_SIZE; j++)
         {
-            if (speciesList1[i] != SPECIES_NONE && speciesList1[i] == speciesList2[j])
+            if (FrontierSameSpecies(speciesList1[i], speciesList2[j]))
             {
                 StringCopy(gSpecialVar_0x8005 ? gStringVar2 : gStringVar1, GetSpeciesName(speciesList1[i]));
                 if (++gSpecialVar_0x8005 == 2)

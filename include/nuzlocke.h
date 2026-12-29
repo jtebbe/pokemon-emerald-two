@@ -26,6 +26,5 @@ void HardcoreNuzlockeSetMapSecEncounter(u16 mapSec);
 void HardcoreNuzlockeDeleteFaintedPartyMons(void);
 bool32 HardcoreNuzlockePartyWiped(void);
 bool32 HardcoreNuzlockeHandleBattleEnd(void);
-void HardcoreNuzlockeDeleteSaveAndReset(void);
 
 #endif // GUARD_NUZLOCKE_H

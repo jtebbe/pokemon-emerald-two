@@ -10,6 +10,7 @@
 #include "menu.h"
 #include "map_name_popup.h"
 #include "palette.h"
+#include "overworld.h"
 #include "region_map.h"
 #include "rtc.h"
 #include "start_menu.h"
@@ -382,6 +383,12 @@ static const u16 sMapPopUpSwShPalette[] = INCBIN_U16("graphics/map_popup/swsh.gb
 #define tWindowHorizontal data[5]
 #define tWindowOutside data[6]
 #define tWindowEnabled data[7]
+#define tSlideFromBottom data[8]
+
+static s16 GetPopupSlideDistance(const struct Task *task)
+{
+    return OW_POPUP_GENERATION == GEN_8 && !task->tSlideFromBottom ? POPUP_SWSH_OFFSCREEN : POPUP_OFFSCREEN_Y;
+}
 
 void ShowMapNamePopup(void)
 {
@@ -400,9 +407,16 @@ void ShowMapNamePopup(void)
             else
             {
                 gPopupTaskId = CreateTask(Task_MapNamePopUpWindow, 90);
-                if (OW_POPUP_GENERATION == GEN_8)
+                struct Task *task = &gTasks[gPopupTaskId];
+                // Darkness owns WIN0 on every scanline. Slide the bottom-right
+                // banner up from below the screen so it needs no clipping window.
+                task->tSlideFromBottom = OW_POPUP_GENERATION == GEN_8 && (InBattlePyramid_() || GetFlashLevel());
+                if (task->tSlideFromBottom)
                 {
-                    struct Task *task = &gTasks[gPopupTaskId];
+                    SetGpuReg(REG_OFFSET_BG0VOFS, -POPUP_OFFSCREEN_Y);
+                }
+                else if (OW_POPUP_GENERATION == GEN_8)
+                {
                     task->tWindowHorizontal = GetGpuReg(REG_OFFSET_WIN0H);
                     task->tWindowOutside = GetGpuReg(REG_OFFSET_WINOUT);
                     task->tWindowEnabled = (GetGpuReg(REG_OFFSET_DISPCNT) & DISPCNT_WIN0_ON) != 0;
@@ -419,7 +433,7 @@ void ShowMapNamePopup(void)
             }
 
             gTasks[gPopupTaskId].tState = STATE_PRINT;
-            gTasks[gPopupTaskId].tYOffset = OW_POPUP_GENERATION == GEN_8 ? POPUP_SWSH_OFFSCREEN : POPUP_OFFSCREEN_Y;
+            gTasks[gPopupTaskId].tYOffset = GetPopupSlideDistance(&gTasks[gPopupTaskId]);
         }
         else
         {
@@ -435,7 +449,7 @@ void ShowMapNamePopup(void)
 static void Task_MapNamePopUpWindow(u8 taskId)
 {
     struct Task *task = &gTasks[taskId];
-    s16 distance = OW_POPUP_GENERATION == GEN_8 ? POPUP_SWSH_OFFSCREEN : POPUP_OFFSCREEN_Y;
+    s16 distance = GetPopupSlideDistance(task);
     s16 speed = OW_POPUP_GENERATION == GEN_8 ? POPUP_SWSH_SLIDE_SPEED : POPUP_SLIDE_SPEED;
 
     switch (task->tState)
@@ -503,7 +517,9 @@ static void Task_MapNamePopUpWindow(u8 taskId)
         HideMapNamePopUpWindow();
         return;
     }
-    if (OW_POPUP_GENERATION == GEN_8)
+    if (task->tSlideFromBottom)
+        SetGpuReg(REG_OFFSET_BG0VOFS, -task->tYOffset);
+    else if (OW_POPUP_GENERATION == GEN_8)
         SetGpuReg(REG_OFFSET_BG0HOFS, -task->tYOffset);
     else if (OW_POPUP_GENERATION != GEN_5)
         SetGpuReg(REG_OFFSET_BG0VOFS, task->tYOffset);
@@ -540,7 +556,7 @@ void HideMapNamePopUpWindow(void)
             }
         }
 
-        if (OW_POPUP_GENERATION == GEN_8)
+        if (OW_POPUP_GENERATION == GEN_8 && !gTasks[gPopupTaskId].tSlideFromBottom)
         {
             struct Task *task = &gTasks[gPopupTaskId];
             SetGpuReg(REG_OFFSET_WIN0H, task->tWindowHorizontal);

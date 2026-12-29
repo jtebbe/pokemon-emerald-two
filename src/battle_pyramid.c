@@ -96,7 +96,7 @@ static void InitPyramidBagItems(u8);
 static u8 GetPyramidFloorTemplateId(void);
 static u8 GetPostBattleDirectionHintTextIndex(int *, u8, u8);
 static void Task_SetPyramidFloorPalette(u8);
-static void MarkPyramidTrainerAsBattled(u16);
+static void MarkPyramidTrainerAsBattled(u8 eventId);
 static void GetPyramidFloorLayoutOffsets(u8 *);
 static void GetPyramidEntranceAndExitSquareIds(u8 *, u8 *);
 static void SetPyramidObjectPositionsUniformly(u8);
@@ -970,6 +970,8 @@ static void ShowPostBattleHintText(void)
     struct ObjectEventTemplate *events = gSaveBlock1Ptr->objectEventTemplates;
     u16 trainerId = LocalIdToPyramidTrainerId(gObjectEvents[gSelectedObjectEvent].localId);
 
+    if (!IsFrontierTrainerId(trainerId))
+        return;
     for (i = 0; i < ARRAY_COUNT(sTrainerTextGroups); i++)
     {
         if (sTrainerTextGroups[i][0] == GetFrontierTrainerFacilityClass(trainerId))
@@ -1247,38 +1249,47 @@ static u8 GetPostBattleDirectionHintTextIndex(int *hintType, u8 minDistanceForEx
 
 u16 LocalIdToPyramidTrainerId(u8 localId)
 {
+    if (localId == LOCALID_NONE || localId > MAX_PYRAMID_TRAINERS)
+        return 0xFFFF;
     return gSaveBlock2Ptr->frontier.trainerIds[localId - 1];
 }
 
 bool8 GetBattlePyramidTrainerFlag(u8 eventId)
 {
-    return gSaveBlock2Ptr->frontier.pyramidTrainerFlags & ((1u << gObjectEvents[eventId].localId) - 1);
+    if (eventId >= OBJECT_EVENTS_COUNT)
+        return TRUE;
+    u8 localId = gObjectEvents[eventId].localId;
+    if (!IsFrontierTrainerId(LocalIdToPyramidTrainerId(localId)))
+        return TRUE;
+    return (gSaveBlock2Ptr->frontier.pyramidTrainerFlags & (1u << (localId - 1))) != 0;
 }
 
 void MarkApproachingPyramidTrainersAsBattled(void)
 {
-    MarkPyramidTrainerAsBattled(TRAINER_BATTLE_PARAM.opponentA);
     if (gBattleTypeFlags & BATTLE_TYPE_TWO_OPPONENTS)
     {
-        gSelectedObjectEvent = GetChosenApproachingTrainerObjectEventId(1);
-        MarkPyramidTrainerAsBattled(TRAINER_BATTLE_PARAM.opponentB);
+        MarkPyramidTrainerAsBattled(GetChosenApproachingTrainerObjectEventId(0));
+        MarkPyramidTrainerAsBattled(GetChosenApproachingTrainerObjectEventId(1));
+    }
+    else
+    {
+        MarkPyramidTrainerAsBattled(gSelectedObjectEvent);
     }
 }
 
-static void MarkPyramidTrainerAsBattled(u16 trainerId)
+static void MarkPyramidTrainerAsBattled(u8 eventId)
 {
-    int i;
+    if (GetBattlePyramidTrainerFlag(eventId))
+        return;
 
-    for (i = 0; i < MAX_PYRAMID_TRAINERS; i++)
-    {
-        if (gSaveBlock2Ptr->frontier.trainerIds[i] == trainerId)
-            gSaveBlock2Ptr->frontier.pyramidTrainerFlags |= 1u << i;
-    }
-
-    gObjectEvents[gSelectedObjectEvent].movementType = MOVEMENT_TYPE_WANDER_AROUND;
-    gSaveBlock1Ptr->objectEventTemplates[gSpecialVar_LastTalked - 1].movementType = MOVEMENT_TYPE_WANDER_AROUND;
-    gObjectEvents[gSelectedObjectEvent].initialCoords.x = gObjectEvents[gSelectedObjectEvent].currentCoords.x;
-    gObjectEvents[gSelectedObjectEvent].initialCoords.y = gObjectEvents[gSelectedObjectEvent].currentCoords.y;
+    // Object slots can change when the camera scrolls. The floor-local ID
+    // is shared by the trainer roster, the beaten bit and the saved template.
+    struct ObjectEvent *trainer = &gObjectEvents[eventId];
+    u32 slot = trainer->localId - 1;
+    gSaveBlock2Ptr->frontier.pyramidTrainerFlags |= 1u << slot;
+    gSaveBlock1Ptr->objectEventTemplates[slot].movementType = MOVEMENT_TYPE_WANDER_AROUND;
+    trainer->movementType = MOVEMENT_TYPE_WANDER_AROUND;
+    trainer->initialCoords = trainer->currentCoords;
 }
 
 #if BATTLE_PYRAMID_RANDOM_ENCOUNTERS == TRUE

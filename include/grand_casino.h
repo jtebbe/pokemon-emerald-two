@@ -15,6 +15,7 @@ const struct Trainer *GetGrandCasinoOpponent(void);
 bool16 ValidateGrandCasinoParty(void);
 void StartGrandCasino(void);
 bool32 GrandCasinoHasRule(u32 rules);
+bool32 GrandCasinoOpponentSlotSwapped(u32 slot);
 bool32 GrandCasinoGimmicksDisabled(void);
 void GrandCasinoApplyStartingRules(void);
 void RestoreGrandCasinoPlayerParty(void);

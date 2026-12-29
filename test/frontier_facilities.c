@@ -7,7 +7,10 @@
 #include "constants/battle_script_commands.h"
 #include "constants/opponents.h"
 #include "battle_tower.h"
+#include "battle_dome.h"
+#include "constants/battle_dome.h"
 #include "battle_pyramid.h"
+#include "constants/battle_pyramid.h"
 #include "event_object_movement.h"
 #include "frontier_pics.h"
 #include "item.h"
@@ -101,6 +104,19 @@ TEST("Frontier trainers all resolve to draft profiles and choose sets by prefere
     EXPECT(ChooseFrontierPreviewParty(sun, 0, 2, 1, matchups, order));
     gBattleTypeFlags = flags;
     EXPECT_EQ(order[0], 1);
+
+    // The Casino exchanged the teams after the original preview IDs were
+    // recorded. With equal matchup scores the setters now occupy opposite slots.
+    gBattleTypeFlags = BATTLE_TYPE_GRAND_CASINO | BATTLE_TYPE_DOUBLE;
+    GrandCasinoTestSetRules(CASINO_RULE_SWAP_TEAMS);
+    CreateFacilityMon(&sets[sample[1]], 50, 31, 1, 0, &gEnemyParty[0]);
+    CreateFacilityMon(&sets[sample[0]], 50, 31, 1, 0, &gEnemyParty[1]);
+    EXPECT(ChooseFrontierPreviewParty(sun, 0, 2, 1, tied, order));
+    EXPECT_EQ(order[0], 1);
+    EXPECT(ChooseFrontierPreviewParty(rain, 0, 2, 1, tied, order));
+    EXPECT_EQ(order[0], 0);
+    GrandCasinoTestSetRules(0);
+    gBattleTypeFlags = flags;
 }
 
 TEST("Frontier catalog uses legal abilities and learnable, distinct moves")
@@ -906,6 +922,11 @@ TEST("Grand Casino swaps teams, trades half or shuffles each side's items and re
     }
     gPlayerPartyCount = PARTY_SIZE;
     EXPECT(GrandCasinoTestPrepareParties(rule));
+    u32 oldFlags = gBattleTypeFlags;
+    gBattleTypeFlags = BATTLE_TYPE_GRAND_CASINO | BATTLE_TYPE_DOUBLE;
+    for (u32 i = 0; i < PARTY_SIZE; i++)
+        EXPECT_EQ(GrandCasinoOpponentSlotSwapped(i), GetMonData(&gEnemyParty[i], MON_DATA_SPECIES) != species[1][i]);
+    gBattleTypeFlags = oldFlags;
     for (u32 side = 0; side < 2; side++)
     {
         u32 exchanged = 0, restricted = 0, items = 0;
@@ -1255,6 +1276,120 @@ TEST("Frontier Pyramid each floor offers ten reachable rewards and Pickup wraps 
             EXPECT(j < count);
         }
     }
+}
+
+TEST("Frontier Pyramid only Brandon can bring or receive held items on the opposing side")
+{
+    u32 oldFlags = gBattleTypeFlags;
+    u16 oldOpponent = TRAINER_BATTLE_PARAM.opponentA;
+    u8 oldPlayer = gBattlerPositions[0], oldEnemy = gBattlerPositions[1];
+    gBattlerPositions[0] = B_POSITION_PLAYER_LEFT;
+    gBattlerPositions[1] = B_POSITION_OPPONENT_LEFT;
+    gBattleMons[0].species = SPECIES_PIKACHU;
+    gBattleMons[1].species = SPECIES_RATTATA;
+    VarSet(VAR_FRONTIER_FACILITY, FRONTIER_FACILITY_PYRAMID);
+    VarSet(VAR_FRONTIER_BATTLE_MODE, FRONTIER_MODE_SINGLES);
+    gSaveBlock2Ptr->frontier.lvlMode = FRONTIER_LVL_50;
+    gBattleTypeFlags = BATTLE_TYPE_PYRAMID | BATTLE_TYPE_DOUBLE;
+    TRAINER_BATTLE_PARAM.opponentA = 0;
+    EXPECT(CanBattlerGetOrLoseItem(1, ITEM_SITRUS_BERRY)); // Wild encounter
+    gBattleTypeFlags |= BATTLE_TYPE_TRAINER;
+    EXPECT(CanBattlerGetOrLoseItem(0, ITEM_SITRUS_BERRY));
+    EXPECT(!CanBattlerGetOrLoseItem(1, ITEM_SITRUS_BERRY));
+    EXPECT(!CanStealItem(1, 0, ITEM_SITRUS_BERRY));
+    EXPECT(!PickupHasValidTarget(1));
+
+    TRAINER_BATTLE_PARAM.opponentA = TRAINER_FRONTIER_BRAIN;
+    EXPECT(CanBattlerGetOrLoseItem(1, ITEM_SITRUS_BERRY));
+    gSaveBlock2Ptr->frontier.curChallengeBattleNum = PYRAMID_FLOORS_PER_CHALLENGE;
+    FlagClear(FLAG_SYS_PYRAMID_SILVER);
+    for (u32 gold = 0; gold < 2; gold++)
+    {
+        if (gold)
+            FlagSet(FLAG_SYS_PYRAMID_SILVER);
+        gSaveBlock2Ptr->frontier.pyramidWinStreaks[0] = (gold ? 6 : 3) * PYRAMID_FLOORS_PER_CHALLENGE;
+        const struct TrainerMon *team = GetFrontierBrainRoster(FRONTIER_FACILITY_PYRAMID, 0, gold);
+        FillFrontierTrainerParty(PYRAMID_ROSTER_SIZE);
+        for (u32 i = 0; i < PYRAMID_ROSTER_SIZE; i++)
+        {
+            EXPECT_NE(team[i].heldItem, ITEM_NONE);
+            EXPECT_EQ(GetMonData(&gEnemyParty[i], MON_DATA_HELD_ITEM), team[i].heldItem);
+        }
+    }
+    gBattlerPositions[0] = oldPlayer;
+    gBattlerPositions[1] = oldEnemy;
+    TRAINER_BATTLE_PARAM.opponentA = oldOpponent;
+    gBattleTypeFlags = oldFlags;
+}
+
+TEST("Frontier Pyramid trainer flags follow one floor-local ID even when object slots change")
+{
+    struct BattleFrontier *frontier = &gSaveBlock2Ptr->frontier;
+    u32 oldType = gBattleTypeFlags;
+    u8 oldEvent = gSelectedObjectEvent;
+    gBattleTypeFlags = BATTLE_TYPE_TRAINER | BATTLE_TYPE_PYRAMID | BATTLE_TYPE_DOUBLE;
+    for (u32 i = 0; i < MAX_PYRAMID_TRAINERS; i++)
+    {
+        frontier->trainerIds[i] = i;
+        gObjectEvents[i].localId = MAX_PYRAMID_TRAINERS - i;
+    }
+    for (u32 i = 0; i < MAX_PYRAMID_TRAINERS; i++)
+    {
+        frontier->pyramidTrainerFlags = 0;
+        gSelectedObjectEvent = i;
+        MarkApproachingPyramidTrainersAsBattled();
+        EXPECT_EQ(frontier->pyramidTrainerFlags, 1u << (gObjectEvents[i].localId - 1));
+        for (u32 j = 0; j < MAX_PYRAMID_TRAINERS; j++)
+            EXPECT_EQ(GetBattlePyramidTrainerFlag(j), i == j);
+    }
+    gBattleTypeFlags = oldType;
+    gSelectedObjectEvent = oldEvent;
+}
+
+TEST("Frontier Dome sample results use the Dome desk before registration and preserve history")
+{
+    struct BattleFrontier *frontier = &gSaveBlock2Ptr->frontier;
+    u32 count;
+    const struct TrainerMon *sets = GetFrontierFacilitySets(&count);
+    VarSet(VAR_FRONTIER_FACILITY, FRONTIER_FACILITY_FACTORY);
+    VarSet(VAR_FRONTIER_BATTLE_MODE, FRONTIER_MODE_DOUBLES);
+    frontier->domeLvlMode = frontier->domeBattleMode = 0;
+    frontier->lvlMode = FRONTIER_LVL_OPEN;
+    gSpecialVar_0x8004 = BATTLE_DOME_FUNC_INIT_RESULTS_TREE;
+    CallBattleDomeFunction();
+    EXPECT_EQ(VarGet(VAR_FRONTIER_FACILITY), FRONTIER_FACILITY_FACTORY);
+    EXPECT_EQ(VarGet(VAR_FRONTIER_BATTLE_MODE), FRONTIER_MODE_DOUBLES);
+    EXPECT_EQ((u32)frontier->lvlMode, FRONTIER_LVL_OPEN);
+    EXPECT_EQ((u32)frontier->domeBattleMode, FRONTIER_MODE_SINGLES + 1);
+    u32 winners = 0;
+    for (u32 i = 0; i < DOME_TOURNAMENT_TRAINERS_COUNT; i++)
+    {
+        u16 trainer = frontier->domeTrainers[i].trainerId;
+        EXPECT(IsFrontierTrainerId(trainer));
+        EXPECT_EQ(TrainerIdToDomeTournamentId(trainer), i);
+        winners += !frontier->domeTrainers[i].isEliminated;
+        u32 restricted = 0;
+        for (u32 j = 0; j < FRONTIER_ROSTER_SIZE; j++)
+        {
+            u16 id = frontier->domeMonIds[i][j];
+            EXPECT(id < count);
+            if (id >= count)
+                continue;
+            restricted += FrontierIsRestricted(sets[id].species);
+            for (u32 k = 0; k < j; k++)
+            {
+                const struct TrainerMon *other = &sets[frontier->domeMonIds[i][k]];
+                EXPECT(!FrontierSameSpecies(sets[id].species, other->species));
+                EXPECT(!sets[id].heldItem || sets[id].heldItem != other->heldItem);
+            }
+        }
+        EXPECT_EQ(restricted, 1);
+    }
+    EXPECT_EQ(winners, 1);
+    frontier->domeTrainers[0].trainerId = TRAINER_PLAYER;
+    frontier->challengeStatus = CHALLENGE_STATUS_SAVING;
+    CallBattleDomeFunction();
+    EXPECT_EQ((u32)frontier->domeTrainers[0].trainerId, TRAINER_PLAYER);
 }
 
 TEST("Frontier wild pools each offer 25 distinct regular species and exclude the lead")

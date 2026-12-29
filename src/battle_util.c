@@ -7980,7 +7980,8 @@ static inline u32 CalcMoveBasePower(struct DamageContext *ctx)
             basePower = uq4_12_multiply(basePower, UQ_4_12(1.5));
         break;
     case EFFECT_TERRAIN_PULSE:
-        if (IsBattlerTerrainAffected(battlerAtk, ctx->abilityAtk, ctx->holdEffectAtk, STATUS_FIELD_TERRAIN_ANY))
+        if (ctx->abilityAtk == ABILITY_STORMBREAKER
+         || IsBattlerTerrainAffected(battlerAtk, ctx->abilityAtk, ctx->holdEffectAtk, STATUS_FIELD_TERRAIN_ANY))
             basePower *= 2;
         break;
     case EFFECT_EXPANDING_FORCE:
@@ -9056,13 +9057,17 @@ static uq4_12_t GetWeatherDamageModifier(struct DamageContext *ctx)
     if (ctx->holdEffectDef == HOLD_EFFECT_UTILITY_UMBRELLA)
         return UQ_4_12(1.0);
 
-    if (ctx->weather & B_WEATHER_SUN || attackerWeather & B_WEATHER_SUN) // called because utility umbrella is only active on the defender for this calc.
+    // Personal weather takes precedence. An attacker's Utility Umbrella
+    // does not shield the target from the field's damage modifiers.
+    if (!(attackerWeather & (B_WEATHER_SUN | B_WEATHER_RAIN)))
+        attackerWeather = ctx->weather;
+    if (attackerWeather & B_WEATHER_SUN)
     {
         if (ctx->moveType != TYPE_FIRE && ctx->moveType != TYPE_WATER)
             return UQ_4_12(1.0);
         return (ctx->moveType == TYPE_WATER) ? UQ_4_12(0.5) : UQ_4_12(1.5);
     }
-    if (ctx->weather & B_WEATHER_RAIN || attackerWeather & B_WEATHER_RAIN)
+    if (attackerWeather & B_WEATHER_RAIN)
     {
         if (ctx->moveType != TYPE_FIRE && ctx->moveType != TYPE_WATER)
             return UQ_4_12(1.0);
@@ -10429,11 +10434,21 @@ enum Type GetRandomGenreBlenderType(enum Type currentType)
     return validTypes[RandomUniform(RNG_GENRE_BLENDER, 0, count - 1)];
 }
 
+bool32 IsItemlessPyramidOpponent(u32 battler)
+{
+    return (gBattleTypeFlags & BATTLE_TYPE_PYRAMID)
+        && (gBattleTypeFlags & BATTLE_TYPE_TRAINER)
+        && TRAINER_BATTLE_PARAM.opponentA != TRAINER_FRONTIER_BRAIN
+        && !IsOnPlayerSide(battler);
+}
+
 bool32 CanBattlerGetOrLoseItem(u32 battler, u16 itemId)
 {
     u16 species = gBattleMons[battler].species;
     enum HoldEffect holdEffect = GetItemHoldEffect(itemId);
 
+    if (IsItemlessPyramidOpponent(battler))
+        return FALSE;
     if (ItemIsMail(itemId))
         return FALSE;
     else if (itemId == ITEM_ENIGMA_BERRY_E_READER)
@@ -11186,6 +11201,8 @@ bool32 CantPickupItem(u32 battler)
 bool32 PickupHasValidTarget(u32 battler)
 {
     u32 i;
+    if (IsItemlessPyramidOpponent(battler))
+        return FALSE;
     for (i = 0; i < gBattlersCount; i++)
     {
         if (!CantPickupItem(i))
@@ -12061,9 +12078,12 @@ bool32 CanMoveSkipAccuracyCalc(u32 battlerAtk, u32 battlerDef, enum Ability abil
         effect = TRUE;
     }
 
+    if (!effect && abilityAtk == ABILITY_STORMBREAKER && MoveAlwaysHitsInRain(move))
+        return TRUE;
+
     if (!effect && HasWeatherEffect())
     {
-        if (MoveAlwaysHitsInRain(move) && (IsBattlerWeatherAffected(GetBattlerHoldEffect(battlerDef), GetWeather(), B_WEATHER_RAIN) || GetBattlerAbility(battlerAtk) == ABILITY_STORMBREAKER))
+        if (MoveAlwaysHitsInRain(move) && IsBattlerWeatherAffected(GetBattlerHoldEffect(battlerDef), GetWeather(), B_WEATHER_RAIN))
             effect = TRUE;
         else if ((gBattleWeather & (B_WEATHER_HAIL | B_WEATHER_SNOW)) && MoveAlwaysHitsInHailSnow(move))
             effect = TRUE;
@@ -12431,10 +12451,10 @@ static u32 GetAssistMove(void)
 u32 GetNaturePowerMove(u32 battler)
 {
     u32 move = gBattleEnvironmentInfo[gBattleEnvironment].naturePower;
-    if (gFieldStatuses & STATUS_FIELD_MISTY_TERRAIN)
-        move = MOVE_MOONBLAST;
-    else if (gFieldStatuses & STATUS_FIELD_ELECTRIC_TERRAIN || GetBattlerAbility(battler) == ABILITY_STORMBREAKER)
+    if (GetBattlerAbility(battler) == ABILITY_STORMBREAKER || gFieldStatuses & STATUS_FIELD_ELECTRIC_TERRAIN)
         move = MOVE_THUNDERBOLT;
+    else if (gFieldStatuses & STATUS_FIELD_MISTY_TERRAIN)
+        move = MOVE_MOONBLAST;
     else if (gFieldStatuses & STATUS_FIELD_GRASSY_TERRAIN)
         move = MOVE_ENERGY_BALL;
     else if (gFieldStatuses & STATUS_FIELD_PSYCHIC_TERRAIN)

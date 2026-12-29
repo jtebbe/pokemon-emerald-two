@@ -106,9 +106,6 @@ BattleFrontier_BattleArenaBattleRoom_Battle:
 	special ChoosePreparedFrontierParty
 	waitstate
 	goto_if_eq VAR_RESULT, FALSE, BattleFrontier_BattleArenaBattleRoom_Finish
-	fadescreen FADE_TO_BLACK
-	special LaunchPreparedFrontierBattle
-	waitstate
 	specialvar VAR_RESULT, RecordGrandCasinoGame
 	switch VAR_RESULT
 	case CASINO_ROUND_STOP, BattleFrontier_BattleArenaBattleRoom_Finish

@@ -541,6 +541,12 @@ bool32 GrandCasinoHasRule(u32 rules)
     return (gBattleTypeFlags & BATTLE_TYPE_GRAND_CASINO) && sCasino.partyReplaced && (sCasino.rules & rules) != 0;
 }
 
+bool32 GrandCasinoOpponentSlotSwapped(u32 slot)
+{
+    return slot < PARTY_SIZE && (GrandCasinoHasRule(CASINO_RULE_SWAP_TEAMS)
+        || (GrandCasinoHasRule(CASINO_RULE_SWAP_HALF) && (sCasino.halfSwap.opponentSlots & (1u << slot))));
+}
+
 bool32 GrandCasinoGimmicksDisabled(void)
 {
     return sCasino.partyReplaced && (sCasino.rules & CASINO_RULE_NO_GIMMICKS) != 0;
