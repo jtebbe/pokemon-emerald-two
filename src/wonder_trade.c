@@ -9,7 +9,6 @@
 #include "text.h"
 #include "event_data.h"
 #include "region_map.h"
-#include "malloc.h"
 #include "constants/species.h"
 #include "constants/items.h"
 #include "constants/abilities.h"
@@ -61,8 +60,8 @@ void CreateWonderTradePokemon(void)
     enum PokeBall ball = GenerateSurpriseTradeBall();
 
     u32 trainer = Random() % ARRAY_COUNT(wonderTradeTrainer);
-    u8* name = Alloc(TRAINER_NAME_LENGTH+1);
-    StringCopy(name, wonderTradeTrainer[trainer].otName);
+    u8 name[PLAYER_NAME_LENGTH + 1] = {0};
+    StringCopy_PlayerName(name, wonderTradeTrainer[trainer].otName);
 
     u32 otId = wonderTradeTrainer[trainer].otId;
     u32 otGender = wonderTradeTrainer[trainer].otGender;
@@ -89,119 +88,87 @@ void CreateWonderTradePokemon(void)
 
     AddSurpriseTradeMoves(&gEnemyParty[0]);
     CalculateMonStats(&gEnemyParty[0]);
+}
 
-    Free(name);
+static bool32 IsWonderTradeCandidate(u32 species, bool32 champion)
+{
+    if (species == SPECIES_NONE || species >= NUM_SPECIES || species == SPECIES_EGG || !IsSpeciesEnabled(species))
+        return FALSE;
+
+    const struct SpeciesInfo *info = &gSpeciesInfo[species];
+    if (info->abilities[0] == ABILITY_NONE || info->isWonderTradeBanned || info->cannotBeTraded || info->isMegaEvolution
+     || info->isGigantamax || info->isTotem || info->isUltraBurst || info->isTeraForm || info->isPrimalReversion)
+        return FALSE;
+
+    return champion || !((info->isRestrictedLegendary && !WT_USE_RESTRICTEDS)
+                      || (info->isSubLegendary && !WT_USE_SUBLEGENDARIES)
+                      || (info->isMythical && !WT_USE_MYTHICALS)
+                      || (info->isUltraBeast && !WT_USE_ULTRA_BEASTS)
+                      || (info->isParadox && !WT_USE_PARADOXES));
 }
 
 static u32 GenerateSurpriseTradeSpecies(void)
 {
-    u32 newSpecies = SPECIES_NONE; // In theory, this should NEVER remain SPECIES_NONE. Use cases for pokemon being traded away with BST > 600 are handled.
-    u32 prevSpecies = SPECIES_NONE; // to track the last invalid species generated
     u32 playerSpecies = GetMonData(&gPlayerParty[gSpecialVar_0x8005], MON_DATA_SPECIES);
-    bool32 validSpecies = FALSE;
-
-    // Use custom mon list if WT_TYPE_CUSTOM
+    u32 newSpecies = SPECIES_NONE;
 
     if (WT_TYPE == WT_TYPE_CUSTOM)
     {
         newSpecies = customWonderTradeSpecies[RandomUniform(RNG_NONE, 1, WT_NUM_CUSTOM_SPECIES) - 1];
-
-        if (WT_AUTO_EVOLVE)
-            TryAutoEvolve(&newSpecies);
-
-        return newSpecies;
     }
-
-    u32 dexCount = (WT_DEX_NATIONAL) ? NATIONAL_DEX_COUNT : HOENN_DEX_COUNT;
-
-    do
+    else
     {
-        newSpecies = RandomUniform(RNG_WONDER_TRADE, (SPECIES_NONE + 1), (dexCount - 1));
+        bool32 champion = FlagGet(FLAG_IS_CHAMPION);
+        s32 playerBST = GetTotalBST(playerSpecies);
+        u32 limit = WT_WEIGHT;
+        if (playerBST > 700)
+            limit = 120;
+        else if (playerBST > 600)
+            limit = WT_WEIGHT_LENIENT;
+        u32 count = 0;
+        u32 closest = UINT32_MAX;
 
-        if (!WT_DEX_NATIONAL)
-            newSpecies = HoennToNationalOrder(newSpecies);
-        newSpecies = NationalPokedexNumToSpecies(newSpecies);
-
-        if (newSpecies == playerSpecies)
+        // Sample each eligible base species once. If the filters leave no
+        // match in range, take the closest legal alternative instead of rerolling forever.
+        for (u32 species = 1; species < NUM_SPECIES; species++)
         {
-            prevSpecies = newSpecies;
-            continue;
-        }
+            if (species == playerSpecies || !IsWonderTradeCandidate(species, champion)
+             || GET_BASE_SPECIES_ID(species) != species
+             || (!WT_DEX_NATIONAL && SpeciesToHoennPokedexNum(species) == HOENN_DEX_NONE))
+                continue;
 
-        if (newSpecies == prevSpecies)
-            continue;
-
-        if (((gSpeciesInfo[newSpecies].isRestrictedLegendary && !WT_USE_RESTRICTEDS) && !FlagGet(FLAG_IS_CHAMPION))
-        ||  ((gSpeciesInfo[newSpecies].isSubLegendary && !WT_USE_SUBLEGENDARIES) && !FlagGet(FLAG_IS_CHAMPION)) 
-        ||  ((gSpeciesInfo[newSpecies].isMythical && !WT_USE_MYTHICALS) && !FlagGet(FLAG_IS_CHAMPION))
-        ||  ((gSpeciesInfo[newSpecies].isUltraBeast && !WT_USE_ULTRA_BEASTS) && !FlagGet(FLAG_IS_CHAMPION))
-        ||  ((gSpeciesInfo[newSpecies].isParadox && !WT_USE_PARADOXES) && !FlagGet(FLAG_IS_CHAMPION))
-        ||   gSpeciesInfo[newSpecies].isWonderTradeBanned)
-        {
-            prevSpecies = newSpecies;
-            continue;
-        }
-
-
-        if (WT_TYPE == WT_TYPE_WEIGHTED)
-        {
-            s32 playerMonBST = GetTotalBST(GetMonData(&gPlayerParty[gSpecialVar_0x8005], MON_DATA_SPECIES));
-            s32 newSpeciesBST = GetTotalBST(newSpecies);
-            s32 difference = playerMonBST - newSpeciesBST;
-            if (difference < 0)
-                difference *= -1;
-            if (difference > WT_WEIGHT
-                || (playerMonBST > 700 && difference > 120) //Arceus Edge Case
-                || (playerMonBST > 600 && difference > WT_WEIGHT_LENIENT)) //Edge case for trading away a legendary pokemon when you have a bunch of levers turned off
-                {
-                    prevSpecies = newSpecies;
-                    continue;
-                }
-
-        }
-
-        if (WT_FORMS
-            && newSpecies != SPECIES_ARCEUS
-            && newSpecies != SPECIES_GENESECT  // Edge cases for pokemon that change form with held items but have shared species info
-            && newSpecies != SPECIES_SILVALLY
-            && newSpecies != SPECIES_OGERPON)
-        {
-            const u16 *formTable = GetSpeciesFormTable(newSpecies);
-            if (formTable != NULL)
+            u32 difference = abs(playerBST - (s32)GetTotalBST(species));
+            u32 distance = WT_TYPE == WT_TYPE_WEIGHTED && difference > limit ? difference - limit : 0;
+            if (distance > closest)
+                continue;
+            if (distance < closest)
             {
-                u16 chooseableForms[64]; //Alcremie has a lot of forms bro
-                u16 numForms = 0;
-                for (u8 formId = 0; formTable[formId] != FORM_SPECIES_END; formId++)
-                {
-                    if (   gSpeciesInfo[formTable[formId]].isMegaEvolution
-                        || gSpeciesInfo[formTable[formId]].isGigantamax
-                        || gSpeciesInfo[formTable[formId]].isTotem
-                        || gSpeciesInfo[formTable[formId]].isUltraBurst
-                        || gSpeciesInfo[formTable[formId]].cannotBeTraded
-                        || gSpeciesInfo[formTable[formId]].isTeraForm
-                        || gSpeciesInfo[formTable[formId]].isPrimalReversion
-                        || gSpeciesInfo[formTable[formId]].isWonderTradeBanned)
-                    {
-                        //We don't want these
-                        continue;
-                    }
-                    else
-                    {
-                        chooseableForms[numForms] = formTable[formId];
-                        numForms++;
-                    }
-                }
-                if (numForms != 0) // Again, shouldn't happen, but doesn't hurt
-                    newSpecies = chooseableForms[RandomUniform(RNG_NONE, 1, numForms) - 1];
+                closest = distance;
+                count = 0;
+            }
+            count++;
+            if (RandomUniform(RNG_WONDER_TRADE, 1, count) == 1)
+                newSpecies = species;
+        }
+
+        if (WT_FORMS && newSpecies != SPECIES_ARCEUS && newSpecies != SPECIES_GENESECT
+         && newSpecies != SPECIES_SILVALLY && newSpecies != SPECIES_OGERPON)
+        {
+            const u16 *forms = GetSpeciesFormTable(newSpecies);
+            u32 formCount = 0;
+            for (u32 i = 0; forms && forms[i] != FORM_SPECIES_END; i++)
+            {
+                if (forms[i] == playerSpecies || !IsWonderTradeCandidate(forms[i], champion))
+                    continue;
+                formCount++;
+                if (RandomUniform(RNG_WONDER_TRADE, 1, formCount) == 1)
+                    newSpecies = forms[i];
             }
         }
+    }
 
-        if (WT_AUTO_EVOLVE)
-            TryAutoEvolve(&newSpecies);
-
-        validSpecies = TRUE;
-    } while (!validSpecies);
-
+    if (WT_AUTO_EVOLVE)
+        TryAutoEvolve(&newSpecies);
     return newSpecies;
 }
 
@@ -258,17 +225,19 @@ static void TryAutoEvolve(u32 *species)
             break;
         }
 
-        if (testSpecies != SPECIES_NONE && !gSpeciesInfo[testSpecies].isWonderTradeBanned)
+        if (testSpecies != SPECIES_NONE && testSpecies != *species
+         && testSpecies != GetMonData(&gPlayerParty[gSpecialVar_0x8005], MON_DATA_SPECIES)
+         && IsWonderTradeCandidate(testSpecies, FlagGet(FLAG_IS_CHAMPION)))
         {
             bool32 isAlreadyIn = FALSE;
 
-            for (int j = 0; j <= numEvos; j++)
+            for (u32 j = 0; j < numEvos; j++)
             {
                 if (chooseableEvos[j] == testSpecies)
                     isAlreadyIn = TRUE;
             }
 
-            if (!isAlreadyIn)
+            if (!isAlreadyIn && numEvos < ARRAY_COUNT(chooseableEvos))
             {
                 chooseableEvos[numEvos] = testSpecies;
                 numEvos++;
@@ -291,21 +260,20 @@ static void TryAutoEvolve(u32 *species)
 static u32 CalculateSurpriseTradeExperience(u32 level, u32 species)
 {
     u32 growthRate = gSpeciesInfo[species].growthRate;
-    u32 expLimit = gExperienceTables[growthRate][level + 1];
-    u32 topLimit = gExperienceTables[growthRate][MAX_LEVEL];
-
-    u32 exp = Random() % expLimit;
-
-    if (exp == 0)
-        exp = 1;
-    else if (exp > topLimit)
-        exp = topLimit;
-
-    return exp;
+    u32 maxExp = level >= MAX_LEVEL ? gExperienceTables[growthRate][MAX_LEVEL]
+                                   : gExperienceTables[growthRate][level + 1] - 1;
+    // A 16-bit roll cannot reach the upper levels of any growth curve.
+    return 1 + Random32() % maxExp;
 }
 
 void AddSurpriseTradeMoves(struct Pokemon *mon)
 {
+    if (!WT_RANDOM_MOVESETS)
+    {
+        GiveMonInitialMoveset(mon);
+        return;
+    }
+
     u32 species = GetMonData(mon, MON_DATA_SPECIES, NULL);
     u32 finalMoves[MAX_MON_MOVES] = {MOVE_NONE};
 
@@ -313,11 +281,11 @@ void AddSurpriseTradeMoves(struct Pokemon *mon)
 
     AddLevelUpMoves(mon, species, finalMoves, &finalMoveCount);
 
-    if (WT_RANDOM_MOVESETS && WT_RANDOM_MOVESET_TM != 0)
+    if (WT_RANDOM_MOVESET_TM != 0)
         AddTmMoves(mon, species, finalMoves, &finalMoveCount);
-    if (WT_RANDOM_MOVESETS && WT_RANDOM_MOVESET_EGG != 0)
+    if (WT_RANDOM_MOVESET_EGG != 0)
         AddEggMoves(mon, species, finalMoves, &finalMoveCount);
-    if (WT_RANDOM_MOVESETS && WT_RANDOM_MOVESET_TUTOR != 0)
+    if (WT_RANDOM_MOVESET_TUTOR != 0)
         AddTutorMoves(mon, species, finalMoves, &finalMoveCount);
 
     ApplyFinalMoves(mon, finalMoves);
@@ -490,19 +458,10 @@ static void AddLevelUpMoves(struct Pokemon *mon, u32 species, u32 *finalMoves, u
     }
 
     u32 start = (learnedCount >= MAX_MON_MOVES) ? learnedCount - MAX_MON_MOVES : 0;
-    u32 finalCount = 0;
-    if (!WT_RANDOM_MOVESETS)
+    for (u32 moveIndex = start; moveIndex < learnedCount && *finalMoveCount < WT_RANDOM_MOVESET_LEVELUP; moveIndex++)
     {
-        for (u32 moveIndex = start; moveIndex < learnedCount && finalCount < MAX_MON_MOVES; moveIndex++)
-            finalMoves[finalCount++] = learnedMoves[moveIndex];
-    }
-    else
-    {
-        for (u32 moveIndex = start; moveIndex < learnedCount && *finalMoveCount < WT_RANDOM_MOVESET_LEVELUP; moveIndex++)
-        {
-            finalMoves[*finalMoveCount] = learnedMoves[moveIndex];
-            (*finalMoveCount)++;
-        }
+        finalMoves[*finalMoveCount] = learnedMoves[moveIndex];
+        (*finalMoveCount)++;
     }
 }
 

@@ -6,6 +6,8 @@
 #include "battle_util.h"
 #include "bg.h"
 #include "battle_tower.h"
+#include "bxpy.h"
+#include "bxpy_ai.h"
 #include "battle_factory.h"
 #include "battle_pike.h"
 #include "data.h"
@@ -2248,82 +2250,163 @@ void SetFrontierPreviewSet(u32 slot, u16 setId)
     sPreviewSetIds[slot] = setId;
 }
 
-static struct DraftHouseMonProfile GetFrontierPreviewProfile(u32 slot)
+static struct DraftHouseMonProfile GetPreviewProfile(const struct BXPYAiPartyData *data, u32 slot)
 {
-    const struct TrainerMon *set = &gCustomBattleFrontierMons[sPreviewSetIds[slot]];
-    if (!GrandCasinoHasRule(CASINO_RULE_SWAP | CASINO_RULE_SHUFFLE_ITEMS) || slot >= PARTY_SIZE)
-        return GetDraftHouseMonProfile(set);
-
-    // The reels run after the opponent's set IDs are recorded. Keep tags
-    // only for slots still occupied by the original trainer's Pokémon.
-    struct Pokemon *mon = &gEnemyParty[slot];
+    struct Pokemon *mon = &BXPY_GetParty(data->trainer)[slot];
     struct TrainerMon current = {0};
     u8 evs[NUM_STATS];
-    if (GrandCasinoOpponentSlotSwapped(slot))
+    if (data->profile < FRONTIER_TRAINER_COUNT)
     {
-        current.species = GetMonData(mon, MON_DATA_SPECIES);
-        current.ability = GetMonAbility(mon);
-        current.nature = GetNature(mon);
-        for (u32 i = 0; i < MAX_MON_MOVES; i++)
-            current.moves[i] = GetMonData(mon, MON_DATA_MOVE1 + i);
-        const u8 fields[NUM_STATS] = {MON_DATA_HP_EV, MON_DATA_ATK_EV, MON_DATA_DEF_EV, MON_DATA_SPATK_EV, MON_DATA_SPDEF_EV, MON_DATA_SPEED_EV};
-        for (u32 i = 0; i < NUM_STATS; i++)
-            evs[i] = GetMonData(mon, fields[i]);
-        current.ev = evs;
+        u32 offset = data->trainer == B_TRAINER_PARTNER ? PARTY_SIZE
+                   : data->trainer == B_TRAINER_OPPONENT_B ? MULTI_PARTY_SIZE : 0;
+        u32 index = offset + slot;
+        const struct TrainerMon *set = &gCustomBattleFrontierMons[sPreviewSetIds[index]];
+        if (index >= PARTY_SIZE || !GrandCasinoHasRule(CASINO_RULE_SWAP | CASINO_RULE_SHUFFLE_ITEMS))
+            return GetDraftHouseMonProfile(set);
+        if (!GrandCasinoOpponentSlotSwapped(index))
+        {
+            current = *set;
+            current.heldItem = GetMonData(mon, MON_DATA_HELD_ITEM);
+            return GetDraftHouseMonProfile(&current);
+        }
     }
-    else
-        current = *set;
+
+    // Story trainers, Brains and swapped Casino slots have no authored set ID.
+    current.species = GetMonData(mon, MON_DATA_SPECIES);
+    current.ability = GetMonAbility(mon);
+    current.nature = GetNature(mon);
+    for (u32 i = 0; i < MAX_MON_MOVES; i++)
+        current.moves[i] = GetMonData(mon, MON_DATA_MOVE1 + i);
+    const u8 fields[NUM_STATS] = {MON_DATA_HP_EV, MON_DATA_ATK_EV, MON_DATA_DEF_EV, MON_DATA_SPATK_EV, MON_DATA_SPDEF_EV, MON_DATA_SPEED_EV};
+    for (u32 i = 0; i < NUM_STATS; i++)
+        evs[i] = GetMonData(mon, fields[i]);
+    current.ev = evs;
     current.heldItem = GetMonData(mon, MON_DATA_HELD_ITEM);
     return GetDraftHouseMonProfile(&current);
 }
 
-bool32 ChooseFrontierPreviewParty(u32 profile, u32 offset, u32 size, u32 count, const u32 *matchups, u32 *order)
+struct PreviewTeam
 {
-    struct DraftHouseTeamProfile team = {0};
+    const struct BXPYAiPartyData *data;
     struct DraftHouseMonProfile candidates[PARTY_SIZE];
-    u32 chosen = 0;
+    struct DraftHouseTeamProfile team;
+    u32 chosen;
+    u8 *order;
+};
 
-    if (profile >= FRONTIER_TRAINER_COUNT || size > PARTY_SIZE || offset > ARRAY_COUNT(sPreviewSetIds) - size || count > size)
-        return FALSE;
-    for (u32 i = 0; i < size; i++)
-        candidates[i] = GetFrontierPreviewProfile(offset + i);
+static void InitPreviewTeam(struct PreviewTeam *preview, const struct BXPYAiPartyData *data, u8 *order)
+{
+    preview->data = data;
+    preview->order = order;
+    memset(order, PARTY_SIZE, PARTY_SIZE);
+    for (u32 i = 0; i < data->size; i++)
+        preview->candidates[i] = GetPreviewProfile(data, i);
+}
 
-    // Re-evaluate synergy after each pick. Matchups replace the draft price
-    // as the base score now that the opposing roster is known.
-    for (u32 pick = 0; pick < count; pick++)
+// Re-evaluate the remaining board and the trainer's plan after each pick.
+static u32 GetPreviewOptions(const struct PreviewTeam *preview, struct BXPYOption *options)
+{
+    const struct BXPYAiPartyData *data = preview->data;
+    struct DraftHouseBoard board = {0};
+    u32 left = data->count - preview->team.count;
+    u32 count = 0;
+    for (u32 i = 0; i < data->size; i++)
     {
-        struct DraftHouseBoard board = {0};
-        for (u32 i = 0; i < size; i++)
-            if (!(chosen & (1u << i)))
-                AddDraftHouseOption(&board, &candidates[i]);
-        enum FrontierTeamPreference effective[FRONTIER_TRAINER_MAX_PREFERENCES];
-        const enum FrontierTeamPreference *preferences = gFrontierTrainers[profile].preferences;
-        bool32 drafting = (gBattleTypeFlags & BATTLE_TYPE_DRAFT_HOUSE) != 0;
-        if (drafting)
-        {
-            GetDraftHousePreferences(&team, &board, count - pick, preferences, effective);
-            preferences = effective;
-        }
-        u32 best = PARTY_SIZE;
-        s32 bestScore = 0;
-        for (u32 i = 0; i < size; i++)
-        {
-            if (chosen & (1u << i))
-                continue;
-            s32 score = ScoreDraftHouseOption(matchups[i], &candidates[i], &team, &board, count - pick, preferences, drafting);
-            if (best == PARTY_SIZE || score > bestScore)
-            {
-                best = i;
-                bestScore = score;
-            }
-        }
-        chosen |= 1u << best;
-        order[pick] = best;
-        AddDraftHouseTeammate(&team, &candidates[best]);
+        if (preview->chosen & (1u << i))
+            continue;
+        options[count++] = (struct BXPYOption){.score = data->scores[i], .first = i};
+        AddDraftHouseOption(&board, &preview->candidates[i]);
     }
-    for (u32 i = count; i < PARTY_SIZE; i++)
-        order[i] = PARTY_SIZE;
-    return TRUE;
+    if (data->profile >= FRONTIER_TRAINER_COUNT)
+        return count;
+
+    enum FrontierTeamPreference effective[FRONTIER_TRAINER_MAX_PREFERENCES];
+    const enum FrontierTeamPreference *preferences = gFrontierTrainers[data->profile].preferences;
+    bool32 drafting = (gBattleTypeFlags & BATTLE_TYPE_DRAFT_HOUSE) != 0;
+    if (drafting)
+    {
+        GetDraftHousePreferences(&preview->team, &board, left, preferences, effective);
+        preferences = effective;
+    }
+    for (u32 i = 0; i < count; i++)
+    {
+        const struct DraftHouseMonProfile *mon = &preview->candidates[options[i].first];
+        options[i].score = ScoreDraftHouseOption(options[i].score, mon, &preview->team, &board, left, preferences, drafting);
+    }
+    return count;
+}
+
+static void PickPreviewMon(struct PreviewTeam *preview, u32 slot)
+{
+    preview->chosen |= 1u << slot;
+    preview->order[preview->team.count] = slot;
+    AddDraftHouseTeammate(&preview->team, &preview->candidates[slot]);
+}
+
+static s32 PartnerScore(const struct DraftHouseMonProfile *first, const struct DraftHouseMonProfile *second)
+{
+    static const enum FrontierTeamPreference neutral[] = {FRONTIER_TEAM_NONE};
+    struct DraftHouseTeamProfile team = {0};
+    AddDraftHouseTeammate(&team, first);
+    return ScoreDraftHouseMon(0, second, &team, (struct DraftHousePairOptions){0}, neutral);
+}
+
+static void PickPreviewLeads(struct PreviewTeam *a, struct PreviewTeam *b)
+{
+    struct BXPYOption left[PARTY_SIZE], right[PARTY_SIZE];
+    struct BXPYOption pairs[PARTY_SIZE * (PARTY_SIZE - 1) / 2];
+    u32 count = 0;
+    u32 n = GetPreviewOptions(a, left);
+    u32 m = a == b ? n : GetPreviewOptions(b, right);
+
+    // One trainer has at most 15 unordered pairs. Two trainers have at
+    // most 3 x 3, with one lead from each. Never read the player's picks.
+    for (u32 i = 0; i < n; i++)
+    {
+        for (u32 j = a == b ? i + 1 : 0; j < m; j++)
+        {
+            const struct DraftHouseMonProfile *x = &a->candidates[i];
+            const struct DraftHouseMonProfile *y = &b->candidates[j];
+            s32 first = left[i].score;
+            s32 second = a == b ? left[j].score : right[j].score;
+            // Both leads enter together. Average directional coverage bonuses
+            // and count the pair's weather, terrain and spread synergy once.
+            s32 score = first + second + (PartnerScore(x, y) + PartnerScore(y, x)) / 2;
+            bool32 reverse = a == b && second > first;
+            pairs[count++] = (struct BXPYOption){score, reverse ? j : i, reverse ? i : j};
+        }
+    }
+    struct BXPYOption leads = BXPY_ChooseOption(pairs, count, a->data->brain || b->data->brain);
+    PickPreviewMon(a, leads.first);
+    PickPreviewMon(b, leads.second);
+}
+
+static void FinishPreviewTeam(struct PreviewTeam *preview)
+{
+    while (preview->team.count < preview->data->count)
+    {
+        struct BXPYOption options[PARTY_SIZE];
+        u32 count = GetPreviewOptions(preview, options);
+        PickPreviewMon(preview, BXPY_ChooseOption(options, count, preview->data->brain).first);
+    }
+}
+
+void BXPY_ChooseParty(const struct BXPYAiPartyData *a, u8 *orderA, const struct BXPYAiPartyData *b, u8 *orderB)
+{
+    struct PreviewTeam first = {0}, second = {0};
+    InitPreviewTeam(&first, a, orderA);
+    if (b && b->count)
+    {
+        InitPreviewTeam(&second, b, orderB);
+        if (a->count)
+            PickPreviewLeads(&first, &second);
+        FinishPreviewTeam(&second);
+    }
+    else if ((gBattleTypeFlags & BATTLE_TYPE_DOUBLE) && a->trainer != B_TRAINER_PARTNER && a->count >= 2)
+    {
+        PickPreviewLeads(&first, &first);
+    }
+    FinishPreviewTeam(&first);
 }
 
 static bool32 IsFrontierSetUnique(u32 id, const u16 *picks, u32 count)

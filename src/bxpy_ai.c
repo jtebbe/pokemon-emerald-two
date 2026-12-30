@@ -193,51 +193,38 @@ void BXPY_ScorePartyMons(enum BattlerId battler, struct BXPYAiPartyData *data)
     }
 }
 
-void BXPY_GetChosenPartyMons(struct BXPYAiPartyData *bxpyAiPartyData, u32 monArray[], u32 monCount)
+// Only vary close calls. Four points is less than one projected 1v1 win.
+// Renormalize the weights when fewer than three options qualify.
+struct BXPYOption BXPY_ChooseOption(struct BXPYOption *options, u32 count, bool32 brain)
 {
-    // Make a new array that's a copy of bxpyAiPartyData->scores
-    u32 scores[PARTY_SIZE];
-    memcpy(scores, bxpyAiPartyData->scores, sizeof(bxpyAiPartyData->scores));
+    static const u8 weights[][3] = {{60, 30, 10}, {90, 8, 2}};
+    const u8 *weight = weights[brain != FALSE];
+    s32 gap = brain ? 2 : 4;
+    u32 total = 0;
+    if (count == 1)
+        return options[0];
 
-    // Create an array of indexes
-    u32 monIndexes[PARTY_SIZE];
-    for (u32 i = 0; i < PARTY_SIZE; i++)
-        monIndexes[i] = i;
-
-    bool32 shouldSwap;
-    // Bubble sort indexes based on scores
-    for (u32 i = 0; i < PARTY_SIZE - 1; i++)
+    // Shuffle before ranking so ties, including ties at third, have no slot bias.
+    Shuffle(options, count, sizeof(*options));
+    for (u32 rank = 0; rank < min(count, 3); rank++)
     {
-        for (u32 j = 0; j < PARTY_SIZE - i - 1; j++)
-        {
-            shouldSwap = 0;
-            // Compares values at these indexes, randomly ordering ties
-            if (scores[monIndexes[j]] < scores[monIndexes[j + 1]])
-            {
-                shouldSwap = TRUE;
-            }
-            else if (scores[monIndexes[j]] == scores[monIndexes[j + 1]])
-            {
-                shouldSwap = Random() % 2;
-            }
-
-            if (shouldSwap)
-            {
-                // Swap if needed
-                u32 temp = monIndexes[j];
-                monIndexes[j] = monIndexes[j + 1];
-                monIndexes[j + 1] = temp;
-            }
-        }
+        u32 best = rank;
+        for (u32 i = rank + 1; i < count; i++)
+            if (options[i].score > options[best].score)
+                best = i;
+        if (options[best].score < options[0].score - gap)
+            break;
+        struct BXPYOption tmp = options[rank];
+        options[rank] = options[best];
+        options[best] = tmp;
+        total += weight[rank];
     }
-
-    for (u32 i = 0; i < PARTY_SIZE; i++)
-    {
-        if (i >= monCount)
-            monIndexes[i] = PARTY_SIZE;
-    }
-
-    memcpy(monArray, monIndexes, sizeof(monIndexes));
+    u32 roll = (Random() * total) >> 16;
+    if (roll < weight[0])
+        return options[0];
+    if (roll < weight[0] + weight[1])
+        return options[1];
+    return options[2];
 }
 
 static bool32 BXPY_CanCandidateWin1v1(enum BattlerId battler, enum BattlerId opposingBattler)

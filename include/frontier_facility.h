@@ -46,7 +46,6 @@ void FrontierPreviewExit(bool32 confirmed);
 void FrontierTrackSelection(const u8 *slots);
 void FrontierAppendScore(u8 *text);
 void SetFrontierPreviewSet(u32 slot, u16 setId);
-bool32 ChooseFrontierPreviewParty(u32 profile, u32 offset, u32 size, u32 count, const u32 *matchups, u32 *order);
 
 // Opponent IDs retain the five saved record-mixing slots between the original
 // 300 trainers and the newer profiles. Never use a profile index as a save ID.

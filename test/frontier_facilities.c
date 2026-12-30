@@ -20,7 +20,9 @@
 #include "constants/pokedex.h"
 #include "pokemon_storage_system.h"
 #include "swsh_utils.h"
+#include "bxpy.h"
 #include "bxpy_ai.h"
+#include "random.h"
 #include "data.h"
 #include "daycare.h"
 #include "draft_house.h"
@@ -40,17 +42,129 @@
 #include "trainer_moves.h"
 #include "test/test.h"
 
-TEST("BXPY selects the highest scoring candidates in order and clears unused slots")
+TEST("BXPY keeps clear winners in order and clears unused slots")
 {
-    struct BXPYAiPartyData data = { .scores = {2, 6, 3, 1, 4, 5} };
-    u32 picked[PARTY_SIZE];
-    BXPY_GetChosenPartyMons(&data, picked, 4);
+    struct BXPYAiPartyData data = {
+        .scores = {12, 36, 18, 6, 24, 30}, .trainer = B_TRAINER_OPPONENT_A,
+        .size = 6, .count = 4, .profile = GetFrontierFacilityTrainerCount(),
+    };
+    u8 picked[PARTY_SIZE];
+    u32 flags = gBattleTypeFlags;
+    gBattleTypeFlags = BATTLE_TYPE_TRAINER;
+    for (u32 i = 0; i < PARTY_SIZE; i++)
+        CreateMon(&gEnemyParty[i], SPECIES_TREECKO, 50, 31, TRUE, 42, OT_ID_PRESET, 1);
+    BXPY_ChooseParty(&data, picked, NULL, NULL);
+    gBattleTypeFlags = flags;
     EXPECT_EQ(picked[0], 1);
     EXPECT_EQ(picked[1], 5);
     EXPECT_EQ(picked[2], 4);
     EXPECT_EQ(picked[3], 2);
     EXPECT_EQ(picked[4], PARTY_SIZE);
     EXPECT_EQ(picked[5], PARTY_SIZE);
+}
+
+TEST("BXPY varies close choices and Frontier Brains favor the best option")
+{
+    SeedRng(42);
+    for (u32 brain = 0; brain <= 1; brain++)
+    {
+        u32 picks[4] = {0};
+        struct BXPYOption options[] = {{-1, 0}, {-2, 1}, {-3, 2}, {-4, 3}};
+        for (u32 i = 0; i < 1000; i++)
+            picks[BXPY_ChooseOption(options, ARRAY_COUNT(options), brain).first]++;
+        EXPECT_EQ(picks[3], 0);
+        EXPECT(picks[0] >= (brain ? 850 : 540) && picks[0] <= (brain ? 950 : 660));
+        EXPECT(picks[1] >= (brain ? 45 : 240) && picks[1] <= (brain ? 115 : 360));
+        EXPECT(picks[2] >= (brain ? 1 : 60) && picks[2] <= (brain ? 40 : 140));
+    }
+
+    struct BXPYOption close[] = {{10, 0}, {7, 1}, {5, 2}};
+    u32 seen = 0;
+    for (u32 i = 0; i < 48; i++)
+    {
+        seen |= 1u << BXPY_ChooseOption(close, ARRAY_COUNT(close), FALSE).first;
+        EXPECT_EQ(BXPY_ChooseOption(close, ARRAY_COUNT(close), TRUE).first, 0);
+    }
+    EXPECT_EQ(seen, 3);
+}
+
+static void CreatePreviewMon(u32 slot, u16 species, enum Ability ability)
+{
+    struct Pokemon *mon = &gEnemyParty[slot];
+    CreateMon(mon, species, 50, 31, TRUE, 42, OT_ID_PRESET, 1);
+    for (u32 i = 0; i < 3; i++)
+        if (GetAbilityBySpecies(species, i) == ability)
+            mon->box.abilityNum = i;
+    for (u32 i = 0; i < MAX_MON_MOVES; i++)
+        SetMonMoveSlot(mon, i == 0 ? MOVE_PROTECT : MOVE_NONE, i);
+}
+
+TEST("BXPY scores rain leads together and respects each Multi trainer's slots")
+{
+    u32 flags = gBattleTypeFlags;
+    struct BXPYAiPartyData a = {
+        .trainer = B_TRAINER_OPPONENT_A, .size = 3, .count = 2,
+        .profile = GetFrontierFacilityTrainerCount(), .scores = {20, 18, 17},
+    };
+    u8 left[PARTY_SIZE], right[PARTY_SIZE];
+    CreatePreviewMon(0, SPECIES_TORKOAL, ABILITY_DROUGHT);
+    CreatePreviewMon(1, SPECIES_PELIPPER, ABILITY_DRIZZLE);
+    CreatePreviewMon(2, SPECIES_KINGDRA, ABILITY_SWIFT_SWIM);
+    gBattleTypeFlags = BATTLE_TYPE_TRAINER | BATTLE_TYPE_DOUBLE;
+    BXPY_ChooseParty(&a, left, NULL, NULL);
+    EXPECT_EQ(left[0], 1);
+    EXPECT_EQ(left[1], 2);
+    EXPECT_EQ(left[2], PARTY_SIZE);
+
+    a.size = 2;
+    struct BXPYAiPartyData b = a;
+    b.trainer = B_TRAINER_OPPONENT_B;
+    CreatePreviewMon(3, SPECIES_TORKOAL, ABILITY_DROUGHT);
+    CreatePreviewMon(4, SPECIES_KINGDRA, ABILITY_SWIFT_SWIM);
+    gBattleTypeFlags |= BATTLE_TYPE_TWO_OPPONENTS | BATTLE_TYPE_MULTI;
+    BXPY_ChooseParty(&a, left, &b, right);
+    gBattleTypeFlags = flags;
+    EXPECT_EQ(left[0], 1);
+    EXPECT_EQ(right[0], 1);
+    EXPECT_EQ(left[1], 0);
+    EXPECT_EQ(right[1], 0);
+    EXPECT_EQ(left[2], PARTY_SIZE);
+    EXPECT_EQ(right[2], PARTY_SIZE);
+}
+
+TEST("BXPY varies both leads and reserves across a tied preview without duplicates")
+{
+    struct BXPYAiPartyData data = {
+        .trainer = B_TRAINER_OPPONENT_A, .size = 6, .count = 4,
+        .profile = GetFrontierFacilityTrainerCount(), .scores = {12, 12, 12, 12, 12, 12},
+    };
+    u32 flags = gBattleTypeFlags;
+    gBattleTypeFlags = BATTLE_TYPE_DOUBLE;
+    SeedRng(42);
+    for (u32 i = 0; i < PARTY_SIZE; i++)
+        CreatePreviewMon(i, SPECIES_KINGDRA, ABILITY_SWIFT_SWIM);
+    u32 leads = 0, reserves = 0;
+    for (u32 trial = 0; trial < 24; trial++)
+    {
+        u8 order[PARTY_SIZE];
+        BXPY_ChooseParty(&data, order, NULL, NULL);
+        u32 seen = 0;
+        for (u32 i = 0; i < data.count; i++)
+        {
+            EXPECT(order[i] < data.size);
+            EXPECT(!(seen & (1u << order[i])));
+            seen |= 1u << order[i];
+            if (i < 2)
+                leads |= 1u << order[i];
+            else
+                reserves |= 1u << order[i];
+        }
+        EXPECT_EQ(order[4], PARTY_SIZE);
+        EXPECT_EQ(order[5], PARTY_SIZE);
+    }
+    gBattleTypeFlags = flags;
+    EXPECT_EQ(leads, 0x3F);
+    EXPECT_EQ(reserves, 0x3F);
 }
 
 TEST("Frontier trainers all resolve to draft profiles and choose sets by preference")
@@ -85,23 +199,30 @@ TEST("Frontier trainers all resolve to draft profiles and choose sets by prefere
     EXPECT_EQ(ChooseFrontierSetFromSample(sun, NULL, 0, sample, 2), sample[0]);
     EXPECT_EQ(ChooseFrontierSetFromSample(rain, NULL, 0, sample, 2), sample[1]);
 
-    const u32 tied[] = {12, 12};
-    u32 order[PARTY_SIZE];
+    struct BXPYAiPartyData data = {
+        .trainer = B_TRAINER_OPPONENT_A, .size = 2, .count = 1, .profile = sun, .scores = {12, 12},
+    };
+    u8 order[PARTY_SIZE];
     SetFrontierPreviewSet(0, sample[0]);
     SetFrontierPreviewSet(1, sample[1]);
-    EXPECT(ChooseFrontierPreviewParty(sun, 0, 2, 1, tied, order));
+    BXPY_ChooseParty(&data, order, NULL, NULL);
     EXPECT_EQ(order[0], 0);
     EXPECT_EQ(order[1], PARTY_SIZE);
-    EXPECT(ChooseFrontierPreviewParty(rain, 0, 2, 2, tied, order));
+    data.profile = rain;
+    data.count = 2;
+    BXPY_ChooseParty(&data, order, NULL, NULL);
     EXPECT_EQ(order[0], 1);
     EXPECT_EQ(order[1], 0);
-    EXPECT(!ChooseFrontierPreviewParty(GetFrontierTrainerProfileId(TRAINER_FRONTIER_BRAIN), 0, 2, 1, tied, order));
+    EXPECT_EQ(GetFrontierTrainerProfileId(TRAINER_FRONTIER_BRAIN), GetFrontierFacilityTrainerCount());
 
     // A lone sun setter cannot form a weather pair in the last preview slot.
-    const u32 matchups[] = {0, 12};
+    data.count = 1;
+    data.profile = sun;
+    data.scores[0] = 0;
     u32 flags = gBattleTypeFlags;
     gBattleTypeFlags = BATTLE_TYPE_DRAFT_HOUSE | BATTLE_TYPE_DOUBLE;
-    EXPECT(ChooseFrontierPreviewParty(sun, 0, 2, 1, matchups, order));
+    BXPY_ChooseParty(&data, order, NULL, NULL);
+    data.scores[0] = 12;
     gBattleTypeFlags = flags;
     EXPECT_EQ(order[0], 1);
 
@@ -111,9 +232,11 @@ TEST("Frontier trainers all resolve to draft profiles and choose sets by prefere
     GrandCasinoTestSetRules(CASINO_RULE_SWAP_TEAMS);
     CreateFacilityMon(&sets[sample[1]], 50, 31, 1, 0, &gEnemyParty[0]);
     CreateFacilityMon(&sets[sample[0]], 50, 31, 1, 0, &gEnemyParty[1]);
-    EXPECT(ChooseFrontierPreviewParty(sun, 0, 2, 1, tied, order));
+    data.profile = sun;
+    BXPY_ChooseParty(&data, order, NULL, NULL);
     EXPECT_EQ(order[0], 1);
-    EXPECT(ChooseFrontierPreviewParty(rain, 0, 2, 1, tied, order));
+    data.profile = rain;
+    BXPY_ChooseParty(&data, order, NULL, NULL);
     EXPECT_EQ(order[0], 0);
     GrandCasinoTestSetRules(0);
     gBattleTypeFlags = flags;

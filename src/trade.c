@@ -22,6 +22,7 @@
 #include "main.h"
 #include "mystery_gift.h"
 #include "mystery_gift_menu.h"
+#include "nuzlocke.h"
 #include "overworld.h"
 #include "palette.h"
 #include "party_menu.h"
@@ -3030,6 +3031,7 @@ static void UpdatePokedexForReceivedMon(u8 partyIdx)
         enum NationalDexOrder dexNum = SpeciesToNationalPokedexNum(species);
         GetSetPokedexFlag(dexNum, FLAG_SET_SEEN);
         HandleSetPokedexFlag(dexNum, FLAG_SET_CAUGHT, personality);
+        HardcoreNuzlockeRegisterOwnedSpecies(species);
     }
 }
 
@@ -4577,8 +4579,15 @@ static void GetInGameTradeMail(struct Mail *mail, const struct InGameTrade *trad
 
 u16 GetTradeSpecies(void)
 {
+    if (gSpecialVar_0x8005 == PC_MON_CHOSEN)
+    {
+        if (gSpecialVar_MonBoxId >= TOTAL_BOXES_COUNT || gSpecialVar_MonBoxPos >= IN_BOX_COUNT)
+            return SPECIES_NONE;
+    }
+    else if (gSpecialVar_0x8005 >= PARTY_SIZE)
+        return SPECIES_NONE;
     struct BoxPokemon *box = GetSelectedBoxMonFromPcOrParty(gSpecialVar_0x8005);
-    if (GetBoxMonData(box, MON_DATA_IS_EGG))
+    if (!box || GetBoxMonData(box, MON_DATA_IS_EGG))
         return SPECIES_NONE;
     return GetBoxMonData(box, MON_DATA_SPECIES);
 }
@@ -4587,8 +4596,11 @@ u16 GetTradeSpecies(void)
 // before starting a trade, so a full mailbox can never silently discard mail.
 bool16 PrepareSelectedTradeMon(void)
 {
+    u16 species = GetTradeSpecies();
+    if (species == SPECIES_NONE || species >= NUM_SPECIES || gSpeciesInfo[species].cannotBeTraded)
+        return FALSE;
     if (gSpecialVar_0x8005 != PC_MON_CHOSEN)
-        return gSpecialVar_0x8005 < PARTY_SIZE;
+        return TRUE;
     if (gSpecialVar_0x8004 < ARRAY_COUNT(sIngameTrades)
      && ItemIsMail(sIngameTrades[gSpecialVar_0x8004].heldItem))
     {

@@ -34,8 +34,6 @@ static void Task_BXPY_PartySelection(u8 taskId);
 static void Task_BXPY_SwitchPage(u8 taskId);
 static void BXPY_AddRemoveSelectedMon(void);
 static void BXPY_RemoveIndexFromSelected(u32 currentIndex);
-static void BXPY_SetMusicFlag(bool32 isFirsTime);
-static u8 BXPY_GetMusicFlag(void);
 static void BXPY_ChangePosition(s32 delta);
 static void BXPY_SetPosition(u32 position);
 static u8 BXPY_GetPosition(void);
@@ -336,16 +334,6 @@ static void BXPY_SetPosition(u32 position)
 static u8 BXPY_GetPosition(void)
 {
     return sBXPYState->position;
-}
-
-static void BXPY_SetMusicFlag(bool32 isFirstTime)
-{
-    sBXPYState->musicFlag = isFirstTime;
-}
-
-static u8 BXPY_GetMusicFlag(void)
-{
-    return sBXPYState->musicFlag;
 }
 
 static u8 BXPY_GetBringSize(void)
@@ -923,6 +911,7 @@ static void Task_WaitFadeAndExitGracefully(u8 taskId)
             return;
         }
         // Score against the entire preview before either roster is shortened.
+        struct BXPYAiPartyData trainers[MAX_BATTLE_TRAINERS] = {0};
         for (u32 i = 1; i < MAX_BATTLE_TRAINERS; ++i)
         {
             if (!BXPY_PartySize(i))
@@ -942,9 +931,13 @@ static void Task_WaitFadeAndExitGracefully(u8 taskId)
                 if (flags & BATTLE_TYPE_TWO_OPPONENTS)
                     count /= 2;
             }
-            BXPY_GetEnemyEnterMons(i, slots[i], count);
+            BXPY_PrepareTrainer(i, &trainers[i], count);
         }
         BXPY_ClearAIData();
+        BXPY_ChooseParty(&trainers[B_TRAINER_OPPONENT_A], slots[B_TRAINER_OPPONENT_A],
+                         &trainers[B_TRAINER_OPPONENT_B], slots[B_TRAINER_OPPONENT_B]);
+        if (trainers[B_TRAINER_PARTNER].count)
+            BXPY_ChooseParty(&trainers[B_TRAINER_PARTNER], slots[B_TRAINER_PARTNER], NULL, NULL);
         for (u32 i = 0; i < MAX_BATTLE_TRAINERS; ++i)
             if (BXPY_PartySize(i))
                 BXPY_SelectPartyMembers(BXPY_GetParty(i), slots[i], i);
@@ -1001,8 +994,7 @@ void BXPY_SetupCallback(void)
         SetGpuReg(REG_OFFSET_BLDY, 0);
         ClearScheduledBgCopiesToVram();
         DmaClearLarge16(3, (void *)VRAM, VRAM_SIZE, 0x1000);
-        if (BXPY_GetMusicFlag())
-            PlayBGM(MUS_BXPY_BACKGROUND);
+        // Keep the current track and playback position through preview and summaries.
         gMain.state++;
         break;
     case 1:
@@ -1957,7 +1949,7 @@ static void CB2_ReturnToBXPYInterface(void)
     BXPY_PreparePartiesAndInit(bringSize,pickSize,battleFlags,playerEnteredMons,position,page,FALSE);
 }
 
-void BXPY_InitializeAndSaveCallback(u32 bringSize, u32 pickSize, u32 battleFlags, u8* playerEnteredMons, u32 position, enum BXPYPages page, bool32 isFirstTime)
+void BXPY_InitializeAndSaveCallback(u32 bringSize, u32 pickSize, u32 battleFlags, u8* playerEnteredMons, u32 position, enum BXPYPages page)
 {
     if (BXPY_AllocateStructs())
     {
@@ -1970,7 +1962,6 @@ void BXPY_InitializeAndSaveCallback(u32 bringSize, u32 pickSize, u32 battleFlags
     BXPY_SetBattleFlags(battleFlags);
     BXPY_SetPosition(position);
     BXPY_SetPage(page);
-    BXPY_SetMusicFlag(isFirstTime);
 
     for (u32 partyIndex = 0; partyIndex < PARTY_SIZE; partyIndex++)
          BXPY_SetSelectedMons(partyIndex,playerEnteredMons[partyIndex]);

@@ -362,7 +362,7 @@ void BXPY_PreparePartiesAndInit(u32 bringSize, u32 pickSize, u32 battleFlags, u8
 
     if (isFirstTime && (battleFlags & BATTLE_TYPE_INGAME_PARTNER) && !(battleFlags & BATTLE_TYPE_FRONTIER))
         pickSize /= 2;
-    BXPY_InitializeAndSaveCallback(bringSize, pickSize, battleFlags, playerEnteredMons, position, page, isFirstTime);
+    BXPY_InitializeAndSaveCallback(bringSize, pickSize, battleFlags, playerEnteredMons, position, page);
 }
 
 static void BXPY_InitTrainerBattleParams(u32 trainerA, const u8 *loseTextA, u32 trainerB, const u8* loseTextB, u32 partnerId)
@@ -398,40 +398,36 @@ static void BXPY_PrepareEnemyParty(u32 bringSize, u32 battleFlags)
             ZeroMonData(&gEnemyParty[i * (PARTY_SIZE / 2) + j]);
 }
 
-void BXPY_GetEnemyEnterMons(enum BattlerId battler, u8 *enteredMons, u32 pickSize)
+void BXPY_PrepareTrainer(enum BattlerId battler, struct BXPYAiPartyData *data, u32 pickSize)
 {
-    struct BXPYAiPartyData data = {0};
-    u32 order[PARTY_SIZE];
-    BXPY_ScorePartyMons(battler, &data);
-    u32 size = BXPY_PartySize((enum BattleTrainer)battler);
-    u32 count = min(pickSize, size);
-    bool32 selected = FALSE;
+    data->trainer = battler;
+    data->size = BXPY_PartySize((enum BattleTrainer)battler);
+    data->count = min(pickSize, data->size);
+    data->profile = GetFrontierFacilityTrainerCount();
+    data->brain = FALSE;
+    BXPY_ScorePartyMons(battler, data);
     if (gBattleTypeFlags & BATTLE_TYPE_PREPARED_FACILITY)
     {
         const struct Trainer *trainer = GetPreparedFrontierTrainer();
+        // Spenser and Greta use their own rosters instead of a rental profile.
         for (u32 profile = 0; profile < GetFrontierFacilityTrainerCount(); profile++)
         {
             if (trainer == GetFrontierFacilityTrainer(profile))
             {
-                selected = ChooseFrontierPreviewParty(profile, 0, size, count, data.scores, order);
-                break;
+                data->profile = profile;
+                return;
             }
         }
+        data->brain = TRUE;
     }
     else if (gBattleTypeFlags & BATTLE_TYPE_FRONTIER)
     {
-        enum BattleTrainer trainer = (enum BattleTrainer)battler;
-        bool32 partner = trainer == B_TRAINER_PARTNER;
-        bool32 second = trainer == B_TRAINER_OPPONENT_B;
-        u32 id = partner ? gPartnerTrainerId : second ? TRAINER_BATTLE_PARAM.opponentB : TRAINER_BATTLE_PARAM.opponentA;
-        u32 offset = partner ? PARTY_SIZE : second ? MULTI_PARTY_SIZE : 0;
-        selected = ChooseFrontierPreviewParty(GetFrontierTrainerProfileId(id), offset, size, count, data.scores, order);
+        u32 id = data->trainer == B_TRAINER_PARTNER ? gPartnerTrainerId
+               : data->trainer == B_TRAINER_OPPONENT_B ? TRAINER_BATTLE_PARAM.opponentB
+               : TRAINER_BATTLE_PARAM.opponentA;
+        data->profile = GetFrontierTrainerProfileId(id);
+        data->brain = id == TRAINER_FRONTIER_BRAIN;
     }
-    // Frontier Brains and ordinary story trainers keep matchup-only scoring.
-    if (!selected)
-        BXPY_GetChosenPartyMons(&data, order, count);
-    for (u32 i = 0; i < PARTY_SIZE; i++)
-        enteredMons[i] = order[i];
 }
 
 static void BXPY_PrepareParty(void)

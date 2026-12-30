@@ -38,6 +38,7 @@ extern void Task_HandleMonMenu(u8);
 #include "battle_setup.h"
 #include "event_data.h"
 #include "party_menu.h"
+#include "constants/region_map_sections.h"
 #include "frontier_facility.h"
 #include "frontier_pics.h"
 #include "task.h"
@@ -49,6 +50,7 @@ extern void Task_HandleMonMenu(u8);
 #include "constants/script_menu.h"
 #include "load_save.h"
 #include "main.h"
+#include "m4a.h"
 #include "menu.h"
 #include "new_game.h"
 #include "nuzlocke.h"
@@ -61,6 +63,7 @@ extern void Task_HandleMonMenu(u8);
 #include "string_util.h"
 #include "constants/maps.h"
 #include "constants/songs.h"
+#include "constants/tms_hms.h"
 #include "constants/layouts.h"
 #include "wild_encounter.h"
 #include "constants/battle_script_commands.h"
@@ -73,6 +76,7 @@ extern void Task_HandleMonMenu(u8);
 #include "swsh_storage_system.h"
 
 extern const u8 RustboroCity_House1_EventScript_Trader[];
+extern const u8 Common_EventScript_WonderTrader[];
 extern const u8 MauvilleCity_EventScript_RolloutTutor[];
 extern const u8 LilycoveCity_MoveDeletersHouse_EventScript_ChooseMonAndMoveToForget[];
 extern const u8 Route117_PokemonDayCare_EventScript_GiveMonToRaise[];
@@ -82,6 +86,11 @@ extern void HandleInputChooseAction(u32);
 extern void PlayerHandleYesNoInput(u32);
 extern void HandleEndTurn_BattleLost(void);
 extern bool16 IsGrandCasinoActive(void);
+
+// Exercise the actual move replacement screen with a normal move and every HM.
+#define HM_MOVE(name) MOVE_##name,
+static const u16 sMovesToReplace[] = {MOVE_GROWL, FOREACH_HM(HM_MOVE)};
+#undef HM_MOVE
 
 enum
 {
@@ -116,8 +125,13 @@ enum
     PYRAMID_WALK,
     PYRAMID_FLOOR,
     PC_TRADE,
+    PC_WONDER_EGG,
+    PC_WONDER_CANCEL,
+    PC_WONDER,
+    PARTY_WONDER,
     PC_TUTOR,
     PC_TUTOR_REPLACE,
+    PC_TUTOR_REPLACE_LAST = PC_TUTOR_REPLACE + ARRAY_COUNT(sMovesToReplace) - 1,
     PC_TUTOR_DUPLICATE,
     PC_DELETE,
     PC_DAYCARE,
@@ -143,6 +157,10 @@ static struct
     u8 introBalls;
     bool8 visitedCorridor, visitedBattleRoom;
     struct Pokemon playerParty[PARTY_SIZE];
+    struct BoxPokemon tradeOffer;
+    bool8 sawTradePrompt;
+    const struct SongHeader *previewSong;
+    u32 previewClock;
 } probe;
 #define MMIO16(addr) (*(volatile u16 *)(addr))
 
@@ -234,6 +252,11 @@ static void Done(unsigned status)
         [73] = "Wrong send-out ball palette",
         [74] = "Incomplete Multi intro",
         [75] = "Steven battle timed out",
+        [76] = "Wonder Trade changed the wrong slot or accepted a rejected offer",
+        [77] = "Invalid Wonder Trade result",
+        [78] = "Wonder Trade did not survive save and reload",
+        [79] = "Wonder Trade family missing from Nuzlocke species clause",
+        [80] = "BXPY changed or restarted background music",
     };
     if (status == 0)
 #ifdef FRONTIER_AUDIT
@@ -621,6 +644,51 @@ static unsigned InputDraft(void)
     return R_BUTTON;
 }
 
+static void CheckWonderTrade(void)
+{
+    bool32 party = probe.caseId == PARTY_WONDER;
+    struct BoxPokemon *box = GetBoxedMonPtr(0, 0);
+    if (probe.caseId != PC_WONDER && memcmp(box, &probe.tradeOffer, sizeof(*box)))
+        Done(76);
+    if (probe.caseId == PC_WONDER_EGG || probe.caseId == PC_WONDER_CANCEL)
+    {
+        if (gSpecialVar_0x8004 != PC_MON_CHOSEN || probe.sawTradePrompt != (probe.caseId == PC_WONDER_CANCEL))
+            Done(76);
+        return;
+    }
+    struct BoxPokemon received = party ? gPlayerParty[1].box : *box;
+    u32 species = received.species;
+    if (!species || species >= NUM_SPECIES || received.metLocation != METLOC_IN_GAME_TRADE
+     || received.isEgg || received.otId == (party ? probe.playerParty[1].box.otId : probe.tradeOffer.otId)
+     || !GetBoxMonData(&received, MON_DATA_MOVE1) || !GetBoxMonData(&received, MON_DATA_PP1)
+     || GetAbilityBySpecies(species, received.abilityNum) == ABILITY_NONE
+     || gSpeciesInfo[species].isMegaEvolution || gSpeciesInfo[species].isGigantamax)
+    {
+        Hex(species);
+        Hex(received.metLocation);
+        Hex(received.otId);
+        Hex(gSpecialVar_0x8004);
+        Hex(gSpecialVar_0x8005);
+        Done(77);
+    }
+    if (HandleSavingData(SAVE_NORMAL) != SAVE_STATUS_OK || LoadGameSave(SAVE_NORMAL) != SAVE_STATUS_OK)
+        Done(78);
+    LoadPlayerParty();
+    if (memcmp(&received, party ? &gPlayerParty[1].box : GetBoxedMonPtr(0, 0), sizeof(received)))
+        Done(78);
+    if (party)
+    {
+        // Remove the received Pokémon from the party so the live roster cannot
+        // mask a missing entry in the saved species clause history.
+        gPlayerParty[1] = probe.playerParty[1];
+        if (!HardcoreNuzlockeIsSpeciesClauseDupe(species))
+            Done(79);
+        ResetHardcoreNuzlocke();
+        Log("Wonder Trade family remembered after removal");
+    }
+    Log(party ? "Party Wonder Trade saved and reloaded" : "PC Wonder Trade saved and reloaded");
+}
+
 // Run the NPC scripts against a full party and verify the changes in box 1.
 static u16 RunStorageCase(bool32 readyField)
 {
@@ -637,10 +705,14 @@ static u16 RunStorageCase(bool32 readyField)
         Hex(probe.caseId);
         struct Pokemon mon;
         CreateMon(&mon, probe.caseId == PC_TRADE ? SPECIES_RALTS : SPECIES_PIKACHU, 64, 20, FALSE, 0, OT_ID_PLAYER_ID, 0);
-        SetMonMoveSlot(&mon, MOVE_GROWL, 0);
+        bool32 replacing = probe.caseId >= PC_TUTOR_REPLACE && probe.caseId <= PC_TUTOR_REPLACE_LAST;
+        u16 firstMove = probe.caseId == PC_DELETE ? MOVE_SURF : MOVE_GROWL;
+        if (replacing)
+            firstMove = sMovesToReplace[probe.caseId - PC_TUTOR_REPLACE];
+        SetMonMoveSlot(&mon, firstMove, 0);
         SetMonMoveSlot(&mon, MOVE_THUNDER_SHOCK, 1);
         SetMonMoveSlot(&mon, MOVE_QUICK_ATTACK, 2);
-        SetMonMoveSlot(&mon, probe.caseId == PC_TUTOR_REPLACE ? MOVE_THUNDER_WAVE : MOVE_NONE, 3);
+        SetMonMoveSlot(&mon, replacing ? MOVE_THUNDER_WAVE : MOVE_NONE, 3);
         if (probe.caseId == PC_TUTOR_DUPLICATE)
             SetMonMoveSlot(&mon, MOVE_COUNTER, 0);
         if (probe.caseId == PC_EVOLVE)
@@ -656,14 +728,23 @@ static u16 RunStorageCase(bool32 readyField)
             u16 stone = ITEM_THUNDER_STONE;
             SetMonData(&mon, MON_DATA_HELD_ITEM, &stone);
         }
+        if (probe.caseId == PC_WONDER_EGG)
+            mon.box.isEgg = TRUE;
         SetBoxMonAt(0, slot, &mon.box);
         switch (probe.caseId)
         {
         case PC_TRADE:
             ScriptContext_SetupScript(RustboroCity_House1_EventScript_Trader);
             break;
+        case PC_WONDER_EGG ... PARTY_WONDER:
+            if (probe.caseId == PARTY_WONDER)
+                SetHardcoreNuzlockeEnabled(TRUE);
+            probe.tradeOffer = mon.box;
+            probe.sawTradePrompt = FALSE;
+            ScriptContext_SetupScript(Common_EventScript_WonderTrader);
+            break;
         case PC_TUTOR:
-        case PC_TUTOR_REPLACE:
+        case PC_TUTOR_REPLACE ... PC_TUTOR_REPLACE_LAST:
         case PC_TUTOR_DUPLICATE:
             ScriptContext_SetupScript(MauvilleCity_EventScript_RolloutTutor);
             break;
@@ -712,16 +793,31 @@ static u16 RunStorageCase(bool32 readyField)
         if (GetBoxMonData(box, MON_DATA_HELD_ITEM) != ITEM_NONE)
             Done(21);
     }
-    else if (!readyField || probe.age < (probe.caseId == PC_TRADE ? 2600 : 1500) || ScriptContext_IsEnabled())
+    else if (!readyField || probe.age < (probe.caseId <= PARTY_WONDER ? 2600 : 1500) || ScriptContext_IsEnabled() || ArePlayerFieldControlsLocked())
     {
         // The NPC may finish before the observation window ends. Don't press
         // A again at an idle desk and accidentally start a second challenge.
         if ((readyField && !ArePlayerFieldControlsLocked()) || probe.age % 12)
             return 0;
+        if (readyField && gSpecialVar_Result == 0xFF && probe.caseId >= PC_WONDER_EGG && probe.caseId <= PARTY_WONDER)
+        {
+            if (probe.caseId == PARTY_WONDER && !StringCompare(gStringVar4, COMPOUND_STRING("Choose a Pokémon from your PC?")))
+                return B_BUTTON;
+            if (!StringCompare(gStringVar4, COMPOUND_STRING("Are you sure you want to send it?")))
+            {
+                probe.sawTradePrompt = TRUE;
+                if (probe.caseId == PC_WONDER_CANCEL)
+                    return B_BUTTON;
+            }
+        }
+        if (probe.caseId == PARTY_WONDER && FuncIsActiveTask(Task_HandleChooseMonInput) && gPartyMenu.slotId == 0)
+            return DPAD_DOWN;
         if (probe.caseId == PC_DAYCARE && CountPokemonInDaycare(&gSaveBlock1Ptr->daycare))
             return B_BUTTON;
         return A_BUTTON;
     }
+    if (probe.caseId >= PC_WONDER_EGG && probe.caseId <= PARTY_WONDER)
+        CheckWonderTrade();
     if (memcmp(probe.playerParty, gPlayerParty, sizeof(probe.playerParty)) || gPlayerPartyCount != PARTY_SIZE)
         Done(22);
     if (probe.caseId == PC_TRADE && (!FlagGet(FLAG_RUSTBORO_NPC_TRADE_COMPLETED) || GetBoxMonData(box, MON_DATA_SPECIES) != SPECIES_SEEDOT))
@@ -734,8 +830,12 @@ static u16 RunStorageCase(bool32 readyField)
     }
     if (probe.caseId == PC_TUTOR && GetBoxMonData(box, MON_DATA_MOVE4) != MOVE_COUNTER)
         Done(24);
-    if (probe.caseId == PC_TUTOR_REPLACE && (GetBoxMonData(box, MON_DATA_MOVE1) != MOVE_COUNTER || GetBoxMonData(box, MON_DATA_MOVE4) != MOVE_THUNDER_WAVE))
+    if (probe.caseId >= PC_TUTOR_REPLACE && probe.caseId <= PC_TUTOR_REPLACE_LAST
+     && (GetBoxMonData(box, MON_DATA_MOVE1) != MOVE_COUNTER || GetBoxMonData(box, MON_DATA_MOVE2) != MOVE_THUNDER_SHOCK
+      || GetBoxMonData(box, MON_DATA_MOVE3) != MOVE_QUICK_ATTACK || GetBoxMonData(box, MON_DATA_MOVE4) != MOVE_THUNDER_WAVE))
         Done(27);
+    if (probe.caseId == PC_TUTOR_REPLACE_LAST)
+        Log("Tutor replaced a regular move and every HM");
     if (probe.caseId == PC_TUTOR_DUPLICATE && (GetBoxMonData(box, MON_DATA_MOVE4) != MOVE_NONE || GetBoxMonData(box, MON_DATA_MOVE1) != MOVE_COUNTER))
         Done(28);
     if (probe.caseId == PC_DELETE && (GetBoxMonData(box, MON_DATA_MOVE1) != MOVE_THUNDER_SHOCK || GetBoxMonData(box, MON_DATA_MOVE3) != MOVE_NONE))
@@ -1886,6 +1986,11 @@ static u16 Run(void)
 static void CheckPreviewTransition(void)
 {
     bool32 entering = gMain.callback2 == BXPY_SetupCallback && !gMain.state;
+    if (entering)
+    {
+        probe.previewSong = gMPlayInfo_BGM.songHeader;
+        probe.previewClock = gMPlayInfo_BGM.clock;
+    }
     bool32 leaving = gMain.callback2 == CB2_InitBattle && IsBXPYBattle();
     bool32 towerMulti = probe.caseId == TOWER_MULTI || probe.caseId == TOWER_RESTRICTED_MULTI;
     if (entering || leaving)
@@ -1914,6 +2019,9 @@ static void CheckPreviewTransition(void)
     }
     if (sBXPYState && FindTaskIdByFunc(Task_BXPY_PartySelection) != TASK_NONE)
     {
+        if (gMPlayInfo_BGM.songHeader != probe.previewSong || gMPlayInfo_BGM.clock < probe.previewClock)
+            Done(80);
+        probe.previewClock = gMPlayInfo_BGM.clock;
         if (gPaletteFade.active && gPaletteFade.targetY == 0)
         {
             probe.previewIn = TRUE;
