@@ -83,6 +83,9 @@ def species(name):
         "urshifu-single-strike": "urshifu", "oinkologne-m": "oinkologne",
         "squawkabilly-green": "squawkabilly", "squawkabilly-white": "squawkabilly",
         "basculin-red-striped": "basculin", "basculin-blue-striped": "basculin",
+        # Use the existing Zygarde rating for both starting forms and abilities.
+        "zygarde-10-aura-break": "zygarde", "zygarde-10-power-construct": "zygarde",
+        "zygarde-50-power-construct": "zygarde",
     }.get(slug, slug)
 
 

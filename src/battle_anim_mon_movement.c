@@ -989,6 +989,12 @@ static void AnimTask_SwayMonStep(u8 taskId)
 void AnimTask_ScaleMonAndRestore(u8 taskId)
 {
     u8 spriteId = GetAnimBattlerSpriteId(gBattleAnimArgs[3]);
+    if (spriteId >= MAX_SPRITES || !gSprites[spriteId].inUse)
+    {
+        DestroyAnimVisualTask(taskId);
+        return;
+    }
+
     PrepareBattlerSpriteForRotScale(spriteId, gBattleAnimArgs[4]);
     gTasks[taskId].data[0] = gBattleAnimArgs[0];
     gTasks[taskId].data[1] = gBattleAnimArgs[1];

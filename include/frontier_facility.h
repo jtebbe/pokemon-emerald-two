@@ -69,6 +69,7 @@ u16 GetFrontierOpponentId(u32 facility, u32 index);
 u16 DrawFrontierOpponent(u32 facility, const u16 *previous, u32 count);
 u32 FrontierPointTarget(u32 facility, u32 streak);
 u16 ChooseFactoryRentalSet(u32 mode, const u16 *offers, u32 count, u32 target);
+bool32 CanUsePyramidFloorSet(const struct TrainerMon *mon);
 u16 ChooseFrontierSetForMode(u32 facility, u32 mode, u32 trainerId, const u16 *picks, u32 count, u32 limit);
 u16 ChooseFrontierSetWithLimit(u32 trainerId, const u16 *picks, u32 count, u32 limit);
 u16 ChooseFrontierPartnerSet(u32 trainerId, const u16 *picks, u32 count, const u16 *excluded, u32 excludedCount);

@@ -46,6 +46,7 @@
 #include "constants/songs.h"
 #include "constants/characters.h"
 #include "constants/draft_house.h"
+#include "constants/pokedex.h"
 #include "constants/event_objects.h"
 #include "constants/heal_locations.h"
 #include "constants/maps.h"
@@ -184,55 +185,86 @@ static void PrintDraftHousePageNumber(void);
 static void UpdateDraftHouseCursorPosition(void);
 static struct DraftHouseMonProfile GetDraftHouseMonProfile(const struct TrainerMon *mon);
 
+// Discard the incomplete final group so every index has exactly the same odds,
+// even when the number of species or sets does not divide the RNG range.
+static u32 RollDraftIndex(u32 count)
+{
+    const u32 range = 1u << 16;
+    u32 limit = range - range % count;
+    u32 roll;
+    do
+        roll = Random();
+    while (roll >= limit);
+    return roll % count;
+}
+
+static u32 DraftHouseSetDex(u16 species, u32 mode)
+{
+    if (!IsSpeciesEnabled(species) || !FrontierSpeciesAllowed(FRONTIER_FACILITY_PALACE, mode, species))
+        return NATIONAL_DEX_NONE;
+    u32 dex = SpeciesToNationalPokedexNum(species);
+    return dex <= NATIONAL_DEX_COUNT ? dex : NATIONAL_DEX_NONE;
+}
+
+bool32 RollDraftHouseBoard(const struct TrainerMon *sets, u32 count, u32 mode, u16 *board)
+{
+    struct DraftPool
+    {
+        u16 species[POKEMON_SLOTS_NUMBER];
+        u16 setCount[POKEMON_SLOTS_NUMBER];
+        u8 slotPlusOne[POKEMON_SLOTS_NUMBER];
+    };
+    struct DraftPool *pool = AllocZeroed(sizeof(*pool));
+    if (pool == NULL)
+        return FALSE;
+
+    // Give each National Dex number one entry, regardless of forms or set count.
+    u32 speciesCount = 0;
+    for (u32 i = 0; i < count; i++)
+    {
+        u32 dex = DraftHouseSetDex(sets[i].species, mode);
+        if (dex != NATIONAL_DEX_NONE && pool->setCount[dex]++ == 0)
+            pool->species[speciesCount++] = dex;
+    }
+    if (speciesCount < DRAFT_HOUSE_BOARD_CAPACITY)
+    {
+        Free(pool);
+        return FALSE;
+    }
+
+    // Partial Fisher-Yates shuffle without replacement.
+    for (u32 slot = 0; slot < DRAFT_HOUSE_BOARD_CAPACITY; slot++)
+    {
+        u32 index = slot + RollDraftIndex(speciesCount - slot);
+        u16 temp;
+        SWAP(pool->species[slot], pool->species[index], temp);
+    }
+
+    // Roll a one-based set number across all eligible forms, then resolve
+    // all 72 choices in one catalog pass. A species' sets need not be adjacent.
+    for (u32 slot = 0; slot < DRAFT_HOUSE_BOARD_CAPACITY; slot++)
+    {
+        u32 dex = pool->species[slot];
+        pool->slotPlusOne[dex] = slot + 1;
+        pool->setCount[dex] = 1 + RollDraftIndex(pool->setCount[dex]);
+    }
+    for (u32 i = 0; i < count; i++)
+    {
+        u32 dex = DraftHouseSetDex(sets[i].species, mode);
+        if (pool->slotPlusOne[dex] && --pool->setCount[dex] == 0)
+        {
+            board[pool->slotPlusOne[dex] - 1] = i;
+            pool->slotPlusOne[dex] = 0;
+        }
+    }
+    Free(pool);
+    return TRUE;
+}
+
 static bool32 BuildDraftHousePool(u32 mode)
 {
-    u16 *candidates = Alloc(NUM_CUSTOM_FRONTIER_MONS * sizeof(*candidates));
-    if (candidates == NULL)
+    if (!RollDraftHouseBoard(gCustomBattleFrontierMons, NUM_CUSTOM_FRONTIER_MONS, mode, sDraftHouse->boardMons))
         return FALSE;
-
-    u32 candidateCount = 0;
-    for (u32 i = 0; i < NUM_CUSTOM_FRONTIER_MONS; i++)
-    {
-        if (IsSpeciesEnabled(gCustomBattleFrontierMons[i].species)
-         && FrontierSpeciesAllowed(FRONTIER_FACILITY_PALACE, mode, gCustomBattleFrontierMons[i].species))
-            candidates[candidateCount++] = i;
-    }
-    if (candidateCount < DRAFT_HOUSE_BOARD_CAPACITY)
-    {
-        Free(candidates);
-        return FALSE;
-    }
-    Shuffle(candidates, candidateCount, sizeof(*candidates));
-
-    u16 selectedSpecies[DRAFT_HOUSE_BOARD_CAPACITY];
-    u32 selected = 0;
-    u32 duplicates = 0;
-    for (u32 i = 0; i < candidateCount && selected < DRAFT_HOUSE_BOARD_CAPACITY; i++)
-    {
-        u16 mon = candidates[i];
-        u16 dexNum = SpeciesToNationalPokedexNum(gCustomBattleFrontierMons[mon].species);
-        u32 j;
-        for (j = 0; j < selected && selectedSpecies[j] != dexNum; j++)
-            ;
-
-        if (j == selected)
-        {
-            selectedSpecies[selected] = dexNum;
-            sDraftHouse->boardMons[selected++] = mon;
-        }
-        else
-        {
-            // Reuse the consumed part of the deck to save skipped sets for fallback.
-            candidates[duplicates++] = mon;
-        }
-    }
-
-    if (selected < DRAFT_HOUSE_BOARD_CAPACITY)
-    {
-        for (u32 i = 0; selected < DRAFT_HOUSE_BOARD_CAPACITY; i++)
-            sDraftHouse->boardMons[selected++] = candidates[i];
-        Shuffle(sDraftHouse->boardMons, DRAFT_HOUSE_BOARD_CAPACITY, sizeof(sDraftHouse->boardMons[0]));
-    }
 
     for (u32 i = 0; i < DRAFT_HOUSE_BOARD_CAPACITY; i++)
     {
@@ -240,7 +272,6 @@ static bool32 BuildDraftHousePool(u32 mode)
         sDraftHouse->boardProfiles[i] = GetDraftHouseMonProfile(&gCustomBattleFrontierMons[id]);
     }
 
-    Free(candidates);
     return TRUE;
 }
 
@@ -1079,18 +1110,29 @@ static u32 CorePayoff(u16 species, enum Ability ability)
     return 0;
 }
 
-static struct DraftHouseMonProfile GetDraftHouseMonProfile(const struct TrainerMon *mon)
+// An Origin set already stores the target species, but still needs its item.
+static u16 GetFrontierItemForm(const struct TrainerMon *mon)
 {
-    u16 species = mon->species;
-    for (const struct FormChange *change = GetSpeciesFormChanges(species);
+    if (mon->heldItem == ITEM_NONE)
+        return SPECIES_NONE;
+    for (const struct FormChange *change = GetSpeciesFormChanges(mon->species);
          change != NULL && change->method != FORM_CHANGE_TERMINATOR; change++)
     {
-        if (change->method == FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM && change->param1 == mon->heldItem)
-        {
-            species = change->targetSpecies;
-            break;
-        }
+        if (change->param1 == mon->heldItem
+         && (change->method == FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM
+          || change->method == FORM_CHANGE_BATTLE_PRIMAL_REVERSION
+          || change->method == FORM_CHANGE_BEGIN_BATTLE
+          || change->method == FORM_CHANGE_ITEM_HOLD))
+            return change->targetSpecies;
     }
+    return SPECIES_NONE;
+}
+
+static struct DraftHouseMonProfile GetDraftHouseMonProfile(const struct TrainerMon *mon)
+{
+    u16 species = GetFrontierItemForm(mon);
+    if (species == SPECIES_NONE)
+        species = mon->species;
     enum Ability ability = mon->ability == ABILITY_NONE ? GetSpeciesAbility(mon->species, 0) : mon->ability;
     enum Ability battleAbility = species != mon->species ? GetSpeciesAbility(species, 0) : ability;
     enum Type type1 = GetSpeciesType(species, 0);
@@ -2477,12 +2519,15 @@ static bool32 IsOpponentSetAvailable(u32 facility, u32 id)
 {
     if (facility == FRONTIER_FACILITY_FACTORY)
         return IsFactoryOpponentSetAvailable(id);
-    if (facility != FRONTIER_FACILITY_PYRAMID)
-        return TRUE;
+    return facility != FRONTIER_FACILITY_PYRAMID || CanUsePyramidFloorSet(&gCustomBattleFrontierMons[id]);
+}
 
+bool32 CanUsePyramidFloorSet(const struct TrainerMon *mon)
+{
     // Floor trainers fight without items. Skip sets built around an item
     // transformation or a move that would always fail without one.
-    const struct TrainerMon *mon = &gCustomBattleFrontierMons[id];
+    if (GetFrontierItemForm(mon) != SPECIES_NONE)
+        return FALSE;
     switch (GetItemHoldEffect(mon->heldItem))
     {
     case HOLD_EFFECT_MEGA_STONE:

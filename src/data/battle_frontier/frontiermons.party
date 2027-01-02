@@ -45577,3 +45577,451 @@ Draft Tags: Physical Attacker / Fast Attacker / Lead / Fake Out / Priority Attac
 - Plasma Fists
 - Close Combat
 - Protect
+
+=== Mewtwo Mega X Striker ===
+
+Mewtwo @ Mewtwonite X
+Ability: Overwhelm
+Jolly Nature
+EVs: 4 HP / 252 Atk / 0 Def / 0 SpA / 0 SpD / 252 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 0 SpA / 31 SpD / 31 Spe
+Tera Types: Fighting / Psychic / Steel
+Tags: Restricted / Legendary / Psychic / Fighting / Mega
+Points: 11
+Draft Tags: Physical Attacker / Fast Attacker
+- Zen Headbutt
+- Drain Punch
+- Ice Punch
+- Protect
+
+=== Mewtwo Mega Y Psyspam ===
+
+Mewtwo @ Mewtwonite Y
+Ability: Overwhelm
+Timid Nature
+EVs: 4 HP / 0 Atk / 0 Def / 252 SpA / 0 SpD / 252 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Psychic / Fairy / Dark
+Tags: Restricted / Legendary / Psychic / Mega
+Points: 11
+Draft Tags: Special Attacker / Fast Attacker / Psychic Terrain Payoff / Foe Only Spread / Spread Attacker
+- Expanding Force
+- Psystrike
+- Aura Sphere
+- Protect
+
+=== Kyogre Primal Water Spout ===
+
+Kyogre @ Blue Orb
+Ability: Drizzle
+Modest Nature
+EVs: 4 HP / 0 Atk / 0 Def / 252 SpA / 0 SpD / 252 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Water / Grass / Electric
+Tags: Restricted / Legendary / Water / Lead / Weather Setter / Weather Abuser
+Points: 48
+Draft Tags: Special Attacker / Lead / Rain Setter / Rain Payoff / Foe Only Spread / Spread Attacker / Tailwind Attacker
+- Water Spout
+- Origin Pulse
+- Thunder
+- Protect
+
+=== Kyogre Primal Calm Mind ===
+
+Kyogre @ Blue Orb
+Ability: Drizzle
+Modest Nature
+EVs: 252 HP / 0 Atk / 116 Def / 140 SpA / 0 SpD / 0 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Water / Steel / Grass
+Tags: Restricted / Legendary / Water / Weather Setter
+Points: 48
+Draft Tags: Special Attacker / Bulky Attacker / Rain Setter / Foe Only Spread / Spread Attacker / Setup Sweeper
+- Origin Pulse
+- Ice Beam
+- Calm Mind
+- Protect
+
+=== Groudon Primal Blades ===
+
+Groudon @ Red Orb
+Ability: Drought
+Adamant Nature
+EVs: 188 HP / 252 Atk / 4 Def / 0 SpA / 60 SpD / 4 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 0 SpA / 31 SpD / 31 Spe
+Tera Types: Ground / Fire / Grass
+Tags: Restricted / Legendary / Ground / Fire / Lead / Weather Setter / Weather Abuser
+Points: 48
+Draft Tags: Physical Attacker / Bulky Attacker / Lead / Sun Setter / Sun Payoff / Foe Only Spread / Spread Attacker
+- Precipice Blades
+- Heat Crash
+- Rock Slide
+- Protect
+
+=== Groudon Primal Eruption ===
+
+Groudon @ Red Orb
+Ability: Drought
+Modest Nature
+EVs: 4 HP / 0 Atk / 0 Def / 252 SpA / 0 SpD / 252 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Fire / Ground / Grass
+Tags: Restricted / Legendary / Ground / Fire / Lead / Weather Setter / Weather Abuser
+Points: 48
+Draft Tags: Special Attacker / Lead / Sun Setter / Sun Payoff / Foe Only Spread / Spread Attacker / Tailwind Attacker
+- Eruption
+- Earth Power
+- Solar Beam
+- Protect
+
+=== Dialga Origin Temporal Room ===
+
+Dialga Origin @ Adamant Crystal
+Ability: Temporal Assertion
+Quiet Nature
+EVs: 252 HP / 0 Atk / 4 Def / 252 SpA / 0 SpD / 0 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 0 Spe
+Tera Types: Steel / Dragon / Fairy
+Tags: Restricted / Legendary / Steel / Dragon / Lead
+Points: 18
+Draft Tags: Special Attacker / Bulky Attacker / Lead / Trick Room Setter / Trick Room Attacker / Slow Attacker / Speed Control
+- Trick Room
+- Flash Cannon
+- Dragon Pulse
+- Protect
+
+=== Dialga Origin Temporal Gravity ===
+
+Dialga Origin @ Adamant Crystal
+Ability: Temporal Assertion
+Modest Nature
+EVs: 188 HP / 0 Atk / 4 Def / 252 SpA / 4 SpD / 60 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Dragon / Steel / Flying
+Tags: Restricted / Legendary / Steel / Dragon / Lead
+Points: 18
+Draft Tags: Special Attacker / Bulky Attacker / Lead / Utility Attacker
+- Gravity
+- Draco Meteor
+- Flash Cannon
+- Fire Blast
+
+=== Palkia Origin Spacial Reset ===
+
+Palkia Origin @ Lustrous Globe
+Ability: Spacial Dominance
+Timid Nature
+EVs: 4 HP / 0 Atk / 0 Def / 252 SpA / 0 SpD / 252 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Water / Dragon / Steel
+Tags: Restricted / Legendary / Water / Dragon / Lead
+Points: 24
+Draft Tags: Special Attacker / Fast Attacker / Lead
+- Spacial Rend
+- Hydro Pump
+- Earth Power
+- Protect
+
+=== Palkia Origin Speed Control ===
+
+Palkia Origin @ Lustrous Globe
+Ability: Spacial Dominance
+Modest Nature
+EVs: 76 HP / 0 Atk / 0 Def / 252 SpA / 0 SpD / 180 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Dragon / Fairy / Water
+Tags: Restricted / Legendary / Water / Dragon
+Points: 24
+Draft Tags: Special Attacker / Fast Attacker / Foe Only Spread / Spread Attacker / Speed Control
+- Spacial Rend
+- Hydro Pump
+- Icy Wind
+- Protect
+
+=== Giratina Origin Distortion Ambush ===
+
+Giratina Origin @ Griseous Core
+Ability: Distortion
+Brave Nature
+EVs: 252 HP / 188 Atk / 0 Def / 68 SpA / 0 SpD / 0 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 0 Spe
+Tera Types: Ghost / Steel / Dragon
+Tags: Restricted / Legendary / Ghost / Dragon
+Points: 7
+Draft Tags: Physical Attacker / Special Attacker / Bulky Attacker / Priority Attacker
+- Shadow Sneak
+- Shadow Force
+- Draco Meteor
+- Protect
+
+=== Giratina Origin Distortion Control ===
+
+Giratina Origin @ Griseous Core
+Ability: Distortion
+Quiet Nature
+EVs: 252 HP / 60 Atk / 0 Def / 196 SpA / 0 SpD / 0 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 0 Spe
+Tera Types: Dragon / Ghost / Fairy
+Tags: Restricted / Legendary / Ghost / Dragon
+Points: 7
+Draft Tags: Physical Attacker / Special Attacker / Bulky Attacker / Foe Only Spread / Spread Attacker / Damage Control
+- Shadow Claw
+- Breaking Swipe
+- Will-O-Wisp
+- Protect
+
+=== Kyurem Black Fusion Bolt ===
+
+Kyurem Black @ Loaded Dice
+Ability: Shocking Amalgam
+Jolly Nature
+EVs: 4 HP / 252 Atk / 0 Def / 0 SpA / 0 SpD / 252 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 0 SpA / 31 SpD / 31 Spe
+Tera Types: Electric / Ice / Steel
+Tags: Restricted / Legendary / Dragon / Ice
+Points: 37
+Draft Tags: Physical Attacker / Fast Attacker / Electric Terrain Payoff / Setup Sweeper
+- Fusion Bolt
+- Icicle Spear
+- Dragon Dance
+- Protect
+
+=== Kyurem Black Freeze Shock ===
+
+Kyurem Black @ Power Herb
+Ability: Shocking Amalgam
+Adamant Nature
+EVs: 108 HP / 252 Atk / 0 Def / 0 SpA / 0 SpD / 148 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 0 SpA / 31 SpD / 31 Spe
+Tera Types: Ice / Electric / Fairy
+Tags: Restricted / Legendary / Dragon / Ice
+Points: 37
+Draft Tags: Physical Attacker / Bulky Attacker / Foe Only Spread / Spread Attacker / Damage Control / Electric Terrain Payoff
+- Freeze Shock
+- Fusion Bolt
+- Breaking Swipe
+- Protect
+
+=== Kyurem White Fusion Flare ===
+
+Kyurem White @ Choice Scarf
+Ability: Blazing Amalgam
+Modest Nature
+EVs: 4 HP / 0 Atk / 0 Def / 252 SpA / 0 SpD / 252 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Fire / Ice / Dragon
+Tags: Restricted / Legendary / Dragon / Ice / Weather Abuser
+Points: 44
+Draft Tags: Special Attacker / Fast Attacker / Sun Payoff / Revenge Killer
+- Fusion Flare
+- Freeze-Dry
+- Draco Meteor
+- Earth Power
+
+=== Kyurem White Ice Burn ===
+
+Kyurem White @ Power Herb
+Ability: Blazing Amalgam
+Timid Nature
+EVs: 4 HP / 0 Atk / 0 Def / 252 SpA / 0 SpD / 252 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Ice / Fire / Steel
+Tags: Restricted / Legendary / Dragon / Ice / Weather Abuser
+Points: 44
+Draft Tags: Special Attacker / Fast Attacker / Sun Payoff
+- Ice Burn
+- Fusion Flare
+- Dragon Pulse
+- Protect
+
+=== Zygarde 10 Aura Break Fast Disruption ===
+
+Zygarde 10 Aura Break @ Focus Sash
+Ability: Aura Break
+Jolly Nature
+EVs: 4 HP / 252 Atk / 0 Def / 0 SpA / 0 SpD / 252 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 0 SpA / 31 SpD / 31 Spe
+Tera Types: Ground / Steel / Fairy
+Tags: Restricted / Legendary / Dragon / Ground / Lead
+Points: 17
+Draft Tags: Physical Attacker / Fast Attacker / Lead / Foe Only Spread / Spread Attacker / Speed Control
+- Thousand Arrows
+- Breaking Swipe
+- Glare
+- Protect
+
+=== Zygarde 10 Power Construct Endure ===
+
+Zygarde 10 Power Construct @ Weakness Policy
+Ability: Power Construct
+Jolly Nature
+EVs: 4 HP / 252 Atk / 0 Def / 0 SpA / 0 SpD / 252 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 0 SpA / 31 SpD / 31 Spe
+Tera Types: Ground / Dragon / Steel
+Tags: Restricted / Legendary / Dragon / Ground
+Points: 17
+Draft Tags: Physical Attacker / Fast Attacker / Foe Only Spread / Spread Attacker / Setup Sweeper
+- Thousand Arrows
+- Crunch
+- Dragon Dance
+- Endure
+
+=== Zygarde 50 Power Construct Coil ===
+
+Zygarde 50 Power Construct @ Leftovers
+Ability: Power Construct
+Careful Nature
+EVs: 252 HP / 4 Atk / 0 Def / 0 SpA / 252 SpD / 0 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 0 SpA / 31 SpD / 31 Spe
+Tera Types: Ground / Water / Steel
+Tags: Restricted / Legendary / Dragon / Ground
+Points: 17
+Draft Tags: Physical Attacker / Bulky Attacker / Foe Only Spread / Spread Attacker / Setup Sweeper
+- Thousand Arrows
+- Coil
+- Substitute
+- Protect
+
+=== Zygarde 50 Power Construct Complete Mega ===
+
+Zygarde 50 Power Construct @ Zygardite
+Ability: Power Construct
+Modest Nature
+EVs: 252 HP / 0 Atk / 0 Def / 252 SpA / 4 SpD / 0 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Dragon / Ground / Fairy
+Tags: Restricted / Legendary / Dragon / Ground / Mega
+Points: 17
+Draft Tags: Special Attacker / Bulky Attacker / Foe Only Spread / Spread Attacker / Speed Control
+- Core Enforcer
+- Earth Power
+- Glare
+- Protect
+
+=== Necrozma Dusk Mane Trick Room ===
+
+Necrozma Dusk Mane @ Weakness Policy
+Ability: Prism Armor
+Brave Nature
+EVs: 252 HP / 252 Atk / 0 Def / 0 SpA / 4 SpD / 0 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 0 SpA / 31 SpD / 0 Spe
+Tera Types: Steel / Psychic / Water
+Tags: Restricted / Legendary / Psychic / Steel / Lead
+Points: 37
+Draft Tags: Physical Attacker / Bulky Attacker / Lead / Trick Room Setter / Trick Room Attacker / Slow Attacker / Speed Control
+- Sunsteel Strike
+- Photon Geyser
+- Trick Room
+- Protect
+
+=== Necrozma Dusk Mane Ultra Dance ===
+
+Necrozma Dusk Mane @ Ultranecrozium Z
+Ability: Prism Armor
+Jolly Nature
+EVs: 4 HP / 252 Atk / 0 Def / 0 SpA / 0 SpD / 252 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 0 SpA / 31 SpD / 31 Spe
+Tera Types: Psychic / Dragon / Steel
+Tags: Restricted / Legendary / Psychic / Steel
+Points: 37
+Draft Tags: Physical Attacker / Fast Attacker / Setup Sweeper
+- Sunsteel Strike
+- Photon Geyser
+- Dragon Dance
+- Protect
+
+=== Necrozma Dawn Wings Trick Room ===
+
+Necrozma Dawn Wings @ Focus Sash
+Ability: Prism Armor
+Quiet Nature
+EVs: 252 HP / 0 Atk / 4 Def / 252 SpA / 0 SpD / 0 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 0 Spe
+Tera Types: Ghost / Psychic / Fairy
+Tags: Restricted / Legendary / Psychic / Ghost / Lead
+Points: 37
+Draft Tags: Special Attacker / Bulky Attacker / Lead / Trick Room Setter / Trick Room Attacker / Slow Attacker / Speed Control
+- Moongeist Beam
+- Photon Geyser
+- Trick Room
+- Protect
+
+=== Necrozma Dawn Wings Ultra Burst ===
+
+Necrozma Dawn Wings @ Ultranecrozium Z
+Ability: Prism Armor
+Timid Nature
+EVs: 4 HP / 0 Atk / 0 Def / 252 SpA / 0 SpD / 252 Spe
+IVs: 31 HP / 0 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+Tera Types: Psychic / Dragon / Ghost
+Tags: Restricted / Legendary / Psychic / Ghost
+Points: 37
+Draft Tags: Special Attacker / Fast Attacker
+- Moongeist Beam
+- Photon Geyser
+- Dragon Pulse
+- Protect
+
+=== Zacian Crowned Blade ===
+
+Zacian @ Rusted Sword
+Ability: Intrepid Sword
+Jolly Nature
+EVs: 4 HP / 252 Atk / 0 Def / 0 SpA / 0 SpD / 252 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 0 SpA / 31 SpD / 31 Spe
+Tera Types: Steel / Fairy / Fighting
+Tags: Restricted / Legendary / Fairy / Steel
+Points: 37
+Draft Tags: Physical Attacker / Fast Attacker / Revenge Killer
+- Iron Head
+- Play Rough
+- Close Combat
+- Protect
+
+=== Zacian Crowned Dance ===
+
+Zacian @ Rusted Sword
+Ability: Intrepid Sword
+Adamant Nature
+EVs: 92 HP / 252 Atk / 0 Def / 0 SpA / 0 SpD / 164 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 0 SpA / 31 SpD / 31 Spe
+Tera Types: Fairy / Steel / Water
+Tags: Restricted / Legendary / Fairy / Steel
+Points: 37
+Draft Tags: Physical Attacker / Fast Attacker / Setup Sweeper
+- Iron Head
+- Play Rough
+- Swords Dance
+- Protect
+
+=== Zamazenta Crowned Guard ===
+
+Zamazenta @ Rusted Shield
+Ability: Dauntless Shield
+Impish Nature
+EVs: 252 HP / 0 Atk / 252 Def / 0 SpA / 4 SpD / 0 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 0 SpA / 31 SpD / 31 Spe
+Tera Types: Fighting / Steel / Grass
+Tags: Restricted / Legendary / Fighting / Steel / Lead / Support
+Points: 37
+Draft Tags: Physical Attacker / Bulky Attacker / Lead / Support
+- Iron Head
+- Body Press
+- Wide Guard
+- Protect
+
+=== Zamazenta Crowned Press ===
+
+Zamazenta @ Rusted Shield
+Ability: Dauntless Shield
+Jolly Nature
+EVs: 4 HP / 0 Atk / 252 Def / 0 SpA / 0 SpD / 252 Spe
+IVs: 31 HP / 31 Atk / 31 Def / 0 SpA / 31 SpD / 31 Spe
+Tera Types: Fighting / Steel / Dragon
+Tags: Restricted / Legendary / Fighting / Steel
+Points: 37
+Draft Tags: Physical Attacker / Fast Attacker / Setup Sweeper
+- Iron Head
+- Body Press
+- Iron Defense
+- Protect

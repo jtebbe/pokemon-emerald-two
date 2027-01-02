@@ -1742,8 +1742,14 @@ static u16 Run(void)
             if (VarGet(VAR_FRONTIER_BATTLE_MODE) != mode)
                 Done(100);
             for (u32 i = 0; i < DRAFT_HOUSE_BOARD_CAPACITY; i++)
-                if (!FrontierSpeciesAllowed(FRONTIER_FACILITY_PALACE, mode, gCustomBattleFrontierMons[sDraftHouse->boardMons[i]].species))
+            {
+                u16 species = gCustomBattleFrontierMons[sDraftHouse->boardMons[i]].species;
+                if (!FrontierSpeciesAllowed(FRONTIER_FACILITY_PALACE, mode, species))
                     Done(101);
+                for (u32 j = 0; j < i; j++)
+                    if (FrontierSameSpecies(species, gCustomBattleFrontierMons[sDraftHouse->boardMons[j]].species))
+                        Done(101);
+            }
             Log("Draft board loaded");
         }
         if (!probe.draftComplete && sDraftHouse->transition == DRAFT_HOUSE_COMPLETE)

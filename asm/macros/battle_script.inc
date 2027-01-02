@@ -2301,16 +2301,14 @@
 	callnative BS_ActivateItemEffects
 	.endm
 
-	.macro tryroomservice battler:req, failInstr:req
+	.macro tryroomservice battler:req
 	callnative BS_TryRoomService
 	.byte \battler
-	.4byte \failInstr
 	.endm
 
-	.macro tryterrainseed battler:req, failInstr:req
+	.macro tryterrainseed battler:req
 	callnative BS_TryTerrainSeed
 	.byte \battler
-	.4byte \failInstr
 	.endm
 
 	.macro makeinvisible battler:req

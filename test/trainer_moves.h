@@ -4,11 +4,19 @@
 #include "daycare.h"
 #include "move.h"
 #include "pokemon.h"
+#include "constants/form_change_types.h"
 
 static inline bool32 TrainerCanLearnMove(u32 species, u32 move)
 {
     if (species == SPECIES_SMEARGLE && !IsMoveSketchBanned(move))
         return TRUE;
+
+    // Some signature moves are offered on fusion, outside the level-up list.
+    // Both parents share this table, so require the actual fused form.
+    const struct Fusion *fusion = gFusionTablePointers[species];
+    for (; fusion && fusion->fusionStorageIndex != FUSION_TERMINATOR; fusion++)
+        if (fusion->fusingIntoMon == species && fusion->fusionMove != MOVE_NONE && fusion->fusionMove == move)
+            return TRUE;
 
     // Appliance moves are taught by the Rotom Catalog, outside the learnsets.
     if ((species == SPECIES_ROTOM_HEAT && move == MOVE_OVERHEAT)

@@ -2483,9 +2483,12 @@ void BtlController_HandleFaintAnimation(u32 battler)
             }
             // The player's sprite callback just slides the mon, the opponent's removes the sprite.
             // The player's sprite is removed in Controller_FaintPlayerMon. Controller_FaintOpponentMon only removes the healthbox once the sprite is removed by SpriteCB_FaintOpponentMon.
+
+            // Start once, when the faint animation begins. A second task on the
+            // same sprite would save animation counters as its battler and species.
+            AnimateMonAfterKnockout(battler);
         }
     }
-    AnimateMonAfterKnockout(battler);
 }
 
 #undef sSpeedX

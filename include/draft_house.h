@@ -113,14 +113,15 @@ enum DraftSynergyIndex
 
 struct FrontierTrainer;
 struct Trainer;
+struct TrainerMon;
 
+bool32 RollDraftHouseBoard(const struct TrainerMon *sets, u32 count, u32 mode, u16 *board);
 void ShowDraftHouse(void);
 const struct FrontierTrainer *GetDraftHouseCpuTrainer(u32 draftSlot);
 const struct Trainer *GetDraftHouseOpponent(void);
 void RestoreDraftHousePlayerParty(void);
 
 #if TESTING
-struct TrainerMon;
 u32 DraftHouseTestPick(const struct TrainerMon *roster, u32 count, const struct TrainerMon *options, u32 size,
                        u32 slotsLeft, u32 primary, u32 secondary);
 s32 DraftHouseTestScoreMon(s32 points, const struct TrainerMon *mon, const struct TrainerMon *teammate,

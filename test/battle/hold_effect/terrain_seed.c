@@ -200,3 +200,17 @@ SINGLE_BATTLE_TEST("Electric Seed doesn't activate on existing Electric Terrain 
         ABILITY_POPUP(player, ABILITY_GRASSY_SURGE);
     }
 }
+
+SINGLE_BATTLE_TEST("Electric Seed under Mist lowers the holder's Defense with Contrary")
+{
+    GIVEN {
+        PLAYER(SPECIES_SHUCKLE) { Ability(ABILITY_CONTRARY); Item(ITEM_ELECTRIC_SEED); }
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(player, MOVE_MIST); }
+        TURN { MOVE(opponent, MOVE_ELECTRIC_TERRAIN); }
+    } THEN {
+        EXPECT_EQ(player->statStages[STAT_DEF], DEFAULT_STAT_STAGE - 1);
+        EXPECT_EQ(player->item, ITEM_NONE);
+    }
+}

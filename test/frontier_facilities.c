@@ -26,6 +26,8 @@
 #include "data.h"
 #include "daycare.h"
 #include "draft_house.h"
+#include "constants/draft_house.h"
+#include "malloc.h"
 #include "event_data.h"
 #include "frontier_facility.h"
 #include "frontier_util.h"
@@ -37,6 +39,7 @@
 #include "../src/data/battle_frontier/frontier_wild_mons.h"
 #include "grand_casino.h"
 #include "move.h"
+#include "party_menu.h"
 #include "pokemon.h"
 #include "trainer_pools.h"
 #include "trainer_moves.h"
@@ -485,6 +488,85 @@ TEST("Prepared Frontier trainers can use Tera without a trainer party gimmick ta
     gBattleTypeFlags = oldType;
 }
 
+TEST("Draft House draws species before rolling equally across all their sets and forms")
+{
+    // One Palkia and 95 single-set species. Append three regular and two
+    // Origin sets so Palkia has six choices scattered across the catalog.
+    enum { SPECIES_COUNT = 96, PALKIA_SETS = 6, SET_COUNT = SPECIES_COUNT + PALKIA_SETS - 1 };
+    struct TrainerMon *sets = AllocZeroed(SET_COUNT * sizeof(*sets));
+    EXPECT(sets != NULL);
+    sets[0].species = SPECIES_PALKIA;
+    for (u32 i = 1; i < SPECIES_COUNT; i++)
+        sets[i].species = i;
+    for (u32 i = SPECIES_COUNT; i < SET_COUNT; i++)
+        sets[i].species = i < SET_COUNT - 2 ? SPECIES_PALKIA : SPECIES_PALKIA_ORIGIN;
+
+    u16 original[DRAFT_HOUSE_BOARD_CAPACITY], expanded[DRAFT_HOUSE_BOARD_CAPACITY];
+    rng_value_t previous = PushRandomSeed(42);
+    EXPECT(RollDraftHouseBoard(sets, SPECIES_COUNT, FRONTIER_MODE_DOUBLES, original));
+    PopRandomSeed(previous);
+    previous = PushRandomSeed(42);
+    EXPECT(RollDraftHouseBoard(sets, SET_COUNT, FRONTIER_MODE_DOUBLES, expanded));
+    for (u32 i = 0; i < ARRAY_COUNT(original); i++)
+        EXPECT(FrontierSameSpecies(sets[original[i]].species, sets[expanded[i]].species));
+
+    // 72 of 96 species per board gives Palkia 600 expected appearances,
+    // or 100 per set. A separate form roll would favor each Origin set.
+    u32 hits[PALKIA_SETS] = {0}, total = 0;
+    for (u32 trial = 0; trial < 800; trial++)
+    {
+        EXPECT(RollDraftHouseBoard(sets, SET_COUNT, FRONTIER_MODE_DOUBLES, expanded));
+        bool32 seen = FALSE;
+        for (u32 slot = 0; slot < ARRAY_COUNT(expanded); slot++)
+        {
+            u32 id = expanded[slot];
+            if (id == 0 || id >= SPECIES_COUNT)
+            {
+                EXPECT(!seen);
+                EXPECT(id < SET_COUNT);
+                seen = TRUE;
+                hits[id ? id - SPECIES_COUNT + 1 : 0]++;
+                total++;
+            }
+        }
+    }
+    PopRandomSeed(previous);
+    EXPECT(total > 550 && total < 650);
+    for (u32 i = 0; i < ARRAY_COUNT(hits); i++)
+        EXPECT(hits[i] > 65 && hits[i] < 135);
+
+    // 71 ordinary species plus two Palkia forms can only fill a restricted board.
+    sets[DRAFT_HOUSE_BOARD_CAPACITY].species = SPECIES_PALKIA_ORIGIN;
+    EXPECT(!RollDraftHouseBoard(sets, DRAFT_HOUSE_BOARD_CAPACITY + 1, FRONTIER_MODE_SINGLES, expanded));
+    EXPECT(RollDraftHouseBoard(sets, DRAFT_HOUSE_BOARD_CAPACITY + 1, FRONTIER_MODE_DOUBLES, expanded));
+    sets[DRAFT_HOUSE_BOARD_CAPACITY - 1].species = SPECIES_PALKIA;
+    EXPECT(!RollDraftHouseBoard(sets, DRAFT_HOUSE_BOARD_CAPACITY + 1, FRONTIER_MODE_DOUBLES, expanded));
+    Free(sets);
+}
+
+TEST("Draft House skips missing sets without giving the next evolution extra chances")
+{
+    // Bulbasaur and Ivysaur have no entries. Their empty slots must have
+    // exactly the same effect as removing those slots from the catalog.
+    enum { COUNT = DRAFT_HOUSE_BOARD_CAPACITY + 12 };
+    struct TrainerMon *sets = AllocZeroed(COUNT * sizeof(*sets));
+    EXPECT(sets != NULL);
+    for (u32 i = 2; i < COUNT; i++)
+        sets[i].species = SPECIES_VENUSAUR + i - 2;
+
+    u16 sparse[DRAFT_HOUSE_BOARD_CAPACITY], compact[DRAFT_HOUSE_BOARD_CAPACITY];
+    EXPECT(!RollDraftHouseBoard(sets, DRAFT_HOUSE_BOARD_CAPACITY + 1, FRONTIER_MODE_SINGLES, sparse));
+    rng_value_t previous = PushRandomSeed(17);
+    EXPECT(RollDraftHouseBoard(sets, COUNT, FRONTIER_MODE_SINGLES, sparse));
+    PopRandomSeed(previous);
+    previous = PushRandomSeed(17);
+    EXPECT(RollDraftHouseBoard(sets + 2, COUNT - 2, FRONTIER_MODE_SINGLES, compact));
+    PopRandomSeed(previous);
+    for (u32 i = 0; i < ARRAY_COUNT(sparse); i++)
+        EXPECT_EQ(sparse[i], compact[i] + 2);
+    Free(sets);
+}
+
 TEST("Draft House promotes a complete backup when either half of the preferred pair is taken")
 {
     static const struct TrainerMon board[] =
@@ -758,14 +840,19 @@ TEST("Grand Casino fills its restricted quota without duplicates in every regula
 
 TEST("Frontier covers restricted species and coverage additions with distinct doubles sets")
 {
-    static const u16 species[] = {
-        SPECIES_DRAPION, SPECIES_MAMOSWINE, SPECIES_TOGEDEMARU, SPECIES_FARIGIRAF,
-        SPECIES_MEWTWO, SPECIES_LUGIA, SPECIES_HO_OH, SPECIES_KYOGRE, SPECIES_GROUDON,
-        SPECIES_RAYQUAZA, SPECIES_DIALGA, SPECIES_PALKIA, SPECIES_GIRATINA, SPECIES_RESHIRAM,
-        SPECIES_ZEKROM, SPECIES_KYUREM, SPECIES_XERNEAS, SPECIES_YVELTAL, SPECIES_ZYGARDE,
-        SPECIES_SOLGALEO, SPECIES_LUNALA, SPECIES_NECROZMA,
-        SPECIES_ZACIAN, SPECIES_ZAMAZENTA, SPECIES_ETERNATUS, SPECIES_CALYREX_ICE, SPECIES_CALYREX_SHADOW,
-        SPECIES_KORAIDON, SPECIES_MIRAIDON, SPECIES_TERAPAGOS,
+    static const struct { u16 species; u8 count; } coverage[] = {
+        {SPECIES_DRAPION, 4}, {SPECIES_MAMOSWINE, 4}, {SPECIES_TOGEDEMARU, 4}, {SPECIES_FARIGIRAF, 5},
+        {SPECIES_MEWTWO, 6}, {SPECIES_LUGIA, 4}, {SPECIES_HO_OH, 4}, {SPECIES_KYOGRE, 6},
+        {SPECIES_GROUDON, 6}, {SPECIES_RAYQUAZA, 4}, {SPECIES_DIALGA, 4}, {SPECIES_DIALGA_ORIGIN, 2},
+        {SPECIES_PALKIA, 4}, {SPECIES_PALKIA_ORIGIN, 2}, {SPECIES_GIRATINA, 4}, {SPECIES_GIRATINA_ORIGIN, 2},
+        {SPECIES_RESHIRAM, 4}, {SPECIES_ZEKROM, 4}, {SPECIES_KYUREM, 4}, {SPECIES_KYUREM_BLACK, 2},
+        {SPECIES_KYUREM_WHITE, 2}, {SPECIES_XERNEAS, 4}, {SPECIES_YVELTAL, 4}, {SPECIES_ZYGARDE, 4},
+        {SPECIES_ZYGARDE_10_AURA_BREAK, 1}, {SPECIES_ZYGARDE_10_POWER_CONSTRUCT, 1},
+        {SPECIES_ZYGARDE_50_POWER_CONSTRUCT, 2}, {SPECIES_SOLGALEO, 4}, {SPECIES_LUNALA, 4},
+        {SPECIES_NECROZMA, 4}, {SPECIES_NECROZMA_DUSK_MANE, 2}, {SPECIES_NECROZMA_DAWN_WINGS, 2},
+        {SPECIES_ZACIAN, 6}, {SPECIES_ZAMAZENTA, 6}, {SPECIES_ETERNATUS, 4},
+        {SPECIES_CALYREX_ICE, 2}, {SPECIES_CALYREX_SHADOW, 2}, {SPECIES_KORAIDON, 4},
+        {SPECIES_MIRAIDON, 4}, {SPECIES_TERAPAGOS, 4},
     };
     u32 count;
     const struct TrainerMon *sets = GetFrontierFacilitySets(&count);
@@ -775,16 +862,14 @@ TEST("Frontier covers restricted species and coverage additions with distinct do
         if (sets[i].tags & MON_POOL_TAG_RESTRICTED)
             restricted++;
     u32 expectedRestricted = 0;
-    for (u32 i = 0; i < ARRAY_COUNT(species); i++)
+    for (u32 i = 0; i < ARRAY_COUNT(coverage); i++)
     {
-        // Calyrex's four slots are split between its two rider forms.
-        u32 expected = species[i] == SPECIES_CALYREX_ICE || species[i] == SPECIES_CALYREX_SHADOW ? 2
-                     : species[i] == SPECIES_FARIGIRAF ? 5 : 4;
-        const struct TrainerMon *seen[5];
+        u32 expected = coverage[i].count;
+        const struct TrainerMon *seen[6];
         u32 found = 0;
         for (u32 j = 0; j < count; j++)
         {
-            if (sets[j].species != species[i])
+            if (sets[j].species != coverage[i].species)
                 continue;
             EXPECT(found < ARRAY_COUNT(seen));
             for (u32 n = 0; n < found; n++)
@@ -795,10 +880,109 @@ TEST("Frontier covers restricted species and coverage additions with distinct do
             seen[found++] = &sets[j];
         }
         EXPECT_EQ(found, expected);
-        if (gSpeciesInfo[species[i]].isRestrictedLegendary)
+        if (gSpeciesInfo[coverage[i].species].isRestrictedLegendary)
             expectedRestricted += expected;
     }
     EXPECT_EQ(restricted, expectedRestricted);
+}
+
+TEST("Frontier restricted forms use their real entry items, abilities and signature moves")
+{
+    u32 count, flags = gBattleTypeFlags;
+    const struct TrainerMon *sets = GetFrontierFacilitySets(&count);
+    u32 primals = 0, origins = 0, crowned = 0, megas = 0, bursts = 0, constructs = 0;
+    gBattleTypeFlags = BATTLE_TYPE_TRAINER | BATTLE_TYPE_BATTLE_TOWER | BATTLE_TYPE_DOUBLE;
+    EXPECT(BXPY_SetupAIData());
+    struct Pokemon *mon = &gEnemyParty[0];
+    for (u32 i = CUSTOM_FRONTIER_MON_MEWTWO_MEGA_X_STRIKER; i <= CUSTOM_FRONTIER_MON_ZAMAZENTA_CROWNED_PRESS; i++)
+    {
+        const struct TrainerMon *set = &sets[i];
+        EXPECT(FrontierSpeciesAllowed(FRONTIER_FACILITY_TOWER, FRONTIER_MODE_DOUBLES, set->species));
+        EXPECT(!FrontierSpeciesAllowed(FRONTIER_FACILITY_TOWER, FRONTIER_MODE_SINGLES, set->species));
+        GetBattlerPartyState(1)->changedSpecies = SPECIES_NONE;
+        CreateFacilityMonSeeded(set, 50, 31, 1, 42, mon);
+        EXPECT_EQ(GetMonData(mon, MON_DATA_HELD_ITEM), set->heldItem);
+        EXPECT_EQ(GetMonAbility(mon), set->ability);
+        PokemonToBattleMon(mon, &gBattleMons[1]);
+        // Floor trainers lose held items. Fusions and Power Construct still work.
+        EXPECT_EQ(CanUsePyramidFloorSet(set),
+                  set->species == SPECIES_KYUREM_BLACK || set->species == SPECIES_KYUREM_WHITE
+               || (GET_BASE_SPECIES_ID(set->species) == SPECIES_ZYGARDE && set->heldItem != ITEM_ZYGARDITE)
+               || (GET_BASE_SPECIES_ID(set->species) == SPECIES_NECROZMA && set->heldItem != ITEM_ULTRANECROZIUM_Z));
+        switch (set->heldItem)
+        {
+        case ITEM_RUSTED_SWORD:
+        case ITEM_RUSTED_SHIELD:
+            EXPECT_EQ(GetMonData(mon, MON_DATA_MOVE1), MOVE_IRON_HEAD);
+            EXPECT(TryFormChange(0, B_SIDE_OPPONENT, FORM_CHANGE_BEGIN_BATTLE));
+            EXPECT_EQ(GetMonData(mon, MON_DATA_SPECIES), set->heldItem == ITEM_RUSTED_SWORD ? SPECIES_ZACIAN_CROWNED : SPECIES_ZAMAZENTA_CROWNED);
+            EXPECT_EQ(GetMonData(mon, MON_DATA_MOVE1), set->heldItem == ITEM_RUSTED_SWORD ? MOVE_BEHEMOTH_BLADE : MOVE_BEHEMOTH_BASH);
+            EXPECT(TryFormChange(0, B_SIDE_OPPONENT, FORM_CHANGE_END_BATTLE));
+            EXPECT_EQ(GetMonData(mon, MON_DATA_MOVE1), MOVE_IRON_HEAD);
+            crowned++;
+            break;
+        case ITEM_RED_ORB:
+        case ITEM_BLUE_ORB:
+            EXPECT_EQ(GetBattlerHoldEffectIgnoreNegation(1), HOLD_EFFECT_PRIMAL_ORB);
+            EXPECT(TryBattleFormChange(1, FORM_CHANGE_BATTLE_PRIMAL_REVERSION));
+            EXPECT_EQ(gBattleMons[1].species, set->heldItem == ITEM_RED_ORB ? SPECIES_GROUDON_PRIMAL : SPECIES_KYOGRE_PRIMAL);
+            EXPECT_EQ(gBattleMons[1].ability, set->heldItem == ITEM_RED_ORB ? ABILITY_DESOLATE_LAND : ABILITY_PRIMORDIAL_SEA);
+            primals++;
+            break;
+        case ITEM_ADAMANT_CRYSTAL:
+        case ITEM_LUSTROUS_GLOBE:
+        case ITEM_GRISEOUS_CORE:
+        {
+            u32 base = GET_BASE_SPECIES_ID(set->species);
+            EXPECT_NE(base, set->species);
+            SetMonData(mon, MON_DATA_SPECIES, &base);
+            EXPECT(TryFormChange(0, B_SIDE_OPPONENT, FORM_CHANGE_ITEM_HOLD));
+            EXPECT_EQ(GetMonData(mon, MON_DATA_SPECIES), set->species);
+            EXPECT_EQ(GetMonAbility(mon), set->heldItem == ITEM_ADAMANT_CRYSTAL ? ABILITY_TEMPORAL_ASSERTION
+                                          : set->heldItem == ITEM_LUSTROUS_GLOBE ? ABILITY_SPACIAL_DOMINANCE : ABILITY_DISTORTION);
+            origins++;
+            break;
+        }
+        case ITEM_ULTRANECROZIUM_Z:
+            EXPECT(MonKnowsMove(mon, MOVE_PHOTON_GEYSER));
+            EXPECT(CanActivateGimmick(1, GIMMICK_ULTRA_BURST));
+            EXPECT(TryBattleFormChange(1, FORM_CHANGE_BATTLE_ULTRA_BURST));
+            EXPECT_EQ(gBattleMons[1].species, SPECIES_NECROZMA_ULTRA);
+            EXPECT_EQ(gBattleMons[1].ability, ABILITY_NEUROFORCE);
+            bursts++;
+            break;
+        }
+        if (set->ability == ABILITY_POWER_CONSTRUCT)
+        {
+            gBattleMons[1].hp = gBattleMons[1].maxHP / 2;
+            EXPECT(TryBattleFormChange(1, FORM_CHANGE_BATTLE_HP_PERCENT));
+            EXPECT_EQ(gBattleMons[1].species, SPECIES_ZYGARDE_COMPLETE);
+            constructs++;
+        }
+        if (set->tags & MON_POOL_TAG_MEGA)
+        {
+            EXPECT(CanActivateGimmick(1, GIMMICK_MEGA));
+            EXPECT(TryBattleFormChange(1, FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM));
+            EXPECT_EQ(gBattleMons[1].species, set->heldItem == ITEM_MEWTWONITE_X ? SPECIES_MEWTWO_MEGA_X
+                                            : set->heldItem == ITEM_MEWTWONITE_Y ? SPECIES_MEWTWO_MEGA_Y : SPECIES_ZYGARDE_MEGA);
+            megas++;
+        }
+        if (set->species == SPECIES_KYUREM_BLACK || set->species == SPECIES_KYUREM_WHITE)
+        {
+            EXPECT_EQ(set->ability, set->species == SPECIES_KYUREM_BLACK ? ABILITY_SHOCKING_AMALGAM : ABILITY_BLAZING_AMALGAM);
+            EXPECT(MonKnowsMove(mon, set->species == SPECIES_KYUREM_BLACK ? MOVE_FUSION_BOLT : MOVE_FUSION_FLARE));
+        }
+        if (set->species == SPECIES_NECROZMA_DUSK_MANE || set->species == SPECIES_NECROZMA_DAWN_WINGS)
+            EXPECT(MonKnowsMove(mon, set->species == SPECIES_NECROZMA_DUSK_MANE ? MOVE_SUNSTEEL_STRIKE : MOVE_MOONGEIST_BEAM));
+    }
+    BXPY_ClearAIData();
+    gBattleTypeFlags = flags;
+    EXPECT_EQ(primals, 4);
+    EXPECT_EQ(origins, 6);
+    EXPECT_EQ(crowned, 4);
+    EXPECT_EQ(constructs, 3);
+    EXPECT_EQ(megas, 3);
+    EXPECT_EQ(bursts, 2);
 }
 
 TEST("Summary routes a boxed target to the chosen PC slot and a party target to the party")
